@@ -1,0 +1,8 @@
+; Proyecto Godot 4. Abrir esta carpeta desde el Project Manager de Godot;
+; el editor completa el resto de la configuración la primera vez.
+
+config_version=5
+
+[application]
+
+config/name="La Isla del Gorila"
