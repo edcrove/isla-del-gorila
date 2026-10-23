@@ -110,6 +110,7 @@ func _physics_process(delta: float) -> void:
 				_bajar_brazos()
 				Efectos.polvo(get_parent(), global_position - transform.basis.z * radio(), 1.6)
 				Efectos.sacudir(self, 0.2, 0.25)
+				Sonido.efecto("golpe_suelo", -2.0)
 				if objetivo.vivo and distancia <= DISTANCIA_GOLPE + TOLERANCIA_GOLPE:
 					objetivo.recibir_danio(1, global_position)
 				_estado = Estado.RETROCEDIENDO
@@ -139,7 +140,7 @@ func _tirar_coco(hacia: Vector3) -> void:
 	coco.direccion = hacia
 	get_parent().add_child(coco)
 	coco.global_position = global_position + hacia * (radio() + 0.6) + Vector3.UP * Coco.ALTURA
-	Sonido.efecto("machete", -2.0, 0.6)
+	Sonido.efecto("tiro_coco", -2.0)
 
 
 func _quedarse_en_su_zona() -> void:
@@ -180,6 +181,7 @@ func _bajar_brazos() -> void:
 
 
 func _golpearse_el_pecho() -> void:
+	Sonido.efecto("pecho", -2.0)
 	var tween := create_tween()
 	for i in 3:
 		tween.tween_property(_brazo_izq, "rotation:x", deg_to_rad(60.0), 0.12)

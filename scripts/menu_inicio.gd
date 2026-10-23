@@ -13,4 +13,5 @@ func _ready() -> void:
 	caja.add_child(Pantallas.boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
 	caja.add_child(Pantallas.boton("Salir", get_tree().quit))
 	jugar.grab_focus()
-	Sonido.musica("selva")
+	Sonido.musica("menu")
+	Sonido.ambiente("")

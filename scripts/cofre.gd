@@ -35,5 +35,6 @@ func _al_entrar(cuerpo: Node3D) -> void:
 	_abierto = true
 	jugador.recoger_oro()
 	Sonido.efecto("cofre")
+	Sonido.efecto("monedas")
 	create_tween().tween_property(_tapa, "rotation:x", deg_to_rad(-110.0), 0.5)
 	abierto.emit()

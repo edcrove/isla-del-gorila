@@ -196,6 +196,7 @@ func _morir() -> void:
 	collision_mask = Reglas.CAPA_MUNDO
 	_material_ojos.emission_enabled = false
 	Efectos.polvo(get_parent(), global_position)
+	Sonido.efecto("muerte", -6.0, randf_range(0.9, 1.1))
 	var tween := create_tween()
 	tween.tween_property(_cuerpo, "rotation:z", PI / 2.0, 0.4)
 	tween.tween_interval(3.0)

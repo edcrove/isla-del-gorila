@@ -73,7 +73,8 @@ godot res://pruebas/capturas.tscn                          # regenera las captur
 escenas/        escenas de Godot (.tscn)
 scripts/        scripts GDScript (.gd)
 assets/
-  sonidos/      efectos y música (.wav), generados por tools/generar_sonidos.py
+  sonidos/      música, ambiente y efectos grabados (ver CREDITOS.md);
+                los recorta tools/preparar_sonidos.py
   modelos/      (vacío) modelos .glb para el arte final
   texturas/     (vacío)
 pruebas/        prueba de reglas, bot que juega solo y capturas

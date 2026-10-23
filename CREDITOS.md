@@ -8,6 +8,20 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 
 | Asset | Autor | Licencia | Enlace | Archivo(s) en el repo |
 | --- | --- | --- | --- | --- |
-| Efectos de sonido y música de selva (provisorios) | Hechos para este proyecto con `tools/generar_sonidos.py` | Propios | — | `assets/sonidos/*.wav` |
+| Música: "Rite of Passage" (menú), "Expeditionary" (selva), "Exotic Battle" (gorila), "Discovery Hit" (victoria), "Der Kleber Sting" (derrota) | Kevin MacLeod (incompetech.com) | CC-BY 4.0 | https://incompetech.com — Licensed under Creative Commons: By Attribution 4.0, https://creativecommons.org/licenses/by/4.0/ | `assets/sonidos/musica_*.mp3`, `victoria.mp3`, `derrota.mp3` |
+| Ambiente: "Forest jungle nature dark Atmo" | szegvari (Freesound) | CC0 | https://freesound.org/s/578056/ | `assets/sonidos/ambiente_selva.mp3` |
+| Disparo: "20 gauge shotgun gunshot" | michorvath (Freesound) | CC0 | https://freesound.org/s/427595/ | `disparo_1.wav` |
+| Disparo: "Shotgun shot 03" | LilMati (Freesound) | CC0 | https://freesound.org/s/473846/ | `disparo_2.wav` |
+| Silbidos de serpiente | xoiziox, schreibsel (Freesound) | CC0 | https://freesound.org/s/553374/ · https://freesound.org/s/540162/ | `serpiente_*.wav` |
+| Gruñido de pantera: "Tiger Hiss and Growl" | craigsmith (Freesound) | CC0 | https://freesound.org/s/437978/ | `pantera_1.wav` |
+| Cocodrilo: "Crocodile" | Sygil (OpenGameArt) | CC-BY 4.0 | https://opengameart.org/content/crocodile-2 | `cocodrilo_1.wav` |
+| Rugido del gorila: "Gorilla Sounds" | AntumDeluge (OpenGameArt), grabación de J0ck0 | CC0 | https://opengameart.org/content/gorilla-sounds | `rugido.ogg` |
+| Golpes en el pecho: "Chest banging" | shutup_outcast (Freesound) | CC0 | https://freesound.org/s/367821/ | `pecho.wav` |
+| Golpe al suelo: "Dinosaur falls to the ground" | Breviceps (Freesound) | CC0 | https://freesound.org/s/457531/ | `golpe_suelo.wav` |
+| Coco tirado: "throw swish x12" | hz37 (Freesound) | CC0 | https://freesound.org/s/463763/ | `tiro_coco.wav` |
+| Machete: "Swishes Sound Pack" | artisticdude (OpenGameArt) | CC0 | https://opengameart.org/content/swishes-sound-pack | `machete_*.wav` |
+| Golpes, clic sin balas, bala | Kenney (Impact Sounds, RPG Audio) | CC0 | https://kenney.nl | `golpe_*.ogg`, `dano_*.ogg`, `sin_balas.ogg`, `bala.ogg` |
+| Corazón, monedas, muerte de animal, coco | rubberduck ("80 CC0 RPG SFX", "100 CC0 SFX", OpenGameArt) | CC0 | https://opengameart.org/content/80-cc0-rpg-sfx · https://opengameart.org/content/100-cc0-sfx | `corazon.ogg`, `monedas.ogg`, `muerte.ogg`, `coco_*.ogg` |
+| Cofre: "open chest" | Oiboo (OpenGameArt) | CC0 | https://opengameart.org/content/open-chest | `cofre.wav` |
 | Texturas de suelo y corteza: Forest Leaves 02, Brown Mud Leaves 01, Coast Sand 01, Bark Brown 02 | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/*/` |
 | Plantas y rocas: Fern 02, Anthurium Botany 01, Calathea Orbifolia 01, Pachira Aquatica 01, Rock Moss Set 01 | Poly Haven | CC0 | https://polyhaven.com/models | `assets/modelos/plantas/*/` |

@@ -81,6 +81,7 @@ func _ready() -> void:
 	_hud.jugar_de_nuevo.connect(Partida.ir_a.bind(Partida.ESCENA_ISLA))
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
 	Sonido.musica("selva")
+	Sonido.ambiente("selva")
 
 
 func _physics_process(delta: float) -> void:
@@ -99,6 +100,7 @@ func _physics_process(delta: float) -> void:
 
 func _al_despertar_gorila() -> void:
 	_pelea_activa = true
+	Sonido.musica("gorila")
 	_hud.mostrar_gorila(true)
 	_hud.actualizar_gorila(_gorila.vida, _gorila.vida_max)
 	_hud.mostrar_aviso("¡El gorila gigante! Agachate (C o Enter) para esquivar los cocos", 5.0)
@@ -121,6 +123,7 @@ func _reponer_objetos_de_la_zona(delta: float) -> void:
 
 func _al_morir_gorila(_enemigo: Enemigo) -> void:
 	_pelea_activa = false
+	Sonido.musica("selva")
 	_hud.mostrar_gorila(false)
 	_hud.mostrar_aviso("¡Venciste al gorila! Agarrá el tesoro", 5.0)
 	var cofre := Cofre.new()
@@ -139,6 +142,7 @@ func _victoria(jugador: Jugador, barco: Barco) -> void:
 	jugador.subir_al_barco(barco.asiento)
 	_camara.seguir_posicion = false
 	_camara.objetivo = barco
+	Sonido.parar_musica()
 	Sonido.efecto("victoria")
 	var tween := create_tween()
 	var destino := barco.global_position + Vector3(0.0, 0.0, -45.0)
@@ -148,6 +152,7 @@ func _victoria(jugador: Jugador, barco: Barco) -> void:
 
 func _al_morir_jugador() -> void:
 	await get_tree().create_timer(1.5).timeout
+	Sonido.parar_musica()
 	Sonido.efecto("derrota")
 	_hud.mostrar_derrota()
 
