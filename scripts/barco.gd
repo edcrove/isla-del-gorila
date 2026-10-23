@@ -33,7 +33,8 @@ func _ready() -> void:
 	var subida := Area3D.new()
 	subida.collision_layer = Reglas.CAPA_RECOLECTABLES
 	subida.collision_mask = Reglas.CAPA_JUGADOR
-	subida.add_child(Fabrica.colision_caja(Vector3(5.0, 3.0, 8.0), Vector3.UP * 1.0))
+	# Llega hasta la playa: el jugador no puede meterse en el agua.
+	subida.add_child(Fabrica.colision_caja(Vector3(5.0, 3.0, 10.0), Vector3(0.0, 1.0, 1.0)))
 	subida.body_entered.connect(_al_entrar)
 	subida.body_exited.connect(func(_c: Node3D) -> void: _avisado = false)
 	add_child(subida)

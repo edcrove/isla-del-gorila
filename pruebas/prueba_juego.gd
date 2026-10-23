@@ -53,17 +53,19 @@ func _probar_partida_ganada() -> void:
 	_poner_jugador_frente_a(jugador, pantera, 1.2)
 	await _apretar("cambiar_arma")
 	_revisar(jugador.arma == Jugador.Arma.MACHETE, "Q cambia al machete")
-	for i in 3:
+	for i in 4:
+		await _segundos(0.6)
+		_poner_jugador_frente_a(jugador, pantera, 1.2)
+		if i == 3:
+			_revisar(pantera.esta_vivo(), "3 machetazos no alcanzan para la pantera")
 		await _apretar("disparar")
-		await _segundos(0.45)
-	_revisar(pantera.esta_vivo(), "3 machetazos no alcanzan para la pantera")
-	_poner_jugador_frente_a(jugador, pantera, 1.2)
-	await _apretar("disparar")
 	_revisar(not pantera.esta_vivo(), "4 machetazos matan a la pantera")
 	_revisar(jugador.balas == 4, "el machete no gasta balas")
 	await _apretar("cambiar_arma")
 
 	# Un cocodrilo ataca y después retrocede.
+	jugador.corazones = 3
+	await _segundos(1.5)
 	var cocodrilo := _primero(animales, "cocodrilo")
 	_poner_jugador_frente_a(jugador, cocodrilo, 1.5)
 	cocodrilo.alertar()
@@ -120,7 +122,7 @@ func _probar_cocos() -> void:
 	print("\n-- Cocos")
 	var isla := await _nueva_isla()
 	var jugador: Jugador = isla.get_node("Jugador")
-	_mover_jugador(jugador, Vector3(0, 0, 40))
+	_mover_jugador(jugador, isla.INICIO)
 	Input.action_press("agacharse")
 	await _cuadros(2)
 	_tirar_coco(isla, jugador)
@@ -174,8 +176,8 @@ func _tirar_coco(isla: Node3D, jugador: Jugador) -> void:
 
 
 func _primero(animales: Array, especie: String) -> Animal:
-	for animal: Animal in animales:
-		if animal.especie == especie and animal.esta_vivo():
+	for animal in animales:
+		if is_instance_valid(animal) and animal.especie == especie and animal.esta_vivo():
 			return animal
 	return null
 
