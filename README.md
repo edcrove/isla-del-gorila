@@ -23,6 +23,7 @@ Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 | Apuntar | mouse | mouse |
 | Cambiar arma | Q | Q |
 | Pausa | Esc | Esc |
+| Pantalla completa | F | F |
 
 Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira.
 

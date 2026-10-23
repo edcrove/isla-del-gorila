@@ -171,6 +171,7 @@ func _armar_pausa() -> void:
 	var seguir := _boton("Seguir", _alternar_pausa)
 	seguir.name = "Seguir"
 	caja.add_child(seguir)
+	caja.add_child(_boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
 	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
 	caja.add_child(_etiqueta(18, _texto_controles()))
 

@@ -2,6 +2,8 @@ extends Node
 ## Registra las acciones de teclado y mouse al arrancar (autoload "Controles").
 ## Flechas y WASD hacen lo mismo. Shift (izquierdo o derecho) corre;
 ## C o Enter agachan, así cada esquema tiene su tecla cerca.
+## F pone o saca la pantalla completa en cualquier pantalla (F11 en Mac
+## muestra el escritorio, por eso no se usa).
 
 const TECLAS := {
 	"adelante": [KEY_W, KEY_UP],
@@ -13,6 +15,7 @@ const TECLAS := {
 	"disparar": [KEY_SPACE],
 	"cambiar_arma": [KEY_Q],
 	"pausa": [KEY_ESCAPE, KEY_P],
+	"pantalla_completa": [KEY_F],
 }
 
 const BOTONES_MOUSE := {
@@ -21,6 +24,7 @@ const BOTONES_MOUSE := {
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for accion in TECLAS:
 		_asegurar_accion(accion)
 		for tecla in TECLAS[accion]:
@@ -38,3 +42,16 @@ func _ready() -> void:
 func _asegurar_accion(accion: String) -> void:
 	if not InputMap.has_action(accion):
 		InputMap.add_action(accion)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pantalla_completa"):
+		alternar_pantalla_completa()
+		get_viewport().set_input_as_handled()
+
+
+func alternar_pantalla_completa() -> void:
+	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)

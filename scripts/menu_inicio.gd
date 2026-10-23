@@ -10,6 +10,7 @@ func _ready() -> void:
 	caja.add_child(Pantallas.espacio(24))
 	var jugar := Pantallas.boton("Jugar", Partida.ir_a.bind(Partida.ESCENA_SELECCION))
 	caja.add_child(jugar)
+	caja.add_child(Pantallas.boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
 	caja.add_child(Pantallas.boton("Salir", get_tree().quit))
 	jugar.grab_focus()
 	Sonido.musica("selva")
