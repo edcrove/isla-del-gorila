@@ -1,0 +1,18 @@
+newmtl DriPalm02_2
+Kd 1 1 1
+map_Kd DriPalm02.png
+
+newmtl Palm05_Old_5
+Kd 1 1 1
+map_Kd 3td_Palm05_Old.png
+
+newmtl Palm05_png_21
+Kd 1 1 1
+map_Kd Palm05.png
+map_bump Palm05_NRM.png
+
+newmtl litePalmBark01_1
+Kd 1 1 1
+map_Kd 3td_litePalmBark_01.jpg
+map_bump 3td_litePalmBark_01_NRM.png
+

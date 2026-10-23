@@ -1,0 +1,10 @@
+newmtl BambooBark01_6
+Kd 1 1 1
+map_Kd 3TD_bambooBark01.jpg
+map_bump 3TD_bambooBark01_NRM.png
+
+newmtl bambooLeaf01_1
+Kd 1 1 1
+map_Kd 3td_BambooLeaf_01.png
+map_bump 3td_BambooLeaf_01_NRM.png
+

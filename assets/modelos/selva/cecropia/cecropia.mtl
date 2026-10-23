@@ -1,0 +1,20 @@
+newmtl BaseLeaf01_1
+Kd 1 1 1
+map_Kd largeFiscus.png
+map_bump largeFiscus_NRM.png
+
+newmtl C-Vines01_4
+Kd 1 1 1
+map_Kd GreenVine02.png
+map_bump GreenVine02_NRM.png
+
+newmtl C-Vines02_2
+Kd 1 1 1
+map_Kd Vines02.png
+map_bump Vines02_NRM.png
+
+newmtl JungleBark01_2
+Kd 1 1 1
+map_Kd JungleBark02.png
+map_bump JungleBark02_NRM.png
+

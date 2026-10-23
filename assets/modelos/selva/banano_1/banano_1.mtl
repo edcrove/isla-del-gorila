@@ -1,0 +1,14 @@
+newmtl Ban_Leaf_01_4
+Kd 1 1 1
+map_Kd BananaLeaf01.png
+map_bump BananaLeaf01_NRM.png
+
+newmtl Ban_Leaf_02_4
+Kd 1 1 1
+map_Kd BananaLeaf02.png
+
+newmtl bananaBark01_9
+Kd 1 1 1
+map_Kd banana_bark.png
+map_bump banana_bark_NRM.png
+

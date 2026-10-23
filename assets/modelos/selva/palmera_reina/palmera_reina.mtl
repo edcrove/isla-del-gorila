@@ -1,0 +1,10 @@
+newmtl PalmMapped_1
+Kd 1 1 1
+map_Kd PalmTrunkMap01.png
+map_bump PalmTrunkMap01_NRM.png
+
+newmtl QueensPalm_1
+Kd 1 1 1
+map_Kd QueensPalm01.png
+map_bump QueensPalm01_NRM.png
+

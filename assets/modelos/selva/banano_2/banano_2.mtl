@@ -1,0 +1,19 @@
+newmtl Nanner01_3
+Kd 1 1 1
+map_Kd BananaLeaf01.png
+map_bump BananaLeaf01_NRM.png
+
+newmtl Nanner02_5
+Kd 1 1 1
+map_Kd BananaLeaf02.png
+
+newmtl NannerBark01_1
+Kd 1 1 1
+map_Kd banana_bark.png
+map_bump banana_bark_NRM.png
+
+newmtl NannerBark02_6
+Kd 1 1 1
+map_Kd banana_bark.png
+map_bump banana_bark_NRM.png
+

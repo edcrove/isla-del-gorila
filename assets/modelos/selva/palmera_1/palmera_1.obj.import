@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bc0n0mdswsipi"
+path="res://.godot/imported/palmera_1.obj-a26abfdeb978eecb5bad9c42b9409abe.mesh"
+
+[deps]
+
+files=["res://.godot/imported/palmera_1.obj-a26abfdeb978eecb5bad9c42b9409abe.mesh"]
+
+source_file="res://assets/modelos/selva/palmera_1/palmera_1.obj"
+dest_files=["res://.godot/imported/palmera_1.obj-a26abfdeb978eecb5bad9c42b9409abe.mesh", "res://.godot/imported/palmera_1.obj-a26abfdeb978eecb5bad9c42b9409abe.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

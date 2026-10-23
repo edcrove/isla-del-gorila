@@ -1,0 +1,9 @@
+newmtl JungleTrunk_2
+Kd 1 1 1
+map_Kd JungleTrunk.jpg
+map_bump JungleTrunk_NRM.png
+
+newmtl largeFiscus_PNG_1
+Kd 1 1 1
+map_Kd largeFiscus.png
+

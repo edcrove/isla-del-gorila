@@ -42,12 +42,19 @@ const PLANTAS := [
 	{"planta": "anturio", "cantidad": 400, "lejos_sendero": 2.5, "escala": Vector2(2.0, 3.0), "sombras": false},
 	{"planta": "pachira", "cantidad": 140, "lejos_sendero": 3.5, "escala": Vector2(2.0, 3.0), "sombras": true},
 	{"planta": "rocas", "cantidad": 40, "lejos_sendero": 3.0, "escala": Vector2(0.4, 0.9), "sombras": true},
+	{"planta": "oreja_elefante", "cantidad": 260, "lejos_sendero": 2.5, "escala": Vector2(0.8, 1.3), "sombras": true},
+	{"planta": "filodendro", "cantidad": 300, "lejos_sendero": 2.0, "escala": Vector2(0.8, 1.2), "sombras": false},
+	{"planta": "helecho_tropical", "cantidad": 400, "lejos_sendero": 1.8, "escala": Vector2(0.9, 1.4), "sombras": false},
+	{"planta": "nido_de_ave", "cantidad": 150, "lejos_sendero": 2.5, "escala": Vector2(0.7, 1.0), "sombras": false},
 ]
 
 @export var cantidad_arboles := 380
 @export var semilla := 7
 
 var _azar := RandomNumberGenerator.new()
+## Azar aparte para lo que es solo de adorno (qué árbol, su tamaño, las plantas):
+## así cambiar el arte no mueve dónde aparecen balas, corazones y animales.
+var _adornos := RandomNumberGenerator.new()
 var _sendero: PackedVector3Array = []
 var _ocupados: PackedVector3Array = []
 ## Dónde quedaron balas y corazones, para no taparlos con plantas.
@@ -65,6 +72,7 @@ var _luciernagas: CPUParticles3D
 
 func _ready() -> void:
 	_azar.seed = semilla
+	_adornos.seed = semilla + 1000
 	_crear_ambiente()
 	_crear_suelo()
 	_crear_sendero()
@@ -356,13 +364,13 @@ func _crear_plantas() -> void:
 		var intentos := 0
 		while lugares.size() < datos["cantidad"] and intentos < datos["cantidad"] * 10:
 			intentos += 1
-			var punto := _punto_al_azar(RADIO_SELVA - 0.5)
+			var punto := _punto_al_azar(RADIO_SELVA - 0.5, _adornos)
 			if not _lugar_libre_para_planta(punto, datos["lejos_sendero"]):
 				continue
-			var escala := _azar.randf_range(datos["escala"].x, datos["escala"].y)
-			var base := Basis(Vector3.UP, _azar.randf() * TAU).scaled(Vector3.ONE * escala)
+			var escala := _adornos.randf_range(datos["escala"].x, datos["escala"].y)
+			var base := Basis(Vector3.UP, _adornos.randf() * TAU).scaled(Vector3.ONE * escala)
 			lugares.append(Transform3D(base, punto))
-		Vegetacion.sembrar(plantas, datos["planta"], lugares, _azar, datos["sombras"])
+		Vegetacion.sembrar(plantas, datos["planta"], lugares, _adornos, datos["sombras"])
 
 
 func _lugar_libre_para_planta(punto: Vector3, lejos_sendero: float) -> bool:
@@ -387,41 +395,57 @@ func _lugar_libre_para_arbol(punto: Vector3) -> bool:
 	return true
 
 
-## Árbol: tronco (choca) y copa (no choca, pero la cámara la detecta
-## para hacerla transparente si tapa al jugador).
+## Árbol: tronco (choca), modelo 3D y copa (no choca, pero la cámara la
+## detecta para aclarar el árbol si tapa al jugador).
 func _arbol(punto: Vector3) -> StaticBody3D:
-	var alto := _azar.randf_range(2.5, 4.5)
-	var radio_copa := _azar.randf_range(1.4, 2.4)
+	var nombre := _especie_de_arbol(punto)
+	var malla := Vegetacion.arbol(nombre)
+	var rango: Vector2 = Vegetacion.ARBOLES[nombre]["alto"]
+	var alto := _adornos.randf_range(rango.x, rango.y)
+	var escala := alto / malla.get_aabb().size.y
 	var tronco := StaticBody3D.new()
 	tronco.collision_layer = Reglas.CAPA_MUNDO
 	tronco.position = punto
 	var forma := CylinderShape3D.new()
 	forma.radius = 0.35
-	forma.height = alto
+	forma.height = 3.0
 	var colision := CollisionShape3D.new()
 	colision.shape = forma
-	colision.position.y = alto / 2.0
+	colision.position.y = 1.5
 	tronco.add_child(colision)
-	var palo := Fabrica.cilindro(0.3, alto, Color.WHITE, Vector3.UP * alto / 2.0)
-	palo.material_override = Fabrica.material_textura("corteza", 0.8, Color(0.7, 0.65, 0.6))
-	tronco.add_child(palo)
 
-	var verde := Color(0.06, 0.13 + _azar.randf() * 0.06, 0.05)
+	var modelo := MeshInstance3D.new()
+	modelo.mesh = malla
+	modelo.scale = Vector3.ONE * escala
+	modelo.rotation.y = _adornos.randf() * TAU
+	tronco.add_child(modelo)
+
+	var ancho := maxf(malla.get_aabb().size.x, malla.get_aabb().size.z) * escala
 	var copa := StaticBody3D.new()
 	copa.collision_layer = Reglas.CAPA_FOLLAJE
 	copa.collision_mask = 0
-	copa.position.y = alto + radio_copa * 0.5
-	copa.add_child(Fabrica.colision_esfera(radio_copa))
-	var hojas := Fabrica.esfera(radio_copa, verde)
-	hojas.scale.y = 0.75
-	copa.add_child(hojas)
+	copa.position.y = alto * 0.7
+	copa.add_child(Fabrica.colision_esfera(clampf(ancho * 0.35, 1.2, 3.0)))
 	tronco.add_child(copa)
 
-	var materiales := [palo.material_override, hojas.material_override]
-	tronco.set_meta("materiales", materiales)
+	tronco.set_meta("visuales", [modelo])
 	tronco.set_meta("arbol", tronco)
 	copa.set_meta("arbol", tronco)
 	return tronco
+
+
+## Cerca de la playa, palmeras; adentro, árboles de selva, palmeras, bananos y bambú.
+func _especie_de_arbol(punto: Vector3) -> String:
+	if punto.length() > RADIO_SELVA - 7.0:
+		return ["palmera_playa", "palmera_1", "palmera_2", "palmera_3"][_adornos.randi() % 4]
+	var tirada := _adornos.randf()
+	if tirada < 0.45:
+		return ["ceiba", "cecropia", "copal"][_adornos.randi() % 3]
+	if tirada < 0.72:
+		return ["palmera_1", "palmera_2", "palmera_3", "palmera_reina"][_adornos.randi() % 4]
+	if tirada < 0.9:
+		return ["banano_1", "banano_2"][_adornos.randi() % 2]
+	return "bambu"
 
 
 ## Luciérnagas que acompañan al jugador (las partículas quedan en el mundo).
@@ -487,9 +511,9 @@ func _disco(
 # --- Geometría --------------------------------------------------------------
 
 
-func _punto_al_azar(radio: float) -> Vector3:
-	var angulo := _azar.randf() * TAU
-	var distancia := sqrt(_azar.randf()) * radio
+func _punto_al_azar(radio: float, azar := _azar) -> Vector3:
+	var angulo := azar.randf() * TAU
+	var distancia := sqrt(azar.randf()) * radio
 	return Vector3(cos(angulo), 0.0, sin(angulo)) * distancia
 
 

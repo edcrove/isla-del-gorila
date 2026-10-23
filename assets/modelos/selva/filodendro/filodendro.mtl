@@ -1,0 +1,5 @@
+newmtl _1_-_Default_1
+Kd 1 1 1
+map_Kd PhilLeaf01.png
+map_bump PhilLeaf01_NRM.png
+

@@ -1,0 +1,9 @@
+newmtl Elephant01_1
+Kd 1 1 1
+map_Kd GreenLeafLong.png
+map_bump GreenLeafLong_NRM.png
+
+newmtl ElephantBark_3
+Kd 1 1 1
+map_Kd banana_bark.png
+

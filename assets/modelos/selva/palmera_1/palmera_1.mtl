@@ -1,0 +1,15 @@
+newmtl Dri_Palm01_8
+Kd 1 1 1
+map_Kd DriPalm01.png
+map_bump DriPalm01_NRM.png
+
+newmtl PalmBark2SL_1
+Kd 1 1 1
+map_Kd 3td_PalmBark2Seamless.jpg
+map_bump 3td_PalmBark2Seamless_NRM.png
+
+newmtl my_Palmleaf_19
+Kd 1 1 1
+map_Kd my_PalmLeaf_final.png
+map_bump my_PalmLeaf_final_NRM.png
+

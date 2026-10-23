@@ -1,0 +1,9 @@
+newmtl FernSprout01_1
+Kd 1 1 1
+map_Kd ferntop.png
+
+newmtl TropicFern01_1
+Kd 1 1 1
+map_Kd fern_image2.png
+map_bump fern_image2_NRM.png
+

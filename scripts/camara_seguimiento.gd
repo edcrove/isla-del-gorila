@@ -89,10 +89,5 @@ func _aclarar_arboles_que_tapan() -> void:
 
 
 func _transparente(arbol: Node, si: bool) -> void:
-	for material: StandardMaterial3D in arbol.get_meta("materiales"):
-		if si:
-			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			material.albedo_color.a = ALFA_ARBOL_TRANSPARENTE
-		else:
-			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-			material.albedo_color.a = 1.0
+	for visual: GeometryInstance3D in arbol.get_meta("visuales"):
+		visual.transparency = 1.0 - ALFA_ARBOL_TRANSPARENTE if si else 0.0

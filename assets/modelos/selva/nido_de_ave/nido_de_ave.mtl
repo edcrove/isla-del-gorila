@@ -1,0 +1,9 @@
+newmtl BirdNestBark01_2
+Kd 1 1 1
+map_Kd banana_bark.png
+
+newmtl BirdNestLeaf02_11
+Kd 1 1 1
+map_Kd birdnest01.png
+map_bump birdnest01_NRM.png
+
