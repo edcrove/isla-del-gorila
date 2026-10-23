@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/jugador.gd" id="1_script"]
+
+[sub_resource type="CapsuleShape3D" id="forma_cuerpo"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="malla_cuerpo"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="BoxMesh" id="malla_frente"]
+size = Vector3(0.2, 0.2, 0.4)
+
+[node name="Jugador" type="CharacterBody3D"]
+script = ExtResource("1_script")
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("forma_cuerpo")
+
+[node name="Cuerpo" type="Node3D" parent="."]
+
+[node name="Malla" type="MeshInstance3D" parent="Cuerpo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("malla_cuerpo")
+
+[node name="Frente" type="MeshInstance3D" parent="Cuerpo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.45)
+mesh = SubResource("malla_frente")
+
+[node name="Linterna" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+light_color = Color(1, 0.92, 0.75, 1)
+light_energy = 1.5
+shadow_enabled = true
+omni_range = 9.0

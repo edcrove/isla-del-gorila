@@ -15,6 +15,18 @@ Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 1. Instalar Godot 4.
 2. En el Project Manager: **Import** → elegir `project.godot` de esta carpeta.
 
+## Controles
+
+| Acción | Flechas | WASD |
+| --- | --- | --- |
+| Moverse | ← ↑ → ↓ | W A S D |
+| Correr (se cansa) | Shift | Shift |
+| Agacharse | Enter | C |
+| Disparar | Espacio o clic izquierdo | Espacio o clic izquierdo |
+| Cambiar arma | Q | Q |
+
+Al mover el mouse, el personaje apunta hacia el cursor; sin mouse, mira hacia donde camina.
+
 ## Estructura
 
 ```

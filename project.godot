@@ -6,3 +6,13 @@ config_version=5
 [application]
 
 config/name="La Isla del Gorila"
+run/main_scene="res://escenas/isla.tscn"
+
+[autoload]
+
+Controles="*res://scripts/controles.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
