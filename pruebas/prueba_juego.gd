@@ -1,0 +1,221 @@
+extends Node
+## Prueba automática de punta a punta (sin pantalla):
+##   godot --headless res://pruebas/prueba_juego.tscn
+## Termina con código 0 si todo pasó y 1 si algo falló.
+
+const ESCENA_ISLA := preload("res://escenas/isla.tscn")
+
+var _fallas := 0
+
+
+func _ready() -> void:
+	await _probar_pantallas()
+	await _probar_partida_ganada()
+	await _probar_cocos()
+	await _probar_partida_perdida()
+	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
+	get_tree().quit(0 if _fallas == 0 else 1)
+
+
+func _probar_pantallas() -> void:
+	print("\n-- Pantallas")
+	for ruta in [Partida.ESCENA_MENU, Partida.ESCENA_SELECCION]:
+		var pantalla: Node = load(ruta).instantiate()
+		add_child(pantalla)
+		await _cuadros(2)
+		_revisar(pantalla.get_child_count() > 0, "se arma %s" % ruta)
+		pantalla.queue_free()
+	await _cuadros(1)
+
+
+func _probar_partida_ganada() -> void:
+	print("\n-- Partida ganada")
+	Partida.personaje = Partida.Personaje.VARON
+	Partida.nombre = "Prueba"
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var hud: Hud = isla.get_node("Hud")
+
+	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	_revisar(animales.size() == 18, "hay 18 animales (hay %d)" % animales.size())
+	_revisar(jugador.balas == 5 and jugador.corazones == 3, "arranca con 5 balas y 3 corazones")
+	_revisar(isla.get_node("Arboles").get_child_count() > 300, "hay selva")
+
+	# Un tiro mata a la serpiente.
+	var serpiente := _primero(animales, "serpiente")
+	_poner_jugador_frente_a(jugador, serpiente, 5.0)
+	await _apretar("disparar")
+	_revisar(not serpiente.esta_vivo(), "un tiro mata a la serpiente")
+	_revisar(jugador.balas == 4, "el tiro gasta una bala")
+
+	# La pantera necesita 4 machetazos.
+	var pantera := _primero(animales, "pantera")
+	_poner_jugador_frente_a(jugador, pantera, 1.2)
+	await _apretar("cambiar_arma")
+	_revisar(jugador.arma == Jugador.Arma.MACHETE, "Q cambia al machete")
+	for i in 3:
+		await _apretar("disparar")
+		await _segundos(0.45)
+	_revisar(pantera.esta_vivo(), "3 machetazos no alcanzan para la pantera")
+	_poner_jugador_frente_a(jugador, pantera, 1.2)
+	await _apretar("disparar")
+	_revisar(not pantera.esta_vivo(), "4 machetazos matan a la pantera")
+	_revisar(jugador.balas == 4, "el machete no gasta balas")
+	await _apretar("cambiar_arma")
+
+	# Un cocodrilo ataca y después retrocede.
+	var cocodrilo := _primero(animales, "cocodrilo")
+	_poner_jugador_frente_a(jugador, cocodrilo, 1.5)
+	cocodrilo.alertar()
+	await _segundos(1.2)
+	_revisar(
+		jugador.corazones == 2, "el cocodrilo le saca un corazón (tiene %d)" % jugador.corazones
+	)
+	var separacion := jugador.global_position.distance_to(cocodrilo.global_position)
+	_revisar(separacion > 1.5, "el cocodrilo retrocede después de atacar (%.1f m)" % separacion)
+	cocodrilo.recibir_danio(10, jugador.global_position)
+
+	# Balas: máximo 15.
+	jugador.recoger_balas(50)
+	_revisar(jugador.balas == 15, "no carga más de 15 balas")
+	jugador.recoger_corazon()
+	jugador.recoger_corazon()
+	_revisar(jugador.corazones == 3, "los corazones no pasan de 3")
+
+	# Pelea con el gorila.
+	var enemigos := get_tree().get_nodes_in_group("enemigos")
+	var gorila: Gorila = enemigos.filter(func(e): return e is Gorila)[0]
+	_mover_jugador(jugador, isla.CENTRO_ZONA_GORILA + Vector3(0, 0, 12))
+	await _segundos(0.3)
+	_revisar(gorila._estado != Gorila.Estado.DORMIDO, "el gorila se despierta al entrar a su zona")
+	_revisar(hud._caja_gorila.visible, "aparece la barra de vida del gorila")
+	for i in 19:
+		gorila.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	_revisar(gorila.esta_vivo(), "19 tiros no alcanzan para el gorila")
+	gorila.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	_revisar(not gorila.esta_vivo(), "20 tiros matan al gorila")
+	await _cuadros(2)
+
+	var cofre: Cofre = _buscar(isla, Cofre)
+	var barco: Barco = _buscar(isla, Barco)
+	_revisar(cofre != null and barco != null, "aparecen el cofre y el barco")
+	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
+	await _segundos(0.3)
+	_revisar(jugador.controlable, "sin el oro no se sube al barco")
+	_mover_jugador(jugador, cofre.global_position)
+	await _segundos(0.3)
+	_revisar(jugador.tiene_oro, "agarra el oro del cofre")
+	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
+	await _segundos(0.5)
+	_revisar(not jugador.controlable, "con el oro se sube al barco")
+	await _segundos(8.0)
+	_revisar(
+		hud._final.visible and hud._titulo_final.text == "¡Ganaste!", "aparece el cartel ¡Ganaste!"
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_cocos() -> void:
+	print("\n-- Cocos")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	_mover_jugador(jugador, Vector3(0, 0, 40))
+	Input.action_press("agacharse")
+	await _cuadros(2)
+	_tirar_coco(isla, jugador)
+	await _segundos(1.0)
+	_revisar(jugador.corazones == 3, "agachado, el coco pasa por arriba")
+	Input.action_release("agacharse")
+	await _cuadros(2)
+	_tirar_coco(isla, jugador)
+	await _segundos(1.0)
+	_revisar(jugador.corazones == 2, "parado, el coco le pega")
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_partida_perdida() -> void:
+	print("\n-- Partida perdida")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var hud: Hud = isla.get_node("Hud")
+	jugador.recibir_danio(1, Vector3.ZERO)
+	jugador.recibir_danio(1, Vector3.ZERO)
+	_revisar(jugador.corazones == 2, "es invulnerable un rato después de un golpe")
+	for i in 2:
+		await _segundos(1.4)
+		jugador.recibir_danio(1, Vector3.ZERO)
+	_revisar(not jugador.vivo, "sin corazones, se termina la partida")
+	await _segundos(2.0)
+	_revisar(
+		hud._final.visible and hud._titulo_final.text == "Inténtalo de nuevo",
+		"aparece el cartel Inténtalo de nuevo"
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+
+# --- Ayudas -----------------------------------------------------------------
+
+
+func _nueva_isla() -> Node3D:
+	var isla: Node3D = ESCENA_ISLA.instantiate()
+	add_child(isla)
+	await _cuadros(3)
+	return isla
+
+
+func _tirar_coco(isla: Node3D, jugador: Jugador) -> void:
+	var coco := Coco.new()
+	coco.direccion = Vector3.FORWARD
+	isla.add_child(coco)
+	coco.global_position = jugador.global_position + Vector3(0, Coco.ALTURA, 6)
+
+
+func _primero(animales: Array, especie: String) -> Animal:
+	for animal: Animal in animales:
+		if animal.especie == especie and animal.esta_vivo():
+			return animal
+	return null
+
+
+func _poner_jugador_frente_a(jugador: Jugador, animal: Animal, distancia: float) -> void:
+	var lugar := animal.global_position + Vector3(0, 0, distancia + animal.radio())
+	_mover_jugador(jugador, lugar)
+	jugador.direccion_mirada = (animal.global_position - lugar).normalized()
+	jugador.direccion_mirada.y = 0.0
+
+
+func _mover_jugador(jugador: Jugador, lugar: Vector3) -> void:
+	jugador.global_position = Vector3(lugar.x, 0.1, lugar.z)
+	jugador.velocity = Vector3.ZERO
+
+
+func _buscar(isla: Node, clase: Variant) -> Node:
+	for hijo in isla.get_children():
+		if is_instance_of(hijo, clase):
+			return hijo
+	return null
+
+
+func _apretar(accion: String) -> void:
+	Input.action_press(accion)
+	await _cuadros(2)
+	Input.action_release(accion)
+	await _cuadros(1)
+
+
+func _cuadros(cantidad: int) -> void:
+	for i in cantidad:
+		await get_tree().physics_frame
+
+
+func _segundos(segundos: float) -> void:
+	await get_tree().create_timer(segundos, true, true).timeout
+
+
+func _revisar(condicion: bool, descripcion: String) -> void:
+	print(("  OK    " if condicion else "  FALLA ") + descripcion)
+	if not condicion:
+		_fallas += 1

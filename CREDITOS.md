@@ -8,4 +8,4 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 
 | Asset | Autor | Licencia | Enlace | Archivo(s) en el repo |
 | --- | --- | --- | --- | --- |
-| _(vacío)_ | | | | |
+| Efectos de sonido y música de selva (provisorios) | Hechos para este proyecto con `tools/generar_sonidos.py` | Propios | — | `assets/sonidos/*.wav` |

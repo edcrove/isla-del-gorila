@@ -12,6 +12,7 @@ const TECLAS := {
 	"agacharse": [KEY_C, KEY_ENTER, KEY_KP_ENTER],
 	"disparar": [KEY_SPACE],
 	"cambiar_arma": [KEY_Q],
+	"pausa": [KEY_ESCAPE, KEY_P],
 }
 
 const BOTONES_MOUSE := {

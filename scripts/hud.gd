@@ -1,0 +1,273 @@
+class_name Hud
+extends CanvasLayer
+## Lo que se ve encima del juego: corazones, balas, arma, cansancio,
+## vida del gorila, avisos, pausa y carteles de victoria/derrota.
+
+signal jugar_de_nuevo
+signal ir_al_menu
+
+const COLOR_TEXTO := Color(0.95, 0.92, 0.8)
+
+var _jugador: Jugador
+var _corazones: Corazones
+var _nombre: Label
+var _balas: Label
+var _arma: Label
+var _oro: Label
+var _aguante: ProgressBar
+var _aviso: Label
+var _barra_gorila: ProgressBar
+var _caja_gorila: VBoxContainer
+var _pausa: Control
+var _final: Control
+var _titulo_final: Label
+var _boton_final: Button
+var _tiempo_aviso := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_armar_panel()
+	_armar_aviso()
+	_armar_gorila()
+	_armar_pausa()
+	_armar_final()
+
+
+func conectar(jugador: Jugador) -> void:
+	_jugador = jugador
+	_nombre.text = Partida.nombre
+	jugador.estado_cambiado.connect(_actualizar)
+	jugador.aviso.connect(mostrar_aviso)
+	_actualizar()
+
+
+func _process(delta: float) -> void:
+	if _jugador:
+		_aguante.value = _jugador.aguante / _jugador.aguante_max * 100.0
+		_aguante.modulate = Color(1.0, 0.4, 0.3) if _jugador.cansado else Color.WHITE
+	if _tiempo_aviso > 0.0:
+		_tiempo_aviso -= delta
+		_aviso.modulate.a = clampf(_tiempo_aviso, 0.0, 1.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pausa") and not _final.visible:
+		_alternar_pausa()
+		get_viewport().set_input_as_handled()
+
+
+func mostrar_aviso(texto: String, segundos := 3.5) -> void:
+	_aviso.text = texto
+	_tiempo_aviso = segundos
+	_aviso.modulate.a = 1.0
+
+
+func mostrar_gorila(visible_ahora: bool) -> void:
+	_caja_gorila.visible = visible_ahora
+
+
+func actualizar_gorila(vida: int, maxima: int) -> void:
+	_barra_gorila.max_value = maxima
+	_barra_gorila.value = vida
+
+
+func mostrar_victoria() -> void:
+	_mostrar_final("¡Ganaste!", Color(1.0, 0.85, 0.3))
+
+
+func mostrar_derrota() -> void:
+	_mostrar_final("Inténtalo de nuevo", Color(0.95, 0.4, 0.3))
+
+
+func _actualizar() -> void:
+	_corazones.cantidad = _jugador.corazones
+	_corazones.queue_redraw()
+	_balas.text = "Balas: %d / %d" % [_jugador.balas, Reglas.BALAS_MAX]
+	_balas.modulate = Color(1.0, 0.45, 0.35) if _jugador.balas == 0 else Color.WHITE
+	var es_escopeta := _jugador.arma == Jugador.Arma.ESCOPETA
+	_arma.text = "Arma: %s   (Q cambia)" % ("Escopeta" if es_escopeta else "Machete")
+	_oro.visible = _jugador.tiene_oro
+
+
+func _alternar_pausa() -> void:
+	var pausar := not get_tree().paused
+	get_tree().paused = pausar
+	_pausa.visible = pausar
+	if pausar:
+		(_pausa.find_child("Seguir", true, false) as Button).grab_focus()
+
+
+func _mostrar_final(texto: String, color: Color) -> void:
+	_titulo_final.text = texto
+	_titulo_final.add_theme_color_override("font_color", color)
+	_final.visible = true
+	_caja_gorila.visible = false
+	_boton_final.grab_focus()
+
+
+# --- Armado ----------------------------------------------------------------
+
+
+func _armar_panel() -> void:
+	var panel := VBoxContainer.new()
+	panel.position = Vector2(24, 18)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_constant_override("separation", 6)
+	add_child(panel)
+	_nombre = _etiqueta(26)
+	panel.add_child(_nombre)
+	_corazones = Corazones.new()
+	_corazones.custom_minimum_size = Vector2(150, 42)
+	panel.add_child(_corazones)
+	_balas = _etiqueta(22)
+	panel.add_child(_balas)
+	_arma = _etiqueta(20)
+	panel.add_child(_arma)
+	var fila := HBoxContainer.new()
+	fila.add_child(_etiqueta(18, "Aguante"))
+	_aguante = ProgressBar.new()
+	_aguante.custom_minimum_size = Vector2(150, 16)
+	_aguante.show_percentage = false
+	_aguante.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila.add_child(_aguante)
+	panel.add_child(fila)
+	_oro = _etiqueta(22, "¡Tenés el oro! Subí al barco")
+	_oro.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	_oro.visible = false
+	panel.add_child(_oro)
+
+
+func _armar_aviso() -> void:
+	_aviso = _etiqueta(28)
+	_aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_aviso.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_aviso.offset_top = -110
+	_aviso.offset_bottom = -60
+	_aviso.modulate.a = 0.0
+	add_child(_aviso)
+
+
+func _armar_gorila() -> void:
+	_caja_gorila = VBoxContainer.new()
+	_caja_gorila.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_caja_gorila.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_caja_gorila.offset_top = 18
+	_caja_gorila.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var titulo := _etiqueta(22, "Gorila gigante")
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caja_gorila.add_child(titulo)
+	_barra_gorila = ProgressBar.new()
+	_barra_gorila.custom_minimum_size = Vector2(420, 22)
+	_barra_gorila.show_percentage = false
+	_barra_gorila.modulate = Color(1.0, 0.45, 0.35)
+	_caja_gorila.add_child(_barra_gorila)
+	_caja_gorila.visible = false
+	add_child(_caja_gorila)
+
+
+func _armar_pausa() -> void:
+	_pausa = _pantalla_oscura()
+	var caja := _caja_centrada(_pausa)
+	caja.add_child(_titulo("Pausa", COLOR_TEXTO))
+	var seguir := _boton("Seguir", _alternar_pausa)
+	seguir.name = "Seguir"
+	caja.add_child(seguir)
+	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
+	caja.add_child(_etiqueta(18, _texto_controles()))
+
+
+func _armar_final() -> void:
+	_final = _pantalla_oscura()
+	var caja := _caja_centrada(_final)
+	_titulo_final = _titulo("", COLOR_TEXTO)
+	caja.add_child(_titulo_final)
+	_boton_final = _boton("Jugar de nuevo", jugar_de_nuevo.emit)
+	caja.add_child(_boton_final)
+	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
+
+
+func _pantalla_oscura() -> Control:
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.0, 0.0, 0.0, 0.65)
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fondo.visible = false
+	add_child(fondo)
+	return fondo
+
+
+func _caja_centrada(padre: Control) -> VBoxContainer:
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	padre.add_child(centro)
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 16)
+	centro.add_child(caja)
+	return caja
+
+
+func _titulo(texto: String, color: Color) -> Label:
+	var titulo := _etiqueta(64, texto)
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	titulo.add_theme_color_override("font_color", color)
+	return titulo
+
+
+func _boton(texto: String, al_tocar: Callable) -> Button:
+	var boton := Button.new()
+	boton.text = texto
+	boton.custom_minimum_size = Vector2(320, 56)
+	boton.add_theme_font_size_override("font_size", 26)
+	boton.pressed.connect(al_tocar)
+	return boton
+
+
+func _etiqueta(tamano: int, texto := "") -> Label:
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	etiqueta.add_theme_font_size_override("font_size", tamano)
+	etiqueta.add_theme_color_override("font_color", COLOR_TEXTO)
+	etiqueta.add_theme_color_override("font_outline_color", Color.BLACK)
+	etiqueta.add_theme_constant_override("outline_size", 6)
+	return etiqueta
+
+
+static func _texto_controles() -> String:
+	return (
+		"\n"
+		. join(
+			[
+				"Moverse: flechas o W A S D",
+				"Correr: Shift      Agacharse: Enter o C",
+				"Disparar: Espacio o clic      Apuntar: mouse",
+				"Cambiar arma: Q      Pausa: Esc",
+			]
+		)
+	)
+
+
+## Corazones dibujados a mano (no dependen de que la fuente tenga el símbolo).
+class Corazones:
+	extends Control
+
+	var cantidad := 3
+
+	func _draw() -> void:
+		for i in Reglas.CORAZONES_MAX:
+			var lleno := i < cantidad
+			var color := Color(0.9, 0.1, 0.15) if lleno else Color(0.25, 0.25, 0.25)
+			_corazon(Vector2(22 + i * 46, 22), 16.0, color)
+
+	func _corazon(centro: Vector2, r: float, color: Color) -> void:
+		draw_circle(centro + Vector2(-r * 0.5, -r * 0.25), r * 0.55, color)
+		draw_circle(centro + Vector2(r * 0.5, -r * 0.25), r * 0.55, color)
+		var punta := PackedVector2Array(
+			[
+				centro + Vector2(-r * 1.02, -r * 0.05),
+				centro + Vector2(r * 1.02, -r * 0.05),
+				centro + Vector2(0.0, r * 1.0),
+			]
+		)
+		draw_colored_polygon(punta, color)

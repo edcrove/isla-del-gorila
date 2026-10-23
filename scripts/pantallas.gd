@@ -1,0 +1,71 @@
+class_name Pantallas
+extends RefCounted
+## Piezas comunes de las pantallas de menú.
+
+const COLOR_TEXTO := Color(0.95, 0.92, 0.8)
+const COLOR_TITULO := Color(1.0, 0.8, 0.3)
+
+
+static func fondo_selva(padre: Control) -> void:
+	padre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fondo := TextureRect.new()
+	var degradado := Gradient.new()
+	degradado.set_color(0, Color(0.02, 0.05, 0.03))
+	degradado.set_color(1, Color(0.06, 0.16, 0.08))
+	var textura := GradientTexture2D.new()
+	textura.gradient = degradado
+	textura.fill_from = Vector2(0.5, 0.0)
+	textura.fill_to = Vector2(0.5, 1.0)
+	fondo.texture = textura
+	fondo.stretch_mode = TextureRect.STRETCH_SCALE
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	padre.add_child(fondo)
+
+
+static func caja_centrada(padre: Control) -> VBoxContainer:
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	padre.add_child(centro)
+	var caja := VBoxContainer.new()
+	caja.alignment = BoxContainer.ALIGNMENT_CENTER
+	caja.add_theme_constant_override("separation", 18)
+	centro.add_child(caja)
+	return caja
+
+
+static func titulo(texto: String, tamano: int) -> Label:
+	var etiqueta := texto_simple(texto, tamano)
+	etiqueta.add_theme_color_override("font_color", COLOR_TITULO)
+	return etiqueta
+
+
+static func texto(contenido: String, tamano: int) -> Label:
+	return texto_simple(contenido, tamano)
+
+
+static func texto_simple(contenido: String, tamano: int) -> Label:
+	var etiqueta := Label.new()
+	etiqueta.text = contenido
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.add_theme_font_size_override("font_size", tamano)
+	etiqueta.add_theme_color_override("font_color", COLOR_TEXTO)
+	etiqueta.add_theme_color_override("font_outline_color", Color.BLACK)
+	etiqueta.add_theme_constant_override("outline_size", 8)
+	return etiqueta
+
+
+static func boton(texto_boton: String, al_tocar: Callable) -> Button:
+	var nuevo := Button.new()
+	nuevo.text = texto_boton
+	nuevo.custom_minimum_size = Vector2(320, 60)
+	nuevo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	nuevo.add_theme_font_size_override("font_size", 28)
+	nuevo.pressed.connect(al_tocar)
+	return nuevo
+
+
+static func espacio(alto: float) -> Control:
+	var hueco := Control.new()
+	hueco.custom_minimum_size = Vector2(0, alto)
+	return hueco

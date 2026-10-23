@@ -1,6 +1,11 @@
+class_name CamaraSeguimiento
 extends Camera3D
 ## Cámara alta, detrás del jugador, mirándolo desde ~30 grados.
 ## No gira con el personaje: "adelante" en pantalla siempre es hacia el fondo.
+## Los árboles que tapan al jugador se vuelven transparentes.
+
+const ALFA_ARBOL_TRANSPARENTE := 0.25
+const MAX_OBSTACULOS := 6
 
 @export var objetivo: Node3D
 @export_range(10.0, 80.0) var angulo_grados := 30.0
@@ -8,6 +13,10 @@ extends Camera3D
 @export var suavizado := 6.0
 ## Punto del personaje al que apunta la cámara (más o menos el pecho).
 @export var altura_mira := 1.2
+## Si es falso, la cámara se queda quieta y solo gira para mirar al objetivo.
+@export var seguir_posicion := true
+
+var _transparentes := {}
 
 
 func _ready() -> void:
@@ -17,13 +26,50 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if objetivo == null:
+	if not is_instance_valid(objetivo):
 		return
-	global_position = global_position.lerp(_posicion_deseada(), minf(suavizado * delta, 1.0))
+	if seguir_posicion:
+		var paso := minf(suavizado * delta, 1.0)
+		global_position = global_position.lerp(_posicion_deseada(), paso)
 	look_at(objetivo.global_position + Vector3.UP * altura_mira)
+	_aclarar_arboles_que_tapan()
 
 
 func _posicion_deseada() -> Vector3:
 	var angulo := deg_to_rad(angulo_grados)
 	var desfase := Vector3(0.0, sin(angulo), cos(angulo)) * distancia
 	return objetivo.global_position + Vector3.UP * altura_mira + desfase
+
+
+func _aclarar_arboles_que_tapan() -> void:
+	var tapan := {}
+	var excluir: Array[RID] = []
+	var hasta := objetivo.global_position + Vector3.UP
+	var espacio := get_world_3d().direct_space_state
+	for i in MAX_OBSTACULOS:
+		var mascara := Reglas.CAPA_MUNDO | Reglas.CAPA_FOLLAJE
+		var consulta := PhysicsRayQueryParameters3D.create(global_position, hasta, mascara, excluir)
+		var choque := espacio.intersect_ray(consulta)
+		if choque.is_empty():
+			break
+		excluir.append(choque.rid)
+		var cuerpo := choque.collider as Node
+		if cuerpo and cuerpo.has_meta("arbol"):
+			tapan[cuerpo.get_meta("arbol")] = true
+	for arbol in _transparentes:
+		if not tapan.has(arbol) and is_instance_valid(arbol):
+			_transparente(arbol, false)
+	for arbol in tapan:
+		if not _transparentes.has(arbol):
+			_transparente(arbol, true)
+	_transparentes = tapan
+
+
+func _transparente(arbol: Node, si: bool) -> void:
+	for material: StandardMaterial3D in arbol.get_meta("materiales"):
+		if si:
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			material.albedo_color.a = ALFA_ARBOL_TRANSPARENTE
+		else:
+			material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			material.albedo_color.a = 1.0

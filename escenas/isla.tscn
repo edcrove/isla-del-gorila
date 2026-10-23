@@ -1,16 +1,20 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/isla.gd" id="1_isla"]
 [ext_resource type="PackedScene" path="res://escenas/jugador.tscn" id="2_jugador"]
 [ext_resource type="Script" path="res://scripts/camara_seguimiento.gd" id="3_camara"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="4_hud"]
 
 [node name="Isla" type="Node3D"]
 script = ExtResource("1_isla")
 
 [node name="Jugador" parent="." instance=ExtResource("2_jugador")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 40)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 58)
 
 [node name="Camara" type="Camera3D" parent="." node_paths=PackedStringArray("objetivo")]
 script = ExtResource("3_camara")
 objetivo = NodePath("../Jugador")
 current = true
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("4_hud")

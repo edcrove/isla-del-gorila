@@ -1,19 +1,16 @@
 # La Isla del Gorila
 
-Juego de aventura con vista desde arriba inclinada: atravesar la selva, sobrevivir a los animales, vencer al gorila gigante y escapar con el tesoro en barco. Idea de Nicolás y Valentina.
+Juego de aventura 3D con cámara alta detrás del personaje: cruzar la selva, sobrevivir a los animales, vencer al gorila gigante y escapar en barco con el tesoro. Idea de Nicolás y Valentina.
 
 Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 
-## Stack (todo gratis)
+**Estado:** versión "caja gris" completa y jugable de principio a fin. Los personajes, los animales y la isla son formas simples (cubos, esferas); el arte final va después.
 
-- Motor: **Godot 4** (última estable), GDScript.
-- 3D: Blender · 2D/texturas: Krita, GIMP · Sonido: Audacity.
-- Assets: Kenney, Quaternius, Poly Haven, ambientCG (ver `CREDITOS.md`).
+## Cómo jugarlo
 
-## Abrir el proyecto
-
-1. Instalar Godot 4.
+1. Instalar [Godot 4.7](https://godotengine.org/download) (versión estándar, no la de .NET).
 2. En el Project Manager: **Import** → elegir `project.godot` de esta carpeta.
+3. Apretar **F5** (o el botón ▶).
 
 ## Controles
 
@@ -21,11 +18,46 @@ Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 | --- | --- | --- |
 | Moverse | ← ↑ → ↓ | W A S D |
 | Correr (se cansa) | Shift | Shift |
-| Agacharse | Enter | C |
+| Agacharse (esquiva cocos) | Enter | C |
 | Disparar | Espacio o clic izquierdo | Espacio o clic izquierdo |
+| Apuntar | mouse | mouse |
 | Cambiar arma | Q | Q |
+| Pausa | Esc | Esc |
 
-Al mover el mouse, el personaje apunta hacia el cursor; sin mouse, mira hacia donde camina.
+Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira.
+
+## Cómo es una partida
+
+1. Pantalla de inicio → elegir nena o varón (mismas habilidades) → escribir el nombre.
+2. Arranca en el sur de la isla con 3 corazones y 5 balas. Hay un sendero hacia el norte.
+3. Por el camino hay grupos de serpientes, panteras y cocodrilos, y balas tiradas (no hay corazones).
+4. Al norte, un claro con antorchas: el gorila gigante. De lejos tira cocos (hay que agacharse) y de cerca golpea. Ahí van apareciendo balas y corazones.
+5. Al vencerlo aparecen el cofre con el oro y el barco en la orilla norte. Con el oro, subir al barco → "¡Ganaste!".
+6. Sin corazones → "Inténtalo de nuevo" y se vuelve a empezar desde cero.
+
+## Reglas (en `scripts/reglas.gd`)
+
+| | Tiros | Machetazos |
+| --- | --- | --- |
+| Serpiente | 1 (alcanza con medio) | 1 |
+| Pantera | 2 | 4 |
+| Cocodrilo | 2 | 4 |
+| Gorila | 20 | 40 |
+
+- Balas: arranca con 5, máximo 15, cada bala es un tiro.
+- Corazones: 3 como máximo. Cada ataque saca uno; después hay 1,3 s sin recibir daño.
+- Animales: persiguen → se preparan (los ojos se ponen rojos) → atacan → retroceden unos pasos → esperan → vuelven. Los tiempos están en `scripts/animal.gd` para ajustar probando.
+
+## Prueba automática
+
+Con Godot instalado, desde esta carpeta:
+
+```
+godot --headless --import            # la primera vez, importa los sonidos
+godot --headless res://pruebas/prueba_juego.tscn
+```
+
+Juega una partida sola (disparos, machete, ataques, cocos, gorila, barco, victoria y derrota) y termina con `TODO OK` si todo funciona.
 
 ## Estructura
 
@@ -33,11 +65,17 @@ Al mover el mouse, el personaje apunta hacia el cursor; sin mouse, mira hacia do
 escenas/        escenas de Godot (.tscn)
 scripts/        scripts GDScript (.gd)
 assets/
-  modelos/      .glb / .gltf
-  texturas/
-  sonidos/      .ogg (música), .wav (efectos)
+  sonidos/      efectos y música (.wav), generados por tools/generar_sonidos.py
+  modelos/      (vacío) modelos .glb para el arte final
+  texturas/     (vacío)
+pruebas/        prueba automática de punta a punta
+tools/          scripts auxiliares
 arte-concepto/  ilustraciones de referencia
 ```
+
+## Exportar (Windows, Mac, Linux)
+
+En Godot: **Editor → Manage Export Templates → Download**, después **Project → Export**, agregar las plataformas y exportar.
 
 ## Convenciones
 

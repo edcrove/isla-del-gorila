@@ -1,21 +1,143 @@
 extends Node3D
-## Isla "caja gris": suelo, agua, árboles de cubos y ambiente oscuro con niebla.
-## Se arma por código para poder cambiar tamaños sin tocar la escena.
+## Nivel 1: arma la isla, ubica animales y objetos, y maneja cómo se gana y se pierde.
+## Todo se genera por código con una semilla fija: la isla es siempre igual.
 
-const INICIO_JUGADOR := Vector3(0.0, 0.0, 40.0)
+const RADIO_ISLA := 70.0
+## Desde acá empieza la playa (sin árboles).
+const RADIO_SELVA := 64.0
+const LIMITE_JUGADOR := 68.5
+const INICIO := Vector3(0.0, 0.0, 58.0)
+## Donde termina el sendero y empieza el claro del gorila.
+const FIN_SENDERO_Z := -30.0
+const CENTRO_ZONA_GORILA := Vector3(0.0, 0.0, -46.0)
+const RADIO_ZONA_GORILA := 17.0
+const POSICION_BARCO := Vector3(0.0, 0.0, -73.0)
+const ANCHO_SENDERO := 3.0
 
-@export var radio_isla := 60.0
-@export var cantidad_arboles := 160
-## Zona sin árboles alrededor del punto de partida del jugador.
-@export var radio_libre_inicio := 6.0
+## Grupos de animales a lo largo del sendero, de más fácil a más difícil.
+const MANADAS := [
+	["serpiente"],
+	["serpiente", "serpiente"],
+	["pantera"],
+	["serpiente", "cocodrilo"],
+	["pantera", "serpiente"],
+	["cocodrilo", "cocodrilo"],
+	["pantera", "pantera"],
+	["cocodrilo", "serpiente", "serpiente"],
+	["pantera", "cocodrilo", "serpiente"],
+]
+const PILAS_DE_BALAS := 14
+const BALAS_SUELTAS := 8
+const BALAS_ZONA_INICIALES := 8
+const BALAS_ZONA_MINIMO := 6
+const CORAZONES_ZONA_INICIALES := 2
+const ESPERA_REPONER_BALAS := 7.0
+const ESPERA_REPONER_CORAZON := 20.0
+
+@export var cantidad_arboles := 380
 @export var semilla := 7
+
+var _azar := RandomNumberGenerator.new()
+var _sendero: PackedVector3Array = []
+var _ocupados: PackedVector3Array = []
+var _gorila: Gorila
+var _pelea_activa := false
+var _espera_balas := 0.0
+var _espera_corazon := 0.0
+
+@onready var _jugador: Jugador = $Jugador
+@onready var _camara: CamaraSeguimiento = $Camara
+@onready var _hud: Hud = $Hud
 
 
 func _ready() -> void:
+	_azar.seed = semilla
 	_crear_ambiente()
 	_crear_suelo()
-	_crear_agua()
-	_crear_arboles()
+	_crear_sendero()
+	_crear_zona_gorila()
+	_crear_animales()
+	_crear_balas()
+	_crear_selva()
+
+	_jugador.global_position = INICIO + Vector3.UP * 0.5
+	_jugador.limite_radio = LIMITE_JUGADOR
+	_jugador.murio.connect(_al_morir_jugador)
+	_hud.conectar(_jugador)
+	_hud.jugar_de_nuevo.connect(Partida.ir_a.bind(Partida.ESCENA_ISLA))
+	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
+	Sonido.musica("selva")
+
+
+func _physics_process(delta: float) -> void:
+	if _gorila == null or not _gorila.esta_vivo():
+		return
+	var distancia := (_jugador.global_position - CENTRO_ZONA_GORILA) * Vector3(1, 0, 1)
+	if not _pelea_activa and distancia.length() < RADIO_ZONA_GORILA:
+		_gorila.despertar()
+	if _pelea_activa:
+		_reponer_objetos_de_la_zona(delta)
+
+
+# --- Pelea final y final del juego ------------------------------------------
+
+
+func _al_despertar_gorila() -> void:
+	_pelea_activa = true
+	_hud.mostrar_gorila(true)
+	_hud.actualizar_gorila(_gorila.vida, _gorila.vida_max)
+	_hud.mostrar_aviso("¡El gorila gigante! Agachate (C o Enter) para esquivar los cocos", 5.0)
+
+
+## Para que nunca falten balas: con 15 como máximo no alcanza para los 20 tiros.
+func _reponer_objetos_de_la_zona(delta: float) -> void:
+	_espera_balas -= delta
+	_espera_corazon -= delta
+	if _espera_balas <= 0.0:
+		_espera_balas = ESPERA_REPONER_BALAS
+		if get_tree().get_nodes_in_group("balas_zona").size() < BALAS_ZONA_MINIMO:
+			for i in 2:
+				_objeto_en_zona(Recolectable.Tipo.BALA)
+	if _espera_corazon <= 0.0:
+		_espera_corazon = ESPERA_REPONER_CORAZON
+		if get_tree().get_nodes_in_group("corazones_zona").is_empty():
+			_objeto_en_zona(Recolectable.Tipo.CORAZON)
+
+
+func _al_morir_gorila(_enemigo: Enemigo) -> void:
+	_pelea_activa = false
+	_hud.mostrar_gorila(false)
+	_hud.mostrar_aviso("¡Venciste al gorila! Agarrá el tesoro", 5.0)
+	var cofre := Cofre.new()
+	cofre.abierto.connect(_hud.mostrar_aviso.bind("¡Tenés el oro! Corré al barco, al norte", 5.0))
+	add_child(cofre)
+	cofre.global_position = CENTRO_ZONA_GORILA + Vector3(0.0, 0.0, -5.0)
+	var barco := Barco.new()
+	# Diferido: subir al barco cambia la física y no se puede durante una colisión.
+	barco.abordado.connect(_victoria.bind(barco), CONNECT_DEFERRED)
+	barco.falta_oro.connect(_hud.mostrar_aviso.bind("Primero agarrá el oro del cofre", 3.0))
+	add_child(barco)
+	barco.global_position = POSICION_BARCO
+
+
+func _victoria(jugador: Jugador, barco: Barco) -> void:
+	jugador.subir_al_barco(barco.asiento)
+	_camara.seguir_posicion = false
+	_camara.objetivo = barco
+	Sonido.efecto("victoria")
+	var tween := create_tween()
+	var destino := barco.global_position + Vector3(0.0, 0.0, -45.0)
+	tween.tween_property(barco, "global_position", destino, 7.0).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(_hud.mostrar_victoria)
+
+
+func _al_morir_jugador() -> void:
+	await get_tree().create_timer(1.5).timeout
+	Sonido.efecto("derrota")
+	_hud.mostrar_derrota()
+
+
+# --- Armado de la isla ------------------------------------------------------
 
 
 func _crear_ambiente() -> void:
@@ -24,11 +146,12 @@ func _crear_ambiente() -> void:
 	ambiente.background_color = Color(0.02, 0.03, 0.04)
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	ambiente.ambient_light_color = Color(0.25, 0.35, 0.3)
-	ambiente.ambient_light_energy = 0.4
+	ambiente.ambient_light_energy = 0.45
 	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.glow_enabled = true
 	ambiente.fog_enabled = true
 	ambiente.fog_light_color = Color(0.08, 0.12, 0.1)
-	ambiente.fog_density = 0.025
+	ambiente.fog_density = 0.022
 	var mundo := WorldEnvironment.new()
 	mundo.environment = ambiente
 	add_child(mundo)
@@ -43,76 +166,243 @@ func _crear_ambiente() -> void:
 
 func _crear_suelo() -> void:
 	var forma := CylinderShape3D.new()
-	forma.radius = radio_isla
+	forma.radius = RADIO_ISLA
 	forma.height = 1.0
-	var malla := CylinderMesh.new()
-	malla.top_radius = radio_isla
-	malla.bottom_radius = radio_isla
-	malla.height = 1.0
-	var suelo := _cuerpo_estatico(forma, malla, Color(0.12, 0.16, 0.08))
-	suelo.position.y = -0.5
+	var suelo := StaticBody3D.new()
 	suelo.name = "Suelo"
+	suelo.position.y = -0.5
+	var colision := CollisionShape3D.new()
+	colision.shape = forma
+	suelo.add_child(colision)
+	suelo.add_child(_disco(RADIO_ISLA, 1.0, Color(0.35, 0.3, 0.2)))
 	add_child(suelo)
-
-
-func _crear_agua() -> void:
-	var malla := PlaneMesh.new()
-	malla.size = Vector2.ONE * radio_isla * 6.0
+	# Selva (más oscura) sobre la arena.
+	add_child(_disco(RADIO_SELVA, 0.02, Color(0.1, 0.14, 0.07), 0.0))
 	var agua := MeshInstance3D.new()
-	agua.name = "Agua"
-	agua.mesh = malla
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * RADIO_ISLA * 8.0
+	agua.mesh = plano
 	agua.position.y = -0.3
-	agua.material_override = _material(Color(0.02, 0.06, 0.1))
+	agua.material_override = Fabrica.material(Color(0.02, 0.06, 0.1))
 	add_child(agua)
 
 
-func _crear_arboles() -> void:
-	var azar := RandomNumberGenerator.new()
-	azar.seed = semilla
+func _crear_sendero() -> void:
+	var z := INICIO.z
+	while z >= FIN_SENDERO_Z:
+		_sendero.append(Vector3(9.0 * sin((INICIO.z - z) * 0.06), 0.0, z))
+		z -= 2.0
+	var color := Color(0.25, 0.2, 0.12)
+	for i in _sendero.size() - 1:
+		var a := _sendero[i]
+		var b := _sendero[i + 1]
+		var tramo := Fabrica.caja(Vector3(ANCHO_SENDERO, 0.02, a.distance_to(b) + 0.6), color)
+		add_child(tramo)
+		tramo.global_position = (a + b) / 2.0 + Vector3.UP * 0.03
+		tramo.rotation.y = Fabrica.angulo_hacia(b - a)
+
+
+func _crear_zona_gorila() -> void:
+	add_child(
+		_disco(RADIO_ZONA_GORILA + 1.0, 0.02, Color(0.16, 0.13, 0.08), 0.04, CENTRO_ZONA_GORILA)
+	)
+	# Antorchas alrededor del claro: se ven de lejos y marcan a dónde ir.
+	for i in 10:
+		var angulo := TAU * i / 10.0
+		var punto := CENTRO_ZONA_GORILA + Vector3(cos(angulo), 0.0, sin(angulo)) * RADIO_ZONA_GORILA
+		add_child(_antorcha(punto))
+		_ocupados.append(punto)
+	_gorila = Gorila.new()
+	_gorila.objetivo = _jugador
+	_gorila.centro_zona = CENTRO_ZONA_GORILA
+	_gorila.radio_zona = RADIO_ZONA_GORILA
+	add_child(_gorila)
+	_gorila.global_position = CENTRO_ZONA_GORILA + Vector3.UP * 0.1
+	_gorila.desperto.connect(_al_despertar_gorila)
+	_gorila.vida_cambiada.connect(_hud.actualizar_gorila)
+	_gorila.murio.connect(_al_morir_gorila)
+	for i in BALAS_ZONA_INICIALES:
+		_objeto_en_zona(Recolectable.Tipo.BALA)
+	for i in CORAZONES_ZONA_INICIALES:
+		_objeto_en_zona(Recolectable.Tipo.CORAZON)
+
+
+func _objeto_en_zona(tipo: Recolectable.Tipo) -> void:
+	var angulo := _azar.randf() * TAU
+	var distancia := _azar.randf_range(5.0, RADIO_ZONA_GORILA - 2.0)
+	var punto := CENTRO_ZONA_GORILA + Vector3(cos(angulo), 0.0, sin(angulo)) * distancia
+	var objeto := _recolectable(tipo, punto)
+	objeto.add_to_group("balas_zona" if tipo == Recolectable.Tipo.BALA else "corazones_zona")
+
+
+func _crear_animales() -> void:
+	for i in MANADAS.size():
+		var especies: Array = MANADAS[i]
+		var avance := 0.12 + 0.8 * i / float(MANADAS.size() - 1)
+		var indice := int(avance * (_sendero.size() - 1))
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		var punto := _sendero[indice] + _perpendicular(indice) * lado * _azar.randf_range(6.0, 9.0)
+		var manada: Array[Animal] = []
+		for especie in especies:
+			var animal := Animal.new()
+			animal.especie = especie
+			animal.objetivo = _jugador
+			animal.limite_radio = LIMITE_JUGADOR
+			add_child(animal)
+			var lugar := (
+				punto + Vector3(_azar.randf_range(-2.0, 2.0), 0.1, _azar.randf_range(-2.0, 2.0))
+			)
+			animal.global_position = lugar
+			animal.rotation.y = _azar.randf() * TAU
+			_ocupados.append(lugar)
+			manada.append(animal)
+		for animal in manada:
+			animal.manada = manada
+
+
+func _crear_balas() -> void:
+	for i in PILAS_DE_BALAS:
+		var indice := int((i + 0.5) / PILAS_DE_BALAS * (_sendero.size() - 1))
+		var lado := 1.0 if _azar.randf() < 0.5 else -1.0
+		var base := _sendero[indice] + _perpendicular(indice) * lado * _azar.randf_range(0.5, 3.0)
+		for j in _azar.randi_range(2, 3):
+			var punto := (
+				base + Vector3(_azar.randf_range(-0.8, 0.8), 0.0, _azar.randf_range(-0.8, 0.8))
+			)
+			_recolectable(Recolectable.Tipo.BALA, punto)
+	var colocadas := 0
+	while colocadas < BALAS_SUELTAS:
+		var punto := _punto_al_azar(RADIO_SELVA - 4.0)
+		if _distancia_al_sendero(punto) < 6.0 or _en_zona_gorila(punto, 4.0):
+			continue
+		_recolectable(Recolectable.Tipo.BALA, punto)
+		colocadas += 1
+
+
+func _crear_selva() -> void:
 	var arboles := Node3D.new()
 	arboles.name = "Arboles"
 	add_child(arboles)
 	var colocados := 0
-	while colocados < cantidad_arboles:
-		var punto := Vector3(
-			azar.randf_range(-radio_isla, radio_isla),
-			0.0,
-			azar.randf_range(-radio_isla, radio_isla)
-		)
-		if punto.length() > radio_isla - 2.0:
+	var intentos := 0
+	while colocados < cantidad_arboles and intentos < cantidad_arboles * 20:
+		intentos += 1
+		var punto := _punto_al_azar(RADIO_SELVA - 1.0)
+		if not _lugar_libre_para_arbol(punto):
 			continue
-		if punto.distance_to(INICIO_JUGADOR) < radio_libre_inicio:
-			continue
-		var alto := azar.randf_range(3.0, 7.0)
-		var ancho := azar.randf_range(0.6, 1.4)
-		arboles.add_child(_arbol(punto, ancho, alto))
+		arboles.add_child(_arbol(punto))
+		_ocupados.append(punto)
 		colocados += 1
+	# Helechos y arbustos bajos, solo decorativos.
+	for i in 200:
+		var punto := _punto_al_azar(RADIO_SELVA - 1.0)
+		if _distancia_al_sendero(punto) < ANCHO_SENDERO or _en_zona_gorila(punto, 0.0):
+			continue
+		var arbusto := Fabrica.esfera(_azar.randf_range(0.4, 0.9), Color(0.07, 0.15, 0.05), punto)
+		arbusto.scale.y = 0.5
+		arboles.add_child(arbusto)
 
 
-func _arbol(punto: Vector3, ancho: float, alto: float) -> StaticBody3D:
-	var forma := BoxShape3D.new()
-	forma.size = Vector3(ancho, alto, ancho)
-	var malla := BoxMesh.new()
-	malla.size = forma.size
-	var arbol := _cuerpo_estatico(forma, malla, Color(0.08, 0.12, 0.06))
-	arbol.position = punto + Vector3.UP * alto / 2.0
-	return arbol
+func _lugar_libre_para_arbol(punto: Vector3) -> bool:
+	if _distancia_al_sendero(punto) < ANCHO_SENDERO:
+		return false
+	if _en_zona_gorila(punto, 2.0) or punto.distance_to(INICIO) < 6.0:
+		return false
+	for ocupado in _ocupados:
+		if punto.distance_to(ocupado) < 2.2:
+			return false
+	return true
 
 
-func _cuerpo_estatico(forma: Shape3D, malla: Mesh, color: Color) -> StaticBody3D:
-	var cuerpo := StaticBody3D.new()
+## Árbol: tronco (choca) y copa (no choca, pero la cámara la detecta
+## para hacerla transparente si tapa al jugador).
+func _arbol(punto: Vector3) -> StaticBody3D:
+	var alto := _azar.randf_range(2.5, 4.5)
+	var radio_copa := _azar.randf_range(1.4, 2.4)
+	var tronco := StaticBody3D.new()
+	tronco.collision_layer = Reglas.CAPA_MUNDO
+	tronco.position = punto
+	var forma := CylinderShape3D.new()
+	forma.radius = 0.35
+	forma.height = alto
 	var colision := CollisionShape3D.new()
 	colision.shape = forma
-	cuerpo.add_child(colision)
-	var visual := MeshInstance3D.new()
-	visual.mesh = malla
-	visual.material_override = _material(color)
-	cuerpo.add_child(visual)
-	return cuerpo
+	colision.position.y = alto / 2.0
+	tronco.add_child(colision)
+	var palo := Fabrica.cilindro(0.3, alto, Color(0.15, 0.1, 0.06), Vector3.UP * alto / 2.0)
+	tronco.add_child(palo)
+
+	var verde := Color(0.06, 0.13 + _azar.randf() * 0.06, 0.05)
+	var copa := StaticBody3D.new()
+	copa.collision_layer = Reglas.CAPA_FOLLAJE
+	copa.collision_mask = 0
+	copa.position.y = alto + radio_copa * 0.5
+	copa.add_child(Fabrica.colision_esfera(radio_copa))
+	var hojas := Fabrica.esfera(radio_copa, verde)
+	hojas.scale.y = 0.75
+	copa.add_child(hojas)
+	tronco.add_child(copa)
+
+	var materiales := [palo.material_override, hojas.material_override]
+	tronco.set_meta("materiales", materiales)
+	tronco.set_meta("arbol", tronco)
+	copa.set_meta("arbol", tronco)
+	return tronco
 
 
-func _material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
-	return material
+func _antorcha(punto: Vector3) -> Node3D:
+	var antorcha := Node3D.new()
+	antorcha.position = punto
+	antorcha.add_child(Fabrica.cilindro(0.08, 1.6, Color(0.2, 0.12, 0.05), Vector3.UP * 0.8))
+	antorcha.add_child(Fabrica.esfera(0.18, Color(1.0, 0.55, 0.15), Vector3.UP * 1.7, 6.0))
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.55, 0.2)
+	luz.light_energy = 2.0
+	luz.omni_range = 7.0
+	luz.position = Vector3.UP * 1.9
+	antorcha.add_child(luz)
+	return antorcha
+
+
+func _recolectable(tipo: Recolectable.Tipo, punto: Vector3) -> Recolectable:
+	var objeto := Recolectable.new()
+	objeto.tipo = tipo
+	add_child(objeto)
+	objeto.global_position = punto
+	_ocupados.append(punto)
+	return objeto
+
+
+func _disco(
+	radio: float, alto: float, color: Color, y := 0.0, centro := Vector3.ZERO
+) -> MeshInstance3D:
+	var disco := Fabrica.cilindro(radio, alto, color, centro + Vector3.UP * y)
+	return disco
+
+
+# --- Geometría --------------------------------------------------------------
+
+
+func _punto_al_azar(radio: float) -> Vector3:
+	var angulo := _azar.randf() * TAU
+	var distancia := sqrt(_azar.randf()) * radio
+	return Vector3(cos(angulo), 0.0, sin(angulo)) * distancia
+
+
+func _perpendicular(indice: int) -> Vector3:
+	var siguiente := mini(indice + 1, _sendero.size() - 1)
+	var anterior := maxi(siguiente - 1, 0)
+	var direccion := (_sendero[siguiente] - _sendero[anterior]).normalized()
+	return Vector3(-direccion.z, 0.0, direccion.x)
+
+
+func _distancia_al_sendero(punto: Vector3) -> float:
+	var minima := INF
+	for i in _sendero.size() - 1:
+		var cercano := Geometry3D.get_closest_point_to_segment(punto, _sendero[i], _sendero[i + 1])
+		minima = minf(minima, punto.distance_to(cercano))
+	return minima
+
+
+func _en_zona_gorila(punto: Vector3, margen: float) -> bool:
+	return punto.distance_to(CENTRO_ZONA_GORILA) < RADIO_ZONA_GORILA + margen

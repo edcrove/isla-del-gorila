@@ -6,13 +6,25 @@ config_version=5
 [application]
 
 config/name="La Isla del Gorila"
-run/main_scene="res://escenas/isla.tscn"
+run/main_scene="res://escenas/menu_inicio.tscn"
 
 [autoload]
 
 Controles="*res://scripts/controles.gd"
+Partida="*res://scripts/partida.gd"
+Sonido="*res://scripts/sonido.gd"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="jugador"
+3d_physics/layer_3="animales"
+3d_physics/layer_4="recolectables"
+3d_physics/layer_5="follaje"
