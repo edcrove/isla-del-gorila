@@ -35,12 +35,23 @@ const ESPERA_REPONER_BALAS := 5.0
 const BALAS_POR_REPOSICION := 3
 const ESPERA_REPONER_CORAZON := 15.0
 
+## Plantas decorativas: cuántas, a qué distancia mínima del sendero y de qué tamaño.
+const PLANTAS := [
+	{"planta": "helecho", "cantidad": 1400, "lejos_sendero": 1.8, "escala": Vector2(2.0, 3.5), "sombras": false},
+	{"planta": "calathea", "cantidad": 500, "lejos_sendero": 2.0, "escala": Vector2(2.5, 4.0), "sombras": false},
+	{"planta": "anturio", "cantidad": 400, "lejos_sendero": 2.5, "escala": Vector2(2.0, 3.0), "sombras": false},
+	{"planta": "pachira", "cantidad": 140, "lejos_sendero": 3.5, "escala": Vector2(2.0, 3.0), "sombras": true},
+	{"planta": "rocas", "cantidad": 40, "lejos_sendero": 3.0, "escala": Vector2(0.4, 0.9), "sombras": true},
+]
+
 @export var cantidad_arboles := 380
 @export var semilla := 7
 
 var _azar := RandomNumberGenerator.new()
 var _sendero: PackedVector3Array = []
 var _ocupados: PackedVector3Array = []
+## Dónde quedaron balas y corazones, para no taparlos con plantas.
+var _objetos: PackedVector3Array = []
 var _gorila: Gorila
 var _pelea_activa := false
 var _espera_balas := 0.0
@@ -175,10 +186,14 @@ func _crear_suelo() -> void:
 	var colision := CollisionShape3D.new()
 	colision.shape = forma
 	suelo.add_child(colision)
-	suelo.add_child(_disco(RADIO_ISLA, 1.0, Color(0.35, 0.3, 0.2)))
+	var arena := _disco(RADIO_ISLA, 1.0, Color.WHITE)
+	arena.material_override = Fabrica.material_textura("arena", 0.5, Color(1.0, 0.9, 0.72))
+	suelo.add_child(arena)
 	add_child(suelo)
-	# Selva (más oscura) sobre la arena.
-	add_child(_disco(RADIO_SELVA, 0.02, Color(0.1, 0.14, 0.07), 0.0))
+	# Selva (hojarasca) sobre la arena.
+	var selva := _disco(RADIO_SELVA, 0.02, Color.WHITE, 0.0)
+	selva.material_override = Fabrica.material_textura("hojarasca", 0.3, Color(0.75, 0.8, 0.7))
+	add_child(selva)
 	var agua := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE * RADIO_ISLA * 8.0
@@ -193,20 +208,21 @@ func _crear_sendero() -> void:
 	while z >= FIN_SENDERO_Z:
 		_sendero.append(Vector3(9.0 * sin((INICIO.z - z) * 0.06), 0.0, z))
 		z -= 2.0
-	var color := Color(0.25, 0.2, 0.12)
+	var barro := Fabrica.material_textura("barro", 0.35)
 	for i in _sendero.size() - 1:
 		var a := _sendero[i]
 		var b := _sendero[i + 1]
-		var tramo := Fabrica.caja(Vector3(ANCHO_SENDERO, 0.02, a.distance_to(b) + 0.6), color)
+		var tramo := Fabrica.caja(Vector3(ANCHO_SENDERO, 0.02, a.distance_to(b) + 0.6), Color.WHITE)
+		tramo.material_override = barro
 		add_child(tramo)
 		tramo.global_position = (a + b) / 2.0 + Vector3.UP * 0.03
 		tramo.rotation.y = Fabrica.angulo_hacia(b - a)
 
 
 func _crear_zona_gorila() -> void:
-	add_child(
-		_disco(RADIO_ZONA_GORILA + 1.0, 0.02, Color(0.16, 0.13, 0.08), 0.04, CENTRO_ZONA_GORILA)
-	)
+	var claro := _disco(RADIO_ZONA_GORILA + 1.0, 0.02, Color.WHITE, 0.04, CENTRO_ZONA_GORILA)
+	claro.material_override = Fabrica.material_textura("barro", 0.3, Color(0.8, 0.75, 0.7))
+	add_child(claro)
 	# Antorchas alrededor del claro: se ven de lejos y marcan a dónde ir.
 	for i in 10:
 		var angulo := TAU * i / 10.0
@@ -294,14 +310,38 @@ func _crear_selva() -> void:
 		arboles.add_child(_arbol(punto))
 		_ocupados.append(punto)
 		colocados += 1
-	# Helechos y arbustos bajos, solo decorativos.
-	for i in 200:
-		var punto := _punto_al_azar(RADIO_SELVA - 1.0)
-		if _distancia_al_sendero(punto) < ANCHO_SENDERO or _en_zona_gorila(punto, 0.0):
-			continue
-		var arbusto := Fabrica.esfera(_azar.randf_range(0.4, 0.9), Color(0.07, 0.15, 0.05), punto)
-		arbusto.scale.y = 0.5
-		arboles.add_child(arbusto)
+	_crear_plantas()
+
+
+## Plantas de verdad (solo decorativas, no chocan). Las bajas pueden estar
+## cerca del sendero; las altas y las rocas, más lejos para no tapar.
+func _crear_plantas() -> void:
+	var plantas := Node3D.new()
+	plantas.name = "Plantas"
+	add_child(plantas)
+	for datos in PLANTAS:
+		var lugares: Array[Transform3D] = []
+		var intentos := 0
+		while lugares.size() < datos["cantidad"] and intentos < datos["cantidad"] * 10:
+			intentos += 1
+			var punto := _punto_al_azar(RADIO_SELVA - 0.5)
+			if not _lugar_libre_para_planta(punto, datos["lejos_sendero"]):
+				continue
+			var escala := _azar.randf_range(datos["escala"].x, datos["escala"].y)
+			var base := Basis(Vector3.UP, _azar.randf() * TAU).scaled(Vector3.ONE * escala)
+			lugares.append(Transform3D(base, punto))
+		Vegetacion.sembrar(plantas, datos["planta"], lugares, _azar, datos["sombras"])
+
+
+func _lugar_libre_para_planta(punto: Vector3, lejos_sendero: float) -> bool:
+	if _distancia_al_sendero(punto) < lejos_sendero or _en_zona_gorila(punto, 1.0):
+		return false
+	if punto.distance_to(INICIO) < 3.0:
+		return false
+	for lugar in _objetos:
+		if punto.distance_to(lugar) < 1.2:
+			return false
+	return true
 
 
 func _lugar_libre_para_arbol(punto: Vector3) -> bool:
@@ -330,7 +370,8 @@ func _arbol(punto: Vector3) -> StaticBody3D:
 	colision.shape = forma
 	colision.position.y = alto / 2.0
 	tronco.add_child(colision)
-	var palo := Fabrica.cilindro(0.3, alto, Color(0.15, 0.1, 0.06), Vector3.UP * alto / 2.0)
+	var palo := Fabrica.cilindro(0.3, alto, Color.WHITE, Vector3.UP * alto / 2.0)
+	palo.material_override = Fabrica.material_textura("corteza", 0.8, Color(0.7, 0.65, 0.6))
 	tronco.add_child(palo)
 
 	var verde := Color(0.06, 0.13 + _azar.randf() * 0.06, 0.05)
@@ -371,6 +412,7 @@ func _recolectable(tipo: Recolectable.Tipo, punto: Vector3) -> Recolectable:
 	add_child(objeto)
 	objeto.global_position = punto
 	_ocupados.append(punto)
+	_objetos.append(punto)
 	return objeto
 
 

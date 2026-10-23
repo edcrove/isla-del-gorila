@@ -2,6 +2,16 @@ class_name Fabrica
 extends RefCounted
 ## Atajos para armar las piezas de "caja gris" por código.
 
+## Texturas de Poly Haven (CC0): color, relieve y rugosidad.
+const TEXTURAS := {
+	"hojarasca": "res://assets/texturas/forest_leaves_02/forest_leaves_02_%s_1k.jpg",
+	"barro": "res://assets/texturas/brown_mud_leaves_01/brown_mud_leaves_01_%s_1k.jpg",
+	"arena": "res://assets/texturas/coast_sand_01/coast_sand_01_%s_1k.jpg",
+	"corteza": "res://assets/texturas/bark_brown_02/bark_brown_02_%s_1k.jpg",
+}
+## Cómo se llama el mapa de color en cada textura (Poly Haven no es parejo).
+const NOMBRE_COLOR := {"hojarasca": "diffuse"}
+
 
 static func material(color: Color, brillo := 0.0) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
@@ -11,6 +21,23 @@ static func material(color: Color, brillo := 0.0) -> StandardMaterial3D:
 		mat.emission_enabled = true
 		mat.emission = color
 		mat.emission_energy_multiplier = brillo
+	return mat
+
+
+## Material con textura repetida en el mundo (triplanar): no hace falta
+## preparar coordenadas UV en las mallas armadas por código.
+## "escala" es cuántas veces se repite la textura por metro.
+static func material_textura(nombre: String, escala: float, tinte := Color.WHITE) -> StandardMaterial3D:
+	var ruta: String = TEXTURAS[nombre]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load(ruta % NOMBRE_COLOR.get(nombre, "diff"))
+	mat.albedo_color = tinte
+	mat.normal_enabled = true
+	mat.normal_texture = load(ruta % "nor_gl")
+	mat.roughness_texture = load(ruta % "rough")
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE * escala
 	return mat
 
 
