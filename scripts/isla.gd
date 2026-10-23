@@ -56,6 +56,7 @@ var _gorila: Gorila
 var _pelea_activa := false
 var _espera_balas := 0.0
 var _espera_corazon := 0.0
+var _luciernagas: CPUParticles3D
 
 @onready var _jugador: Jugador = $Jugador
 @onready var _camara: CamaraSeguimiento = $Camara
@@ -71,6 +72,7 @@ func _ready() -> void:
 	_crear_animales()
 	_crear_balas()
 	_crear_selva()
+	_crear_luciernagas()
 
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
 	_jugador.limite_radio = LIMITE_JUGADOR
@@ -82,6 +84,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_luciernagas.global_position = _jugador.global_position
 	if _gorila == null or not _gorila.esta_vivo():
 		return
 	var distancia := (_jugador.global_position - CENTRO_ZONA_GORILA) * Vector3(1, 0, 1)
@@ -164,6 +167,11 @@ func _crear_ambiente() -> void:
 	ambiente.fog_enabled = true
 	ambiente.fog_light_color = Color(0.08, 0.12, 0.1)
 	ambiente.fog_density = 0.022
+	# Niebla volumétrica: las antorchas y la luna "se ven" en el aire.
+	ambiente.volumetric_fog_enabled = true
+	ambiente.volumetric_fog_density = 0.012
+	ambiente.volumetric_fog_albedo = Color(0.5, 0.6, 0.55)
+	ambiente.volumetric_fog_length = 40.0
 	var mundo := WorldEnvironment.new()
 	mundo.environment = ambiente
 	add_child(mundo)
@@ -409,6 +417,35 @@ func _arbol(punto: Vector3) -> StaticBody3D:
 	tronco.set_meta("arbol", tronco)
 	copa.set_meta("arbol", tronco)
 	return tronco
+
+
+## Luciérnagas que acompañan al jugador (las partículas quedan en el mundo).
+func _crear_luciernagas() -> void:
+	_luciernagas = CPUParticles3D.new()
+	_luciernagas.amount = 90
+	_luciernagas.lifetime = 6.0
+	_luciernagas.local_coords = false
+	_luciernagas.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_luciernagas.emission_box_extents = Vector3(16.0, 1.5, 16.0)
+	_luciernagas.position = Vector3.UP * 1.5
+	_luciernagas.gravity = Vector3.ZERO
+	_luciernagas.direction = Vector3.UP
+	_luciernagas.spread = 180.0
+	_luciernagas.initial_velocity_min = 0.1
+	_luciernagas.initial_velocity_max = 0.4
+	var malla := SphereMesh.new()
+	malla.radius = 0.03
+	malla.height = 0.06
+	malla.material = Fabrica.material(Color(0.8, 1.0, 0.4), 6.0)
+	_luciernagas.mesh = malla
+	var parpadeo := Curve.new()
+	parpadeo.add_point(Vector2(0.0, 0.0))
+	parpadeo.add_point(Vector2(0.2, 1.0))
+	parpadeo.add_point(Vector2(0.5, 0.3))
+	parpadeo.add_point(Vector2(0.8, 1.0))
+	parpadeo.add_point(Vector2(1.0, 0.0))
+	_luciernagas.scale_amount_curve = parpadeo
+	add_child(_luciernagas)
 
 
 func _antorcha(punto: Vector3) -> Node3D:
