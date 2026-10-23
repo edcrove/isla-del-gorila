@@ -199,8 +199,27 @@ func _crear_suelo() -> void:
 	plano.size = Vector2.ONE * RADIO_ISLA * 8.0
 	agua.mesh = plano
 	agua.position.y = -0.3
-	agua.material_override = Fabrica.material(Color(0.02, 0.06, 0.1))
+	agua.material_override = _material_agua()
 	add_child(agua)
+
+
+func _material_agua() -> ShaderMaterial:
+	var ruido := FastNoiseLite.new()
+	ruido.frequency = 0.02
+	var textura := NoiseTexture2D.new()
+	textura.noise = ruido
+	textura.seamless = true
+	var relieve := NoiseTexture2D.new()
+	relieve.noise = ruido
+	relieve.seamless = true
+	relieve.as_normal_map = true
+	relieve.bump_strength = 6.0
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/agua.gdshader")
+	mat.set_shader_parameter("radio_isla", RADIO_ISLA)
+	mat.set_shader_parameter("ruido", textura)
+	mat.set_shader_parameter("ruido_relieve", relieve)
+	return mat
 
 
 func _crear_sendero() -> void:
