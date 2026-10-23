@@ -38,6 +38,8 @@ func _physics_process(delta: float) -> void:
 	for cuerpo in get_overlapping_bodies():
 		var jugador := cuerpo as Jugador
 		if jugador and jugador.vivo and _entregar(jugador):
+			var color := Color(1.0, 0.8, 0.3) if tipo == Tipo.BALA else Color(1.0, 0.25, 0.3)
+			Efectos.brillo(get_parent(), _visual.global_position, color)
 			queue_free()
 			return
 

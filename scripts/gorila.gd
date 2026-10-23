@@ -68,6 +68,7 @@ func recibir_danio(cantidad: int, _desde: Vector3) -> void:
 	despertar()
 	vida = maxi(vida - cantidad, 0)
 	Sonido.efecto("golpe", -2.0, 0.7)
+	Efectos.impacto(get_parent(), centro())
 	_material.albedo_color = Color(0.6, 0.6, 0.6)
 	create_tween().tween_property(_material, "albedo_color", COLOR, 0.2)
 	vida_cambiada.emit(vida, vida_max)
@@ -107,6 +108,8 @@ func _physics_process(delta: float) -> void:
 		Estado.PREPARANDO_GOLPE:
 			if _temporizador <= 0.0:
 				_bajar_brazos()
+				Efectos.polvo(get_parent(), global_position - transform.basis.z * radio(), 1.6)
+				Efectos.sacudir(self, 0.2, 0.25)
 				if objetivo.vivo and distancia <= DISTANCIA_GOLPE + TOLERANCIA_GOLPE:
 					objetivo.recibir_danio(1, global_position)
 				_estado = Estado.RETROCEDIENDO
@@ -155,6 +158,8 @@ func _morir() -> void:
 	var tween := create_tween()
 	tween.tween_property(_cuerpo, "rotation:x", PI / 2.0, 1.2).set_trans(Tween.TRANS_BOUNCE)
 	tween.parallel().tween_property(_cuerpo, "position:y", -0.6, 1.2)
+	tween.tween_callback(Efectos.polvo.bind(get_parent(), global_position, 3.0))
+	tween.tween_callback(Efectos.sacudir.bind(self, 0.5, 0.5))
 	murio.emit(self)
 
 

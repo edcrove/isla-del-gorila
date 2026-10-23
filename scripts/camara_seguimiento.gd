@@ -19,6 +19,8 @@ const ALTO_PASILLO := 7.0
 @export var seguir_posicion := true
 
 var _transparentes := {}
+var _sacudida := 0.0
+var _fuerza_sacudida := 0.0
 var _pasillo := BoxShape3D.new()
 
 
@@ -35,7 +37,22 @@ func _physics_process(delta: float) -> void:
 		var paso := minf(suavizado * delta, 1.0)
 		global_position = global_position.lerp(_posicion_deseada(), paso)
 	look_at(objetivo.global_position + Vector3.UP * altura_mira)
+	_aplicar_sacudida(delta)
 	_aclarar_arboles_que_tapan()
+
+
+## Golpes, disparos y el gorila sacuden la imagen un instante.
+func sacudir(fuerza: float, segundos: float) -> void:
+	if fuerza >= _fuerza_sacudida * _sacudida:
+		_fuerza_sacudida = fuerza
+		_sacudida = maxf(segundos, 0.01)
+
+
+func _aplicar_sacudida(delta: float) -> void:
+	_sacudida = maxf(_sacudida - delta, 0.0)
+	var fuerza := _fuerza_sacudida * minf(_sacudida * 4.0, 1.0)
+	h_offset = randf_range(-fuerza, fuerza)
+	v_offset = randf_range(-fuerza, fuerza)
 
 
 func _posicion_deseada() -> Vector3:

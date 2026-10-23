@@ -48,4 +48,5 @@ func _al_chocar(cuerpo: Node3D) -> void:
 	if cuerpo is Jugador:
 		(cuerpo as Jugador).recibir_danio(1, global_position - direccion)
 	Sonido.efecto("coco", -4.0)
+	Efectos.impacto(get_parent(), global_position, Efectos.ASTILLAS, 10)
 	queue_free()

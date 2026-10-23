@@ -6,6 +6,8 @@ extends CharacterBody3D
 signal estado_cambiado
 signal aviso(texto: String)
 signal murio
+## Recibió un golpe (para el destello rojo de la pantalla).
+signal herido
 
 enum Arma { ESCOPETA, MACHETE }
 
@@ -125,6 +127,8 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 	if alejarse.length() > 0.01:
 		_empuje = alejarse.normalized() * FUERZA_EMPUJE
 	Sonido.efecto("dano")
+	Efectos.sacudir(self, 0.35, 0.3)
+	herido.emit()
 	estado_cambiado.emit()
 	if corazones == 0:
 		_morir()
@@ -219,11 +223,15 @@ func _disparar() -> void:
 	if objetivo:
 		fin = objetivo.centro()
 		objetivo.recibir_danio(Reglas.DANIO_TIRO, global_position)
+		Efectos.impacto(get_parent(), fin)
 	else:
 		var choque := _rayo(origen, fin, Reglas.CAPA_MUNDO)
 		if choque:
 			fin = choque.position
+			Efectos.impacto(get_parent(), fin, Efectos.ASTILLAS, 10)
 	_fogonazo(origen, fin)
+	Efectos.humo(get_parent(), origen + direccion_mirada * 0.8, direccion_mirada)
+	Efectos.sacudir(self, 0.06, 0.1)
 	estado_cambiado.emit()
 
 
@@ -246,6 +254,7 @@ func _machetazo() -> void:
 		if distancia > 0.3 and rad_to_deg(direccion_mirada.angle_to(hacia)) > ANGULO_MACHETE:
 			continue
 		enemigo.recibir_danio(Reglas.DANIO_MACHETE, global_position)
+		Efectos.impacto(get_parent(), enemigo.centro(), Efectos.IMPACTO, 8)
 
 
 ## El enemigo vivo más alineado con la mira, a la vista y en alcance.

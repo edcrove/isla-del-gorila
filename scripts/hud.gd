@@ -23,10 +23,12 @@ var _final: Control
 var _titulo_final: Label
 var _boton_final: Button
 var _tiempo_aviso := 0.0
+var _rojo: ColorRect
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_armar_destello()
 	_armar_panel()
 	_armar_aviso()
 	_armar_gorila()
@@ -39,6 +41,7 @@ func conectar(jugador: Jugador) -> void:
 	_nombre.text = Partida.nombre
 	jugador.estado_cambiado.connect(_actualizar)
 	jugador.aviso.connect(mostrar_aviso)
+	jugador.herido.connect(_destello_rojo)
 	_actualizar()
 
 
@@ -90,6 +93,11 @@ func _actualizar() -> void:
 	_oro.visible = _jugador.tiene_oro
 
 
+func _destello_rojo() -> void:
+	_rojo.color.a = 0.35
+	create_tween().tween_property(_rojo, "color:a", 0.0, 0.45)
+
+
 func _alternar_pausa() -> void:
 	var pausar := not get_tree().paused
 	get_tree().paused = pausar
@@ -107,6 +115,14 @@ func _mostrar_final(texto: String, color: Color) -> void:
 
 
 # --- Armado ----------------------------------------------------------------
+
+
+func _armar_destello() -> void:
+	_rojo = ColorRect.new()
+	_rojo.color = Color(0.8, 0.0, 0.0, 0.0)
+	_rojo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rojo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_rojo)
 
 
 func _armar_panel() -> void:
