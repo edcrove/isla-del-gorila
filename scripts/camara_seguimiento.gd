@@ -5,7 +5,9 @@ extends Camera3D
 ## Los árboles que tapan al jugador se vuelven transparentes.
 
 const ALFA_ARBOL_TRANSPARENTE := 0.25
-const MAX_OBSTACULOS := 6
+const MAX_OBSTACULOS := 64
+const ANCHO_PASILLO := 7.0
+const ALTO_PASILLO := 7.0
 
 @export var objetivo: Node3D
 @export_range(10.0, 80.0) var angulo_grados := 30.0
@@ -17,6 +19,7 @@ const MAX_OBSTACULOS := 6
 @export var seguir_posicion := true
 
 var _transparentes := {}
+var _pasillo := BoxShape3D.new()
 
 
 func _ready() -> void:
@@ -41,19 +44,22 @@ func _posicion_deseada() -> Vector3:
 	return objetivo.global_position + Vector3.UP * altura_mira + desfase
 
 
+## Aclara los árboles en un "pasillo" ancho entre la cámara y el jugador,
+## para que no tapen ni al jugador ni lo que tiene adelante.
 func _aclarar_arboles_que_tapan() -> void:
-	var tapan := {}
-	var excluir: Array[RID] = []
 	var hasta := objetivo.global_position + Vector3.UP
-	var espacio := get_world_3d().direct_space_state
-	for i in MAX_OBSTACULOS:
-		var mascara := Reglas.CAPA_MUNDO | Reglas.CAPA_FOLLAJE
-		var consulta := PhysicsRayQueryParameters3D.create(global_position, hasta, mascara, excluir)
-		var choque := espacio.intersect_ray(consulta)
-		if choque.is_empty():
-			break
-		excluir.append(choque.rid)
-		var cuerpo := choque.collider as Node
+	var largo := global_position.distance_to(hasta)
+	if largo < 0.5:
+		return
+	_pasillo.size = Vector3(ANCHO_PASILLO, ALTO_PASILLO, largo)
+	var consulta := PhysicsShapeQueryParameters3D.new()
+	consulta.shape = _pasillo
+	consulta.collision_mask = Reglas.CAPA_MUNDO | Reglas.CAPA_FOLLAJE
+	var centro := (global_position + hasta) / 2.0
+	consulta.transform = Transform3D(Basis.looking_at(hasta - global_position), centro)
+	var tapan := {}
+	for choque in get_world_3d().direct_space_state.intersect_shape(consulta, MAX_OBSTACULOS):
+		var cuerpo := choque["collider"] as Node
 		if cuerpo and cuerpo.has_meta("arbol"):
 			tapan[cuerpo.get_meta("arbol")] = true
 	for arbol in _transparentes:

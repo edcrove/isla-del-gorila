@@ -55,6 +55,14 @@ func _tarjeta(texto: String, color: Color, grupo: ButtonGroup) -> Button:
 	boton.toggle_mode = true
 	boton.button_group = grupo
 	boton.custom_minimum_size = Vector2(220, 260)
+	# El elegido queda con borde dorado.
+	var elegido := StyleBoxFlat.new()
+	elegido.bg_color = Color(0.15, 0.2, 0.12)
+	elegido.border_color = Pantallas.COLOR_TITULO
+	elegido.set_border_width_all(5)
+	elegido.set_corner_radius_all(8)
+	boton.add_theme_stylebox_override("pressed", elegido)
+	boton.add_theme_stylebox_override("hover_pressed", elegido)
 	var figura := Figura.new()
 	figura.color = color
 	figura.es_nena = texto == "Nena"

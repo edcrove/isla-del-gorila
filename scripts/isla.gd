@@ -29,10 +29,11 @@ const MANADAS := [
 const PILAS_DE_BALAS := 14
 const BALAS_SUELTAS := 8
 const BALAS_ZONA_INICIALES := 8
-const BALAS_ZONA_MINIMO := 6
+const BALAS_ZONA_MINIMO := 8
 const CORAZONES_ZONA_INICIALES := 2
-const ESPERA_REPONER_BALAS := 7.0
-const ESPERA_REPONER_CORAZON := 20.0
+const ESPERA_REPONER_BALAS := 5.0
+const BALAS_POR_REPOSICION := 3
+const ESPERA_REPONER_CORAZON := 15.0
 
 @export var cantidad_arboles := 380
 @export var semilla := 7
@@ -96,7 +97,7 @@ func _reponer_objetos_de_la_zona(delta: float) -> void:
 	if _espera_balas <= 0.0:
 		_espera_balas = ESPERA_REPONER_BALAS
 		if get_tree().get_nodes_in_group("balas_zona").size() < BALAS_ZONA_MINIMO:
-			for i in 2:
+			for i in BALAS_POR_REPOSICION:
 				_objeto_en_zona(Recolectable.Tipo.BALA)
 	if _espera_corazon <= 0.0:
 		_espera_corazon = ESPERA_REPONER_CORAZON

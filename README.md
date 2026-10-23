@@ -48,16 +48,23 @@ Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayud
 - Corazones: 3 como máximo. Cada ataque saca uno; después hay 1,3 s sin recibir daño.
 - Animales: persiguen → se preparan (los ojos se ponen rojos) → atacan → retroceden unos pasos → esperan → vuelven. Los tiempos están en `scripts/animal.gd` para ajustar probando.
 
-## Prueba automática
+## Capturas
+
+En `arte-concepto/capturas/` hay capturas reales del juego (menú, elección de personaje, selva, animales, gorila, tesoro, barco, victoria y derrota).
+
+## Pruebas automáticas
 
 Con Godot instalado, desde esta carpeta:
 
 ```
-godot --headless --import            # la primera vez, importa los sonidos
-godot --headless res://pruebas/prueba_juego.tscn
+godot --headless --import                                  # la primera vez
+godot --headless res://pruebas/prueba_juego.tscn           # reglas de punta a punta
+godot --headless --fixed-fps 60 res://pruebas/bot.tscn     # un bot juega la partida entera
+godot res://pruebas/capturas.tscn                          # regenera las capturas (necesita pantalla)
 ```
 
-Juega una partida sola (disparos, machete, ataques, cocos, gorila, barco, victoria y derrota) y termina con `TODO OK` si todo funciona.
+- `prueba_juego` revisa las reglas: tiros y machetazos por animal, ataques, cocos, máximo de balas y corazones, gorila, cofre, barco, victoria y derrota. Termina con `TODO OK`.
+- `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo. Referencia actual: gana 10 de 10, en unos 2 minutos, terminando con 1 o 2 corazones. Una persona tarda más y recibe más golpes.
 
 ## Estructura
 
@@ -68,7 +75,7 @@ assets/
   sonidos/      efectos y música (.wav), generados por tools/generar_sonidos.py
   modelos/      (vacío) modelos .glb para el arte final
   texturas/     (vacío)
-pruebas/        prueba automática de punta a punta
+pruebas/        prueba de reglas, bot que juega solo y capturas
 tools/          scripts auxiliares
 arte-concepto/  ilustraciones de referencia
 ```

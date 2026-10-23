@@ -45,7 +45,7 @@ func conectar(jugador: Jugador) -> void:
 func _process(delta: float) -> void:
 	if _jugador:
 		_aguante.value = _jugador.aguante / _jugador.aguante_max * 100.0
-		_aguante.modulate = Color(1.0, 0.4, 0.3) if _jugador.cansado else Color.WHITE
+		_aguante.modulate = Color(1.0, 0.45, 0.2) if _jugador.cansado else Color.WHITE
 	if _tiempo_aviso > 0.0:
 		_tiempo_aviso -= delta
 		_aviso.modulate.a = clampf(_tiempo_aviso, 0.0, 1.0)
@@ -126,9 +126,8 @@ func _armar_panel() -> void:
 	panel.add_child(_arma)
 	var fila := HBoxContainer.new()
 	fila.add_child(_etiqueta(18, "Aguante"))
-	_aguante = ProgressBar.new()
+	_aguante = _barra(Color(0.35, 0.75, 0.3))
 	_aguante.custom_minimum_size = Vector2(150, 16)
-	_aguante.show_percentage = false
 	_aguante.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fila.add_child(_aguante)
 	panel.add_child(fila)
@@ -158,10 +157,8 @@ func _armar_gorila() -> void:
 	var titulo := _etiqueta(22, "Gorila gigante")
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caja_gorila.add_child(titulo)
-	_barra_gorila = ProgressBar.new()
+	_barra_gorila = _barra(Color(0.85, 0.2, 0.15))
 	_barra_gorila.custom_minimum_size = Vector2(420, 22)
-	_barra_gorila.show_percentage = false
-	_barra_gorila.modulate = Color(1.0, 0.45, 0.35)
 	_caja_gorila.add_child(_barra_gorila)
 	_caja_gorila.visible = false
 	add_child(_caja_gorila)
@@ -186,6 +183,21 @@ func _armar_final() -> void:
 	_boton_final = _boton("Jugar de nuevo", jugar_de_nuevo.emit)
 	caja.add_child(_boton_final)
 	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
+
+
+func _barra(color: Color) -> ProgressBar:
+	var barra := ProgressBar.new()
+	barra.show_percentage = false
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0.0, 0.0, 0.0, 0.6)
+	fondo.set_corner_radius_all(4)
+	var relleno := StyleBoxFlat.new()
+	relleno.bg_color = color
+	relleno.set_corner_radius_all(4)
+	barra.add_theme_stylebox_override("background", fondo)
+	barra.add_theme_stylebox_override("fill", relleno)
+	return barra
 
 
 func _pantalla_oscura() -> Control:

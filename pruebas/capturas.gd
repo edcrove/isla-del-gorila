@@ -45,7 +45,7 @@ func _ready() -> void:
 	jugador.corazones = 3
 	gorila.recibir_danio(100, jugador.global_position)
 	await _segundos(1.5)
-	jugador.global_position = isla.CENTRO_ZONA_GORILA + Vector3(0, 0.1, -2)
+	jugador.global_position = isla.CENTRO_ZONA_GORILA + Vector3(0, 0.1, -3.8)
 	await _segundos(1.0)
 	await _guardar("6-tesoro")
 	jugador.global_position = isla.POSICION_BARCO + Vector3(0, 0.1, 4.5)
