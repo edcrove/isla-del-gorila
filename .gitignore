@@ -19,3 +19,6 @@ mono_crash.*.json
 Thumbs.db
 *.tmp
 *.blend1
+
+# Secretos locales (token de Sketchfab, etc.)
+.env
