@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dqffwclkpex6x"
-path="res://.godot/imported/Allingator_emissive.png-939dbf2ee432f93c7fd0d2613829591f.ctex"
+uid="uid://bw0waffxcjfuk"
+path="res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modelos/animales/cocodrilo/textures/Allingator_emissive.png"
-dest_files=["res://.godot/imported/Allingator_emissive.png-939dbf2ee432f93c7fd0d2613829591f.ctex"]
+source_file="res://assets/modelos/animales/cocodrilo/textures/FbxTemp_0001_baseColor.png"
+dest_files=["res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.ctex"]
 
 [params]
 

@@ -162,7 +162,10 @@ func _physics_process(delta: float) -> void:
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
 	move_and_slide()
-	_modelo.mover(Vector2(velocity.x, velocity.z).length())
+	var rapidez := Vector2(velocity.x, velocity.z).length()
+	if _estado == Estado.RETROCEDIENDO:
+		rapidez = -rapidez
+	_modelo.mover(rapidez)
 	_mantener_en_la_isla()
 	if _estado != Estado.RETROCEDIENDO and al_jugador.length() > 0.01:
 		rotation.y = Fabrica.angulo_hacia(hacia)

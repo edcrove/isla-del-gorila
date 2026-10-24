@@ -31,8 +31,8 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Escopeta de dos caños: "Double Barrel Shotgun" | J-Toastie (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/Emvvx56omx | `assets/modelos/armas/escopeta.glb` |
 | Machete | Pichuliru (poly.pizza) | CC0 | https://poly.pizza/m/HF3HezwXzT | `assets/modelos/armas/machete.glb` |
 | Gorila: "Gorilla" | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/gorilla-e69585d870ce4ae382fd071e87ae3b0e | `assets/modelos/animales/gorila/` |
-| Pantera: "black panther" (animación de kenchoo sobre "Panther 3D Model" de ₦₥₵ ฿₵) | kenchoo y ₦₥₵ ฿₵ (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/black-panther-7fca11c89cca4362a525c891a8345112 · https://skfb.ly/oQWsU | `assets/modelos/animales/pantera/` |
-| Cocodrilo: "Alligator" | MatthewBlake / 14mblake (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/alligator-29de7cecf95e458d920b29f7e1e772ba | `assets/modelos/animales/cocodrilo/` |
+| Pantera: "Tiger" (con el pelaje oscurecido en el juego) | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/tiger-5566ab23dc004b3b96f3c15c7276e681 | `assets/modelos/animales/pantera/` |
+| Cocodrilo: "Crocodile" | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/crocodile-172fe452ff70488191ba92779e5f4c31 | `assets/modelos/animales/cocodrilo/` |
 | Serpiente: "CC0 シマヘビ Striped Snake, Elaphe quadrivirgata" | ffish.asia / floraZia.com (Sketchfab) | CC0 | https://sketchfab.com/3d-models/cc0-striped-snake-elaphe-quadrivirgata-0f4f583d5e3842eca1152c0bb021ec32 | `assets/modelos/animales/serpiente/` |
 | Texturas de las ruinas y el puente: Mossy Stone Wall, Weathered Planks | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/mossy_stone_wall/`, `assets/texturas/weathered_planks/` |
 | Bote de remos (botes rotos de la playa): "Rowboat" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/dt1yhb5AYXD | `assets/modelos/playa/bote.glb` |

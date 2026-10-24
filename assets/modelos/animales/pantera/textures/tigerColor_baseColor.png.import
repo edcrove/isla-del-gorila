@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djvgd5ldn4cvb"
-path="res://.godot/imported/Material1-material_baseColor.png-eb70dd417cf183a6638cebcd1262f0fb.ctex"
+uid="uid://cbt7girj6lu0o"
+path="res://.godot/imported/tigerColor_baseColor.png-d48910f1b5a705ac7932e8bc52e3b910.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modelos/animales/pantera/textures/Material1-material_baseColor.png"
-dest_files=["res://.godot/imported/Material1-material_baseColor.png-eb70dd417cf183a6638cebcd1262f0fb.ctex"]
+source_file="res://assets/modelos/animales/pantera/textures/tigerColor_baseColor.png"
+dest_files=["res://.godot/imported/tigerColor_baseColor.png-d48910f1b5a705ac7932e8bc52e3b910.ctex"]
 
 [params]
 
