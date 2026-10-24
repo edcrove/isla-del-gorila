@@ -13,6 +13,7 @@ func _ready() -> void:
 	await _probar_partida_ganada()
 	await _probar_cocos()
 	await _probar_rio()
+	await _probar_de_a_uno()
 	await _probar_partida_perdida()
 	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
 	get_tree().quit(0 if _fallas == 0 else 1)
@@ -163,6 +164,27 @@ func _probar_rio() -> void:
 	_mover_jugador(jugador, Vector3(rio.x_puente, 0.0, rio.z_puente + Rio.LARGO_PUENTE * 0.5 + 1.0))
 	await _caminar("adelante", 3.5)
 	_revisar(jugador.global_position.z < rio.z_puente - Rio.ANCHO * 0.5, "por el puente se cruza el río")
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_de_a_uno() -> void:
+	print("\n-- Animales de a uno")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	var primero: Animal = animales[0]
+	var segundo: Animal = animales[1]
+	jugador.global_position = Vector3(30.0, 0.1, 40.0)
+	primero.global_position = jugador.global_position + Vector3(4.0, 0.0, 0.0)
+	segundo.global_position = jugador.global_position + Vector3(-4.0, 0.0, 0.0)
+	await _segundos(0.3)
+	var cazando := animales.filter(func(a): return a._estado != Animal.Estado.QUIETO)
+	_revisar(cazando.size() == 1, "con dos cerca, ataca uno solo (atacan %d)" % cazando.size())
+	var el_que_espera: Animal = segundo if cazando.has(primero) else primero
+	(cazando[0] as Animal).recibir_danio(100, jugador.global_position)
+	await _segundos(0.3)
+	_revisar(el_que_espera._estado != Animal.Estado.QUIETO, "cuando ese muere, ataca el otro")
 	isla.queue_free()
 	await _cuadros(2)
 

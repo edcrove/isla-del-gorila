@@ -19,7 +19,8 @@ const Z_RIO := -0.5
 const POSICION_RUINAS := Vector3(-22.0, 0.0, 30.0)
 const ANCHO_CAMINO_RUINAS := 2.2
 
-## Grupos de animales a lo largo del sendero, de más fácil a más difícil.
+## Animales a lo largo del sendero, de más fácil a más difícil. Cada animal
+## queda solo, en su propio lugar (los grupos solo marcan el orden).
 const MANADAS := [
 	["serpiente"],
 	["serpiente", "serpiente"],
@@ -32,7 +33,8 @@ const MANADAS := [
 	["pantera", "cocodrilo", "serpiente"],
 	["serpiente", "pantera", "serpiente"],
 ]
-## Cocodrilos en la orilla, antes del puente, y panteras cuidando las ruinas.
+## Cocodrilos en la orilla antes del puente y panteras cuidando las ruinas,
+## separados entre sí.
 const MANADA_RIO := ["cocodrilo", "cocodrilo"]
 const MANADA_RUINAS := ["pantera", "pantera"]
 const BALAS_PREMIO_RUINAS := 6
@@ -71,6 +73,9 @@ var _azar := RandomNumberGenerator.new()
 ## Azar aparte para lo que es solo de adorno (qué árbol, su tamaño, las plantas):
 ## así cambiar el arte no mueve dónde aparecen balas, corazones y animales.
 var _adornos := RandomNumberGenerator.new()
+## Azar aparte para las balas y corazones del claro del gorila: la pelea final
+## no cambia si se toca algo en el resto de la isla.
+var _azar_zona := RandomNumberGenerator.new()
 var _sendero: PackedVector3Array = []
 var _ocupados: PackedVector3Array = []
 ## Dónde quedaron balas y corazones, para no taparlos con plantas.
@@ -92,6 +97,7 @@ var _camino_ruinas: Array[Vector3] = []
 func _ready() -> void:
 	_azar.seed = semilla
 	_adornos.seed = semilla + 1000
+	_azar_zona.seed = semilla + 2000
 	_crear_ambiente()
 	_crear_suelo()
 	_crear_sendero()
@@ -347,53 +353,48 @@ func _crear_zona_gorila() -> void:
 
 
 func _objeto_en_zona(tipo: Recolectable.Tipo) -> void:
-	var angulo := _azar.randf() * TAU
-	var distancia := _azar.randf_range(5.0, RADIO_ZONA_GORILA - 2.0)
+	var angulo := _azar_zona.randf() * TAU
+	var distancia := _azar_zona.randf_range(5.0, RADIO_ZONA_GORILA - 2.0)
 	var punto := CENTRO_ZONA_GORILA + Vector3(cos(angulo), 0.0, sin(angulo)) * distancia
 	var objeto := _recolectable(tipo, punto)
 	objeto.add_to_group("balas_zona" if tipo == Recolectable.Tipo.BALA else "corazones_zona")
 
 
 func _crear_animales() -> void:
-	# Se reparten parejo entre los tramos lejos del río (ninguna pegada al puente).
+	# Se reparten parejo, de a uno, entre los tramos lejos del río.
 	var tramos: Array[int] = []
 	for i in _sendero.size():
 		if absf(_sendero[i].z - Z_RIO) >= 10.0:
 			tramos.append(i)
-	for i in MANADAS.size():
-		var avance := 0.12 + 0.8 * i / float(MANADAS.size() - 1)
+	var especies: Array = []
+	for manada in MANADAS:
+		especies.append_array(manada)
+	for i in especies.size():
+		var avance := 0.08 + 0.86 * i / float(especies.size() - 1)
 		var indice := tramos[int(avance * (tramos.size() - 1))]
 		var lado := 1.0 if i % 2 == 0 else -1.0
 		var punto := _sendero[indice] + _perpendicular(indice) * lado * _azar.randf_range(6.0, 9.0)
-		_poner_manada(MANADAS[i], punto)
-	var orilla := Vector3(_rio.x_puente, 0.0, Z_RIO + Rio.ANCHO * 0.5 + 4.0)
-	_poner_manada(MANADA_RIO, orilla, 6.0)
-	_poner_manada(MANADA_RUINAS, POSICION_RUINAS + Vector3(0.0, 0.0, 3.0), 2.5)
+		_poner_animal(especies[i], punto)
+	for i in MANADA_RIO.size():
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		_poner_animal(MANADA_RIO[i], Vector3(_rio.x_puente + lado * 7.0, 0.0, Z_RIO + Rio.ANCHO * 0.5 + 3.0))
+	for i in MANADA_RUINAS.size():
+		var angulo := PI * 0.5 + PI * i
+		_poner_animal(MANADA_RUINAS[i], POSICION_RUINAS + Vector3(cos(angulo), 0.0, sin(angulo)) * 4.0)
 
 
-## Un grupo de animales alrededor de un punto: cuando uno ve al jugador, avisa al resto.
-func _poner_manada(especies: Array, punto: Vector3, dispersion := 2.0) -> void:
-	var manada: Array[Animal] = []
-	for especie in especies:
-		var animal := Animal.new()
-		animal.especie = especie
-		animal.objetivo = _jugador
-		animal.limite_radio = LIMITE_JUGADOR
-		add_child(animal)
-		var lugar := (
-			punto
-			+ Vector3(
-				_azar.randf_range(-dispersion, dispersion), 0.1, _azar.randf_range(-dispersion, dispersion)
-			)
-		)
-		if _rio.distancia(lugar) < 1.5:
-			lugar.z += signf(lugar.z - _rio.z_en(lugar.x)) * (1.5 - _rio.distancia(lugar))
-		animal.global_position = lugar
-		animal.rotation.y = _azar.randf() * TAU
-		_ocupados.append(lugar)
-		manada.append(animal)
-	for animal in manada:
-		animal.manada = manada
+func _poner_animal(especie: String, punto: Vector3) -> void:
+	var animal := Animal.new()
+	animal.especie = especie
+	animal.objetivo = _jugador
+	animal.limite_radio = LIMITE_JUGADOR
+	add_child(animal)
+	var lugar := punto + Vector3(_azar.randf_range(-1.0, 1.0), 0.1, _azar.randf_range(-1.0, 1.0))
+	if _rio.distancia(lugar) < 1.5:
+		lugar.z += signf(lugar.z - _rio.z_en(lugar.x)) * (1.5 - _rio.distancia(lugar))
+	animal.global_position = lugar
+	animal.rotation.y = _azar.randf() * TAU
+	_ocupados.append(lugar)
 
 
 func _crear_balas() -> void:

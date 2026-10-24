@@ -20,7 +20,7 @@ func _ready() -> void:
 	await _segundos(1.0)
 	await _guardar("3-selva")
 
-	# Cerca de una manada, con los animales despiertos.
+	# Cerca de una pantera, despierta.
 	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
 	var pantera: Animal = animales.filter(func(a): return a.especie == "pantera")[0]
 	jugador.global_position = pantera.global_position + Vector3(0, 0.1, 7)

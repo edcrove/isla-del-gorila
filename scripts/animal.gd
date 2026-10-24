@@ -2,6 +2,8 @@ class_name Animal
 extends Enemigo
 ## Serpiente, pantera o cocodrilo. Ciclo de ataque:
 ## persigue -> se prepara (ojos rojos) -> ataca -> retrocede unos pasos -> espera -> vuelve.
+## Atacan de a uno: mientras uno persigue al jugador, los demás esperan quietos
+## aunque lo vean, hasta que ese muera o lo pierda.
 
 enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO }
 
@@ -49,8 +51,9 @@ const TOLERANCIA_ATAQUE := 0.5
 
 @export var especie := "serpiente"
 
-## Otros animales del mismo grupo: cuando uno ve al jugador, avisa a los demás.
-var manada: Array[Animal] = []
+## El animal que está persiguiendo al jugador ahora (uno solo a la vez).
+static var _cazando: Animal = null
+
 var objetivo: Jugador
 var limite_radio := INF
 
@@ -103,13 +106,20 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 
 
 func alertar() -> void:
-	if _estado != Estado.QUIETO or not esta_vivo():
+	if _estado != Estado.QUIETO or not esta_vivo() or not _es_mi_turno():
 		return
+	_cazando = self
 	_estado = Estado.PERSIGUIENDO
 	Sonido.efecto(especie, -6.0, randf_range(0.9, 1.1))
-	for companero in manada:
-		if is_instance_valid(companero):
-			companero.alertar()
+
+
+func _es_mi_turno() -> bool:
+	return _cazando == null or _cazando == self or not is_instance_valid(_cazando)
+
+
+func _soltar_turno() -> void:
+	if _cazando == self:
+		_cazando = null
 
 
 func _physics_process(delta: float) -> void:
@@ -129,6 +139,7 @@ func _physics_process(delta: float) -> void:
 		Estado.PERSIGUIENDO:
 			if not objetivo.vivo or distancia > RANGO_OLVIDO:
 				_estado = Estado.QUIETO
+				_soltar_turno()
 			elif distancia <= _rango_ataque:
 				_estado = Estado.PREPARANDO
 				_temporizador = _tiempo_preparacion
@@ -186,6 +197,7 @@ func _mantener_en_la_isla() -> void:
 
 func _morir() -> void:
 	_estado = Estado.MUERTO
+	_soltar_turno()
 	collision_layer = 0
 	collision_mask = Reglas.CAPA_MUNDO
 	_modelo.morir()

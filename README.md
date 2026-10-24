@@ -31,8 +31,8 @@ Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayud
 
 1. Pantalla de inicio → elegir nena o varón (mismas habilidades) → escribir el nombre.
 2. Arranca en el sur de la isla con 3 corazones y 5 balas. Hay un sendero hacia el norte.
-3. Por el camino hay grupos de serpientes, panteras y cocodrilos, y balas tiradas (no hay corazones).
-4. A mitad de camino, un río cruza la isla: solo se pasa por el puente, y en la orilla esperan cocodrilos.
+3. Por el camino hay serpientes, panteras y cocodrilos, cada uno por su lado, y balas tiradas (no hay corazones). Atacan de a uno: si hay otro cerca, espera a que el primero muera o te pierda.
+4. A mitad de camino, un río cruza la isla: solo se pasa por el puente, y en la orilla esperan dos cocodrilos.
 5. A un costado del sendero, un caminito con antorchas lleva a unas ruinas de piedra: dos panteras cuidan 6 balas de premio (es un desvío opcional).
 6. Al norte, un claro con antorchas: el gorila gigante. De lejos tira cocos (hay que agacharse) y de cerca golpea. Ahí van apareciendo balas y corazones.
 7. Al vencerlo aparecen el cofre con el oro y el barco en la orilla norte. Con el oro, subir al barco → "¡Ganaste!".
