@@ -21,6 +21,8 @@ const PIEZAS := {
 		"pelo": "Hair_SimpleParted.gltf",
 	},
 }
+## La textura del pelo (y de las cejas) es gris para teñirla: marrón oscuro.
+const COLOR_PELO := Color(0.3, 0.17, 0.09)
 ## Partes de la ropa que no se usan: la capucha taparía el pelo y desde
 ## arriba no se distinguiría la nena del varón.
 const SIN_USAR := ["Hood"]
@@ -39,18 +41,22 @@ const MOVIMIENTOS := {
 const HUESOS_PIERNAS := ["root", "pelvis", "thigh", "calf", "foot", "ball"]
 ## Cómo se agarran las armas respecto de la mano derecha: el caño de la
 ## escopeta sigue al antebrazo (bajado 14°, así queda derecho al apuntar) y la
-## hoja del machete sale del lado del pulgar.
+## hoja del machete sale del lado del pulgar. "agarre" es el punto del archivo
+## original que va en "posicion" (la empuñadura). La escopeta viene muy gruesa:
+## se afina más de lo que se acorta (queda de 80 cm, con caños de 5 cm).
 const ARMAS := {
 	"escopeta":
 	{
 		"archivo": "res://assets/modelos/armas/escopeta.glb",
-		"escala": 0.11,
-		"posicion": Vector3(0.03, 0.2, 0.06),
+		"escala": Vector3(0.045, 0.045, 0.085),
+		"agarre": Vector3(0.0, -0.8, 1.6),
+		"posicion": Vector3(0.03, 0.008, 0.017),
 	},
 	"machete":
 	{
 		"archivo": "res://assets/modelos/armas/machete.glb",
-		"escala": 1.15,
+		"escala": Vector3.ONE * 1.15,
+		"agarre": Vector3.ZERO,
 		"posicion": Vector3(0.0, 0.09, 0.23),
 	},
 }
@@ -71,6 +77,7 @@ func armar(quien: String) -> void:
 	esqueleto = cuerpo.find_child("Skeleton3D", true, false)
 	for archivo in [piezas["ropa"], piezas["pelo"]]:
 		_ponerse(load(CARPETA + archivo).instantiate())
+	_tenir_pelo()
 	_armar_armas()
 	_armar_animaciones(cuerpo)
 
@@ -110,6 +117,18 @@ func _ponerse(extra: Node) -> void:
 	extra.free()
 
 
+func _tenir_pelo() -> void:
+	var tenido: StandardMaterial3D
+	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+		for superficie in malla.mesh.get_surface_count():
+			var material := malla.get_active_material(superficie)
+			if material is StandardMaterial3D and material.resource_name.begins_with("MI_Hair"):
+				if tenido == null:
+					tenido = material.duplicate()
+					tenido.albedo_color = COLOR_PELO
+				malla.set_surface_override_material(superficie, tenido)
+
+
 func _armar_armas() -> void:
 	var mano := BoneAttachment3D.new()
 	mano.bone_name = "hand_r"
@@ -117,9 +136,9 @@ func _armar_armas() -> void:
 	for nombre in ARMAS:
 		var datos: Dictionary = ARMAS[nombre]
 		var arma: Node3D = load(datos["archivo"]).instantiate()
-		arma.scale = Vector3.ONE * datos["escala"]
+		arma.scale = datos["escala"]
 		arma.rotation.x = PI / 2.0 - deg_to_rad(14.0)
-		arma.position = datos["posicion"]
+		arma.position = datos["posicion"] - arma.basis * datos["agarre"]
 		mano.add_child(arma)
 		armas[nombre] = arma
 
