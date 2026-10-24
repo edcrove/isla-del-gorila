@@ -4,7 +4,7 @@ Juego de aventura 3D con cámara alta detrás del personaje: cruzar la selva, so
 
 Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 
-**Estado:** versión "caja gris" completa y jugable de principio a fin. Los personajes, los animales y la isla son formas simples (cubos, esferas); el arte final va después.
+**Estado:** jugable de principio a fin, con arte 3D: personajes animados, animales realistas, selva tropical con texturas reales, música y sonidos grabados. Todos los assets son gratis y su licencia está en `CREDITOS.md`.
 
 ## Cómo jugarlo
 
@@ -32,9 +32,11 @@ Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayud
 1. Pantalla de inicio → elegir nena o varón (mismas habilidades) → escribir el nombre.
 2. Arranca en el sur de la isla con 3 corazones y 5 balas. Hay un sendero hacia el norte.
 3. Por el camino hay grupos de serpientes, panteras y cocodrilos, y balas tiradas (no hay corazones).
-4. Al norte, un claro con antorchas: el gorila gigante. De lejos tira cocos (hay que agacharse) y de cerca golpea. Ahí van apareciendo balas y corazones.
-5. Al vencerlo aparecen el cofre con el oro y el barco en la orilla norte. Con el oro, subir al barco → "¡Ganaste!".
-6. Sin corazones → "Inténtalo de nuevo" y se vuelve a empezar desde cero.
+4. A mitad de camino, un río cruza la isla: solo se pasa por el puente, y en la orilla esperan cocodrilos.
+5. A un costado del sendero, un caminito con antorchas lleva a unas ruinas de piedra: dos panteras cuidan 6 balas de premio (es un desvío opcional).
+6. Al norte, un claro con antorchas: el gorila gigante. De lejos tira cocos (hay que agacharse) y de cerca golpea. Ahí van apareciendo balas y corazones.
+7. Al vencerlo aparecen el cofre con el oro y el barco en la orilla norte. Con el oro, subir al barco → "¡Ganaste!".
+8. Sin corazones → "Inténtalo de nuevo" y se vuelve a empezar desde cero.
 
 ## Reglas (en `scripts/reglas.gd`)
 
@@ -65,22 +67,37 @@ godot res://pruebas/capturas.tscn                          # regenera las captur
 ```
 
 - `prueba_juego` revisa las reglas: tiros y machetazos por animal, ataques, cocos, máximo de balas y corazones, gorila, cofre, barco, victoria y derrota. Termina con `TODO OK`.
-- `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo. Referencia actual: gana 10 de 10, en unos 2 minutos, terminando con 1 o 2 corazones. Una persona tarda más y recibe más golpes.
+- `prueba_juego` también revisa que el río no se pueda cruzar nadando y que el puente sí.
+- `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo. Referencia actual (Mac, Godot 4.7.2): gana 10 de 10, en unos 2 minutos y 10 segundos de juego, terminando con 1 o 2 corazones. Una persona tarda más y recibe más golpes.
+- Si una prueba se queda colgada sin terminar, suele ser un error de script: Godot frena esperando al depurador. Conviene correrlas con un límite de tiempo, por ejemplo `perl -e 'alarm 300; exec @ARGV' godot --headless ...`.
 
 ## Estructura
 
 ```
 escenas/        escenas de Godot (.tscn)
 scripts/        scripts GDScript (.gd)
+  modelo_humano.gd   nena y varón: cuerpo, ropa, pelo, armas y animaciones
+  modelo_animal.gd   gorila, pantera, serpiente y cocodrilo (cómo se mueve cada uno)
+  rio.gd, ruinas.gd  lugares de la isla; isla.gd arma todo lo demás
+shaders/        agua del mar y del río
 assets/
-  sonidos/      música, ambiente y efectos grabados (ver CREDITOS.md);
-                los recorta tools/preparar_sonidos.py
-  modelos/      (vacío) modelos .glb para el arte final
-  texturas/     (vacío)
+  sonidos/      música, ambiente y efectos grabados; los recorta tools/preparar_sonidos.py
+  modelos/
+    personajes/ nena y varón (Quaternius) y sus animaciones
+    animales/   gorila, pantera, cocodrilo, serpiente (Sketchfab)
+    armas/      escopeta y machete
+    selva/      árboles y plantas tropicales (3TD, pasados a .obj)
+    plantas/    helechos, plantas y rocas (Poly Haven)
+    playa/      bote y coco
+  texturas/     suelo, barro, arena, corteza, piedra y tablas (Poly Haven)
 pruebas/        prueba de reglas, bot que juega solo y capturas
-tools/          scripts auxiliares
+tools/          scripts auxiliares (sonidos, importar la selva, pasar DDS a PNG)
 arte-concepto/  ilustraciones de referencia
 ```
+
+## Assets de Sketchfab
+
+Los animales vienen de Sketchfab, que pide una cuenta gratis para descargar. Para volver a bajarlos hace falta el token de la cuenta en un archivo `.env` en la raíz del repo (`SKETCHFAB_TOKEN=...`). Ese archivo está en `.gitignore`: **nunca** se sube al repo.
 
 ## Exportar (Windows, Mac, Linux)
 
