@@ -46,6 +46,9 @@ const CORAZONES_ZONA_INICIALES := 2
 const ESPERA_REPONER_BALAS := 5.0
 const BALAS_POR_REPOSICION := 3
 const ESPERA_REPONER_CORAZON := 15.0
+## Corazones a lo largo del sendero, repartidos parejo entre el inicio y el
+## claro del gorila (sin azar: así no cambia dónde queda lo demás).
+const CORAZONES_SENDERO := 4
 
 ## Plantas decorativas: cuántas, a qué distancia mínima del sendero y de qué tamaño.
 const PLANTAS := [
@@ -106,6 +109,7 @@ func _ready() -> void:
 	_crear_zona_gorila()
 	_crear_animales()
 	_crear_balas()
+	_crear_corazones()
 	_crear_selva()
 	_crear_playa()
 	_crear_luciernagas()
@@ -418,6 +422,16 @@ func _crear_balas() -> void:
 			continue
 		_recolectable(Recolectable.Tipo.BALA, punto)
 		colocadas += 1
+
+
+func _crear_corazones() -> void:
+	for i in CORAZONES_SENDERO:
+		var indice := int((i + 1.0) / (CORAZONES_SENDERO + 1) * (_sendero.size() - 1))
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		# Si cae en el río, se corre un poco más adelante por el sendero.
+		while _rio.distancia(_sendero[indice]) < 2.0:
+			indice += 2
+		_recolectable(Recolectable.Tipo.CORAZON, _sendero[indice] + _perpendicular(indice) * lado * 0.8)
 
 
 func _crear_selva() -> void:
