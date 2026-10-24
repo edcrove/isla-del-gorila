@@ -26,3 +26,7 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Texturas de suelo y corteza: Forest Leaves 02, Brown Mud Leaves 01, Coast Sand 01, Bark Brown 02 | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/*/` |
 | Plantas y rocas: Fern 02, Anthurium Botany 01, Calathea Orbifolia 01, Pachira Aquatica 01, Rock Moss Set 01 | Poly Haven | CC0 | https://polyhaven.com/models | `assets/modelos/plantas/*/` |
 | Árboles y plantas tropicales: ceiba, cecropia, copal, palmeras, bananos, bambú, oreja de elefante, filodendro, helecho, nido de ave ("3TD Tropical Environment Pack v2.0", convertidos con `tools/importar_selva_3td.py`) | Ron Kapaun / 3TD (publicado por hreikin en OpenGameArt) | CC0 | https://opengameart.org/content/3td-tropical-environment-pack | `assets/modelos/selva/*/` |
+| Nena y varón: "Universal Base Characters", "Modular Character Outfits – Fantasy" (ropa Ranger) y peinados | Quaternius | CC0 | https://quaternius.itch.io/universal-base-characters · https://quaternius.itch.io/modular-character-outfits-fantasy | `assets/modelos/personajes/*.gltf` |
+| Animaciones de los personajes: "Universal Animation Library" | Quaternius | CC0 | https://quaternius.itch.io/universal-animation-library | `assets/modelos/personajes/animaciones_humanos.glb` |
+| Escopeta de dos caños: "Double Barrel Shotgun" | J-Toastie (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/Emvvx56omx | `assets/modelos/armas/escopeta.glb` |
+| Machete | Pichuliru (poly.pizza) | CC0 | https://poly.pizza/m/HF3HezwXzT | `assets/modelos/armas/machete.glb` |

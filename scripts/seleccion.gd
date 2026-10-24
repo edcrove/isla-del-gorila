@@ -17,8 +17,8 @@ func _ready() -> void:
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 40)
 	var grupo := ButtonGroup.new()
-	_nena = _tarjeta("Nena", Color(0.75, 0.35, 0.15), grupo)
-	_varon = _tarjeta("Varón", Color(0.15, 0.35, 0.6), grupo)
+	_nena = _tarjeta("Nena", "nena", grupo)
+	_varon = _tarjeta("Varón", "varon", grupo)
 	fila.add_child(_nena)
 	fila.add_child(_varon)
 	caja.add_child(fila)
@@ -49,12 +49,12 @@ func _empezar() -> void:
 	Partida.ir_a(Partida.ESCENA_ISLA)
 
 
-## Botón grande con un dibujito del personaje (caja gris).
-func _tarjeta(texto: String, color: Color, grupo: ButtonGroup) -> Button:
+## Botón grande con el personaje en 3D, girando despacio.
+func _tarjeta(texto: String, quien: String, grupo: ButtonGroup) -> Button:
 	var boton := Button.new()
 	boton.toggle_mode = true
 	boton.button_group = grupo
-	boton.custom_minimum_size = Vector2(220, 260)
+	boton.custom_minimum_size = Vector2(260, 340)
 	# El elegido queda con borde dorado.
 	var elegido := StyleBoxFlat.new()
 	elegido.bg_color = Color(0.15, 0.2, 0.12)
@@ -63,12 +63,7 @@ func _tarjeta(texto: String, color: Color, grupo: ButtonGroup) -> Button:
 	elegido.set_corner_radius_all(8)
 	boton.add_theme_stylebox_override("pressed", elegido)
 	boton.add_theme_stylebox_override("hover_pressed", elegido)
-	var figura := Figura.new()
-	figura.color = color
-	figura.es_nena = texto == "Nena"
-	figura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	figura.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	boton.add_child(figura)
+	boton.add_child(_vista_personaje(quien))
 	var nombre := Pantallas.texto(texto, 30)
 	nombre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nombre.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -79,22 +74,37 @@ func _tarjeta(texto: String, color: Color, grupo: ButtonGroup) -> Button:
 	return boton
 
 
-class Figura:
-	extends Control
+func _vista_personaje(quien: String) -> SubViewportContainer:
+	var contenedor := SubViewportContainer.new()
+	contenedor.stretch = true
+	contenedor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	contenedor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	contenedor.offset_bottom = -50
+	var vista := SubViewport.new()
+	vista.own_world_3d = true
+	vista.transparent_bg = true
+	contenedor.add_child(vista)
 
-	var color := Color.WHITE
-	var es_nena := true
+	var modelo := ModeloHumano.new()
+	modelo.armar(quien)
+	vista.add_child(modelo)
+	var giro := modelo.create_tween().set_loops()
+	giro.tween_property(modelo, "rotation:y", TAU, 12.0).from(0.0)
 
-	func _draw() -> void:
-		var x := size.x / 2.0
-		var piel := Color(0.85, 0.65, 0.5)
-		var pelo := Color(0.25, 0.12, 0.05)
-		draw_rect(Rect2(x - 38, 110, 76, 90), color)
-		draw_circle(Vector2(x, 80), 32, piel)
-		if es_nena:
-			draw_circle(Vector2(x, 66), 30, pelo)
-			draw_rect(Rect2(x + 22, 66, 14, 54), pelo)
-			draw_circle(Vector2(x, 84), 24, piel)
-		else:
-			draw_rect(Rect2(x - 34, 46, 68, 20), Color(0.1, 0.4, 0.15))
-			draw_rect(Rect2(x - 50, 60, 40, 8), Color(0.1, 0.4, 0.15))
+	# El modelo mira hacia -Z: la cámara se pone de ese lado para verle la cara.
+	var camara := Camera3D.new()
+	camara.fov = 30.0
+	vista.add_child(camara)
+	camara.look_at_from_position(Vector3(0.0, 1.1, -4.2), Vector3(0.0, 0.9, 0.0))
+	var luz := DirectionalLight3D.new()
+	luz.light_energy = 1.3
+	vista.add_child(luz)
+	luz.look_at_from_position(Vector3(1.5, 3.0, -3.0), Vector3.ZERO)
+	var ambiente := WorldEnvironment.new()
+	ambiente.environment = Environment.new()
+	ambiente.environment.background_mode = Environment.BG_CLEAR_COLOR
+	ambiente.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	ambiente.environment.ambient_light_color = Color(0.6, 0.65, 0.6)
+	ambiente.environment.ambient_light_energy = 0.6
+	vista.add_child(ambiente)
+	return contenedor

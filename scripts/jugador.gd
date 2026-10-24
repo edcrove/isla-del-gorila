@@ -23,6 +23,8 @@ const ESPERA_ESCOPETA := 0.55
 const ALCANCE_MACHETE := 2.3
 const ANGULO_MACHETE := 70.0
 const ESPERA_MACHETE := 0.4
+## La animación del machetazo dura 1,5 s: se acelera para que entre en la espera.
+const VELOCIDAD_ANIMACION_MACHETE := 3.0
 const TIEMPO_INVULNERABLE := 1.3
 const FUERZA_EMPUJE := 7.0
 
@@ -58,8 +60,7 @@ var _espera_ataque := 0.0
 var _invulnerable := 0.0
 var _empuje := Vector3.ZERO
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _machete: Node3D
-var _escopeta: Node3D
+var _modelo: ModeloHumano
 
 @onready var _colision: CollisionShape3D = $Colision
 @onready var _cuerpo: Node3D = $Cuerpo
@@ -108,6 +109,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravedad * delta
 	move_and_slide()
+	_animar(direccion != Vector3.ZERO, corriendo)
 	_mantener_en_la_isla()
 
 	if controlable:
@@ -127,6 +129,7 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 	if alejarse.length() > 0.01:
 		_empuje = alejarse.normalized() * FUERZA_EMPUJE
 	Sonido.efecto("dano")
+	_modelo.golpeado()
 	Efectos.sacudir(self, 0.35, 0.3)
 	herido.emit()
 	estado_cambiado.emit()
@@ -164,6 +167,7 @@ func subir_al_barco(asiento: Node3D) -> void:
 	set_physics_process(false)
 	_colision.disabled = true
 	_cuerpo.visible = true
+	_modelo.mover("quieto")
 	reparent(asiento, false)
 	position = Vector3.ZERO
 	rotation = Vector3.ZERO
@@ -173,9 +177,7 @@ func _morir() -> void:
 	vivo = false
 	controlable = false
 	_cuerpo.visible = true
-	var tween := create_tween()
-	tween.tween_property(_cuerpo, "rotation:x", -PI / 2.0, 0.5)
-	tween.parallel().tween_property(_cuerpo, "position:y", 0.3, 0.5)
+	_modelo.mover("muerto")
 	murio.emit()
 
 
@@ -197,8 +199,7 @@ func _cambiar_arma() -> void:
 
 
 func _mostrar_arma() -> void:
-	_escopeta.visible = arma == Arma.ESCOPETA
-	_machete.visible = arma == Arma.MACHETE
+	_modelo.mostrar_arma("escopeta" if arma == Arma.ESCOPETA else "machete")
 
 
 func _atacar() -> void:
@@ -217,6 +218,7 @@ func _disparar() -> void:
 	balas -= 1
 	_espera_ataque = ESPERA_ESCOPETA
 	Sonido.efecto("disparo", 0.0, randf_range(0.95, 1.05))
+	_modelo.atacar("Pistol_Shoot")
 	var origen := global_position + Vector3.UP * (0.7 if agachado else 1.2)
 	var fin := origen + direccion_mirada * ALCANCE_ESCOPETA
 	var objetivo := _enemigo_en_la_mira()
@@ -238,10 +240,7 @@ func _disparar() -> void:
 func _machetazo() -> void:
 	_espera_ataque = ESPERA_MACHETE
 	Sonido.efecto("machete", 0.0, randf_range(0.9, 1.1))
-	var tween := create_tween()
-	_machete.rotation.y = deg_to_rad(70.0)
-	tween.tween_property(_machete, "rotation:y", deg_to_rad(-70.0), 0.15)
-	tween.tween_property(_machete, "rotation:y", 0.0, 0.1)
+	_modelo.atacar("Sword_Attack", VELOCIDAD_ANIMACION_MACHETE)
 	for nodo in get_tree().get_nodes_in_group("enemigos"):
 		var enemigo := nodo as Enemigo
 		if enemigo == null or not enemigo.esta_vivo():
@@ -329,7 +328,6 @@ func _actualizar_agachado(quiere: bool) -> void:
 	var capsula := _colision.shape as CapsuleShape3D
 	capsula.height = altura
 	_colision.position.y = altura / 2.0
-	_cuerpo.scale.y = altura / ALTURA_PARADO
 
 
 func _mantener_en_la_isla() -> void:
@@ -362,43 +360,22 @@ func _punto_del_mouse_en_el_suelo():
 	return suelo.intersects_ray(camara.project_ray_origin(mouse), camara.project_ray_normal(mouse))
 
 
-# --- Apariencia (caja gris) -------------------------------------------------
+# --- Apariencia -------------------------------------------------------------
 
 
 func _armar_apariencia() -> void:
-	var es_nena := Partida.personaje == Partida.Personaje.NENA
-	var ropa := Color(0.75, 0.35, 0.15) if es_nena else Color(0.15, 0.35, 0.6)
-	var malla: MeshInstance3D = $Cuerpo/Malla
-	malla.material_override = Fabrica.material(ropa)
-	var piel := Color(0.85, 0.65, 0.5)
-	_cuerpo.add_child(Fabrica.esfera(0.28, piel, Vector3(0.0, 1.55, 0.0)))
-	if es_nena:
-		# Pelo con cola de caballo.
-		_cuerpo.add_child(Fabrica.esfera(0.3, Color(0.25, 0.12, 0.05), Vector3(0.0, 1.62, 0.05)))
-		_cuerpo.add_child(
-			Fabrica.caja(
-				Vector3(0.14, 0.4, 0.14), Color(0.25, 0.12, 0.05), Vector3(0.0, 1.45, 0.32)
-			)
-		)
+	_modelo = ModeloHumano.new()
+	_modelo.armar("nena" if Partida.personaje == Partida.Personaje.NENA else "varon")
+	_cuerpo.add_child(_modelo)
+
+
+## Las piernas siguen al movimiento; quieto, muestra cómo tiene el arma.
+func _animar(moviendose: bool, corriendo: bool) -> void:
+	if not vivo or not controlable:
+		return
+	if agachado:
+		_modelo.mover("agachado_mov" if moviendose else "agachado")
+	elif moviendose:
+		_modelo.mover("correr" if corriendo else "trotar")
 	else:
-		# Gorra con visera.
-		_cuerpo.add_child(
-			Fabrica.cilindro(0.3, 0.14, Color(0.1, 0.4, 0.15), Vector3(0.0, 1.76, 0.0))
-		)
-		_cuerpo.add_child(
-			Fabrica.caja(Vector3(0.36, 0.04, 0.28), Color(0.1, 0.4, 0.15), Vector3(0.0, 1.72, -0.3))
-		)
-
-	_escopeta = Node3D.new()
-	_escopeta.position = Vector3(0.3, 1.1, -0.2)
-	_escopeta.add_child(
-		Fabrica.caja(Vector3(0.1, 0.12, 0.9), Color(0.15, 0.1, 0.07), Vector3(0.0, 0.0, -0.3))
-	)
-	_cuerpo.add_child(_escopeta)
-
-	_machete = Node3D.new()
-	_machete.position = Vector3(0.35, 1.05, 0.0)
-	_machete.add_child(
-		Fabrica.caja(Vector3(0.06, 0.04, 0.7), Color(0.7, 0.72, 0.75), Vector3(0.0, 0.0, -0.45))
-	)
-	_cuerpo.add_child(_machete)
+		_modelo.mover("escopeta" if arma == Arma.ESCOPETA else "machete")
