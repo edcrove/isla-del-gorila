@@ -19,7 +19,6 @@ const PREPARACION_COCO := 0.8
 const ESPERA_COCOS := 2.6
 const ESPERA_COCOS_FURIOSO := 1.7
 const TIEMPO_RETROCESO := 1.0
-const COLOR := Color(0.12, 0.11, 0.1)
 
 var objetivo: Jugador
 ## Centro y radio de su zona: no sale de ahí.
@@ -31,10 +30,7 @@ var _temporizador := 0.0
 var _espera_coco := 1.0
 var _furioso := false
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _cuerpo: Node3D
-var _brazo_izq: Node3D
-var _brazo_der: Node3D
-var _material: StandardMaterial3D
+var _modelo: ModeloAnimal
 
 
 func _ready() -> void:
@@ -69,8 +65,7 @@ func recibir_danio(cantidad: int, _desde: Vector3) -> void:
 	vida = maxi(vida - cantidad, 0)
 	Sonido.efecto("golpe", -2.0, 0.7)
 	Efectos.impacto(get_parent(), centro())
-	_material.albedo_color = Color(0.6, 0.6, 0.6)
-	create_tween().tween_property(_material, "albedo_color", COLOR, 0.2)
+	_modelo.destello()
 	vida_cambiada.emit(vida, vida_max)
 	if vida == 0:
 		_morir()
@@ -98,16 +93,16 @@ func _physics_process(delta: float) -> void:
 			elif distancia <= DISTANCIA_GOLPE:
 				_estado = Estado.PREPARANDO_GOLPE
 				_temporizador = PREPARACION_GOLPE
-				_levantar_brazos(true)
+				_modelo.preparar(true)
 			elif distancia >= DISTANCIA_MIN_COCOS and _espera_coco <= 0.0:
 				_estado = Estado.PREPARANDO_COCO
 				_temporizador = PREPARACION_COCO
-				_levantar_brazos(false)
+				_modelo.preparar(true)
 			else:
 				mover = hacia * (VELOCIDAD_FURIOSO if _furioso else VELOCIDAD)
 		Estado.PREPARANDO_GOLPE:
 			if _temporizador <= 0.0:
-				_bajar_brazos()
+				_modelo.atacar()
 				Efectos.polvo(get_parent(), global_position - transform.basis.z * radio(), 1.6)
 				Efectos.sacudir(self, 0.2, 0.25)
 				Sonido.efecto("golpe_suelo", -2.0)
@@ -117,7 +112,7 @@ func _physics_process(delta: float) -> void:
 				_temporizador = TIEMPO_RETROCESO
 		Estado.PREPARANDO_COCO:
 			if _temporizador <= 0.0:
-				_bajar_brazos()
+				_modelo.atacar()
 				_tirar_coco(hacia)
 				_espera_coco = ESPERA_COCOS_FURIOSO if _furioso else ESPERA_COCOS
 				_estado = Estado.ACERCANDOSE
@@ -130,6 +125,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
 	move_and_slide()
+	_modelo.mover(Vector2(velocity.x, velocity.z).length())
 	_quedarse_en_su_zona()
 	if al_jugador.length() > 0.01:
 		rotation.y = Fabrica.angulo_hacia(hacia)
@@ -156,71 +152,24 @@ func _morir() -> void:
 	_estado = Estado.MUERTO
 	collision_layer = 0
 	Sonido.efecto("rugido", 0.0, 0.6)
+	_modelo.morir()
 	var tween := create_tween()
-	tween.tween_property(_cuerpo, "rotation:x", PI / 2.0, 1.2).set_trans(Tween.TRANS_BOUNCE)
-	tween.parallel().tween_property(_cuerpo, "position:y", -0.6, 1.2)
+	tween.tween_interval(0.5)
 	tween.tween_callback(Efectos.polvo.bind(get_parent(), global_position, 3.0))
 	tween.tween_callback(Efectos.sacudir.bind(self, 0.5, 0.5))
 	murio.emit(self)
 
 
-# --- Animaciones de caja gris ----------------------------------------------
-
-
-func _levantar_brazos(para_golpear: bool) -> void:
-	var angulo := deg_to_rad(150.0 if para_golpear else 170.0)
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_brazo_izq, "rotation:x", angulo, 0.3)
-	tween.tween_property(_brazo_der, "rotation:x", angulo, 0.3)
-
-
-func _bajar_brazos() -> void:
-	var tween := create_tween().set_parallel()
-	tween.tween_property(_brazo_izq, "rotation:x", 0.0, 0.12)
-	tween.tween_property(_brazo_der, "rotation:x", 0.0, 0.12)
+# --- Apariencia ---------------------------------------------------------------
 
 
 func _golpearse_el_pecho() -> void:
 	Sonido.efecto("pecho", -2.0)
-	var tween := create_tween()
-	for i in 3:
-		tween.tween_property(_brazo_izq, "rotation:x", deg_to_rad(60.0), 0.12)
-		tween.parallel().tween_property(_brazo_der, "rotation:x", deg_to_rad(20.0), 0.12)
-		tween.tween_property(_brazo_izq, "rotation:x", deg_to_rad(20.0), 0.12)
-		tween.parallel().tween_property(_brazo_der, "rotation:x", deg_to_rad(60.0), 0.12)
-	tween.tween_callback(_bajar_brazos)
+	_modelo.pisoton()
 
 
 func _armar_cuerpo() -> void:
 	add_child(Fabrica.colision_caja(TAMANO, Vector3.UP * TAMANO.y * 0.5))
-	_cuerpo = Node3D.new()
-	add_child(_cuerpo)
-	var torso := Fabrica.caja(TAMANO * Vector3(1.0, 0.75, 1.0), COLOR, Vector3.UP * 1.5)
-	_material = torso.material_override
-	_cuerpo.add_child(torso)
-	var cabeza := Fabrica.caja(Vector3(1.0, 0.9, 0.9), COLOR, Vector3(0.0, 2.9, -0.3))
-	cabeza.material_override = _material
-	_cuerpo.add_child(cabeza)
-	var cara := Fabrica.caja(
-		Vector3(0.7, 0.5, 0.1), Color(0.25, 0.2, 0.18), Vector3(0.0, 2.8, -0.8)
-	)
-	_cuerpo.add_child(cara)
-	for x in [-0.2, 0.2]:
-		_cuerpo.add_child(
-			Fabrica.caja(
-				Vector3(0.12, 0.08, 0.05), Color(1.0, 0.3, 0.1), Vector3(x, 3.0, -0.86), 5.0
-			)
-		)
-	_brazo_izq = _brazo(-1.4)
-	_brazo_der = _brazo(1.4)
-
-
-## Brazo que gira desde el hombro.
-func _brazo(x: float) -> Node3D:
-	var hombro := Node3D.new()
-	hombro.position = Vector3(x, 2.6, 0.0)
-	var brazo := Fabrica.caja(Vector3(0.6, 2.4, 0.6), COLOR, Vector3(0.0, -1.1, 0.0))
-	brazo.material_override = _material
-	hombro.add_child(brazo)
-	_cuerpo.add_child(hombro)
-	return hombro
+	_modelo = ModeloAnimal.new()
+	add_child(_modelo)
+	_modelo.armar("gorila", TAMANO.y)

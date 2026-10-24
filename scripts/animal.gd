@@ -15,7 +15,7 @@ const ESPECIES := {
 		"rango_ataque": 1.4,
 		"tiempo_preparacion": 0.4,
 		"tamano": Vector3(0.35, 0.3, 1.5),
-		"color": Color(0.22, 0.38, 0.1),
+		"largo_modelo": 2.4,
 	},
 	"pantera":
 	{
@@ -24,7 +24,7 @@ const ESPECIES := {
 		"rango_ataque": 1.7,
 		"tiempo_preparacion": 0.45,
 		"tamano": Vector3(0.6, 0.9, 1.6),
-		"color": Color(0.06, 0.06, 0.07),
+		"largo_modelo": 2.0,
 	},
 	"cocodrilo":
 	{
@@ -33,7 +33,7 @@ const ESPECIES := {
 		"rango_ataque": 2.1,
 		"tiempo_preparacion": 0.6,
 		"tamano": Vector3(0.9, 0.5, 2.4),
-		"color": Color(0.16, 0.24, 0.1),
+		"largo_modelo": 3.2,
 	},
 }
 
@@ -63,10 +63,7 @@ var _tamano := Vector3.ONE
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _desvio := 0.0
 var _lado_desvio := 1.0
-var _cuerpo: Node3D
-var _material_ojos: StandardMaterial3D
-var _material_cuerpo: StandardMaterial3D
-var _color: Color
+var _modelo: ModeloAnimal
 
 
 func _ready() -> void:
@@ -78,8 +75,7 @@ func _ready() -> void:
 	_rango_ataque = datos["rango_ataque"]
 	_tiempo_preparacion = datos["tiempo_preparacion"]
 	_tamano = datos["tamano"]
-	_color = datos["color"]
-	_armar_cuerpo()
+	_armar_cuerpo(datos["largo_modelo"])
 
 
 func centro() -> Vector3:
@@ -95,7 +91,7 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 		return
 	vida -= cantidad
 	Sonido.efecto("golpe", -3.0)
-	_destello()
+	_modelo.destello()
 	var empuje := global_position - desde
 	empuje.y = 0.0
 	if empuje.length() > 0.01:
@@ -136,7 +132,7 @@ func _physics_process(delta: float) -> void:
 			elif distancia <= _rango_ataque:
 				_estado = Estado.PREPARANDO
 				_temporizador = _tiempo_preparacion
-				_material_ojos.emission = Color(1.0, 0.1, 0.05)
+				_modelo.preparar(true)
 			else:
 				mover = _esquivar_obstaculos(hacia, delta) * _velocidad
 		Estado.PREPARANDO:
@@ -155,16 +151,14 @@ func _physics_process(delta: float) -> void:
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
 	move_and_slide()
+	_modelo.mover(Vector2(velocity.x, velocity.z).length())
 	_mantener_en_la_isla()
 	if _estado != Estado.RETROCEDIENDO and al_jugador.length() > 0.01:
 		rotation.y = Fabrica.angulo_hacia(hacia)
 
 
 func _morder(distancia: float) -> void:
-	_material_ojos.emission = Color(1.0, 0.85, 0.2)
-	var tween := create_tween()
-	tween.tween_property(_cuerpo, "position:z", -0.6, 0.08)
-	tween.tween_property(_cuerpo, "position:z", 0.0, 0.15)
+	_modelo.atacar()
 	if objetivo.vivo and distancia <= _rango_ataque + TOLERANCIA_ATAQUE:
 		objetivo.recibir_danio(1, global_position)
 	_estado = Estado.RETROCEDIENDO
@@ -194,60 +188,18 @@ func _morir() -> void:
 	_estado = Estado.MUERTO
 	collision_layer = 0
 	collision_mask = Reglas.CAPA_MUNDO
-	_material_ojos.emission_enabled = false
+	_modelo.morir()
 	Efectos.polvo(get_parent(), global_position)
 	Sonido.efecto("muerte", -6.0, randf_range(0.9, 1.1))
 	var tween := create_tween()
-	tween.tween_property(_cuerpo, "rotation:z", PI / 2.0, 0.4)
-	tween.tween_interval(3.0)
+	tween.tween_interval(3.4)
 	tween.tween_property(self, "scale", Vector3(1.0, 0.01, 1.0), 0.5)
 	tween.tween_callback(queue_free)
 	murio.emit(self)
 
 
-func _destello() -> void:
-	_material_cuerpo.albedo_color = Color(0.9, 0.9, 0.9)
-	var tween := create_tween()
-	tween.tween_property(_material_cuerpo, "albedo_color", _color, 0.2)
-
-
-func _armar_cuerpo() -> void:
+func _armar_cuerpo(largo_modelo: float) -> void:
 	add_child(Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5))
-	_cuerpo = Node3D.new()
-	add_child(_cuerpo)
-	var torso := Fabrica.caja(_tamano, _color, Vector3.UP * _tamano.y * 0.5)
-	_material_cuerpo = torso.material_override
-	_cuerpo.add_child(torso)
-
-	# Ojos que brillan en la oscuridad.
-	var ojo_izq := Fabrica.caja(Vector3.ONE * 0.08, Color(1.0, 0.85, 0.2), Vector3.ZERO, 4.0)
-	_material_ojos = ojo_izq.material_override
-	var ojo_der := MeshInstance3D.new()
-	ojo_der.mesh = ojo_izq.mesh
-	ojo_der.material_override = _material_ojos
-	var alto_ojos := _tamano.y * 0.8
-	var frente := -_tamano.z * 0.5 - 0.01
-	ojo_izq.position = Vector3(-_tamano.x * 0.25, alto_ojos, frente)
-	ojo_der.position = Vector3(_tamano.x * 0.25, alto_ojos, frente)
-	_cuerpo.add_child(ojo_izq)
-	_cuerpo.add_child(ojo_der)
-
-	match especie:
-		"pantera":
-			_cuerpo.add_child(
-				Fabrica.caja(
-					Vector3(0.12, 0.12, 0.9), _color, Vector3(0.0, 0.7, _tamano.z * 0.5 + 0.4)
-				)
-			)
-		"cocodrilo":
-			# Hocico largo y cola.
-			_cuerpo.add_child(
-				Fabrica.caja(
-					Vector3(0.5, 0.25, 0.9), _color, Vector3(0.0, 0.15, -_tamano.z * 0.5 - 0.4)
-				)
-			)
-			_cuerpo.add_child(
-				Fabrica.caja(
-					Vector3(0.35, 0.3, 1.4), _color, Vector3(0.0, 0.15, _tamano.z * 0.5 + 0.7)
-				)
-			)
+	_modelo = ModeloAnimal.new()
+	add_child(_modelo)
+	_modelo.armar(especie, largo_modelo)
