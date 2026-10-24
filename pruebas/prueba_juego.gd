@@ -12,6 +12,7 @@ func _ready() -> void:
 	await _probar_pantallas()
 	await _probar_partida_ganada()
 	await _probar_cocos()
+	await _probar_rio()
 	await _probar_partida_perdida()
 	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
 	get_tree().quit(0 if _fallas == 0 else 1)
@@ -37,7 +38,13 @@ func _probar_partida_ganada() -> void:
 	var hud: Hud = isla.get_node("Hud")
 
 	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
-	_revisar(animales.size() == 18, "hay 18 animales (hay %d)" % animales.size())
+	var esperados: int = isla.MANADA_RIO.size() + isla.MANADA_RUINAS.size()
+	for manada in isla.MANADAS:
+		esperados += manada.size()
+	_revisar(
+		animales.size() == esperados,
+		"hay %d animales (hay %d)" % [esperados, animales.size()]
+	)
 	_revisar(jugador.balas == 5 and jugador.corazones == 3, "arranca con 5 balas y 3 corazones")
 	_revisar(isla.get_node("Arboles").get_child_count() > 300, "hay selva")
 
@@ -137,6 +144,29 @@ func _probar_cocos() -> void:
 	await _cuadros(2)
 
 
+func _probar_rio() -> void:
+	print("\n-- Río y puente")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		animal.queue_free()
+	var rio: Rio = _buscar(isla, Rio)
+	var orilla_sur := func(x: float) -> float: return rio.z_en(x) + Rio.ANCHO * 0.5
+
+	# Lejos del puente, caminando hacia el norte no se mete al agua.
+	var x := rio.x_puente + 12.0
+	_mover_jugador(jugador, Vector3(x, 0.0, orilla_sur.call(x) + 1.5))
+	await _caminar("adelante", 1.5)
+	_revisar(jugador.global_position.z > orilla_sur.call(x) - 0.5, "el río no se cruza nadando")
+
+	# Por el puente, sí.
+	_mover_jugador(jugador, Vector3(rio.x_puente, 0.0, rio.z_puente + Rio.LARGO_PUENTE * 0.5 + 1.0))
+	await _caminar("adelante", 3.5)
+	_revisar(jugador.global_position.z < rio.z_puente - Rio.ANCHO * 0.5, "por el puente se cruza el río")
+	isla.queue_free()
+	await _cuadros(2)
+
+
 func _probar_partida_perdida() -> void:
 	print("\n-- Partida perdida")
 	var isla := await _nueva_isla()
@@ -206,6 +236,12 @@ func _apretar(accion: String) -> void:
 	await _cuadros(2)
 	Input.action_release(accion)
 	await _cuadros(1)
+
+
+func _caminar(accion: String, segundos: float) -> void:
+	Input.action_press(accion)
+	await _segundos(segundos)
+	Input.action_release(accion)
 
 
 func _cuadros(cantidad: int) -> void:

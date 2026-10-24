@@ -14,6 +14,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 58)
 [node name="Camara" type="Camera3D" parent="." node_paths=PackedStringArray("objetivo")]
 script = ExtResource("3_camara")
 objetivo = NodePath("../Jugador")
+distancia = 11.0
 current = true
 
 [node name="Hud" type="CanvasLayer" parent="."]
