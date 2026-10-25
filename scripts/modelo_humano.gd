@@ -13,12 +13,28 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## Nicolás y Valentina realistas, armados con MPFB en Blender
 ## (tools/blender_mpfb.py) como en arte-concepto/referencia-personajes.png.
 const MODELOS := {"nena": "valentina.gltf", "varon": "nicolas.gltf"}
+## Relieve del tejido o del cuero (del pack de texturas de la isla) encima de
+## cada prenda, con la segunda UV que les pone tools/blender_mpfb.py a escala
+## real: parte del nombre de la malla -> textura.
+const DETALLE := {
+	"tank": "musculosa_bordo",
+	"shirt": "camisa_oliva",
+	"pants": "cargo_sarga",
+	"boots": "cuero_botas",
+	"gloves": "cuero_guantes",
+}
 ## Mochila de lona en la espalda (sigue al hueso de la espalda): alto en
 ## metros, cuánto queda separada del cuerpo y cuánto más arriba del hueso.
 const MOCHILA := "res://assets/modelos/mochila/scene.gltf"
-const ALTO_MOCHILA := 0.58
+const ALTO_MOCHILA := 0.66
 const SEPARACION_MOCHILA := 0.13
-const ALTURA_MOCHILA := 0.08
+const ALTURA_MOCHILA := 0.1
+## Como en la referencia: mochila de lona oliva, sin la pala, la bolsa de dormir
+## la cantimplora ni la taza que trae el modelo (partes del archivo por nombre). La lona se
+## tiñe; el cuero y las hebillas quedan como están.
+const SIN_USAR_MOCHILA := ["shovel", "handle_Low", "blanket", "belt3", "cup", "Flask", "strap_12", "strap_9", "rope"]
+const LONA_MOCHILA := "backpack_main"
+const COLOR_LONA := Color(0.62, 0.66, 0.42)
 ## Movimientos de las piernas y la animación de cada uno.
 const MOVIMIENTOS := {
 	"quieto": "Idle",
@@ -71,6 +87,7 @@ func armar(quien: String) -> void:
 	cuerpo.rotation.y = PI
 	add_child(cuerpo)
 	esqueleto = cuerpo.find_child("GeneralSkeleton", true, false)
+	_poner_detalle()
 	_armar_mochila()
 	_armar_armas()
 	_armar_animaciones(cuerpo)
@@ -109,6 +126,20 @@ func mostrar_arma(nombre: String) -> void:
 		armas[arma].visible = arma == nombre
 
 
+func _poner_detalle() -> void:
+	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", false, false):
+		for parte in DETALLE:
+			if parte not in malla.name:
+				continue
+			var material := malla.get_active_material(0).duplicate() as StandardMaterial3D
+			material.detail_enabled = true
+			material.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+			# Solo el relieve: multiplicar por el blanco por defecto deja el color igual.
+			material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+			material.detail_normal = load(CARPETA + "texturas/" + DETALLE[parte] + "_normal.png")
+			malla.set_surface_override_material(0, material)
+
+
 ## La mochila se ubica una vez detrás del pecho (con el cuerpo en reposo) y
 ## queda pegada al hueso de la espalda.
 func _armar_mochila() -> void:
@@ -131,6 +162,35 @@ func _armar_mochila() -> void:
 	var centro := base * Vector3(0.0, 0.33, 0.08)
 	var lugar := Transform3D(base, hueso.origin + Vector3.BACK * SEPARACION_MOCHILA + Vector3.UP * ALTURA_MOCHILA - centro)
 	mochila.transform = hueso.affine_inverse() * lugar
+	var lona: StandardMaterial3D
+	var partes := mochila.find_children("*", "MeshInstance3D", true, false)
+	# Lo que queda del lado del cuerpo (correas de abajo, hebillas) atraviesa a
+	# un personaje delgado y asoma por delante: se esconde. En el archivo el
+	# cuerpo queda hacia -Z.
+	var espalda_bolsa := INF
+	for parte: MeshInstance3D in partes:
+		if LONA_MOCHILA in parte.name:
+			espalda_bolsa = minf(espalda_bolsa, _caja_en(parte, mochila).position.z)
+	for parte: MeshInstance3D in partes:
+		if _caja_en(parte, mochila).get_center().z < espalda_bolsa:
+			parte.visible = false
+		if SIN_USAR_MOCHILA.any(func(nombre): return nombre in parte.name):
+			parte.visible = false
+		elif LONA_MOCHILA in parte.name:
+			if lona == null:
+				lona = parte.get_active_material(0).duplicate()
+				lona.albedo_color = COLOR_LONA
+			parte.set_surface_override_material(0, lona)
+
+
+## La caja de una malla vista desde un nodo antecesor.
+func _caja_en(malla: MeshInstance3D, desde: Node3D) -> AABB:
+	var transformacion := Transform3D.IDENTITY
+	var nodo: Node3D = malla
+	while nodo != desde:
+		transformacion = nodo.transform * transformacion
+		nodo = nodo.get_parent()
+	return transformacion * malla.get_aabb()
 
 
 func _armar_armas() -> void:
