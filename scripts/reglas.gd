@@ -15,6 +15,9 @@ const CORAZONES_MAX := 3
 const BALAS_INICIALES := 5
 const BALAS_MAX := 15
 
+## Puntos por cada animal que se vence.
+const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100}
+
 # Capas de física (valores de bit).
 const CAPA_MUNDO := 1
 const CAPA_JUGADOR := 2

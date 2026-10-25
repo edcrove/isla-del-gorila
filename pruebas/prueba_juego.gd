@@ -9,6 +9,8 @@ var _fallas := 0
 
 
 func _ready() -> void:
+	Records.ruta = "user://records_prueba.json"
+	Records.borrar()
 	await _probar_pantallas()
 	await _probar_partida_ganada()
 	await _probar_cocos()
@@ -88,6 +90,11 @@ func _probar_partida_ganada() -> void:
 	# Balas: máximo 15.
 	jugador.recoger_balas(50)
 	_revisar(jugador.balas == 15, "no carga más de 15 balas")
+	await _cuadros(2)
+	_revisar(
+		jugador.puntos == 2 + 10 + 5,
+		"serpiente 2 + pantera 10 + cocodrilo 5 = 17 puntos (tiene %d)" % jugador.puntos
+	)
 	jugador.recoger_corazon()
 	jugador.recoger_corazon()
 	_revisar(jugador.corazones == 3, "los corazones no pasan de 3")
@@ -104,6 +111,7 @@ func _probar_partida_ganada() -> void:
 	_revisar(gorila.esta_vivo(), "19 tiros no alcanzan para el gorila")
 	gorila.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
 	_revisar(not gorila.esta_vivo(), "20 tiros matan al gorila")
+	_revisar(jugador.puntos == 117, "el gorila da 100 puntos (tiene %d)" % jugador.puntos)
 	await _cuadros(2)
 
 	var cofre: Cofre = _buscar(isla, Cofre)
@@ -121,6 +129,11 @@ func _probar_partida_ganada() -> void:
 	await _segundos(8.0)
 	_revisar(
 		hud._final.visible and hud._titulo_final.text == "¡Ganaste!", "aparece el cartel ¡Ganaste!"
+	)
+	var records := Records.lista()
+	_revisar(
+		records.size() == 1 and int(records[0]["puntos"]) == jugador.puntos and records[0]["gano"],
+		"la partida queda en los récords"
 	)
 	isla.queue_free()
 	await _cuadros(2)

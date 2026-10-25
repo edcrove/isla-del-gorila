@@ -69,3 +69,30 @@ static func espacio(alto: float) -> Control:
 	var hueco := Control.new()
 	hueco.custom_minimum_size = Vector2(0, alto)
 	return hueco
+
+
+## Tabla de los mejores puntajes. "destacar" es la fila a resaltar (-1: ninguna).
+static func tabla_records(records: Array, destacar := -1) -> Control:
+	if records.is_empty():
+		return texto("Todavía no hay récords", 22)
+	var tabla := GridContainer.new()
+	tabla.columns = 4
+	tabla.add_theme_constant_override("h_separation", 28)
+	tabla.add_theme_constant_override("v_separation", 2)
+	for encabezado in ["#", "Nombre", "Puntos", ""]:
+		tabla.add_child(_celda(encabezado, COLOR_TITULO))
+	for i in records.size():
+		var record: Dictionary = records[i]
+		var color := Color(1.0, 0.85, 0.3) if i == destacar else COLOR_TEXTO
+		tabla.add_child(_celda("%d" % (i + 1), color))
+		tabla.add_child(_celda(str(record.get("nombre", "?")), color))
+		tabla.add_child(_celda("%d" % int(record.get("puntos", 0)), color))
+		tabla.add_child(_celda("ganó" if record.get("gano", false) else "", color))
+	return tabla
+
+
+static func _celda(contenido: String, color: Color) -> Label:
+	var celda := texto_simple(contenido, 20)
+	celda.add_theme_color_override("font_color", color)
+	celda.add_theme_constant_override("outline_size", 6)
+	return celda

@@ -28,6 +28,7 @@ func _ready() -> void:
 	process_priority = -10
 	process_physics_priority = -10
 	Partida.nombre = "Bot"
+	Records.ruta = "user://records_bot.json"
 	_isla = ESCENA_ISLA.instantiate()
 	add_child(_isla)
 	_jugador = _isla.get_node("Jugador")

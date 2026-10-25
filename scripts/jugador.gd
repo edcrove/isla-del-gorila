@@ -54,6 +54,7 @@ var corazones := Reglas.CORAZONES_MAX
 var balas := Reglas.BALAS_INICIALES
 var arma := Arma.ESCOPETA
 var tiene_oro := false
+var puntos := 0
 var vivo := true
 var controlable := true
 ## Distancia máxima al centro de la isla (la pone la isla).
@@ -161,6 +162,11 @@ func recoger_corazon() -> bool:
 	Sonido.efecto("corazon")
 	estado_cambiado.emit()
 	return true
+
+
+func sumar_puntos(cantidad: int) -> void:
+	puntos += cantidad
+	estado_cambiado.emit()
 
 
 func recoger_oro() -> void:

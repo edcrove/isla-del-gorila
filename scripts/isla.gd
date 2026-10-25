@@ -163,6 +163,8 @@ func _reponer_objetos_de_la_zona(delta: float) -> void:
 
 func _al_morir_gorila(_enemigo: Enemigo) -> void:
 	_pelea_activa = false
+	_jugador.sumar_puntos(Reglas.PUNTOS["gorila"])
+	_hud.mostrar_puntos_ganados(Reglas.PUNTOS["gorila"])
 	Sonido.musica("selva")
 	_hud.mostrar_gorila(false)
 	_hud.mostrar_aviso("¡Venciste al gorila! Agarrá el tesoro", 5.0)
@@ -184,14 +186,26 @@ func _victoria(jugador: Jugador, barco: Barco) -> void:
 	_camara.objetivo = barco
 	Sonido.parar_musica()
 	Sonido.efecto("victoria")
-	barco.zarpar(7.0).tween_callback(_hud.mostrar_victoria)
+	barco.zarpar(7.0).tween_callback(_terminar_partida.bind(true))
 
 
 func _al_morir_jugador() -> void:
 	await get_tree().create_timer(1.5).timeout
 	Sonido.parar_musica()
 	Sonido.efecto("derrota")
-	_hud.mostrar_derrota()
+	_terminar_partida(false)
+
+
+func _al_vencer_animal(enemigo: Enemigo) -> void:
+	var puntos: int = Reglas.PUNTOS[(enemigo as Animal).especie]
+	_jugador.sumar_puntos(puntos)
+	_hud.mostrar_puntos_ganados(puntos)
+
+
+## Guarda el puntaje en los récords y muestra el cartel final.
+func _terminar_partida(gano: bool) -> void:
+	var puesto := Records.agregar(Partida.nombre, _jugador.puntos, gano)
+	_hud.mostrar_final(gano, _jugador.puntos, puesto)
 
 
 # --- Armado de la isla ------------------------------------------------------
@@ -388,6 +402,7 @@ func _poner_animal(especie: String, punto: Vector3) -> void:
 	var animal := Animal.new()
 	animal.especie = especie
 	animal.objetivo = _jugador
+	animal.murio.connect(_al_vencer_animal)
 	animal.limite_radio = LIMITE_JUGADOR
 	add_child(animal)
 	var lugar := punto + Vector3(_azar.randf_range(-1.0, 1.0), 0.1, _azar.randf_range(-1.0, 1.0))

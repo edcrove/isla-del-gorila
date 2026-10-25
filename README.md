@@ -47,6 +47,7 @@ Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayud
 | Cocodrilo | 2 | 4 |
 | Gorila | 20 | 40 |
 
+- Puntos: serpiente 2, cocodrilo 5, pantera 10, gorila 100. Al terminar (gane o pierda) la partida entra en el top 10 de récords, que se ve en el cartel final y en el menú (se guarda en la compu, en `user://records.json`).
 - Balas: arranca con 5, máximo 15, cada bala es un tiro.
 - Corazones: 3 como máximo. Cada ataque saca uno; después hay 1,3 s sin recibir daño.
 - Animales: persiguen → se preparan (los ojos se ponen rojos) → atacan → retroceden unos pasos → esperan → vuelven. Los tiempos están en `scripts/animal.gd` para ajustar probando.

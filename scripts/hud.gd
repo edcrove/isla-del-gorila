@@ -13,6 +13,10 @@ var _corazones: Corazones
 var _nombre: Label
 var _balas: Label
 var _cartuchos: Cartuchos
+var _puntos: Label
+var _puntos_ganados: Label
+var _puntos_final: Label
+var _tabla_final: Control
 var _arma: Label
 var _oro: Label
 var _aguante: ProgressBar
@@ -98,17 +102,39 @@ func actualizar_gorila(vida: int, maxima: int) -> void:
 	_barra_gorila.value = vida
 
 
-func mostrar_victoria() -> void:
-	_mostrar_final("¡Ganaste!", Color(1.0, 0.85, 0.3))
+## Cartel final con el puntaje y el top 10 ("puesto" es el lugar que sacó en
+## los récords, o -1 si no entró).
+func mostrar_final(gano: bool, puntos: int, puesto: int) -> void:
+	var texto := "Hiciste %d puntos" % puntos
+	if puesto == 0:
+		texto += " · ¡Nuevo récord!"
+	elif puesto > 0:
+		texto += " · Puesto %d en los récords" % (puesto + 1)
+	_puntos_final.text = texto
+	for hijo in _tabla_final.get_children():
+		hijo.queue_free()
+	_tabla_final.add_child(Pantallas.tabla_records(Records.lista(), puesto))
+	if gano:
+		_mostrar_final("¡Ganaste!", Color(1.0, 0.85, 0.3))
+	else:
+		_mostrar_final("Inténtalo de nuevo", Color(0.95, 0.4, 0.3))
 
 
-func mostrar_derrota() -> void:
-	_mostrar_final("Inténtalo de nuevo", Color(0.95, 0.4, 0.3))
+## "+10" al lado de los puntos, que se desvanece.
+func mostrar_puntos_ganados(cantidad: int) -> void:
+	if cantidad <= 0:
+		return
+	_puntos_ganados.text = "+%d" % cantidad
+	_puntos_ganados.modulate.a = 1.0
+	var tween := create_tween()
+	tween.tween_interval(0.8)
+	tween.tween_property(_puntos_ganados, "modulate:a", 0.0, 0.6)
 
 
 func _actualizar() -> void:
 	_corazones.cantidad = _jugador.corazones
 	_corazones.queue_redraw()
+	_puntos.text = "Puntos: %d" % _jugador.puntos
 	_cartuchos.cantidad = _jugador.balas
 	_cartuchos.queue_redraw()
 	_balas.text = "%d / %d" % [_jugador.balas, Reglas.BALAS_MAX]
@@ -160,6 +186,15 @@ func _armar_panel() -> void:
 	add_child(panel)
 	_nombre = _etiqueta(26)
 	panel.add_child(_nombre)
+	var fila_puntos := HBoxContainer.new()
+	fila_puntos.add_theme_constant_override("separation", 12)
+	_puntos = _etiqueta(22)
+	fila_puntos.add_child(_puntos)
+	_puntos_ganados = _etiqueta(22)
+	_puntos_ganados.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	_puntos_ganados.modulate.a = 0.0
+	fila_puntos.add_child(_puntos_ganados)
+	panel.add_child(fila_puntos)
 	_corazones = Corazones.new()
 	_corazones.custom_minimum_size = Vector2(150, 42)
 	panel.add_child(_corazones)
@@ -232,6 +267,11 @@ func _armar_final() -> void:
 	var caja := _caja_centrada(_final)
 	_titulo_final = _titulo("", COLOR_TEXTO)
 	caja.add_child(_titulo_final)
+	_puntos_final = _etiqueta(26)
+	_puntos_final.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caja.add_child(_puntos_final)
+	_tabla_final = CenterContainer.new()
+	caja.add_child(_tabla_final)
 	_boton_final = _boton("Jugar de nuevo", jugar_de_nuevo.emit)
 	caja.add_child(_boton_final)
 	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))

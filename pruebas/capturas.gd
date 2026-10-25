@@ -9,6 +9,11 @@ const ESCENA_ISLA := preload("res://escenas/isla.tscn")
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SALIDA))
+	Records.ruta = "user://records_capturas.json"
+	Records.borrar()
+	Records.agregar("Nicolás", 58, true)
+	Records.agregar("Valentina", 64, true)
+	Records.agregar("Papá", 31, false)
 	await _pantalla(Partida.ESCENA_MENU, "1-inicio")
 	await _pantalla(Partida.ESCENA_SELECCION, "2-seleccion")
 
