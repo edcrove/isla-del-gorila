@@ -13,6 +13,7 @@ var _corazones: Corazones
 var _nombre: Label
 var _balas: Label
 var _cartuchos: Cartuchos
+var _mira: Mira
 var _puntos: Label
 var _puntos_ganados: Label
 var _puntos_final: Label
@@ -34,6 +35,9 @@ var _rojo: ColorRect
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_armar_destello()
+	_mira = Mira.new()
+	_mira.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_mira)
 	_armar_panel()
 	_armar_aviso()
 	_armar_gorila()
@@ -64,6 +68,7 @@ func conectar(jugador: Jugador) -> void:
 
 
 func _process(delta: float) -> void:
+	_mover_mira()
 	if _jugador:
 		_aguante.value = _jugador.aguante / _jugador.aguante_max * 100.0
 		_aguante.modulate = Color(1.0, 0.45, 0.2) if _jugador.cansado else Color.WHITE
@@ -85,6 +90,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	):
 		_capturar_mouse(true)
 		get_viewport().set_input_as_handled()
+
+
+## La mira se ve jugando con el mouse: va al punto adonde iría el tiro y se
+## pone roja si hay un animal en la mira.
+func _mover_mira() -> void:
+	var camara := get_viewport().get_camera_3d()
+	var jugando := (
+		_jugador != null and camara != null and _jugador.vivo and _jugador.controlable
+		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
+	)
+	_mira.visible = jugando
+	if not jugando:
+		return
+	var mira := _jugador.punto_de_mira()
+	if camara.is_position_behind(mira["punto"]):
+		_mira.visible = false
+		return
+	_mira.position = camara.unproject_position(mira["punto"])
+	_mira.en_blanco = mira["enemigo"]
+	_mira.queue_redraw()
 
 
 func mostrar_aviso(texto: String, segundos := 3.5) -> void:
@@ -409,3 +434,22 @@ class Cartuchos:
 		draw_rect(Rect2(culote.position, Vector2(culote.size.x, 2.0)), Color(0.6, 0.42, 0.12))
 		draw_rect(Rect2(culote.position + Vector2(2.0, 3.0), Vector2(2.0, alto_culote - 4.0)), Color(1.0, 0.9, 0.6, 0.7))
 
+
+## Mira en cruz: cuatro rayitas con un punto en el medio y borde oscuro para
+## que se vea sobre cualquier fondo.
+class Mira:
+	extends Control
+
+	const LARGO := 9.0
+	const HUECO := 5.0
+
+	var en_blanco := false
+
+	func _draw() -> void:
+		var color := Color(1.0, 0.25, 0.2) if en_blanco else Color(1.0, 1.0, 1.0, 0.9)
+		for borde in [true, false]:
+			var c := Color(0, 0, 0, 0.6) if borde else color
+			var ancho := 4.0 if borde else 2.0
+			for eje in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+				draw_line(eje * HUECO, eje * (HUECO + LARGO), c, ancho)
+			draw_circle(Vector2.ZERO, 2.5 if borde else 1.5, c)
