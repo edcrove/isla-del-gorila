@@ -2,26 +2,29 @@ class_name Barco
 extends Node3D
 ## Barco de escape: aparece en la orilla al vencer al gorila.
 ## Se sube solo si el jugador ya tiene el oro.
-## Es un galeón holandés (Poly Haven, CC0) anclado de costado a la playa, con una
-## pasarela de tablas desde la arena hasta la cubierta. La proa mira hacia +X.
+## Es un velero de un mástil con cubierta de madera ("Yacht" de MesXwi, CC-BY)
+## anclado de costado a la playa, con una pasarela de tablas desde la arena
+## hasta la cubierta. La proa mira hacia +X.
 
 signal abordado(jugador: Jugador)
 signal falta_oro
 
-const MODELO := "res://assets/modelos/barco/dutch_ship_medium_1k.gltf"
-## El original mide 22 m de largo: a 0,7 queda de 15 m, con la cubierta a 1,4 m
-## sobre el agua.
-const ESCALA := 0.7
+const MODELO := "res://assets/modelos/velero/scene.gltf"
+## El original mide 6,3 m de largo: a 1,6 queda de 10 m, con el mástil de 12 m.
+const ESCALA := 1.6
+## Centro del casco y línea de flotación en el archivo original.
+const CENTRO_ORIGINAL := Vector3(0.13, 0.15, 0.8)
 ## Dónde queda el barco respecto de este nodo (que está en la orilla): mar
-## adentro, con el costado a unos 4 m de la arena.
-const POSICION_MODELO := Vector3(-0.5, -0.3, -3.0)
-const ALTO_CUBIERTA := 2.0 * ESCALA - 0.3
+## adentro, con el costado a unos 2 m de la arena.
+const POSICION_MODELO := Vector3(0.0, -0.3, -3.0)
+## Cubierta: 0,59 m en el original, sobre la línea de flotación.
+const ALTO_CUBIERTA := (0.59 - 0.15) * ESCALA - 0.3
 ## Pasarela: de la arena (+Z) hasta la borda.
 const PASARELA_DESDE := Vector3(0.0, 0.05, 3.6)
-const PASARELA_HASTA := Vector3(0.0, ALTO_CUBIERTA + 0.1, -1.3)
+const PASARELA_HASTA := Vector3(0.0, ALTO_CUBIERTA + 0.1, -1.6)
 
 ## Dónde van los faroles (respecto del casco), sobre la borda.
-const FAROLES := [Vector3(-6.5, 3.6, 0.0), Vector3(0.5, 2.2, 1.4), Vector3(6.0, 2.4, 0.0)]
+const FAROLES := [Vector3(-4.6, 1.2, 0.0), Vector3(0.6, 2.4, 0.3), Vector3(5.0, 1.2, 0.0)]
 
 var asiento: Node3D
 var _casco: Node3D
@@ -36,6 +39,7 @@ func _ready() -> void:
 	add_child(_casco)
 	var modelo: Node3D = load(MODELO).instantiate()
 	modelo.scale = Vector3.ONE * ESCALA
+	modelo.position = -CENTRO_ORIGINAL * ESCALA
 	_casco.add_child(modelo)
 	_pasarela()
 
@@ -44,7 +48,7 @@ func _ready() -> void:
 		_farol(lugar)
 
 	asiento = Node3D.new()
-	asiento.position = Vector3(0.5, ALTO_CUBIERTA + 0.3, 0.0)
+	asiento.position = Vector3(-2.0, ALTO_CUBIERTA + 0.3, 0.0)
 	_casco.add_child(asiento)
 
 	var subida := Area3D.new()
