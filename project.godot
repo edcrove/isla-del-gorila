@@ -30,3 +30,9 @@ window/stretch/scale=3.0
 3d_physics/layer_3="animales"
 3d_physics/layer_4="recolectables"
 3d_physics/layer_5="follaje"
+
+[rendering]
+
+textures/default_filters/anisotropic_filtering_level=4
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/screen_space_aa=1

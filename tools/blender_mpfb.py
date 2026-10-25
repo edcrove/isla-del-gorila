@@ -208,6 +208,7 @@ def _meter_en_las_botas(cuerpo):
 
 
 SALIDA = "/Users/crove/dev/personal/isla-del-gorila/assets/modelos/personajes_realistas/"
+SUBDIVIDIR = ("pants", "tank", "shirt", "boots", "gloves")
 
 
 def exportar(quien):
@@ -216,6 +217,14 @@ def exportar(quien):
     for hueso in esqueleto.pose.bones:
         hueso.matrix_basis.identity()
     mallas = [o for o in bpy.data.objects if o.type == "MESH" and o.find_armature() == esqueleto]
+    # El cuerpo y la ropa de MakeHuman son de pocos polígonos: una subdivisión
+    # redondea las siluetas y los bordes (el pelo, las cejas y el equipo armado
+    # a mano quedan como están: son planos con transparencia o cajas biseladas).
+    for o in mallas:
+        if o.name == esqueleto.name.replace(".rig", "") or any(k in o.name for k in SUBDIVIDIR):
+            if not any(m.type == "SUBSURF" for m in o.modifiers):
+                sub = o.modifiers.new("Subdividir", "SUBSURF")
+                sub.levels = sub.render_levels = 1
     bpy.ops.object.select_all(action="DESELECT")
     for o in mallas + [esqueleto]:
         o.select_set(True)

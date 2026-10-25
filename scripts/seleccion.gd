@@ -74,16 +74,28 @@ func _tarjeta(texto: String, quien: String, grupo: ButtonGroup) -> Button:
 	return boton
 
 
-func _vista_personaje(quien: String) -> SubViewportContainer:
-	var contenedor := SubViewportContainer.new()
-	contenedor.stretch = true
+## El personaje se dibuja en su propio SubViewport a la resolución real de la
+## pantalla (el tamaño de la tarjeta por el escalado de la ventana: con un
+## SubViewportContainer se dibujaría al tamaño lógico y se vería borroso).
+func _vista_personaje(quien: String) -> TextureRect:
+	var contenedor := TextureRect.new()
+	contenedor.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	contenedor.stretch_mode = TextureRect.STRETCH_SCALE
 	contenedor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	contenedor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	contenedor.offset_bottom = -50
 	var vista := SubViewport.new()
 	vista.own_world_3d = true
 	vista.transparent_bg = true
+	vista.msaa_3d = Viewport.MSAA_4X
+	vista.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	contenedor.add_child(vista)
+	contenedor.texture = vista.get_texture()
+	var ajustar := func() -> void:
+		# Pixeles de pantalla por unidad de la interfaz.
+		var escala := get_viewport().get_final_transform().get_scale().x
+		vista.size = Vector2i((contenedor.size * maxf(escala, 1.0)).round())
+	contenedor.resized.connect(ajustar)
 
 	var modelo := ModeloHumano.new()
 	modelo.armar(quien)
