@@ -20,6 +20,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.locationservice import LocationService
+from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
 DATOS = LocationService.get_user_data()
 ## Texturas teñidas (las originales de MakeHuman quedan como están).
@@ -30,9 +31,24 @@ PERSONAJES = {
         # 0 = mujer; edad 0.5 son 25 años; un poco más musculosa y alta que el promedio.
         "macro": {
             "gender": 0.0, "age": 0.55, "muscle": 0.78, "weight": 0.5, "proportions": 0.7,
-            "height": 0.58, "cupsize": 0.62, "firmness": 0.65,
+            "height": 0.58, "cupsize": 0.75, "firmness": 0.7,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
+        # Como en la referencia: atlética, brazos y hombros marcados, cintura
+        # angosta, cadera y cola más llenas, labios carnosos y pómulos.
+        "detalles": {
+            "measure-waist-circ-decr": 0.5, "hip-scale-horiz-incr": 0.25, "buttocks-volume-incr": 0.35,
+            "l-upperarm-muscle-incr": 0.6, "r-upperarm-muscle-incr": 0.6,
+            "l-upperarm-shoulder-muscle-incr": 0.4, "r-upperarm-shoulder-muscle-incr": 0.4,
+            "l-lowerarm-muscle-incr": 0.3, "r-lowerarm-muscle-incr": 0.3, "torso-muscle-dorsi-incr": 0.25,
+            "mouth-upperlip-volume-incr": 0.35, "mouth-lowerlip-volume-incr": 0.3,
+            "l-cheek-bones-incr": 0.3, "r-cheek-bones-incr": 0.3,
+            # Cara ovalada (la de MakeHuman es redonda).
+            "head-scale-horiz-decr": 0.15, "l-cheek-volume-decr": 0.35, "r-cheek-volume-decr": 0.35,
+            "chin-width-decr": 0.2,
+        },
+        "bronceado": (0.98, 0.88, 0.78),
+        "pecas": 0.25,
         "piel": "skins/toigo_light_skin_female_bronze/toigo_light_skin_female_bronze.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
         "cejas": "eyebrows/eyebrow010/eyebrow010.mhclo",
@@ -44,11 +60,12 @@ PERSONAJES = {
             "clothes/mindfront_shoes_biker_boots_female/mindfront_shoes_biker_boots_female.mhclo",
             "clothes/toigo_gloves_short/toigo_gloves_short.mhclo",
         ],
-        # Colores de la referencia (sRGB): musculosa bordó, cargo marrón oliva,
+        # Colores medidos en la referencia (sRGB, comparando con un render en el
+        # mismo lugar): musculosa bordó apagada, cargo marrón oliva,
         # borcegos marrón oscuro, guantes de cuero marrón y pelo castaño oscuro.
         "tenir": {
-            "elvs_lara_tank1": (0.38, 0.09, 0.10),
-            "cortu_cargo_pants": (0.30, 0.29, 0.20),
+            "elvs_lara_tank1": (0.25, 0.10, 0.10),
+            "cortu_cargo_pants": (0.34, 0.29, 0.21),
             "mindfront_shoes_biker_boots_female": (0.24, 0.15, 0.09),
             "toigo_gloves_short": (0.22, 0.14, 0.10),
             "ponytail01": (0.25, 0.15, 0.09),
@@ -59,9 +76,20 @@ PERSONAJES = {
     "nicolas": {
         # 1 = varón; unos 35 años, atlético.
         "macro": {
-            "gender": 1.0, "age": 0.62, "muscle": 0.92, "weight": 0.58, "proportions": 0.7,
+            "gender": 1.0, "age": 0.62, "muscle": 0.92, "weight": 0.5, "proportions": 0.7,
             "height": 0.62, "cupsize": 0.5, "firmness": 0.5,
             "race": {"caucasian": 0.8, "asian": 0.05, "african": 0.15},
+        },
+        # Como en la referencia: espalda en V, hombros anchos, pecho y brazos
+        # grandes, cintura sin panza, cuello grueso y mandíbula cuadrada.
+        "detalles": {
+            "torso-vshape-incr": 0.7, "torso-muscle-pectoral-incr": 0.6, "torso-muscle-dorsi-incr": 0.5,
+            "measure-shoulder-dist-incr": 0.35, "measure-waist-circ-decr": 0.35,
+            "l-upperarm-muscle-incr": 0.85, "r-upperarm-muscle-incr": 0.85, "measure-upperarm-circ-incr": 0.3,
+            "l-upperarm-shoulder-muscle-incr": 0.55, "r-upperarm-shoulder-muscle-incr": 0.55,
+            "l-lowerarm-muscle-incr": 0.7, "r-lowerarm-muscle-incr": 0.7,
+            "neck-scale-horiz-incr": 0.3, "chin-width-incr": 0.4, "chin-prominent-incr": 0.25,
+            "chin-bones-incr": 0.35,
         },
         "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
@@ -79,11 +107,13 @@ PERSONAJES = {
         "barba": True,
         "escote_abierto": True,
         "accesorios": ("cinturon", "funda", "reloj", "collar", "correas_mochila"),
+        # En la referencia las correas de la mochila de Nicolás son de cuero.
+        "correas_cuero": True,
         "tenir": {
-            "elvs_male_shirt_untucked_bd1": (0.33, 0.34, 0.21),
-            "cortu_cargo_pants": (0.30, 0.29, 0.20),
+            "elvs_male_shirt_untucked_bd1": (0.35, 0.34, 0.27),
+            "cortu_cargo_pants": (0.34, 0.29, 0.21),
             "mindfront_shoes_biker_boots_male": (0.24, 0.15, 0.09),
-            "short02": (0.20, 0.12, 0.07),
+            "short02": (0.13, 0.08, 0.05),
         },
     },
 }
@@ -123,6 +153,8 @@ def crear(quien):
     _limpiar()
     cuerpo = HumanService.create_human(macro_detail_dict=datos["macro"])
     cuerpo.name = quien.capitalize()
+    for target, valor in datos.get("detalles", {}).items():
+        TargetService.load_target(cuerpo, TargetService.target_full_path(target), weight=valor, name=target)
     HumanService.add_builtin_rig(cuerpo, "game_engine")
     HumanService.set_character_skin(_ruta(datos["piel"]), cuerpo, skin_type="GAMEENGINE")
     ojos = HumanService.add_mhclo_asset(_ruta("eyes/high-poly/high-poly.mhclo"), cuerpo, asset_type="Eyes", subdiv_levels=0)
@@ -136,6 +168,9 @@ def crear(quien):
     _tapar_debajo_del_pantalon(cuerpo)
     if datos.get("barba"):
         _barba(cuerpo)
+    elif "bronceado" in datos:
+        _barba(cuerpo, fuerza=0.0, bronceado=datos["bronceado"])
+    _poros(cuerpo, datos.get("pecas", 0.0))
     if datos.get("escote_abierto"):
         _escote_abierto(cuerpo)
     if datos.get("sin_dedos"):
@@ -145,6 +180,7 @@ def crear(quien):
     for pieza, color in datos.get("tenir", {}).items():
         # La ropa queda opaca (el cargo de MakeHuman trae las rodillas rotas); el pelo no.
         _tenir(bpy.data.objects[cuerpo.name + "." + pieza], color, opaco=datos["pelo"].find(pieza) < 0)
+    _barro_y_polvo(cuerpo)
     print(quien, sorted(o.name for o in bpy.data.objects))
     return cuerpo, ojos
 
@@ -209,6 +245,9 @@ def _meter_en_las_botas(cuerpo):
 
 SALIDA = "/Users/crove/dev/personal/isla-del-gorila/assets/modelos/personajes_realistas/"
 SUBDIVIDIR = ("pants", "tank", "shirt", "boots", "gloves")
+## Bolsillos y funda: cajas biseladas que con dos subdivisiones quedan como
+## bolsas de tela o cuero (sin, el bisel de dos segmentos se veía escalonado).
+REDONDEAR = ("bolsillos", "funda")
 
 
 def exportar(quien):
@@ -225,6 +264,11 @@ def exportar(quien):
             if not any(m.type == "SUBSURF" for m in o.modifiers):
                 sub = o.modifiers.new("Subdividir", "SUBSURF")
                 sub.levels = sub.render_levels = 1
+        elif any(k in o.name for k in REDONDEAR) and not any(m.type == "SUBSURF" for m in o.modifiers):
+            # Antes del Armature: se subdivide en reposo y después se deforma.
+            sub = o.modifiers.new("Redondear", "SUBSURF")
+            sub.levels = sub.render_levels = 2
+            o.modifiers.move(len(o.modifiers) - 1, 0)
     bpy.ops.object.select_all(action="DESELECT")
     for o in mallas + [esqueleto]:
         o.select_set(True)
@@ -314,10 +358,11 @@ def _acortar_mangas(cuerpo, fraccion):
         brazo = [i for i, p in enumerate(_posiciones(cuerpo)) if a_lo_largo(p) > fraccion - 0.12]
         grupo.remove(brazo)
 
-def _barba(cuerpo, color=(0.045, 0.04, 0.035), fuerza=0.6, bronceado=(0.97, 0.86, 0.76)):
+def _barba(cuerpo, color=(0.03, 0.022, 0.016), fuerza=0.88, bronceado=(0.95, 0.83, 0.72)):
     """Barba de pocos días pintada sobre la textura de la piel: bigote, mentón,
     mandíbula y patillas finas junto a las orejas (sin los labios). De paso
-    broncea la piel (la de MakeHuman es muy blanca para alguien en la selva)."""
+    broncea la piel (la de MakeHuman es muy blanca para alguien en la selva);
+    con fuerza 0, solo broncea."""
     grupos = {g.name: g.index for g in cuerpo.vertex_groups}
 
     def en(v, nombre):
@@ -342,7 +387,8 @@ def _barba(cuerpo, color=(0.045, 0.04, 0.035), fuerza=0.6, bronceado=(0.97, 0.86
         # Patilla: franja angosta delante de la oreja, hasta la mitad de la oreja.
         if abs(p.x) > 0.062 and p.y > y_orejas - 0.03:
             return p.z < z_orejas
-        return p.z < z_labio_arriba + (0.014 if abs(p.x) < 0.03 else 0.008)  # bigote / mejilla baja
+        # Bigote, y en las mejillas sube en diagonal hacia la patilla (barba corta tupida).
+        return p.z < z_labio_arriba + (0.014 if abs(p.x) < 0.03 else 0.008 + 0.35 * (abs(p.x) - 0.03))
 
     en_zona = [zona(v, p) for v, p in zip(vs, posiciones)]
     material = cuerpo.data.materials[0]
@@ -364,10 +410,11 @@ def _barba(cuerpo, color=(0.045, 0.04, 0.035), fuerza=0.6, bronceado=(0.97, 0.86
     px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
     px[..., :3] *= np.array(bronceado, dtype=np.float32)
     px[..., :3] = px[..., :3] * (1 - cantidad) + np.array(color, dtype=np.float32) * cantidad
-    nombre = cuerpo.name.lower() + "_piel_barba.png"
+    nombre = cuerpo.name.lower() + ("_piel_barba.png" if fuerza else "_piel.png")
     imagen = bpy.data.images.new(nombre, ancho, alto, alpha=True)
     imagen.pixels = px.ravel()
-    imagen.filepath_raw = TENIDAS + nombre
+    # Copia de trabajo fuera del juego: el exportador escribe la definitiva.
+    imagen.filepath_raw = os.path.join(bpy.app.tempdir, nombre)
     imagen.file_format = "PNG"
     imagen.save()
     for n in material.node_tree.nodes:
@@ -376,7 +423,57 @@ def _barba(cuerpo, color=(0.045, 0.04, 0.035), fuerza=0.6, bronceado=(0.97, 0.86
     nodo.image = imagen
 
 
-def _rellenar_triangulo(mascara, a, b, c):
+def _poros(cuerpo, pecas=0.0):
+    """Piel menos lisa: un normal map de poros finos y un leve moteado (con
+    pecas si "pecas" > 0) sobre la textura de color, como en la referencia."""
+    material = cuerpo.data.materials[0]
+    arbol = material.node_tree
+    nodo = next(n for n in arbol.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    imagen = nodo.image
+    ancho, alto = imagen.size
+    azar = np.random.default_rng(3)
+
+    def suavizar(a, pasos, d=1):
+        for _ in range(pasos):
+            a = (a + np.roll(a, d, 0) + np.roll(a, -d, 0) + np.roll(a, d, 1) + np.roll(a, -d, 1)) / 5
+        return a
+
+    px = np.array(imagen.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    manchas = suavizar(azar.random((alto, ancho)).astype(np.float32), 6, 8)
+    manchas = (manchas - manchas.mean()) / (manchas.std() + 1e-6)
+    px[..., :3] *= (1.0 + 0.035 * manchas)[..., None]
+    if pecas:
+        puntos = suavizar((azar.random((alto, ancho)) < 0.0015).astype(np.float32), 2)
+        px[..., :3] *= (1.0 - np.clip(puntos * 4.0, 0, 1) * pecas)[..., None]
+    imagen.pixels = np.clip(px, 0, 1).ravel()
+    imagen.save()
+    # Poros: ruido fino como relieve, pasado a normal map (OpenGL).
+    # (Con poros de 3 píxeles y más fuerza parecía piel de lagarto.)
+    relieve = azar.random((alto, ancho)).astype(np.float32)
+    dx = (np.roll(relieve, -1, 1) - np.roll(relieve, 1, 1)) * 0.22
+    dy = (np.roll(relieve, -1, 0) - np.roll(relieve, 1, 0)) * 0.22
+    n = np.dstack([-dx, -dy, np.ones_like(relieve)])
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    normal = np.ones((alto, ancho, 4), dtype=np.float32)
+    normal[..., :3] = n * 0.5 + 0.5
+    nombre = cuerpo.name.lower() + "_piel_normal.png"
+    salida = bpy.data.images.new(nombre, ancho, alto)
+    salida.pixels = normal.ravel()
+    salida.filepath_raw = TENIDAS + nombre
+    salida.file_format = "PNG"
+    salida.save()
+    salida.colorspace_settings.name = "Non-Color"
+    bsdf = next(n for n in arbol.nodes if n.type == "BSDF_PRINCIPLED")
+    textura = arbol.nodes.new("ShaderNodeTexImage")
+    textura.image = salida
+    mapa = arbol.nodes.new("ShaderNodeNormalMap")
+    arbol.links.new(textura.outputs["Color"], mapa.inputs["Color"])
+    arbol.links.new(mapa.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def _rellenar_triangulo(mascara, a, b, c, valores=None):
+    """Pinta el triángulo a-b-c (en píxeles) con 1, o interpolando los
+    "valores" de sus vértices (se queda con el mayor donde ya había algo)."""
     alto, ancho = mascara.shape
     x0, x1 = int(max(min(a[0], b[0], c[0]), 0)), int(min(max(a[0], b[0], c[0]) + 1, ancho))
     y0, y1 = int(max(min(a[1], b[1], c[1]), 0)), int(min(max(a[1], b[1], c[1]) + 1, alto))
@@ -389,7 +486,63 @@ def _rellenar_triangulo(mascara, a, b, c):
     l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
     l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
     adentro = (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
-    mascara[y0:y1, x0:x1][adentro] = 1.0
+    if valores is None:
+        mascara[y0:y1, x0:x1][adentro] = 1.0
+        return
+    va, vb, vc = valores
+    v = l1 * va + l2 * vb + (1 - l1 - l2) * vc
+    zona = mascara[y0:y1, x0:x1]
+    zona[adentro] = np.maximum(zona[adentro], v[adentro])
+
+
+def _ensuciar(cuerpo, clave, peso, color, fuerza):
+    """Barro o polvo horneado en la textura de una prenda (ya teñida): "peso"
+    da cuánto lleva cada punto (en metros, en reposo) y la máscara de manchas
+    del pack de la isla lo rompe en salpicaduras."""
+    objeto = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave in o.name)
+    material = objeto.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    imagen = nodo.image
+    ancho, alto = imagen.size
+    mundo = objeto.matrix_world
+    pesos = [peso(mundo @ v.co) for v in objeto.data.vertices]
+    mascara = np.zeros((alto, ancho), dtype=np.float32)
+    uv = objeto.data.uv_layers.active.data
+    for cara in objeto.data.polygons:
+        puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
+        vals = [pesos[i] for i in cara.vertices]
+        for k in range(1, len(puntos) - 1):
+            _rellenar_triangulo(mascara, puntos[0], puntos[k], puntos[k + 1], (vals[0], vals[k], vals[k + 1]))
+    for _ in range(3):
+        mascara = (mascara + np.roll(mascara, 4, 0) + np.roll(mascara, -4, 0) + np.roll(mascara, 4, 1) + np.roll(mascara, -4, 1)) / 5
+    manchas = bpy.data.images.load(PBR + "manchas_suciedad_mask.png", check_existing=True)
+    if tuple(manchas.size) != (ancho // 2, alto // 2):
+        manchas.scale(ancho // 2, alto // 2)
+    patron = np.array(manchas.pixels[:], dtype=np.float32).reshape(alto // 2, ancho // 2, 4)[..., 0]
+    patron = np.tile(patron, (2, 2))
+    cantidad = np.clip(mascara * (0.3 + 0.7 * patron) * fuerza, 0.0, 1.0)[..., None]
+    px = np.array(imagen.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    px[..., :3] = px[..., :3] * (1 - cantidad) + np.array(color, dtype=np.float32) * cantidad
+    imagen.pixels = px.ravel()
+    imagen.save()
+
+
+def _barro_y_polvo(cuerpo):
+    """Como en la referencia: rodillas y botamangas sucias, y botas embarradas."""
+    esqueleto = cuerpo.find_armature()
+    rodillas = [esqueleto.matrix_world @ esqueleto.data.bones[h].head_local for h in ("calf_l", "calf_r")]
+    z_rodilla = rodillas[0].z
+
+    def pantalon(p):
+        rodilla = max(0.0, 1.0 - min((p - r).length for r in rodillas) / 0.13)
+        abajo = min(max((z_rodilla - 0.22 - p.z) / 0.2, 0.0), 1.0) * 0.6
+        return min(1.0, 0.15 + rodilla + abajo)
+
+    def botas(p):
+        return min(1.0, 0.25 + max((0.13 - p.z) / 0.1, 0.0))
+
+    _ensuciar(cuerpo, "pants", pantalon, (0.15, 0.11, 0.08), 0.7)
+    _ensuciar(cuerpo, "boots", botas, (0.33, 0.26, 0.18), 0.75)
 
 
 PBR = "/Users/crove/dev/personal/isla-del-gorila/assets/texturas/Isla_del_Gorila_PBR_4K/"
@@ -578,7 +731,6 @@ def _accesorios(cuerpo, cuales):
     pp = [pantalon.matrix_world @ v.co for v in pantalon.data.vertices]
     arriba = max(p.z for p in pp)
     cuero = _material_pbr("cuero_cinturon")
-    lona = _material_pbr("lona_mochila")
     metal = _material_pbr("metal_gastado", metal=True)
     if "cinturon" in cuales:
         # El borde del pantalón no es horizontal (adelante está más abajo): el
@@ -618,7 +770,8 @@ def _accesorios(cuerpo, cuales):
         for grados in (215, 325, 160, 20):
             sitio, t = en_la_cintura(grados, 0.03)
             _caja(bm, sitio - Vector((0, 0, 0.03)), 0.08, 0.095, 0.04, angulo=t + np.pi / 2)
-        _pieza(cuerpo, "bolsillos", bm, "pelvis", lona, 0.3)
+        # Cartucheras de cuero oscuro, como en la referencia.
+        _pieza(cuerpo, "bolsillos", bm, "pelvis", _material_pbr("cuero_botas"), 0.3)
     if "funda" in cuales:
         # Muslo derecho del personaje (mira hacia -y: su derecha es -x).
         pierna = [p for p in pp if p.x < -0.015]
@@ -764,7 +917,11 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.27):
             bm.faces.new((a, b, d, c))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
-    _pieza(cuerpo, "correas_mochila", bm, "spine_03", _material_pbr("cinta_nylon", tono=(0.55, 0.5, 0.42)), 0.2)
+    if PERSONAJES[cuerpo.name.lower()].get("correas_cuero"):
+        material = _material_pbr("cuero_cinturon")
+    else:
+        material = _material_pbr("cinta_nylon", tono=(0.55, 0.5, 0.42))
+    _pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2)
 
 
 ## Relieve de las texturas del pack de la isla sobre cada prenda (lo usa

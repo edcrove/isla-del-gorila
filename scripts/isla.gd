@@ -102,6 +102,7 @@ func _ready() -> void:
 	_adornos.seed = semilla + 1000
 	_azar_zona.seed = semilla + 2000
 	_crear_ambiente()
+	ModeloHumano.luces_de_juego(_camara)
 	_crear_suelo()
 	_crear_sendero()
 	_crear_rio()
@@ -236,6 +237,9 @@ func _crear_ambiente() -> void:
 	luna.light_color = Color(0.6, 0.7, 0.9)
 	luna.light_energy = 0.35
 	luna.shadow_enabled = true
+	# La cámara sigue de cerca al jugador: con menos distancia, las sombras de
+	# alrededor salen más nítidas (por defecto se reparten en 100 m).
+	luna.directional_shadow_max_distance = 45.0
 	luna.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
 	add_child(luna)
 
@@ -404,6 +408,7 @@ func _poner_animal(especie: String, punto: Vector3) -> void:
 	animal.objetivo = _jugador
 	animal.murio.connect(_al_vencer_animal)
 	animal.limite_radio = LIMITE_JUGADOR
+	animal.rio = _rio
 	add_child(animal)
 	var lugar := punto + Vector3(_azar.randf_range(-1.0, 1.0), 0.1, _azar.randf_range(-1.0, 1.0))
 	if _rio.distancia(lugar) < 1.5:

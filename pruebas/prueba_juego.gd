@@ -177,6 +177,37 @@ func _probar_rio() -> void:
 	_mover_jugador(jugador, Vector3(rio.x_puente, 0.0, rio.z_puente + Rio.LARGO_PUENTE * 0.5 + 1.0))
 	await _caminar("adelante", 3.5)
 	_revisar(jugador.global_position.z < rio.z_puente - Rio.ANCHO * 0.5, "por el puente se cruza el río")
+
+	# Una serpiente que lo persigue cruza por arriba de las tablas (no por debajo).
+	var serpiente := Animal.new()
+	serpiente.especie = "serpiente"
+	serpiente.objetivo = jugador
+	isla.add_child(serpiente)
+	serpiente.global_position = Vector3(rio.x_puente, 0.0, rio.z_puente + Rio.LARGO_PUENTE * 0.5 + 1.5)
+	serpiente.look_at(serpiente.global_position + Vector3.FORWARD)
+	_mover_jugador(jugador, Vector3(rio.x_puente, 0.0, rio.z_puente - 4.0))
+	var altura_en_el_medio := -1.0
+	for i in 300:
+		await get_tree().physics_frame
+		if absf(serpiente.global_position.z - rio.z_puente) < 1.0:
+			altura_en_el_medio = serpiente.global_position.y
+	_revisar(altura_en_el_medio > 0.1, "la serpiente va sobre las tablas (altura %.2f)" % altura_en_el_medio)
+	serpiente.queue_free()
+
+	# Con el jugador enfrente, del otro lado del agua, da la vuelta por el puente.
+	var otra := Animal.new()
+	otra.especie = "serpiente"
+	otra.objetivo = jugador
+	otra.rio = rio
+	isla.add_child(otra)
+	x = rio.x_puente + 10.0
+	otra.global_position = Vector3(x, 0.0, orilla_sur.call(x) + 1.5)
+	_mover_jugador(jugador, Vector3(x, 0.0, rio.z_en(x) - Rio.ANCHO * 0.5 - 1.5))
+	var mas_cerca := INF
+	for i in 60 * 12:
+		await get_tree().physics_frame
+		mas_cerca = minf(mas_cerca, otra.global_position.distance_to(jugador.global_position))
+	_revisar(mas_cerca < 2.5, "la serpiente llega al otro lado por el puente (quedó a %.1f m)" % mas_cerca)
 	isla.queue_free()
 	await _cuadros(2)
 

@@ -108,15 +108,5 @@ func _vista_personaje(quien: String) -> TextureRect:
 	camara.fov = 30.0
 	vista.add_child(camara)
 	camara.look_at_from_position(Vector3(0.0, 1.1, -4.2), Vector3(0.0, 0.9, 0.0))
-	var luz := DirectionalLight3D.new()
-	luz.light_energy = 1.3
-	vista.add_child(luz)
-	luz.look_at_from_position(Vector3(1.5, 3.0, -3.0), Vector3.ZERO)
-	var ambiente := WorldEnvironment.new()
-	ambiente.environment = Environment.new()
-	ambiente.environment.background_mode = Environment.BG_CLEAR_COLOR
-	ambiente.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.environment.ambient_light_color = Color(0.6, 0.65, 0.6)
-	ambiente.environment.ambient_light_energy = 0.6
-	vista.add_child(ambiente)
+	ModeloHumano.luces_de_estudio(vista)
 	return contenedor

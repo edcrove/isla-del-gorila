@@ -61,6 +61,8 @@ static var _cazando: Animal = null
 
 var objetivo: Jugador
 var limite_radio := INF
+## Para cruzar el río por el puente cuando el jugador está del otro lado.
+var rio: Rio
 
 var _estado := Estado.QUIETO
 var _temporizador := 0.0
@@ -155,7 +157,9 @@ func _physics_process(delta: float) -> void:
 				_temporizador = _tiempo_preparacion
 				_modelo.preparar(true)
 			else:
-				rumbo = _esquivar_obstaculos(hacia, delta)
+				var camino := _por_donde_ir() - global_position
+				camino.y = 0.0
+				rumbo = _esquivar_obstaculos(camino.normalized() if camino.length() > 0.01 else hacia, delta)
 				rapidez = _velocidad
 		Estado.PREPARANDO:
 			if _temporizador <= 0.0:
@@ -206,6 +210,29 @@ func _a_la_vista() -> bool:
 	var hasta := objetivo.global_position + Vector3.UP * 0.4
 	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta, Reglas.CAPA_MUNDO, [get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
+
+
+## Adónde ir para llegar al jugador: derecho, o si el río está en el medio,
+## primero a la entrada del puente de este lado y, ya arriba, hasta la salida
+## del otro (en la mitad del puente ya está "del lado" del jugador, pero si
+## encara derecho choca contra la baranda).
+func _por_donde_ir() -> Vector3:
+	var destino := objetivo.global_position
+	if rio == null:
+		return destino
+	var punta := Rio.LARGO_PUENTE * 0.5 + 1.0
+	var al_puente := global_position - Vector3(rio.x_puente, 0.0, rio.z_puente)
+	var yo_arriba := absf(al_puente.x) < Rio.ANCHO_PUENTE * 0.5 - radio() and absf(al_puente.z) < punta + 0.5
+	var el_arriba := absf(destino.x - rio.x_puente) < Rio.ANCHO_PUENTE * 0.5 and absf(destino.z - rio.z_puente) < punta
+	var su_lado := signf(destino.z - rio.z_en(destino.x))
+	if yo_arriba:
+		if el_arriba or signf(al_puente.z) == su_lado and absf(al_puente.z) > punta - 0.5:
+			return destino
+		return Vector3(rio.x_puente, global_position.y, rio.z_puente + su_lado * punta)
+	var mi_lado := signf(global_position.z - rio.z_en(global_position.x))
+	if mi_lado == su_lado and not el_arriba:
+		return destino
+	return Vector3(rio.x_puente, global_position.y, rio.z_puente + mi_lado * punta)
 
 
 ## Si choca contra un árbol, rodea un rato hacia un costado.

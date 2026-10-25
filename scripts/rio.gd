@@ -79,6 +79,7 @@ func _puente(madera: Material) -> void:
 	var piso := Fabrica.caja(Vector3(ANCHO_PUENTE, 0.06, LARGO_PUENTE), Color.WHITE, Vector3.UP * 0.1)
 	piso.material_override = madera
 	puente.add_child(piso)
+	puente.add_child(_piso_que_se_pisa())
 	# Vigas que asoman por los costados.
 	var z := -LARGO_PUENTE * 0.5 + 0.5
 	while z < LARGO_PUENTE * 0.5:
@@ -105,3 +106,25 @@ func _puente(madera: Material) -> void:
 			baranda.add_child(poste)
 			poste_z += 2.0
 		puente.add_child(baranda)
+
+
+## Las tablas se pisan: sin esto todos caminaban a la altura del suelo y la
+## serpiente, que va pegada al piso, pasaba por debajo de las tablas. En las
+## puntas tiene rampas cortas para subir sin tropezar.
+func _piso_que_se_pisa() -> StaticBody3D:
+	var alto := 0.13
+	var medio := LARGO_PUENTE * 0.5
+	var rampa := 0.8
+	var puntos := PackedVector3Array()
+	for x in [-ANCHO_PUENTE * 0.5, ANCHO_PUENTE * 0.5]:
+		for z in [-1.0, 1.0]:
+			puntos.append(Vector3(x, 0.0, z * (medio + rampa)))
+			puntos.append(Vector3(x, alto, z * medio))
+	var forma := ConvexPolygonShape3D.new()
+	forma.points = puntos
+	var colision := CollisionShape3D.new()
+	colision.shape = forma
+	var cuerpo := StaticBody3D.new()
+	cuerpo.collision_layer = Reglas.CAPA_MUNDO
+	cuerpo.add_child(colision)
+	return cuerpo

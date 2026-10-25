@@ -28,6 +28,11 @@ func _ready() -> void:
 	collision_layer = Reglas.CAPA_RECOLECTABLES
 	collision_mask = Reglas.CAPA_JUGADOR
 	add_child(Fabrica.colision_caja(Vector3(2.0, 1.5, 1.6), Vector3.UP * 0.75))
+	# El cofre en sí es sólido (la zona de arriba es más grande: se lo abre al tocarlo).
+	var solido := StaticBody3D.new()
+	solido.collision_layer = Reglas.CAPA_MUNDO
+	solido.add_child(Fabrica.colision_caja(Vector3(1.45, 1.0, 1.0), Vector3.UP * 0.5))
+	add_child(solido)
 	var modelo: Node3D = load(MODELO).instantiate()
 	modelo.scale = Vector3.ONE * ESCALA
 	add_child(modelo)
