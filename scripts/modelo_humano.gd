@@ -12,13 +12,15 @@ const PIEZAS := {
 	{
 		"cuerpo": "Superhero_Female_FullBody.gltf",
 		"ropa": "Female_Ranger.gltf",
-		"pelo": "Hair_Long.gltf",
+		"pelo": ["Hair_Long.gltf"],
+		"camisa": Color(0.62, 0.12, 0.1),
 	},
 	"varon":
 	{
 		"cuerpo": "Superhero_Male_FullBody.gltf",
 		"ropa": "Male_Ranger.gltf",
-		"pelo": "Hair_SimpleParted.gltf",
+		"pelo": ["Hair_SimpleParted.gltf", "Hair_Beard.gltf"],
+		"camisa": Color(0.36, 0.4, 0.24),
 	},
 }
 ## La textura del pelo (y de las cejas) es gris para teñirla: marrón oscuro.
@@ -28,8 +30,19 @@ const COLOR_PELO := Color(0.3, 0.17, 0.09)
 ## camisa. Las manos vienen con la ropa.
 const HUESOS_CABEZA := ["Head", "neck_01"]
 ## Partes de la ropa que no se usan: la capucha taparía el pelo y desde
-## arriba no se distinguiría la nena del varón.
-const SIN_USAR := ["Hood"]
+## arriba no se distinguiría la nena del varón; la hombrera de metal es de
+## fantasía (no de explorador).
+const SIN_USAR := ["Hood", "Pauldron"]
+## Colores de la ropa (como en el arte de referencia): camisa según el
+## personaje (oliva él, roja ella) y pantalón caqui. Lo verde de la textura
+## se tiñe; el cuero y las botas quedan igual.
+const PANTALON := Color(0.5, 0.44, 0.3)
+const ROPA := preload("res://shaders/ropa.gdshader")
+## Mochila de lona en la espalda (sigue al hueso de la espalda): alto en
+## metros y cuánto queda separada del cuerpo.
+const MOCHILA := "res://assets/modelos/mochila/scene.gltf"
+const ALTO_MOCHILA := 0.62
+const SEPARACION_MOCHILA := 0.2
 ## Movimientos de las piernas y la animación de cada uno.
 const MOVIMIENTOS := {
 	"quieto": "Idle",
@@ -84,9 +97,12 @@ func armar(quien: String) -> void:
 		if malla.name.to_lower().begins_with("superhero"):
 			piel = malla
 	piel.mesh = _solo_la_cabeza(piel)
-	for archivo in [piezas["ropa"], piezas["pelo"]]:
+	_ponerse(load(CARPETA + piezas["ropa"]).instantiate())
+	_tenir_ropa(piezas["camisa"])
+	for archivo in piezas["pelo"]:
 		_ponerse(load(CARPETA + archivo).instantiate())
 	_tenir_pelo()
+	_armar_mochila()
 	_armar_armas()
 	_armar_animaciones(cuerpo)
 
@@ -156,6 +172,42 @@ func _solo_la_cabeza(piel: MeshInstance3D) -> ArrayMesh:
 	cabeza.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos, [], {}, formato)
 	cabeza.surface_set_material(0, piel.get_active_material(0))
 	return cabeza
+
+
+## La mochila se ubica una vez detrás del pecho (con el cuerpo en reposo) y
+## queda pegada al hueso de la espalda.
+func _armar_mochila() -> void:
+	var espalda := BoneAttachment3D.new()
+	espalda.bone_name = "spine_03"
+	esqueleto.add_child(espalda)
+	var mochila: Node3D = load(MOCHILA).instantiate()
+	espalda.add_child(mochila)
+	var hueso := esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("spine_03"))
+	# El personaje mira hacia -Z: la espalda queda hacia +Z.
+	var atras := (global_transform.basis * Vector3.BACK)
+	atras = Vector3(atras.x, 0.0, atras.z).normalized()
+	# En el archivo la cara de afuera mira a +Z y las correas a -Z.
+	var base := Basis.looking_at(-atras).scaled(Vector3.ONE * ALTO_MOCHILA / 0.71)
+	# Centro de la bolsa en el archivo (el origen queda en una esquina).
+	var centro := base * Vector3(0.0, 0.33, 0.08)
+	# Relativa al hueso (el anclaje recién toma la pose del hueso en el próximo cuadro).
+	var en_el_mundo := Transform3D(base, hueso.origin + atras * SEPARACION_MOCHILA - centro)
+	mochila.transform = (global_transform.affine_inverse() * hueso).affine_inverse() * (global_transform.affine_inverse() * en_el_mundo)
+
+
+func _tenir_ropa(camisa: Color) -> void:
+	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
+		for superficie in malla.mesh.get_surface_count():
+			var original := malla.get_active_material(superficie) as StandardMaterial3D
+			if original == null or original.resource_name != "MI_Ranger":
+				continue
+			var tela := ShaderMaterial.new()
+			tela.shader = ROPA
+			tela.set_shader_parameter("textura", original.albedo_texture)
+			tela.set_shader_parameter("relieve", original.normal_texture)
+			tela.set_shader_parameter("orm", original.roughness_texture)
+			tela.set_shader_parameter("tinte", PANTALON if "Legs" in malla.name else camisa)
+			malla.set_surface_override_material(superficie, tela)
 
 
 func _tenir_pelo() -> void:
