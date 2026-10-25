@@ -65,9 +65,6 @@ const ARMAS := {
 	},
 }
 
-## Mallas del cuerpo ya recortadas a la cabeza, para no recortarlas cada vez.
-static var _cabezas := {}
-
 var esqueleto: Skeleton3D
 var armas := {}
 var _arbol: AnimationTree
@@ -86,9 +83,7 @@ func armar(quien: String) -> void:
 	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", false, false):
 		if malla.name.to_lower().begins_with("superhero"):
 			piel = malla
-	if not _cabezas.has(quien):
-		_cabezas[quien] = _solo_la_cabeza(piel)
-	piel.mesh = _cabezas[quien]
+	piel.mesh = _solo_la_cabeza(piel)
 	for archivo in [piezas["ropa"], piezas["pelo"]]:
 		_ponerse(load(CARPETA + archivo).instantiate())
 	_tenir_pelo()
