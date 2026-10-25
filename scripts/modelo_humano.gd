@@ -182,17 +182,20 @@ func _armar_mochila() -> void:
 	esqueleto.add_child(espalda)
 	var mochila: Node3D = load(MOCHILA).instantiate()
 	espalda.add_child(mochila)
-	var hueso := esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("spine_03"))
-	# El personaje mira hacia -Z: la espalda queda hacia +Z.
-	var atras := (global_transform.basis * Vector3.BACK)
-	atras = Vector3(atras.x, 0.0, atras.z).normalized()
-	# En el archivo la cara de afuera mira a +Z y las correas a -Z.
-	var base := Basis.looking_at(-atras).scaled(Vector3.ONE * ALTO_MOCHILA / 0.71)
+	# Todo en el espacio del personaje (todavía puede no estar en la escena).
+	var al_esqueleto := Transform3D.IDENTITY
+	var nodo: Node3D = esqueleto
+	while nodo != self:
+		al_esqueleto = nodo.transform * al_esqueleto
+		nodo = nodo.get_parent()
+	var hueso := al_esqueleto * esqueleto.get_bone_global_pose(esqueleto.find_bone("spine_03"))
+	# El personaje mira hacia -Z: la espalda queda hacia +Z. En el archivo, la
+	# cara de afuera de la mochila mira a +Z y las correas a -Z.
+	var base := Basis.looking_at(Vector3.FORWARD).scaled(Vector3.ONE * ALTO_MOCHILA / 0.71)
 	# Centro de la bolsa en el archivo (el origen queda en una esquina).
 	var centro := base * Vector3(0.0, 0.33, 0.08)
-	# Relativa al hueso (el anclaje recién toma la pose del hueso en el próximo cuadro).
-	var en_el_mundo := Transform3D(base, hueso.origin + atras * SEPARACION_MOCHILA - centro)
-	mochila.transform = (global_transform.affine_inverse() * hueso).affine_inverse() * (global_transform.affine_inverse() * en_el_mundo)
+	var lugar := Transform3D(base, hueso.origin + Vector3.BACK * SEPARACION_MOCHILA - centro)
+	mochila.transform = hueso.affine_inverse() * lugar
 
 
 func _tenir_ropa(camisa: Color) -> void:
