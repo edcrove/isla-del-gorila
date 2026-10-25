@@ -34,6 +34,19 @@ func _ready() -> void:
 	_armar_gorila()
 	_armar_pausa()
 	_armar_final()
+	_capturar_mouse(true)
+
+
+func _exit_tree() -> void:
+	_capturar_mouse(false)
+
+
+## Jugando, el mouse queda atrapado en la ventana y gira la cámara; en la pausa
+## y en el cartel final se suelta para usar los botones.
+func _capturar_mouse(si: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if si else Input.MOUSE_MODE_VISIBLE
 
 
 func conectar(jugador: Jugador) -> void:
@@ -57,6 +70,15 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa") and not _final.visible:
 		_alternar_pausa()
+		get_viewport().set_input_as_handled()
+	# Si el mouse se soltó (por ejemplo al cambiar de ventana), un clic lo
+	# vuelve a atrapar sin disparar.
+	elif (
+		event is InputEventMouseButton and event.pressed
+		and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED
+		and not get_tree().paused and not _final.visible
+	):
+		_capturar_mouse(true)
 		get_viewport().set_input_as_handled()
 
 
@@ -102,6 +124,7 @@ func _alternar_pausa() -> void:
 	var pausar := not get_tree().paused
 	get_tree().paused = pausar
 	_pausa.visible = pausar
+	_capturar_mouse(not pausar)
 	if pausar:
 		(_pausa.find_child("Seguir", true, false) as Button).grab_focus()
 
@@ -110,6 +133,7 @@ func _mostrar_final(texto: String, color: Color) -> void:
 	_titulo_final.text = texto
 	_titulo_final.add_theme_color_override("font_color", color)
 	_final.visible = true
+	_capturar_mouse(false)
 	_caja_gorila.visible = false
 	_boton_final.grab_focus()
 

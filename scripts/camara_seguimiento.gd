@@ -1,7 +1,8 @@
 class_name CamaraSeguimiento
 extends Camera3D
-## Cámara alta, detrás del jugador, mirándolo desde ~30 grados.
-## No gira con el personaje: "adelante" en pantalla siempre es hacia el fondo.
+## Cámara detrás del jugador, mirándolo desde arriba (~30 grados).
+## El mouse la gira alrededor del jugador (y sube o baja el ángulo); el
+## movimiento del jugador es relativo a hacia dónde mira la cámara.
 ## Los árboles que tapan al jugador se vuelven transparentes.
 
 const ALFA_ARBOL_TRANSPARENTE := 0.25
@@ -17,6 +18,13 @@ const ALTO_PASILLO := 7.0
 @export var altura_mira := 1.2
 ## Si es falso, la cámara se queda quieta y solo gira para mirar al objetivo.
 @export var seguir_posicion := true
+## Radianes que gira por cada píxel que se mueve el mouse.
+@export var sensibilidad := 0.004
+@export var angulo_minimo := 12.0
+@export var angulo_maximo := 60.0
+
+## Giro alrededor del jugador (0 = detrás, mirando hacia -Z).
+var giro := 0.0
 
 var _transparentes := {}
 var _sacudida := 0.0
@@ -28,6 +36,20 @@ func _ready() -> void:
 	if objetivo:
 		global_position = _posicion_deseada()
 		look_at(objetivo.global_position + Vector3.UP * altura_mira)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var mouse := event as InputEventMouseMotion
+	if mouse and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and seguir_posicion:
+		giro -= mouse.relative.x * sensibilidad
+		angulo_grados = clampf(
+			angulo_grados + rad_to_deg(mouse.relative.y * sensibilidad), angulo_minimo, angulo_maximo
+		)
+
+
+## Hacia dónde mira la cámara, en el piso (para moverse y apuntar).
+func adelante() -> Vector3:
+	return Vector3.FORWARD.rotated(Vector3.UP, giro)
 
 
 func _physics_process(delta: float) -> void:
@@ -57,7 +79,7 @@ func _aplicar_sacudida(delta: float) -> void:
 
 func _posicion_deseada() -> Vector3:
 	var angulo := deg_to_rad(angulo_grados)
-	var desfase := Vector3(0.0, sin(angulo), cos(angulo)) * distancia
+	var desfase := Vector3(0.0, sin(angulo), cos(angulo)).rotated(Vector3.UP, giro) * distancia
 	return objetivo.global_position + Vector3.UP * altura_mira + desfase
 
 

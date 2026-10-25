@@ -1,7 +1,9 @@
 class_name Jugador
 extends CharacterBody3D
 ## Personaje: camina, corre con cansancio, se agacha y pelea con escopeta o machete.
-## Mira hacia el mouse si se está usando; si no, hacia donde camina.
+## Camina relativo a la cámara (que se gira con el mouse) y mira hacia donde
+## camina; al atacar se da vuelta hacia donde mira la cámara. Sin mouse
+## capturado (pruebas), apunta hacia el mouse en el piso si se movió.
 
 signal estado_cambiado
 signal aviso(texto: String)
@@ -13,6 +15,8 @@ enum Arma { ESCOPETA, MACHETE }
 
 ## Segundos que el mouse sigue mandando la puntería después de moverlo.
 const TIEMPO_PUNTERIA_MOUSE := 2.0
+## Después de atacar, sigue mirando hacia donde apunta la cámara este rato.
+const TIEMPO_APUNTANDO := 0.6
 const ALTURA_PARADO := 1.8
 const ALTURA_AGACHADO := 1.0
 
@@ -56,6 +60,7 @@ var controlable := true
 var limite_radio := INF
 
 var _tiempo_desde_mouse := INF
+var _apuntando := 0.0
 var _espera_ataque := 0.0
 var _invulnerable := 0.0
 var _empuje := Vector3.ZERO
@@ -89,11 +94,15 @@ func _physics_process(delta: float) -> void:
 		_actualizar_agachado(Input.is_action_pressed("agacharse"))
 		var entrada := Input.get_vector("izquierda", "derecha", "adelante", "atras")
 		direccion = Vector3(entrada.x, 0.0, entrada.y)
+		var camara := get_viewport().get_camera_3d() as CamaraSeguimiento
+		if camara:
+			direccion = direccion.rotated(Vector3.UP, camara.giro)
 		var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO
 		corriendo = quiere_correr and not cansado and not agachado
 		if Input.is_action_just_pressed("cambiar_arma"):
 			_cambiar_arma()
 		if Input.is_action_just_pressed("disparar") and _espera_ataque == 0.0:
+			_mirar_hacia_la_camara()
 			_atacar()
 	_actualizar_aguante(corriendo, delta)
 
@@ -338,8 +347,24 @@ func _mantener_en_la_isla() -> void:
 		global_position.z = plano.y
 
 
+## Con el mouse capturado se apunta con la cámara: al atacar, el personaje se
+## da vuelta hacia donde ella mira.
+func _mirar_hacia_la_camara() -> void:
+	var camara := get_viewport().get_camera_3d() as CamaraSeguimiento
+	if camara and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		direccion_mirada = camara.adelante()
+		_apuntando = TIEMPO_APUNTANDO
+		rotation.y = Fabrica.angulo_hacia(direccion_mirada)
+
+
 func _actualizar_mirada(direccion: Vector3) -> void:
-	if _tiempo_desde_mouse < TIEMPO_PUNTERIA_MOUSE:
+	_apuntando = maxf(_apuntando - get_physics_process_delta_time(), 0.0)
+	if _apuntando > 0.0:
+		pass
+	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if direccion != Vector3.ZERO:
+			direccion_mirada = direccion.normalized()
+	elif _tiempo_desde_mouse < TIEMPO_PUNTERIA_MOUSE:
 		var punto = _punto_del_mouse_en_el_suelo()
 		if punto != null:
 			var hacia: Vector3 = punto - global_position
