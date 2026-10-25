@@ -5,7 +5,7 @@ extends RefCounted
 
 const IMPACTO := Color(1.0, 0.85, 0.5)
 const POLVO := Color(0.45, 0.38, 0.28)
-const HUMO := Color(0.7, 0.7, 0.7, 0.6)
+const HUMO := Color(0.78, 0.78, 0.76, 0.45)
 const ASTILLAS := Color(0.35, 0.24, 0.14)
 
 
@@ -22,7 +22,7 @@ static func impacto(padre: Node, punto: Vector3, color := IMPACTO, cantidad := 1
 
 ## Nube de tierra: animales que caen, cocos que revientan, golpes del gorila.
 static func polvo(padre: Node, punto: Vector3, tamano := 1.0) -> void:
-	var p := _particulas(int(18 * tamano), 0.9, POLVO, 0.35 * tamano)
+	var p := _particulas(int(18 * tamano), 0.9, POLVO, 0.5 * tamano, false, true)
 	p.direction = Vector3.UP
 	p.spread = 70.0
 	p.initial_velocity_min = 0.6 * tamano
@@ -33,16 +33,28 @@ static func polvo(padre: Node, punto: Vector3, tamano := 1.0) -> void:
 	_lanzar(padre, p, punto)
 
 
-## Humo que sale del caño de la escopeta.
+## Humo que sale del caño de la escopeta: bocanadas redondas y suaves que se
+## agrandan, suben despacio y se desvanecen.
 static func humo(padre: Node, punto: Vector3, direccion: Vector3) -> void:
-	var p := _particulas(8, 0.6, HUMO, 0.12)
+	var p := _particulas(26, 1.6, HUMO, 0.3, false, true)
+	p.explosiveness = 0.85
 	p.direction = direccion
-	p.spread = 20.0
-	p.initial_velocity_min = 1.0
-	p.initial_velocity_max = 2.5
-	p.gravity = Vector3(0, 0.8, 0)
-	p.damping_min = 3.0
-	p.damping_max = 4.0
+	p.spread = 14.0
+	p.initial_velocity_min = 1.2
+	p.initial_velocity_max = 3.2
+	p.gravity = Vector3(0, 0.45, 0)
+	p.damping_min = 2.5
+	p.damping_max = 3.5
+	p.angle_min = 0.0
+	p.angle_max = 360.0
+	p.angular_velocity_min = -40.0
+	p.angular_velocity_max = 40.0
+	var crecer := Curve.new()
+	crecer.max_value = 3.0
+	crecer.add_point(Vector2(0.0, 0.35))
+	crecer.add_point(Vector2(0.4, 1.4))
+	crecer.add_point(Vector2(1.0, 2.6))
+	p.scale_amount_curve = crecer
 	_lanzar(padre, p, punto)
 
 
@@ -64,8 +76,25 @@ static func sacudir(nodo: Node, fuerza: float, segundos := 0.25) -> void:
 		(camara as CamaraSeguimiento).sacudir(fuerza, segundos)
 
 
+## Mancha redonda que se esfuma hacia el borde (para que el humo y el polvo
+## no se vean como cuadrados).
+static func _textura_bocanada() -> GradientTexture2D:
+	var degradado := Gradient.new()
+	degradado.set_color(0, Color(1, 1, 1, 1))
+	degradado.set_color(1, Color(1, 1, 1, 0))
+	degradado.add_point(0.45, Color(1, 1, 1, 0.55))
+	var bocanada := GradientTexture2D.new()
+	bocanada.gradient = degradado
+	bocanada.fill = GradientTexture2D.FILL_RADIAL
+	bocanada.fill_from = Vector2(0.5, 0.5)
+	bocanada.fill_to = Vector2(0.5, 0.0)
+	bocanada.width = 64
+	bocanada.height = 64
+	return bocanada
+
+
 static func _particulas(
-	cantidad: int, vida: float, color: Color, tamano: float, brilla := false
+	cantidad: int, vida: float, color: Color, tamano: float, brilla := false, suave := false
 ) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -77,8 +106,12 @@ static func _particulas(
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Sin esto el tamaño al azar y el crecimiento de cada partícula no se ven.
+	mat.billboard_keep_scale = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.vertex_color_use_as_albedo = true
+	if suave:
+		mat.albedo_texture = _textura_bocanada()
 	if brilla:
 		mat.emission_enabled = true
 		mat.emission = color
