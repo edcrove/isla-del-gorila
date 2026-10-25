@@ -21,6 +21,7 @@ func _ready() -> void:
 	Partida.nombre = "Valentina"
 	var isla: Node3D = ESCENA_ISLA.instantiate()
 	add_child(isla)
+	_soltar_mouse(isla)
 	var jugador: Jugador = isla.get_node("Jugador")
 	await _segundos(1.0)
 	await _guardar("3-selva")
@@ -65,6 +66,7 @@ func _ready() -> void:
 
 	isla = ESCENA_ISLA.instantiate()
 	add_child(isla)
+	_soltar_mouse(isla)
 	jugador = isla.get_node("Jugador")
 	await _segundos(0.5)
 	for i in 3:
@@ -82,6 +84,12 @@ func _pantalla(ruta: String, nombre: String) -> void:
 	await _guardar(nombre)
 	pantalla.queue_free()
 	await _cuadros(2)
+
+
+## Con el mouse atrapado, cualquier movimiento giraría la cámara en las fotos.
+func _soltar_mouse(isla: Node3D) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	(isla.get_node("Camara") as CamaraSeguimiento).giro = 0.0
 
 
 func _guardar(nombre: String) -> void:
