@@ -94,6 +94,9 @@ func armar(nombre: String, largo: float) -> void:
 			_repetir(["crocodileidle", "crocodilerun"])
 		"serpiente":
 			_animaciones.stop()
+			# Se apoya en el piso por un hueso raíz suelto: la columna quedaba
+			# 22 cm en el aire. Se baja hasta que la panza toque el suelo.
+			_modelo.position.y -= _pivote.to_local(_hueso("head_1")).y - 0.03
 			_preparar_columna()
 			_pivote.scale = Vector3(GROSOR_SERPIENTE, GROSOR_SERPIENTE, 1.0)
 
