@@ -87,6 +87,9 @@ func _pantalla(ruta: String, nombre: String) -> void:
 func _guardar(nombre: String) -> void:
 	await RenderingServer.frame_post_draw
 	var imagen := get_viewport().get_texture().get_image()
+	# Se guardan a 1920 de ancho (en una pantalla Retina salen el doble).
+	if imagen.get_width() > 1920:
+		imagen.resize(1920, int(1920.0 * imagen.get_height() / imagen.get_width()), Image.INTERPOLATE_LANCZOS)
 	imagen.save_png(SALIDA + nombre + ".png")
 	print("captura ", nombre)
 
