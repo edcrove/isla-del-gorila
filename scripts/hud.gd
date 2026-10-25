@@ -12,6 +12,7 @@ var _jugador: Jugador
 var _corazones: Corazones
 var _nombre: Label
 var _balas: Label
+var _cartuchos: Cartuchos
 var _arma: Label
 var _oro: Label
 var _aguante: ProgressBar
@@ -108,7 +109,9 @@ func mostrar_derrota() -> void:
 func _actualizar() -> void:
 	_corazones.cantidad = _jugador.corazones
 	_corazones.queue_redraw()
-	_balas.text = "Balas: %d / %d" % [_jugador.balas, Reglas.BALAS_MAX]
+	_cartuchos.cantidad = _jugador.balas
+	_cartuchos.queue_redraw()
+	_balas.text = "%d / %d" % [_jugador.balas, Reglas.BALAS_MAX]
 	_balas.modulate = Color(1.0, 0.45, 0.35) if _jugador.balas == 0 else Color.WHITE
 	var es_escopeta := _jugador.arma == Jugador.Arma.ESCOPETA
 	_arma.text = "Arma: %s   (Q cambia)" % ("Escopeta" if es_escopeta else "Machete")
@@ -160,8 +163,16 @@ func _armar_panel() -> void:
 	_corazones = Corazones.new()
 	_corazones.custom_minimum_size = Vector2(150, 42)
 	panel.add_child(_corazones)
-	_balas = _etiqueta(22)
-	panel.add_child(_balas)
+	# Un cartucho de escopeta por cada bala (los que faltan, apagados).
+	var fila_balas := HBoxContainer.new()
+	fila_balas.add_theme_constant_override("separation", 10)
+	_cartuchos = Cartuchos.new()
+	_cartuchos.custom_minimum_size = Vector2(Reglas.BALAS_MAX * Cartuchos.PASO, Cartuchos.ALTO + 4.0)
+	fila_balas.add_child(_cartuchos)
+	_balas = _etiqueta(20)
+	_balas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_balas.add_child(_balas)
+	panel.add_child(fila_balas)
 	_arma = _etiqueta(20)
 	panel.add_child(_arma)
 	var fila := HBoxContainer.new()
@@ -324,3 +335,37 @@ class Corazones:
 			]
 		)
 		draw_colored_polygon(punta, color)
+
+
+## Cartuchos de escopeta: tubo rojo con estrías y culote de bronce.
+class Cartuchos:
+	extends Control
+
+	const PASO := 19.0
+	const ANCHO := 13.0
+	const ALTO := 36.0
+
+	var cantidad := 0
+
+	func _draw() -> void:
+		for i in Reglas.BALAS_MAX:
+			_cartucho(Vector2(2.0 + i * PASO, 2.0), i < cantidad)
+
+	func _cartucho(esquina: Vector2, lleno: bool) -> void:
+		var alto_culote := ALTO * 0.3
+		var tubo := Rect2(esquina, Vector2(ANCHO, ALTO - alto_culote))
+		var culote := Rect2(esquina + Vector2(-1.0, ALTO - alto_culote), Vector2(ANCHO + 2.0, alto_culote))
+		if not lleno:
+			draw_rect(tubo, Color(1, 1, 1, 0.25), false, 1.0)
+			draw_rect(culote, Color(1, 1, 1, 0.25), false, 1.0)
+			return
+		draw_rect(tubo, Color(0.75, 0.1, 0.08))
+		# Brillo a lo largo y estrías del plástico.
+		draw_rect(Rect2(esquina + Vector2(2.0, 1.0), Vector2(2.0, tubo.size.y - 2.0)), Color(1.0, 0.45, 0.4, 0.6))
+		for k in 3:
+			var y := esquina.y + 5.0 + k * 6.0
+			draw_line(Vector2(esquina.x, y), Vector2(esquina.x + ANCHO, y), Color(0.45, 0.05, 0.04), 1.0)
+		draw_rect(culote, Color(0.85, 0.65, 0.25))
+		draw_rect(Rect2(culote.position, Vector2(culote.size.x, 2.0)), Color(0.6, 0.42, 0.12))
+		draw_rect(Rect2(culote.position + Vector2(2.0, 3.0), Vector2(2.0, alto_culote - 4.0)), Color(1.0, 0.9, 0.6, 0.7))
+
