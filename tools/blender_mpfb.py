@@ -1,0 +1,372 @@
+"""Arma a Nicolás y Valentina realistas con MPFB (MakeHuman para Blender) y los
+assets CC0/CC-BY de MakeHuman, siguiendo arte-concepto/referencia-personajes.png.
+
+Necesita en Blender 5.x el addon MPFB y los paquetes de assets: system assets,
+skins01, hair01, shoes01, pants01, shirts01-03 y gloves01.
+
+Se corre dentro de Blender, por ejemplo:
+    exec(open("/ruta/a/isla-del-gorila/tools/blender_mpfb.py").read())
+    crear("valentina")
+
+El esqueleto es el "game_engine" de MPFB: sus huesos se llaman como los de las
+animaciones del juego (pelvis, spine_01, thigh_l...).
+"""
+
+import os
+
+import bmesh
+import bpy
+import numpy as np
+from bl_ext.user_default.mpfb.services.humanservice import HumanService
+from bl_ext.user_default.mpfb.services.locationservice import LocationService
+
+DATOS = LocationService.get_user_data()
+## Texturas teñidas (las originales de MakeHuman quedan como están).
+TENIDAS = "/Users/crove/dev/personal/isla-del-gorila/assets/modelos/personajes_realistas/texturas/"
+
+PERSONAJES = {
+    "valentina": {
+        # 0 = mujer; edad 0.5 son 25 años; un poco más musculosa y alta que el promedio.
+        "macro": {
+            "gender": 0.0, "age": 0.55, "muscle": 0.78, "weight": 0.5, "proportions": 0.7,
+            "height": 0.58, "cupsize": 0.62, "firmness": 0.65,
+            "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
+        },
+        "piel": "skins/toigo_light_skin_female_bronze/toigo_light_skin_female_bronze.mhmat",
+        "ojos": "eyes/materials/brown.mhmat",
+        "cejas": "eyebrows/eyebrow010/eyebrow010.mhclo",
+        "pestanas": "eyelashes/eyelashes02/eyelashes02.mhclo",
+        "pelo": "hair/ponytail01/ponytail01.mhclo",
+        "ropa": [
+            "clothes/elvs_lara_tank1/elvs_lara_tank1.mhclo",
+            "clothes/cortu_cargo_pants/cortu_cargo_pants.mhclo",
+            "clothes/mindfront_shoes_biker_boots_female/mindfront_shoes_biker_boots_female.mhclo",
+            "clothes/toigo_gloves_short/toigo_gloves_short.mhclo",
+        ],
+        # Colores de la referencia (sRGB): musculosa bordó, cargo marrón oliva,
+        # borcegos marrón oscuro, guantes de cuero marrón y pelo castaño oscuro.
+        "tenir": {
+            "elvs_lara_tank1": (0.38, 0.09, 0.10),
+            "cortu_cargo_pants": (0.33, 0.29, 0.19),
+            "mindfront_shoes_biker_boots_female": (0.24, 0.15, 0.09),
+            "toigo_gloves_short": (0.22, 0.14, 0.10),
+            "ponytail01": (0.25, 0.15, 0.09),
+        },
+    },
+    "nicolas": {
+        # 1 = varón; unos 35 años, atlético.
+        "macro": {
+            "gender": 1.0, "age": 0.62, "muscle": 0.92, "weight": 0.58, "proportions": 0.7,
+            "height": 0.62, "cupsize": 0.5, "firmness": 0.5,
+            "race": {"caucasian": 0.8, "asian": 0.05, "african": 0.15},
+        },
+        "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
+        "ojos": "eyes/materials/brown.mhmat",
+        "cejas": "eyebrows/eyebrow001/eyebrow001.mhclo",
+        "pestanas": "eyelashes/eyelashes01/eyelashes01.mhclo",
+        "pelo": "hair/short02/short02.mhclo",
+        "ropa": [
+            "clothes/elvs_male_shirt_untucked_bd1/elvs_male_shirt_untucked_bd1.mhclo",
+            "clothes/cortu_cargo_pants/cortu_cargo_pants.mhclo",
+            "clothes/mindfront_shoes_biker_boots_male/mindfront_shoes_biker_boots_male.mhclo",
+        ],
+        # Camisa de manga corta: la manga se corta a esta fracción del brazo
+        # (0 = hombro, 1 = codo).
+        "manga": 0.45,
+        "barba": True,
+        "tenir": {
+            "elvs_male_shirt_untucked_bd1": (0.33, 0.34, 0.21),
+            "cortu_cargo_pants": (0.33, 0.29, 0.19),
+            "mindfront_shoes_biker_boots_male": (0.24, 0.15, 0.09),
+            "short02": (0.20, 0.12, 0.07),
+        },
+    },
+}
+
+
+def _posiciones(objeto):
+    """Posiciones reales (en el mundo, en reposo) de los vértices: en el cuerpo de
+    MPFB v.co es la malla base neutra; la forma del personaje está en las shape keys."""
+    claves = objeto.data.shape_keys
+    if claves is None:
+        return [objeto.matrix_world @ v.co for v in objeto.data.vertices]
+    base = claves.reference_key
+    posiciones = [p.co.copy() for p in base.data]
+    for clave in claves.key_blocks:
+        if clave is base or clave.value == 0 or clave.mute:
+            continue
+        for i, (p, b) in enumerate(zip(clave.data, base.data)):
+            posiciones[i] += (p.co - b.co) * clave.value
+    return [objeto.matrix_world @ p for p in posiciones]
+
+
+def _ruta(relativa):
+    ruta = os.path.join(DATOS, relativa)
+    if not os.path.exists(ruta):
+        raise FileNotFoundError(ruta)
+    return ruta
+
+
+def _limpiar():
+    for coleccion in (bpy.data.objects, bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images):
+        for dato in list(coleccion):
+            coleccion.remove(dato)
+
+
+def crear(quien):
+    datos = PERSONAJES[quien]
+    _limpiar()
+    cuerpo = HumanService.create_human(macro_detail_dict=datos["macro"])
+    cuerpo.name = quien.capitalize()
+    HumanService.add_builtin_rig(cuerpo, "game_engine")
+    HumanService.set_character_skin(_ruta(datos["piel"]), cuerpo, skin_type="GAMEENGINE")
+    ojos = HumanService.add_mhclo_asset(_ruta("eyes/high-poly/high-poly.mhclo"), cuerpo, asset_type="Eyes", subdiv_levels=0)
+    for relativa, tipo in ((datos["cejas"], "Eyebrows"), (datos["pestanas"], "Eyelashes"), (datos["pelo"], "Hair")):
+        HumanService.add_mhclo_asset(_ruta(relativa), cuerpo, asset_type=tipo, subdiv_levels=0)
+    for relativa in datos["ropa"]:
+        HumanService.add_mhclo_asset(_ruta(relativa), cuerpo, asset_type="Clothes", subdiv_levels=0)
+    if "manga" in datos:
+        _acortar_mangas(cuerpo, datos["manga"])
+    _meter_en_las_botas(cuerpo)
+    _tapar_debajo_del_pantalon(cuerpo)
+    if datos.get("barba"):
+        _barba(cuerpo)
+    for pieza, color in datos.get("tenir", {}).items():
+        # La ropa queda opaca (el cargo de MakeHuman trae las rodillas rotas); el pelo no.
+        _tenir(bpy.data.objects[cuerpo.name + "." + pieza], color, opaco=datos["pelo"].find(pieza) < 0)
+    print(quien, sorted(o.name for o in bpy.data.objects))
+    return cuerpo, ojos
+
+
+def _tenir(objeto, color, opaco=True):
+    """Tiñe la textura de color del objeto: conserva las luces, sombras y la trama
+    (el brillo relativo de cada píxel) y cambia el tono por "color"."""
+    material = objeto.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    original = nodo.image
+    ancho, alto = original.size
+    px = np.array(original.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    luz = px[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    # Brillo medio de la tela (sin el fondo transparente ni los bordes vacíos).
+    hay = px[..., 3] > 0.5
+    media = float(np.median(luz[hay])) if hay.any() else float(np.median(luz))
+    relativo = np.clip(luz / max(media, 1e-3), 0.0, 2.5)[..., None]
+    px[..., :3] = np.clip(np.array(color, dtype=np.float32) * relativo, 0.0, 1.0)
+    if opaco:
+        px[..., 3] = 1.0
+        bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        for enlace in list(bsdf.inputs["Alpha"].links):
+            material.node_tree.links.remove(enlace)
+    os.makedirs(TENIDAS, exist_ok=True)
+    nombre = objeto.name.split(".", 1)[1] + "_tenido.png"
+    tenida = bpy.data.images.new(nombre, ancho, alto, alpha=True)
+    tenida.pixels = px.ravel()
+    tenida.filepath_raw = TENIDAS + nombre
+    tenida.file_format = "PNG"
+    tenida.save()
+    nodo.image = tenida
+
+
+def _meter_en_las_botas(cuerpo):
+    """El pantalón va metido adentro de los borcegos: se borra la botamanga por
+    debajo del borde de la bota."""
+    botas = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name)
+    pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
+    # El punto más alto es la lengüeta de atrás: el borde de adelante está más abajo.
+    borde = max((botas.matrix_world @ v.co).z for v in botas.data.vertices) - 0.05
+    # Centro de la caña de cada bota, a la altura del borde.
+    cana = [botas.matrix_world @ v.co for v in botas.data.vertices]
+    cana = [p for p in cana if p.z > borde - 0.03]
+    centros = {lado: sum((p for p in cana if p.x * lado > 0), start=cana[0] * 0) / max(1, sum(1 for p in cana if p.x * lado > 0)) for lado in (1, -1)}
+    bm = bmesh.new()
+    bm.from_mesh(pantalon.data)
+    mundo = pantalon.matrix_world
+    inversa = mundo.inverted()
+    # La botamanga se angosta hacia la caña (como si estuviera metida y apretada).
+    for v in bm.verts:
+        p = mundo @ v.co
+        t = min(max((borde + 0.10 - p.z) / 0.14, 0.0), 1.0)
+        if t > 0:
+            c = centros[1 if p.x > 0 else -1]
+            p.x = c.x + (p.x - c.x) * (1 - 0.4 * t)
+            p.y = c.y + (p.y - c.y) * (1 - 0.4 * t)
+            v.co = inversa @ p
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (mundo @ f.calc_center_median()).z < borde - 0.04], context="FACES")
+    bm.to_mesh(pantalon.data)
+    bm.free()
+
+
+SALIDA = "/Users/crove/dev/personal/isla-del-gorila/assets/modelos/personajes_realistas/"
+
+
+def exportar(quien):
+    """Escribe <quien>.gltf (con sus texturas en texturas/) para Godot."""
+    esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
+    for hueso in esqueleto.pose.bones:
+        hueso.matrix_basis.identity()
+    mallas = [o for o in bpy.data.objects if o.type == "MESH" and o.find_armature() == esqueleto]
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in mallas + [esqueleto]:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=SALIDA + quien + ".gltf", export_format="GLTF_SEPARATE", export_texture_dir="texturas",
+        use_selection=True, export_apply=True, export_animations=False, export_skins=True,
+    )
+
+
+
+def _tapar_debajo_del_pantalon(cuerpo):
+    """La ropa de MakeHuman es de pocos polígonos: al doblar las rodillas la piel
+    atraviesa el pantalón y el borde de la musculosa asoma sobre la cintura.
+    Se esconde la piel de las piernas debajo del pantalón (con una máscara, como
+    hace MPFB con cada prenda) y se recorta la musculosa que queda adentro."""
+    pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
+    alto = [(pantalon.matrix_world @ v.co).z for v in pantalon.data.vertices]
+    arriba, abajo = max(alto), min(alto)
+    piernas = {cuerpo.vertex_groups[h].index for h in ("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r") if h in cuerpo.vertex_groups}
+    grupo = cuerpo.vertex_groups.new(name="Delete.pantalon")
+    escondidos = []
+    for v, p in zip(cuerpo.data.vertices, _posiciones(cuerpo)):
+        z = p.z
+        if abajo + 0.02 < z < arriba - 0.04 and sum(g.weight for g in v.groups if g.group in piernas) > 0.5:
+            escondidos.append(v.index)
+    grupo.add(escondidos, 1.0, "REPLACE")
+    mascara = cuerpo.modifiers.new("Delete.pantalon", "MASK")
+    mascara.vertex_group = grupo.name
+    mascara.invert_vertex_group = True
+    musculosa = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and ("tank" in o.name or "shirt" in o.name)), None)
+    if musculosa:
+        # Adelante el pantalón llega más abajo que atrás: en vez de cortar a una
+        # altura, lo que queda por debajo del borde de atrás se mete hacia adentro.
+        mundo = musculosa.matrix_world
+        inversa = mundo.inverted()
+        puntos = [mundo @ v.co for v in musculosa.data.vertices]
+        centro = sum(puntos, start=puntos[0] * 0) / len(puntos)
+        for v, p in zip(musculosa.data.vertices, puntos):
+            t = min(max((arriba + 0.01 - p.z) / 0.06, 0.0), 1.0)
+            if t > 0:
+                p.x = centro.x + (p.x - centro.x) * (1 - 0.12 * t)
+                p.y = centro.y + (p.y - centro.y) * (1 - 0.12 * t)
+                v.co = inversa @ p
+        # Lo que cuelga más abajo (la camisa de él) queda adentro del pantalón: se borra.
+        bm = bmesh.new()
+        bm.from_mesh(musculosa.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (mundo @ f.calc_center_median()).z < arriba - 0.07], context="FACES")
+        bm.to_mesh(musculosa.data)
+        bm.free()
+
+
+def _acortar_mangas(cuerpo, fraccion):
+    """Manga corta: corta la manga perpendicular al brazo a "fraccion" del largo
+    del hueso del brazo y destapa la piel que la camisa escondía (la saca de su
+    grupo Delete.<camisa>)."""
+    esqueleto = cuerpo.find_armature()
+    def eje(nombre):
+        hueso = esqueleto.data.bones[nombre]
+        a = esqueleto.matrix_world @ hueso.head_local
+        return a, esqueleto.matrix_world @ hueso.tail_local - a
+
+    huesos = [eje("upperarm_l"), eje("upperarm_r")]
+    antebrazos = [eje("lowerarm_l"), eje("lowerarm_r")]
+
+    def a_lo_largo(p):
+        # Fracción a lo largo del brazo del lado del punto; 0 si el punto no está
+        # cerca del brazo (el eje del brazo en pose A también pasa cerca de la panza).
+        a, d = antebrazos[0] if p.x > 0 else antebrazos[1]
+        t = (p - a).dot(d) / d.length_squared
+        if -0.05 < t < 1.1 and (p - (a + d * t)).length < 0.08:
+            return 1.0 + t  # en el antebrazo
+        a, d = huesos[0] if p.x > 0 else huesos[1]
+        t = (p - a).dot(d) / d.length_squared
+        distancia = (p - (a + d * t)).length
+        return t if distancia < 0.09 and abs(p.x) > abs(a.x) else 0.0
+
+    camisa = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "shirt" in o.name)
+    bm = bmesh.new()
+    bm.from_mesh(camisa.data)
+    mundo = camisa.matrix_world
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if a_lo_largo(mundo @ f.calc_center_median()) > fraccion], context="FACES")
+    bm.to_mesh(camisa.data)
+    bm.free()
+    grupo = cuerpo.vertex_groups.get("Delete." + camisa.name.split(".", 1)[1])
+    if grupo:
+        # Un poco adentro de la manga también, para que no quede un hueco en el borde.
+        brazo = [i for i, p in enumerate(_posiciones(cuerpo)) if a_lo_largo(p) > fraccion - 0.12]
+        grupo.remove(brazo)
+
+def _barba(cuerpo, color=(0.045, 0.04, 0.035), fuerza=0.6, bronceado=(0.97, 0.86, 0.76)):
+    """Barba de pocos días pintada sobre la textura de la piel: bigote, mentón,
+    mandíbula y patillas finas junto a las orejas (sin los labios). De paso
+    broncea la piel (la de MakeHuman es muy blanca para alguien en la selva)."""
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+
+    def en(v, nombre):
+        return any(g.group == grupos[nombre] and g.weight > 0.5 for g in v.groups)
+
+    vs = cuerpo.data.vertices
+    posiciones = _posiciones(cuerpo)
+    labios = [p for v, p in zip(vs, posiciones) if en(v, "lips")]
+    orejas = [p for v, p in zip(vs, posiciones) if en(v, "ears")]
+    z_labio_arriba = max(p.z for p in labios)
+    z_labio_abajo = min(p.z for p in labios)
+    y_orejas = sum(p.y for p in orejas) / len(orejas)
+    z_orejas = sum(p.z for p in orejas) / len(orejas)
+
+    def zona(v, p):
+        if en(v, "lips") or en(v, "ears"):
+            return False
+        if p.y > y_orejas + 0.01:  # detrás de las orejas (adelante es -y)
+            return False
+        if p.z < z_labio_abajo - 0.05:  # cuello
+            return False
+        # Patilla: franja angosta delante de la oreja, hasta la mitad de la oreja.
+        if abs(p.x) > 0.062 and p.y > y_orejas - 0.03:
+            return p.z < z_orejas
+        return p.z < z_labio_arriba + (0.014 if abs(p.x) < 0.03 else 0.008)  # bigote / mejilla baja
+
+    en_zona = [zona(v, p) for v, p in zip(vs, posiciones)]
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    ancho, alto = nodo.image.size
+    mascara = np.zeros((alto, ancho), dtype=np.float32)
+    uv = cuerpo.data.uv_layers.active.data
+    for cara in cuerpo.data.polygons:
+        if not all(en_zona[i] for i in cara.vertices):
+            continue
+        puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
+        for k in range(1, len(puntos) - 1):
+            _rellenar_triangulo(mascara, puntos[0], puntos[k], puntos[k + 1])
+    # Borde suave (la barba se desvanece) y pelitos sueltos.
+    for _ in range(5):
+        mascara = (mascara + np.roll(mascara, 3, 0) + np.roll(mascara, -3, 0) + np.roll(mascara, 3, 1) + np.roll(mascara, -3, 1)) / 5
+    pelitos = np.random.default_rng(7).random((alto, ancho)).astype(np.float32)
+    cantidad = (mascara * fuerza * (0.25 + 0.75 * pelitos))[..., None]
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    px[..., :3] *= np.array(bronceado, dtype=np.float32)
+    px[..., :3] = px[..., :3] * (1 - cantidad) + np.array(color, dtype=np.float32) * cantidad
+    nombre = cuerpo.name.lower() + "_piel_barba.png"
+    imagen = bpy.data.images.new(nombre, ancho, alto, alpha=True)
+    imagen.pixels = px.ravel()
+    imagen.filepath_raw = TENIDAS + nombre
+    imagen.file_format = "PNG"
+    imagen.save()
+    for n in material.node_tree.nodes:
+        if n.type == "TEX_IMAGE" and n.image == nodo.image and n is not nodo:
+            n.image = imagen
+    nodo.image = imagen
+
+
+def _rellenar_triangulo(mascara, a, b, c):
+    alto, ancho = mascara.shape
+    x0, x1 = int(max(min(a[0], b[0], c[0]), 0)), int(min(max(a[0], b[0], c[0]) + 1, ancho))
+    y0, y1 = int(max(min(a[1], b[1], c[1]), 0)), int(min(max(a[1], b[1], c[1]) + 1, alto))
+    if x1 <= x0 or y1 <= y0:
+        return
+    xs, ys = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+    d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+    if abs(d) < 1e-9:
+        return
+    l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
+    l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+    adentro = (l1 >= 0) & (l2 >= 0) & (l1 + l2 <= 1)
+    mascara[y0:y1, x0:x1][adentro] = 1.0

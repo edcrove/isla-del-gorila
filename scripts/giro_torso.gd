@@ -4,7 +4,7 @@ extends SkeletonModifier3D
 ## encima de lo que haga la animación: así las piernas pueden ir hacia donde
 ## camina el personaje y el pecho, los brazos y el arma hacia donde apunta.
 
-const HUESOS := ["spine_01", "spine_02", "spine_03"]
+const HUESOS := ["Spine", "Chest", "UpperChest"]
 
 ## Radianes de giro total del torso (positivo: hacia la izquierda del personaje).
 var angulo := 0.0

@@ -77,14 +77,14 @@ godot res://pruebas/capturas.tscn                          # regenera las captur
 ```
 escenas/        escenas de Godot (.tscn)
 scripts/        scripts GDScript (.gd)
-  modelo_humano.gd   nena y varón: cuerpo, ropa, pelo, armas y animaciones
+  modelo_humano.gd   Nicolás y Valentina: modelo, mochila, armas y animaciones
   modelo_animal.gd   gorila, pantera, serpiente y cocodrilo (cómo se mueve cada uno)
   rio.gd, ruinas.gd  lugares de la isla; isla.gd arma todo lo demás
 shaders/        agua del mar y del río
 assets/
   sonidos/      música, ambiente y efectos grabados; los recorta tools/preparar_sonidos.py
   modelos/
-    personajes/ nena y varón (Quaternius) y sus animaciones
+    personajes_realistas/ Nicolás y Valentina (MakeHuman) y sus animaciones
     animales/   gorila, pantera, cocodrilo, serpiente (Sketchfab)
     armas/      escopeta y machete
     selva/      árboles y plantas tropicales (3TD, pasados a .obj)
@@ -92,7 +92,7 @@ assets/
     playa/      bote y coco
   texturas/     suelo, barro, arena, corteza, piedra y tablas (Poly Haven)
 pruebas/        prueba de reglas, bot que juega solo y capturas
-tools/          scripts auxiliares (sonidos, importar la selva, pasar DDS a PNG)
+tools/          scripts auxiliares (sonidos, importar la selva, pasar DDS a PNG, armar los personajes en Blender)
 arte-concepto/  ilustraciones de referencia
 ```
 

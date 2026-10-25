@@ -1,48 +1,24 @@
 class_name ModeloHumano
 extends Node3D
-## Nena o varón: cuerpo de Quaternius (CC0) con ropa de explorador, pelo y las
-## animaciones de la "Universal Animation Library" (mismo esqueleto de 65 huesos).
+## Nena o varón: Valentina o Nicolás realistas (MakeHuman) con las animaciones
+## de la "Universal Animation Library" de Quaternius, adaptadas a su esqueleto.
 ## Las piernas siguen el movimiento; los brazos disparan o dan machetazos encima
 ## (un "one-shot" que solo mueve el torso, los brazos y la cabeza).
 
-const CARPETA := "res://assets/modelos/personajes/"
-const ANIMACIONES := CARPETA + "animaciones_humanos.glb"
-const PIEZAS := {
-	"nena":
-	{
-		"cuerpo": "Superhero_Female_FullBody.gltf",
-		"ropa": "Female_Ranger.gltf",
-		"pelo": ["Hair_Long.gltf"],
-		"camisa": Color(0.62, 0.12, 0.1),
-	},
-	"varon":
-	{
-		"cuerpo": "Superhero_Male_FullBody.gltf",
-		"ropa": "Male_Ranger.gltf",
-		"pelo": ["Hair_SimpleParted.gltf", "Hair_Beard.gltf"],
-		"camisa": Color(0.36, 0.4, 0.24),
-	},
-}
-## La textura del pelo (y de las cejas) es gris para teñirla: marrón oscuro.
-const COLOR_PELO := Color(0.3, 0.17, 0.09)
-## Del cuerpo se usa solo la cabeza (y el cuello): el resto lo tapa la ropa, y
-## si queda el cuerpo musculoso abajo, la piel atraviesa los pantalones y la
-## camisa. Las manos vienen con la ropa.
-const HUESOS_CABEZA := ["Head", "neck_01"]
-## Partes de la ropa que no se usan: la capucha taparía el pelo y desde
-## arriba no se distinguiría la nena del varón; la hombrera de metal es de
-## fantasía (no de explorador).
-const SIN_USAR := ["Hood", "Pauldron"]
-## Colores de la ropa (como en el arte de referencia): camisa según el
-## personaje (oliva él, roja ella) y pantalón caqui. Lo verde de la textura
-## se tiñe; el cuero y las botas quedan igual.
-const PANTALON := Color(0.5, 0.44, 0.3)
-const ROPA := preload("res://shaders/ropa.gdshader")
+const CARPETA := "res://assets/modelos/personajes_realistas/"
+## Las animaciones de Quaternius, adaptadas al esqueleto humanoide de Godot
+## (mapa_huesos_quaternius.tres): sirven para cualquier personaje importado con
+## un mapa de huesos (los dos usan mapa_huesos_mpfb.tres y "Fix Silhouette").
+const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
+## Nicolás y Valentina realistas, armados con MPFB en Blender
+## (tools/blender_mpfb.py) como en arte-concepto/referencia-personajes.png.
+const MODELOS := {"nena": "valentina.gltf", "varon": "nicolas.gltf"}
 ## Mochila de lona en la espalda (sigue al hueso de la espalda): alto en
-## metros y cuánto queda separada del cuerpo.
+## metros, cuánto queda separada del cuerpo y cuánto más arriba del hueso.
 const MOCHILA := "res://assets/modelos/mochila/scene.gltf"
-const ALTO_MOCHILA := 0.62
-const SEPARACION_MOCHILA := 0.2
+const ALTO_MOCHILA := 0.58
+const SEPARACION_MOCHILA := 0.13
+const ALTURA_MOCHILA := 0.08
 ## Movimientos de las piernas y la animación de cada uno.
 const MOVIMIENTOS := {
 	"quieto": "Idle",
@@ -54,8 +30,11 @@ const MOVIMIENTOS := {
 	"agachado_mov": "Crouch_Fwd",
 	"muerto": "Death01",
 }
-## Huesos de las piernas: no los mueve el ataque.
-const HUESOS_PIERNAS := ["root", "pelvis", "thigh", "calf", "foot", "ball"]
+## Huesos de las piernas (nombres humanoides de Godot): no los mueve el ataque.
+const HUESOS_PIERNAS := [
+	"Root", "Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes",
+	"RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes",
+]
 ## Cómo se agarran las armas respecto de la mano derecha: el caño de la
 ## escopeta sigue al antebrazo (bajado 14°, así queda derecho al apuntar) y la
 ## hoja del machete sale del lado del pulgar. "agarre" es el punto del archivo
@@ -87,22 +66,11 @@ var _giro_torso: GiroTorso
 
 
 func armar(quien: String) -> void:
-	var piezas: Dictionary = PIEZAS[quien]
-	var cuerpo: Node3D = load(CARPETA + piezas["cuerpo"]).instantiate()
+	var cuerpo: Node3D = load(CARPETA + MODELOS[quien]).instantiate()
 	# Los modelos miran hacia +Z; en el juego "adelante" es -Z.
 	cuerpo.rotation.y = PI
 	add_child(cuerpo)
-	esqueleto = cuerpo.find_child("Skeleton3D", true, false)
-	var piel: MeshInstance3D
-	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", false, false):
-		if malla.name.to_lower().begins_with("superhero"):
-			piel = malla
-	piel.mesh = _solo_la_cabeza(piel)
-	_ponerse(load(CARPETA + piezas["ropa"]).instantiate())
-	_tenir_ropa(piezas["camisa"])
-	for archivo in piezas["pelo"]:
-		_ponerse(load(CARPETA + archivo).instantiate())
-	_tenir_pelo()
+	esqueleto = cuerpo.find_child("GeneralSkeleton", true, false)
 	_armar_mochila()
 	_armar_armas()
 	_armar_animaciones(cuerpo)
@@ -141,55 +109,11 @@ func mostrar_arma(nombre: String) -> void:
 		armas[arma].visible = arma == nombre
 
 
-## Pasa las mallas de otro archivo (ropa, pelo) al esqueleto del cuerpo.
-func _ponerse(extra: Node) -> void:
-	for malla: MeshInstance3D in extra.find_children("*", "MeshInstance3D", true, false):
-		if SIN_USAR.any(func(parte): return parte in malla.name):
-			continue
-		malla.owner = null
-		malla.get_parent().remove_child(malla)
-		esqueleto.add_child(malla)
-		malla.skeleton = NodePath("..")
-	extra.free()
-
-
-## Copia de la malla del cuerpo con solo los triángulos de la cabeza y el cuello
-## (los que se mueven con esos huesos).
-func _solo_la_cabeza(piel: MeshInstance3D) -> ArrayMesh:
-	var huesos := PackedInt32Array()
-	for i in piel.skin.get_bind_count():
-		if piel.skin.get_bind_name(i) in HUESOS_CABEZA:
-			huesos.append(i)
-	var datos := piel.mesh.surface_get_arrays(0)
-	var indices: PackedInt32Array = datos[Mesh.ARRAY_INDEX]
-	var pesos: PackedFloat32Array = datos[Mesh.ARRAY_WEIGHTS]
-	var por_vertice := pesos.size() / (datos[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var de_la_cabeza := func(vertice: int) -> bool:
-		var peso := 0.0
-		for j in por_vertice:
-			if (datos[Mesh.ARRAY_BONES] as PackedInt32Array)[vertice * por_vertice + j] in huesos:
-				peso += pesos[vertice * por_vertice + j]
-		return peso >= 0.5
-	var quedan := PackedInt32Array()
-	for t in range(0, indices.size(), 3):
-		if de_la_cabeza.call(indices[t]) and de_la_cabeza.call(indices[t + 1]) and de_la_cabeza.call(indices[t + 2]):
-			quedan.append_array([indices[t], indices[t + 1], indices[t + 2]])
-	datos[Mesh.ARRAY_INDEX] = quedan
-	# Canales extra que no se usan (y que necesitarían su formato aparte).
-	for canal in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
-		datos[canal] = null
-	var cabeza := ArrayMesh.new()
-	var formato := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if por_vertice == 8 else 0
-	cabeza.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos, [], {}, formato)
-	cabeza.surface_set_material(0, piel.get_active_material(0))
-	return cabeza
-
-
 ## La mochila se ubica una vez detrás del pecho (con el cuerpo en reposo) y
 ## queda pegada al hueso de la espalda.
 func _armar_mochila() -> void:
 	var espalda := BoneAttachment3D.new()
-	espalda.bone_name = "spine_03"
+	espalda.bone_name = "UpperChest"
 	esqueleto.add_child(espalda)
 	var mochila: Node3D = load(MOCHILA).instantiate()
 	espalda.add_child(mochila)
@@ -199,46 +123,19 @@ func _armar_mochila() -> void:
 	while nodo != self:
 		al_esqueleto = nodo.transform * al_esqueleto
 		nodo = nodo.get_parent()
-	var hueso := al_esqueleto * esqueleto.get_bone_global_pose(esqueleto.find_bone("spine_03"))
+	var hueso := al_esqueleto * esqueleto.get_bone_global_pose(esqueleto.find_bone("UpperChest"))
 	# El personaje mira hacia -Z: la espalda queda hacia +Z. En el archivo, la
 	# cara de afuera de la mochila mira a +Z y las correas a -Z.
 	var base := Basis.looking_at(Vector3.FORWARD).scaled(Vector3.ONE * ALTO_MOCHILA / 0.71)
 	# Centro de la bolsa en el archivo (el origen queda en una esquina).
 	var centro := base * Vector3(0.0, 0.33, 0.08)
-	var lugar := Transform3D(base, hueso.origin + Vector3.BACK * SEPARACION_MOCHILA - centro)
+	var lugar := Transform3D(base, hueso.origin + Vector3.BACK * SEPARACION_MOCHILA + Vector3.UP * ALTURA_MOCHILA - centro)
 	mochila.transform = hueso.affine_inverse() * lugar
-
-
-func _tenir_ropa(camisa: Color) -> void:
-	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
-		for superficie in malla.mesh.get_surface_count():
-			var original := malla.get_active_material(superficie) as StandardMaterial3D
-			if original == null or original.resource_name != "MI_Ranger":
-				continue
-			var tela := ShaderMaterial.new()
-			tela.shader = ROPA
-			tela.set_shader_parameter("textura", original.albedo_texture)
-			tela.set_shader_parameter("relieve", original.normal_texture)
-			tela.set_shader_parameter("orm", original.roughness_texture)
-			tela.set_shader_parameter("tinte", PANTALON if "Legs" in malla.name else camisa)
-			malla.set_surface_override_material(superficie, tela)
-
-
-func _tenir_pelo() -> void:
-	var tenido: StandardMaterial3D
-	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
-		for superficie in malla.mesh.get_surface_count():
-			var material := malla.get_active_material(superficie)
-			if material is StandardMaterial3D and material.resource_name.begins_with("MI_Hair"):
-				if tenido == null:
-					tenido = material.duplicate()
-					tenido.albedo_color = COLOR_PELO
-				malla.set_surface_override_material(superficie, tenido)
 
 
 func _armar_armas() -> void:
 	var mano := BoneAttachment3D.new()
-	mano.bone_name = "hand_r"
+	mano.bone_name = "RightHand"
 	esqueleto.add_child(mano)
 	for nombre in ARMAS:
 		var datos: Dictionary = ARMAS[nombre]
@@ -283,8 +180,8 @@ func _armar_animaciones(cuerpo: Node3D) -> void:
 	ataque.filter_enabled = true
 	for hueso in esqueleto.get_bone_count():
 		var nombre := esqueleto.get_bone_name(hueso)
-		if not HUESOS_PIERNAS.any(func(pierna): return nombre.begins_with(pierna)):
-			ataque.set_filter_path(NodePath("Armature/Skeleton3D:" + nombre), true)
+		if nombre not in HUESOS_PIERNAS:
+			ataque.set_filter_path(NodePath("%GeneralSkeleton:" + nombre), true)
 	_raiz.add_node("a_ataque", _animacion("Pistol_Shoot"))
 	_raiz.add_node("velocidad_ataque", AnimationNodeTimeScale.new())
 	_raiz.add_node("ataque", ataque)
