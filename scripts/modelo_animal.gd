@@ -7,7 +7,8 @@ extends Node3D
 ##              del mismo autor y con los mismos nombres.
 ##   pantera:   animaciones propias (quieta, caminar, correr, zarpazo); es un tigre
 ##              con el pelaje oscurecido (pantera negra).
-##   serpiente: repta por código: una onda recorre su cadena de 98 huesos.
+##   serpiente: repta por código: su cadena de 98 huesos sigue el camino por
+##              donde pasó la cabeza, que va zigzagueando.
 
 const CARPETA := "res://assets/modelos/animales/%s/scene.gltf"
 ## Huesos para saber hacia dónde mira cada archivo: de la pelvis (o la mitad
@@ -31,10 +32,13 @@ const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
 const PASO_CORRER := {"gorila": 3.0, "cocodrilo": 1.3}
 ## La serpiente real es finita: más gruesa se ve mejor desde la cámara alta.
 const GROSOR_SERPIENTE := 1.8
-## Onda de la serpiente: cuánto cambia de un hueso al siguiente (98 huesos en
-## 2,4 m dan una onda de 1 m) y cuánto avanza la fase por metro recorrido.
-const PASO_ONDA := 0.154
-const ONDA_POR_METRO := PASO_ONDA / (2.4 / 98.0)
+## Serpiente: zigzag de la cabeza (de lado a lado, en metros; el engrosado lo
+## achica a la mitad) y cada cuántos
+## metros recorridos hace una "S" completa. El cuerpo copia ese camino.
+const ZIGZAG := 0.3
+const LARGO_ZIGZAG := 1.3
+## Cada cuánto se anota un punto del camino de la cabeza (metros).
+const PASO_CAMINO := 0.03
 const COLOR_OJOS := Color(1.0, 0.85, 0.2)
 const COLOR_OJOS_ENOJADO := Color(1.0, 0.1, 0.05)
 ## Hueso de la cabeza y dónde quedan los ojos respecto de él (adelante, arriba,
@@ -61,10 +65,13 @@ var _rapidez := 0.0
 var _fase := 0.0
 var _muerto := false
 var _preparando := false
-## Serpiente: huesos de la columna (de la cabeza a la cola) y su eje "arriba".
+## Serpiente: huesos de la columna (de la cabeza a la cola), su pose inicial,
+## la distancia de cada uno a la cabeza y el camino de la cabeza (en el mundo,
+## del punto más nuevo al más viejo).
 var _columna: Array[int] = []
-var _ejes_arriba: Array[Vector3] = []
-var _ejes_costado: Array[Vector3] = []
+var _reposo: Array[Transform3D] = []
+var _distancias: PackedFloat32Array = []
+var _camino: PackedVector3Array = []
 
 
 ## "largo" es el largo del animal en metros (en el gorila, el alto).
@@ -307,8 +314,8 @@ func _armar_destello() -> void:
 # --- Serpiente ----------------------------------------------------------------
 
 
-## Para cada hueso de la columna, sus ejes "arriba" y "costado" en su propio
-## espacio: así la onda dobla el cuerpo de lado (y el ataque lo levanta).
+## Huesos de la columna en orden (cada uno es hijo del anterior) y cuánto
+## camino hay desde la cabeza hasta cada uno, medido en reposo.
 func _preparar_columna() -> void:
 	for i in range(1, 99):
 		var hueso := _esqueleto.find_bone("head.%03d" % i)
@@ -317,10 +324,13 @@ func _preparar_columna() -> void:
 		if hueso == -1:
 			continue
 		_columna.append(hueso)
-		var base := (_esqueleto.global_transform * _esqueleto.get_bone_global_rest(hueso)).basis
-		var inversa := base.orthonormalized().inverse()
-		_ejes_arriba.append((inversa * Vector3.UP).normalized())
-		_ejes_costado.append((inversa * _pivote.global_basis.x).normalized())
+		# La pose en la que quedó apoyado (la de reposo del archivo queda bajo tierra).
+		_reposo.append(_esqueleto.get_bone_global_pose(hueso))
+	var total := 0.0
+	for k in _columna.size():
+		if k > 0:
+			total += _reposo[k].origin.distance_to(_reposo[k - 1].origin)
+		_distancias.append(total)
 
 
 func _buscar_prefijo(prefijo: String) -> int:
@@ -330,18 +340,87 @@ func _buscar_prefijo(prefijo: String) -> int:
 	return -1
 
 
-## Ondulación lateral: las ondas van de la cabeza a la cola a la misma rapidez
-## con la que avanza, así el cuerpo sigue un camino en vez de patinar. La
-## cabeza se mueve menos (las serpientes la mantienen apuntando adelante).
+## Reptar: la cabeza avanza zigzagueando y cada hueso se ubica sobre el camino
+## que ella dejó, a su distancia de la cabeza, mirando hacia el hueso de
+## adelante. Así el cuerpo pasa siempre por donde pasó la cabeza, sin patinar.
+## Las cuentas se hacen en el espacio del esqueleto (que tiene el engrosado).
 func _reptar() -> void:
-	_fase += get_process_delta_time() * (1.5 + _rapidez * ONDA_POR_METRO)
-	var amplitud := deg_to_rad(2.0 + minf(absf(_rapidez), 1.0) * 4.0)
-	for k in _columna.size():
-		var hueso := _columna[k]
-		var cabeza := clampf(k / 10.0, 0.3, 1.0)
-		var onda := sin(k * PASO_ONDA - _fase) * amplitud * cabeza
-		var giro := Quaternion(_ejes_arriba[k], onda)
-		# Preparándose, levanta la parte de adelante como una "S".
-		if _preparando and k < 18:
-			giro = Quaternion(_ejes_costado[k], deg_to_rad(-6.0)) * giro
-		_esqueleto.set_bone_pose_rotation(hueso, _esqueleto.get_bone_rest(hueso).basis.get_rotation_quaternion() * giro)
+	# Un tirón (un cuadro largo) no debe hacer saltar el zigzag: dejaría una esquina.
+	var delta := minf(get_process_delta_time(), 1.0 / 30.0)
+	_fase += absf(_rapidez) * delta * TAU / LARGO_ZIGZAG + delta * 0.6
+	var amplitud := ZIGZAG * clampf(absf(_rapidez), 0.15, 1.0)
+	_pivote.position.x = sin(_fase) * amplitud
+	var a_esqueleto := _esqueleto.global_transform.affine_inverse()
+	var cabeza := _esqueleto.global_transform * _reposo[0].origin
+	if _camino.is_empty():
+		for k in _columna.size():
+			_camino.append(_esqueleto.global_transform * _reposo[k].origin)
+	_anotar_cabeza(cabeza)
+	# Todo el cuerpo va apoyado en el piso, a la altura de la cabeza.
+	var camino := PackedVector3Array()
+	for punto in _camino:
+		camino.append(a_esqueleto * Vector3(punto.x, cabeza.y, punto.z))
+	# Un solo recorrido del camino para todos los huesos (van de la cabeza a la cola).
+	var tramo_actual := 1
+	var recorrido := 0.0
+	var anterior := _reposo[0].origin
+	_esqueleto.set_bone_global_pose(_columna[0], _reposo[0])
+	for k in range(1, _columna.size()):
+		var distancia := _distancias[k]
+		while tramo_actual < camino.size() and recorrido + camino[tramo_actual].distance_to(camino[tramo_actual - 1]) < distancia:
+			recorrido += camino[tramo_actual].distance_to(camino[tramo_actual - 1])
+			tramo_actual += 1
+		var punto: Vector3
+		if tramo_actual < camino.size():
+			var desde := camino[tramo_actual - 1]
+			var hasta := camino[tramo_actual]
+			punto = desde.lerp(hasta, (distancia - recorrido) / maxf(desde.distance_to(hasta), 0.0001))
+		else:
+			# El camino no alcanza: sigue derecho desde el último punto.
+			var ultimo := camino[camino.size() - 1]
+			var direccion := (ultimo - camino[maxi(camino.size() - 2, 0)]).normalized()
+			punto = ultimo + direccion * (distancia - recorrido)
+		# Preparándose, levanta la parte de adelante.
+		if _preparando and k < 16:
+			punto.y += 0.05 * (1.0 - k / 16.0)
+		var base := _reposo[k].basis
+		var hacia := anterior - punto
+		if hacia.length() > 0.0001:
+			# Giro de la dirección inicial del hueso a la nueva, con "arriba" de
+			# referencia (el giro más corto se da vuelta si casi se oponen).
+			var reposo_hacia := _reposo[k - 1].origin - _reposo[k].origin
+			base = _marco(hacia) * _marco(reposo_hacia).inverse() * base
+		_esqueleto.set_bone_global_pose(_columna[k], Transform3D(base, punto))
+		anterior = punto
+
+
+## Base que mira hacia "adelante" (en el plano del piso) con el "arriba"
+## vertical: así el giro de cada hueso es solo de costado y no se retuerce.
+func _marco(adelante: Vector3) -> Basis:
+	var z := Vector3(adelante.x, 0.0, adelante.z).normalized()
+	var x := Vector3.UP.cross(z)
+	if x.length() < 0.001:
+		x = Vector3.RIGHT
+	x = x.normalized()
+	return Basis(x, z.cross(x), z)
+
+
+## Agrega la posición de la cabeza al camino. Si retrocede, se borra el
+## pedazo de camino que pisa de vuelta.
+func _anotar_cabeza(cabeza: Vector3) -> void:
+	while (
+		_rapidez < 0.0 and _camino.size() > 2
+		and cabeza.distance_to(_camino[1]) < _camino[0].distance_to(_camino[1])
+	):
+		_camino.remove_at(0)
+	if cabeza.distance_to(_camino[0]) >= PASO_CAMINO:
+		_camino.insert(0, cabeza)
+	else:
+		_camino[0] = cabeza
+	# Se guarda un poco más que el largo del cuerpo.
+	var largo := 0.0
+	for i in range(1, _camino.size()):
+		largo += _camino[i].distance_to(_camino[i - 1])
+		if largo > 4.0 and i < _camino.size() - 1:
+			_camino.resize(i + 1)
+			break
