@@ -83,6 +83,7 @@ var armas := {}
 var _arbol: AnimationTree
 var _raiz: AnimationNodeBlendTree
 var _movimiento := ""
+var _giro_torso: GiroTorso
 
 
 func armar(quien: String) -> void:
@@ -105,13 +106,23 @@ func armar(quien: String) -> void:
 	_armar_mochila()
 	_armar_armas()
 	_armar_animaciones(cuerpo)
+	_giro_torso = GiroTorso.new()
+	esqueleto.add_child(_giro_torso)
 
 
-func mover(movimiento: String) -> void:
+## "hacia_atras" pasa la animación al revés (caminar de espaldas).
+func mover(movimiento: String, hacia_atras := false) -> void:
+	_arbol.set("parameters/velocidad_mov/scale", -1.0 if hacia_atras else 1.0)
 	if movimiento == _movimiento:
 		return
 	_movimiento = movimiento
 	_arbol.set("parameters/mov/transition_request", movimiento)
+
+
+## Gira el torso (y los brazos con el arma) respecto de las piernas.
+func girar_torso(angulo: float) -> void:
+	if _giro_torso:
+		_giro_torso.angulo = angulo
 
 
 ## Ataque de los brazos, por encima de lo que estén haciendo las piernas.
@@ -278,7 +289,9 @@ func _armar_animaciones(cuerpo: Node3D) -> void:
 	_raiz.add_node("velocidad_ataque", AnimationNodeTimeScale.new())
 	_raiz.add_node("ataque", ataque)
 	_raiz.connect_node("velocidad_ataque", 0, "a_ataque")
-	_raiz.connect_node("ataque", 0, "mov")
+	_raiz.add_node("velocidad_mov", AnimationNodeTimeScale.new())
+	_raiz.connect_node("velocidad_mov", 0, "mov")
+	_raiz.connect_node("ataque", 0, "velocidad_mov")
 	_raiz.connect_node("ataque", 1, "velocidad_ataque")
 
 	var golpe := AnimationNodeOneShot.new()

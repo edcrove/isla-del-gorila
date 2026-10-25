@@ -1,9 +1,10 @@
 class_name Jugador
 extends CharacterBody3D
 ## Personaje: camina, corre con cansancio, se agacha y pelea con escopeta o machete.
-## Camina relativo a la cámara (que se gira con el mouse) y mira hacia donde
-## camina; al atacar se da vuelta hacia donde mira la cámara. Sin mouse
-## capturado (pruebas), apunta hacia el mouse en el piso si se movió.
+## Camina relativo a la cámara (que se gira con el mouse) y apunta siempre hacia
+## donde mira la cámara: las piernas van hacia donde camina y el torso gira
+## hacia la mira (hacia atrás camina de espaldas). Sin mouse capturado
+## (pruebas), apunta hacia el mouse en el piso o hacia donde camina.
 
 signal estado_cambiado
 signal aviso(texto: String)
@@ -15,8 +16,10 @@ enum Arma { ESCOPETA, MACHETE }
 
 ## Segundos que el mouse sigue mandando la puntería después de moverlo.
 const TIEMPO_PUNTERIA_MOUSE := 2.0
-## Después de atacar, sigue mirando hacia donde apunta la cámara este rato.
-const TIEMPO_APUNTANDO := 0.6
+## Cuánto puede girar el torso respecto de las piernas (radianes, unos 100°).
+const GIRO_MAXIMO_TORSO := 1.75
+## Qué tan rápido acomoda el cuerpo hacia donde camina.
+const RAPIDEZ_GIRO_CUERPO := 12.0
 const ALTURA_PARADO := 1.8
 const ALTURA_AGACHADO := 1.0
 
@@ -61,7 +64,7 @@ var controlable := true
 var limite_radio := INF
 
 var _tiempo_desde_mouse := INF
-var _apuntando := 0.0
+var _hacia_atras := false
 var _espera_ataque := 0.0
 var _invulnerable := 0.0
 var _empuje := Vector3.ZERO
@@ -103,7 +106,6 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("cambiar_arma"):
 			_cambiar_arma()
 		if Input.is_action_just_pressed("disparar") and _espera_ataque == 0.0:
-			_mirar_hacia_la_camara()
 			_atacar()
 	_actualizar_aguante(corriendo, delta)
 
@@ -123,7 +125,7 @@ func _physics_process(delta: float) -> void:
 	_mantener_en_la_isla()
 
 	if controlable:
-		_actualizar_mirada(direccion)
+		_actualizar_mirada(direccion, delta)
 
 
 # --- Vida y objetos ---------------------------------------------------------
@@ -271,6 +273,19 @@ func _machetazo() -> void:
 		Efectos.impacto(get_parent(), enemigo.centro(), Efectos.IMPACTO, 8)
 
 
+## Adónde va el tiro: el enemigo que tomaría la ayuda para apuntar (si hay)
+## o lo primero que toca en línea recta, hasta el alcance de la escopeta.
+func punto_de_mira() -> Dictionary:
+	var origen := global_position + Vector3.UP * (0.7 if agachado else 1.2)
+	var enemigo := _enemigo_en_la_mira() if arma == Arma.ESCOPETA else null
+	if enemigo:
+		return {"punto": enemigo.centro(), "enemigo": true}
+	var alcance := ALCANCE_ESCOPETA if arma == Arma.ESCOPETA else ALCANCE_MACHETE
+	var fin := origen + direccion_mirada * alcance
+	var choque := _rayo(origen, fin, Reglas.CAPA_MUNDO)
+	return {"punto": choque.position if choque else fin, "enemigo": false}
+
+
 ## El enemigo vivo más alineado con la mira, a la vista y en alcance.
 func _enemigo_en_la_mira() -> Enemigo:
 	var mejor: Enemigo = null
@@ -353,24 +368,14 @@ func _mantener_en_la_isla() -> void:
 		global_position.z = plano.y
 
 
-## Con el mouse capturado se apunta con la cámara: al atacar, el personaje se
-## da vuelta hacia donde ella mira.
-func _mirar_hacia_la_camara() -> void:
+func _actualizar_mirada(direccion: Vector3, delta: float) -> void:
 	var camara := get_viewport().get_camera_3d() as CamaraSeguimiento
 	if camara and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		direccion_mirada = camara.adelante()
-		_apuntando = TIEMPO_APUNTANDO
-		rotation.y = Fabrica.angulo_hacia(direccion_mirada)
-
-
-func _actualizar_mirada(direccion: Vector3) -> void:
-	_apuntando = maxf(_apuntando - get_physics_process_delta_time(), 0.0)
-	if _apuntando > 0.0:
-		pass
-	elif Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if direccion != Vector3.ZERO:
-			direccion_mirada = direccion.normalized()
-	elif _tiempo_desde_mouse < TIEMPO_PUNTERIA_MOUSE:
+		_apuntar_con_la_camara(camara.adelante(), direccion, delta)
+		return
+	_hacia_atras = false
+	_modelo.girar_torso(0.0)
+	if _tiempo_desde_mouse < TIEMPO_PUNTERIA_MOUSE:
 		var punto = _punto_del_mouse_en_el_suelo()
 		if punto != null:
 			var hacia: Vector3 = punto - global_position
@@ -380,6 +385,27 @@ func _actualizar_mirada(direccion: Vector3) -> void:
 	elif direccion != Vector3.ZERO:
 		direccion_mirada = direccion.normalized()
 	rotation.y = Fabrica.angulo_hacia(direccion_mirada)
+
+
+## Apunta hacia donde mira la cámara. Quieto, todo el cuerpo mira hacia ahí;
+## caminando, las piernas van hacia donde camina (o de espaldas, si va hacia
+## atrás) y el torso gira lo que falta para apuntar.
+func _apuntar_con_la_camara(mira: Vector3, direccion: Vector3, delta: float) -> void:
+	direccion_mirada = mira
+	var cuerpo := mira
+	_hacia_atras = false
+	if direccion != Vector3.ZERO:
+		var hacia := direccion.normalized()
+		if absf(hacia.signed_angle_to(mira, Vector3.UP)) <= GIRO_MAXIMO_TORSO:
+			cuerpo = hacia
+		else:
+			cuerpo = -hacia
+			_hacia_atras = true
+	var objetivo := Fabrica.angulo_hacia(cuerpo)
+	rotation.y = lerp_angle(rotation.y, objetivo, minf(RAPIDEZ_GIRO_CUERPO * delta, 1.0))
+	# El torso gira justo lo que falta entre las piernas y la mira.
+	var falta := wrapf(Fabrica.angulo_hacia(mira) - rotation.y, -PI, PI)
+	_modelo.girar_torso(clampf(falta, -GIRO_MAXIMO_TORSO, GIRO_MAXIMO_TORSO))
 
 
 func _punto_del_mouse_en_el_suelo():
@@ -407,6 +433,6 @@ func _animar(moviendose: bool, corriendo: bool) -> void:
 	if agachado:
 		_modelo.mover("agachado_mov" if moviendose else "agachado")
 	elif moviendose:
-		_modelo.mover("correr" if corriendo else "trotar")
+		_modelo.mover("correr" if corriendo else "trotar", _hacia_atras)
 	else:
 		_modelo.mover("escopeta" if arma == Arma.ESCOPETA else "machete")
