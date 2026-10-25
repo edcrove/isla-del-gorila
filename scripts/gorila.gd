@@ -10,6 +10,8 @@ enum Estado { DORMIDO, ACERCANDOSE, PREPARANDO_COCO, PREPARANDO_GOLPE, RETROCEDI
 
 const TAMANO := Vector3(2.2, 3.2, 1.6)
 const VELOCIDAD := 2.8
+## Cuánto gira por segundo para mirar al jugador (radianes).
+const GIRO := 3.0
 const VELOCIDAD_FURIOSO := 3.6
 const DISTANCIA_GOLPE := 2.2
 const TOLERANCIA_GOLPE := 1.2
@@ -125,10 +127,13 @@ func _physics_process(delta: float) -> void:
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
 	move_and_slide()
-	_modelo.mover(Vector2(velocity.x, velocity.z).length())
+	var rapidez := Vector2(velocity.x, velocity.z).length()
+	_modelo.mover(-rapidez if _estado == Estado.RETROCEDIENDO else rapidez)
 	_quedarse_en_su_zona()
+	# Gira de a poco hacia el jugador (no de golpe).
 	if al_jugador.length() > 0.01:
-		rotation.y = Fabrica.angulo_hacia(hacia)
+		var falta := wrapf(Fabrica.angulo_hacia(hacia) - rotation.y, -PI, PI)
+		rotation.y += clampf(falta, -GIRO * delta, GIRO * delta)
 
 
 func _tirar_coco(hacia: Vector3) -> void:

@@ -40,8 +40,11 @@ func _registrar() -> void:
 	if _jugador.corazones < _corazones_antes:
 		print(
 			(
-				"  [%.0f s] golpe: quedan %d corazones (fase %s, vida del gorila %d)"
-				% [_tiempo, _jugador.corazones, _fase, _gorila().vida]
+				"  [%.0f s] golpe: quedan %d corazones (fase %s, vida del gorila %d) en %s, %d balas"
+				% [
+					_tiempo, _jugador.corazones, _fase, _gorila().vida,
+					_jugador.global_position.round(), _jugador.balas
+				]
 			)
 		)
 	_corazones_antes = _jugador.corazones

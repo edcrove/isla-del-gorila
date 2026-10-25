@@ -8,7 +8,9 @@ extends Enemigo
 enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO }
 
 ## Datos de cada especie. "tiempo_preparacion" es el aviso antes del mordiscón:
-## si el jugador se aleja en ese tiempo, el ataque falla.
+## si el jugador se aleja en ese tiempo, el ataque falla. "giro" es cuánto puede
+## girar el cuerpo (radianes por segundo): avanzan siempre hacia donde miran,
+## así que para cambiar de dirección primero giran (no se deslizan de costado).
 const ESPECIES := {
 	"serpiente":
 	{
@@ -18,6 +20,7 @@ const ESPECIES := {
 		"tiempo_preparacion": 0.4,
 		"tamano": Vector3(0.35, 0.3, 1.5),
 		"largo_modelo": 2.4,
+		"giro": 6.0,
 	},
 	"pantera":
 	{
@@ -27,15 +30,17 @@ const ESPECIES := {
 		"tiempo_preparacion": 0.45,
 		"tamano": Vector3(0.6, 0.9, 1.6),
 		"largo_modelo": 2.0,
+		"giro": 8.0,
 	},
 	"cocodrilo":
 	{
 		"vida": Reglas.VIDA_COCODRILO,
-		"velocidad": 3.2,
+		"velocidad": 2.2,
 		"rango_ataque": 2.1,
 		"tiempo_preparacion": 0.6,
 		"tamano": Vector3(0.9, 0.5, 2.4),
 		"largo_modelo": 3.2,
+		"giro": 4.0,
 	},
 }
 
@@ -62,6 +67,7 @@ var _temporizador := 0.0
 var _velocidad := 3.0
 var _rango_ataque := 1.5
 var _tiempo_preparacion := 0.5
+var _giro := 3.0
 var _tamano := Vector3.ONE
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _desvio := 0.0
@@ -77,6 +83,7 @@ func _ready() -> void:
 	_velocidad = datos["velocidad"]
 	_rango_ataque = datos["rango_ataque"]
 	_tiempo_preparacion = datos["tiempo_preparacion"]
+	_giro = datos["giro"]
 	_tamano = datos["tamano"]
 	_armar_cuerpo(datos["largo_modelo"])
 
@@ -130,7 +137,10 @@ func _physics_process(delta: float) -> void:
 	al_jugador.y = 0.0
 	var distancia := al_jugador.length() - radio()
 	var hacia := al_jugador.normalized() if al_jugador.length() > 0.01 else Vector3.FORWARD
-	var mover := Vector3.ZERO
+	# Hacia dónde quiere ir y qué tan rápido (0 = quieto); el cuerpo gira hacia
+	# ahí y avanza en la dirección en la que mira.
+	var rumbo := hacia if _estado != Estado.QUIETO else -transform.basis.z
+	var rapidez := 0.0
 
 	match _estado:
 		Estado.QUIETO:
@@ -140,17 +150,20 @@ func _physics_process(delta: float) -> void:
 			if not objetivo.vivo or distancia > RANGO_OLVIDO:
 				_estado = Estado.QUIETO
 				_soltar_turno()
-			elif distancia <= _rango_ataque:
+			elif distancia <= _rango_ataque and _a_la_vista():
 				_estado = Estado.PREPARANDO
 				_temporizador = _tiempo_preparacion
 				_modelo.preparar(true)
 			else:
-				mover = _esquivar_obstaculos(hacia, delta) * _velocidad
+				rumbo = _esquivar_obstaculos(hacia, delta)
+				rapidez = _velocidad
 		Estado.PREPARANDO:
 			if _temporizador <= 0.0:
 				_morder(distancia)
 		Estado.RETROCEDIENDO:
-			mover = -hacia * VELOCIDAD_RETROCESO
+			# Unos pasos para atrás, sin darse vuelta.
+			rumbo = -transform.basis.z
+			rapidez = -VELOCIDAD_RETROCESO
 			if _temporizador <= 0.0:
 				_estado = Estado.ESPERANDO
 				_temporizador = TIEMPO_ENTRE_ATAQUES
@@ -158,25 +171,41 @@ func _physics_process(delta: float) -> void:
 			if _temporizador <= 0.0:
 				_estado = Estado.PERSIGUIENDO
 
+	var mover := _girar_hacia(rumbo, delta) * rapidez
 	velocity.x = mover.x
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
 	move_and_slide()
-	var rapidez := Vector2(velocity.x, velocity.z).length()
-	if _estado == Estado.RETROCEDIENDO:
-		rapidez = -rapidez
-	_modelo.mover(rapidez)
+	var real := Vector2(velocity.x, velocity.z).length()
+	_modelo.mover(-real if rapidez < 0.0 else real)
 	_mantener_en_la_isla()
-	if _estado != Estado.RETROCEDIENDO and al_jugador.length() > 0.01:
-		rotation.y = Fabrica.angulo_hacia(hacia)
+
+
+## Gira el cuerpo hacia "rumbo" sin pasarse de su rapidez de giro y devuelve
+## hacia dónde puede avanzar: hacia adelante, a toda velocidad si le falta
+## poco por girar y más despacio si le falta mucho (de costado o atrás, gira en
+## el lugar).
+func _girar_hacia(rumbo: Vector3, delta: float) -> Vector3:
+	var falta := wrapf(Fabrica.angulo_hacia(rumbo) - rotation.y, -PI, PI)
+	rotation.y += clampf(falta, -_giro * delta, _giro * delta)
+	return -transform.basis.z * clampf(cos(falta) * 2.0, 0.0, 1.0)
 
 
 func _morder(distancia: float) -> void:
 	_modelo.atacar()
-	if objetivo.vivo and distancia <= _rango_ataque + TOLERANCIA_ATAQUE:
+	if objetivo.vivo and distancia <= _rango_ataque + TOLERANCIA_ATAQUE and _a_la_vista():
 		objetivo.recibir_danio(1, global_position)
 	_estado = Estado.RETROCEDIENDO
 	_temporizador = TIEMPO_RETROCESO
+
+
+## Que no haya nada en el medio (una baranda, la pared del río): sin esto
+## mordían a través del puente.
+func _a_la_vista() -> bool:
+	var desde := global_position + Vector3.UP * 0.4
+	var hasta := objetivo.global_position + Vector3.UP * 0.4
+	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta, Reglas.CAPA_MUNDO, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
 
 
 ## Si choca contra un árbol, rodea un rato hacia un costado.
