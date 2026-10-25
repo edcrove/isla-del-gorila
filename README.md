@@ -20,12 +20,12 @@ Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 | Correr (se cansa) | Shift | Shift |
 | Agacharse (esquiva cocos) | Enter | C |
 | Disparar | Espacio o clic izquierdo | Espacio o clic izquierdo |
-| Apuntar | mouse | mouse |
+| Girar la cámara (y apuntar) | mouse | mouse |
 | Cambiar arma | Q | Q |
 | Pausa | Esc | Esc |
 | Pantalla completa | F | F |
 
-Si no se usa el mouse, el personaje dispara hacia donde camina. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira.
+La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el ángulo); el personaje camina relativo a la cámara y al disparar se da vuelta hacia donde ella mira. Mientras se juega, el mouse queda atrapado en la ventana; en la pausa se suelta. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira.
 
 ## Cómo es una partida
 
