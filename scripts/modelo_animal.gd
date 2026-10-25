@@ -30,8 +30,10 @@ const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
 ## (El cocodrilo daría pasos de 0,9 m/s: se lo apura un poco y patina menos
 ## que si fuera a su rapidez real, que se vería frenético.)
 const PASO_CORRER := {"gorila": 3.0, "cocodrilo": 1.3}
-## La serpiente real es finita: más gruesa se ve mejor desde la cámara alta.
-const GROSOR_SERPIENTE := 1.8
+## La serpiente real es finita: más gruesa (y de tono oliva) parece una
+## anaconda, como en el arte de referencia.
+const GROSOR_SERPIENTE := 2.3
+const COLOR_ANACONDA := Color(0.62, 0.72, 0.42)
 ## Serpiente: zigzag de la cabeza (de lado a lado, en metros; el engrosado lo
 ## achica a la mitad) y cada cuántos
 ## metros recorridos hace una "S" completa. El cuerpo copia ese camino.
@@ -95,7 +97,9 @@ func armar(nombre: String, largo: float) -> void:
 	_armar_destello()
 	match especie:
 		"pantera":
-			_oscurecer_pelaje()
+			# El tigre pasa a pantera negra: las rayas apenas se notan, como las
+			# manchas de una pantera de verdad.
+			_tenir(COLOR_PANTERA)
 			_repetir(["Idle", "Walk", "Run"])
 		"cocodrilo":
 			_repetir(["crocodileidle", "crocodilerun"])
@@ -106,6 +110,7 @@ func armar(nombre: String, largo: float) -> void:
 			_modelo.position.y -= _pivote.to_local(_hueso("head_1")).y - 0.03
 			_preparar_columna()
 			_pivote.scale = Vector3(GROSOR_SERPIENTE, GROSOR_SERPIENTE, 1.0)
+			_tenir(COLOR_ANACONDA)
 
 
 ## Rapidez actual en metros por segundo (0 = quieto, negativa = para atrás).
@@ -292,13 +297,14 @@ func _repetir(animaciones: Array) -> void:
 		_animaciones.get_animation(animacion).loop_mode = Animation.LOOP_LINEAR
 
 
-## El tigre pasa a pantera negra: el pelaje se tiñe casi negro (las rayas
-## apenas se notan, como las manchas de una pantera de verdad). El material es
-## el mismo para todas las panteras, así que se tiñe el original.
-func _oscurecer_pelaje() -> void:
+## Tiñe la piel o el pelaje (el material es el mismo para todos los de la
+## especie, así que se tiñe el original).
+func _tenir(color: Color) -> void:
 	for malla: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
 		for superficie in malla.mesh.get_surface_count():
-			(malla.get_active_material(superficie) as StandardMaterial3D).albedo_color = COLOR_PANTERA
+			var material := malla.get_active_material(superficie) as StandardMaterial3D
+			if material:
+				material.albedo_color = color
 
 
 ## Capa blanca encima de todo el modelo para el destello al recibir un golpe.
