@@ -158,9 +158,8 @@ func preparar(si: bool) -> void:
 			var tween := create_tween()
 			tween.tween_property(_pivote, "position:y", -0.12, 0.2)
 			tween.parallel().tween_property(_pivote, "position:z", 0.2, 0.2)
-		"serpiente":
-			var tween := create_tween()
-			tween.tween_property(_pivote, "rotation:x", deg_to_rad(8.0), 0.2)
+		# La serpiente levanta la parte de adelante al reptar (inclinar todo el
+		# modelo le hundía la cola en la tierra).
 
 
 ## Mordida, zarpazo o golpe: se lanza hacia adelante y vuelve.
@@ -178,9 +177,10 @@ func atacar() -> void:
 	if especie == "pantera":
 		_animaciones.play("Attack", 0.05, 1.6)
 		_animaciones.queue("Idle")
+	var inclinacion := 0.0 if especie == "serpiente" else deg_to_rad(-4.0)
 	var tween := create_tween()
 	tween.tween_property(_pivote, "position:z", -0.7, 0.08)
-	tween.parallel().tween_property(_pivote, "rotation:x", deg_to_rad(-4.0), 0.08)
+	tween.parallel().tween_property(_pivote, "rotation:x", inclinacion, 0.08)
 	tween.tween_property(_pivote, "position:z", 0.0, 0.2)
 	tween.parallel().tween_property(_pivote, "rotation:x", 0.0, 0.2)
 	tween.parallel().tween_property(_pivote, "position:y", 0.0, 0.2)
