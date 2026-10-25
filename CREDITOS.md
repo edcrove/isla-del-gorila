@@ -35,5 +35,6 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Cocodrilo: "Crocodile" | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/crocodile-172fe452ff70488191ba92779e5f4c31 | `assets/modelos/animales/cocodrilo/` |
 | Serpiente: "CC0 シマヘビ Striped Snake, Elaphe quadrivirgata" | ffish.asia / floraZia.com (Sketchfab) | CC0 | https://sketchfab.com/3d-models/cc0-striped-snake-elaphe-quadrivirgata-0f4f583d5e3842eca1152c0bb021ec32 | `assets/modelos/animales/serpiente/` |
 | Texturas de las ruinas y el puente: Mossy Stone Wall, Weathered Planks | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/mossy_stone_wall/`, `assets/texturas/weathered_planks/` |
+| Cofre del tesoro: "Treasure Chest" y barco: "Dutch Ship Medium" | Poly Haven | CC0 | https://polyhaven.com/a/treasure_chest · https://polyhaven.com/a/dutch_ship_medium | `assets/modelos/tesoro/`, `assets/modelos/barco/` |
 | Bote de remos (botes rotos de la playa): "Rowboat" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/dt1yhb5AYXD | `assets/modelos/playa/bote.glb` |
 | Coco: "Coconut" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/fY5jzVAVuCl | `assets/modelos/playa/coco.glb` |

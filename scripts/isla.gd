@@ -184,10 +184,7 @@ func _victoria(jugador: Jugador, barco: Barco) -> void:
 	_camara.objetivo = barco
 	Sonido.parar_musica()
 	Sonido.efecto("victoria")
-	var tween := create_tween()
-	var destino := barco.global_position + Vector3(0.0, 0.0, -45.0)
-	tween.tween_property(barco, "global_position", destino, 7.0).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(_hud.mostrar_victoria)
+	barco.zarpar(7.0).tween_callback(_hud.mostrar_victoria)
 
 
 func _al_morir_jugador() -> void:
