@@ -6,7 +6,7 @@ extends Area3D
 
 signal abierto
 
-const MODELO := "res://assets/modelos/tesoro/treasure_chest_1k.gltf"
+const MODELO := "res://assets/modelos/tesoro/treasure_chest_4k.gltf"
 ## El original mide 96 cm de ancho.
 const ESCALA := 1.5
 ## Hueco de adentro (en metros ya escalado): ancho, profundidad y altura del borde.

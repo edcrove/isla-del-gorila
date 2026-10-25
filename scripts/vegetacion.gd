@@ -4,11 +4,11 @@ extends RefCounted
 ## Las plantas chicas se reparten con MultiMesh para dibujar miles sin costo.
 
 const PLANTAS := {
-	"helecho": "res://assets/modelos/plantas/fern_02/fern_02_1k.gltf",
-	"anturio": "res://assets/modelos/plantas/anthurium_botany_01/anthurium_botany_01_1k.gltf",
-	"calathea": "res://assets/modelos/plantas/calathea_orbifolia_01/calathea_orbifolia_01_1k.gltf",
-	"pachira": "res://assets/modelos/plantas/pachira_aquatica_01/pachira_aquatica_01_1k.gltf",
-	"rocas": "res://assets/modelos/plantas/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+	"helecho": "res://assets/modelos/plantas/fern_02/fern_02_4k.gltf",
+	"anturio": "res://assets/modelos/plantas/anthurium_botany_01/anthurium_botany_01_4k.gltf",
+	"calathea": "res://assets/modelos/plantas/calathea_orbifolia_01/calathea_orbifolia_01_4k.gltf",
+	"pachira": "res://assets/modelos/plantas/pachira_aquatica_01/pachira_aquatica_01_4k.gltf",
+	"rocas": "res://assets/modelos/plantas/rock_moss_set_01/rock_moss_set_01_4k.gltf",
 	"oreja_elefante": "res://assets/modelos/selva/oreja_elefante/oreja_elefante.obj",
 	"filodendro": "res://assets/modelos/selva/filodendro/filodendro.obj",
 	"helecho_tropical": "res://assets/modelos/selva/helecho_tropical/helecho_tropical.obj",
