@@ -29,7 +29,7 @@ La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el �
 
 ## Cómo es una partida
 
-1. Pantalla de inicio → elegir nena o varón (mismas habilidades) → escribir el nombre.
+1. Pantalla de inicio → elegir hombre o mujer (mismas habilidades, los dos adultos) → escribir el nombre.
 2. Arranca en el sur de la isla con 3 corazones y 5 balas. Hay un sendero hacia el norte.
 3. Por el camino hay serpientes, panteras y cocodrilos, cada uno por su lado, balas tiradas y algunos corazones. Atacan de a uno: si hay otro cerca, espera a que el primero muera o te pierda.
 4. A mitad de camino, un río cruza la isla: solo se pasa por el puente, y en la orilla esperan dos cocodrilos.

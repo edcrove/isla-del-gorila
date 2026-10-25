@@ -17,10 +17,10 @@ func _ready() -> void:
 	fila.alignment = BoxContainer.ALIGNMENT_CENTER
 	fila.add_theme_constant_override("separation", 40)
 	var grupo := ButtonGroup.new()
-	_nena = _tarjeta("Nena", "nena", grupo)
-	_varon = _tarjeta("Varón", "varon", grupo)
-	fila.add_child(_nena)
+	_nena = _tarjeta("Mujer", "nena", grupo)
+	_varon = _tarjeta("Hombre", "varon", grupo)
 	fila.add_child(_varon)
+	fila.add_child(_nena)
 	caja.add_child(fila)
 	(_nena if Partida.personaje == Partida.Personaje.NENA else _varon).button_pressed = true
 
