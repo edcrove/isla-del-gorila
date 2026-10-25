@@ -23,6 +23,10 @@ const PIEZAS := {
 }
 ## La textura del pelo (y de las cejas) es gris para teñirla: marrón oscuro.
 const COLOR_PELO := Color(0.3, 0.17, 0.09)
+## Del cuerpo se usa solo la cabeza (y el cuello): el resto lo tapa la ropa, y
+## si queda el cuerpo musculoso abajo, la piel atraviesa los pantalones y la
+## camisa. Las manos vienen con la ropa.
+const HUESOS_CABEZA := ["Head", "neck_01"]
 ## Partes de la ropa que no se usan: la capucha taparía el pelo y desde
 ## arriba no se distinguiría la nena del varón.
 const SIN_USAR := ["Hood"]
@@ -61,6 +65,9 @@ const ARMAS := {
 	},
 }
 
+## Mallas del cuerpo ya recortadas a la cabeza, para no recortarlas cada vez.
+static var _cabezas := {}
+
 var esqueleto: Skeleton3D
 var armas := {}
 var _arbol: AnimationTree
@@ -75,6 +82,13 @@ func armar(quien: String) -> void:
 	cuerpo.rotation.y = PI
 	add_child(cuerpo)
 	esqueleto = cuerpo.find_child("Skeleton3D", true, false)
+	var piel: MeshInstance3D
+	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", false, false):
+		if malla.name.to_lower().begins_with("superhero"):
+			piel = malla
+	if not _cabezas.has(quien):
+		_cabezas[quien] = _solo_la_cabeza(piel)
+	piel.mesh = _cabezas[quien]
 	for archivo in [piezas["ropa"], piezas["pelo"]]:
 		_ponerse(load(CARPETA + archivo).instantiate())
 	_tenir_pelo()
@@ -115,6 +129,38 @@ func _ponerse(extra: Node) -> void:
 		esqueleto.add_child(malla)
 		malla.skeleton = NodePath("..")
 	extra.free()
+
+
+## Copia de la malla del cuerpo con solo los triángulos de la cabeza y el cuello
+## (los que se mueven con esos huesos).
+func _solo_la_cabeza(piel: MeshInstance3D) -> ArrayMesh:
+	var huesos := PackedInt32Array()
+	for i in piel.skin.get_bind_count():
+		if piel.skin.get_bind_name(i) in HUESOS_CABEZA:
+			huesos.append(i)
+	var datos := piel.mesh.surface_get_arrays(0)
+	var indices: PackedInt32Array = datos[Mesh.ARRAY_INDEX]
+	var pesos: PackedFloat32Array = datos[Mesh.ARRAY_WEIGHTS]
+	var por_vertice := pesos.size() / (datos[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var de_la_cabeza := func(vertice: int) -> bool:
+		var peso := 0.0
+		for j in por_vertice:
+			if (datos[Mesh.ARRAY_BONES] as PackedInt32Array)[vertice * por_vertice + j] in huesos:
+				peso += pesos[vertice * por_vertice + j]
+		return peso >= 0.5
+	var quedan := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		if de_la_cabeza.call(indices[t]) and de_la_cabeza.call(indices[t + 1]) and de_la_cabeza.call(indices[t + 2]):
+			quedan.append_array([indices[t], indices[t + 1], indices[t + 2]])
+	datos[Mesh.ARRAY_INDEX] = quedan
+	# Canales extra que no se usan (y que necesitarían su formato aparte).
+	for canal in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3]:
+		datos[canal] = null
+	var cabeza := ArrayMesh.new()
+	var formato := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if por_vertice == 8 else 0
+	cabeza.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos, [], {}, formato)
+	cabeza.surface_set_material(0, piel.get_active_material(0))
+	return cabeza
 
 
 func _tenir_pelo() -> void:
