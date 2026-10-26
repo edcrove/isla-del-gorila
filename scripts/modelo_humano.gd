@@ -253,7 +253,9 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.cull_mode = BaseMaterial3D.CULL_BACK
 		# Un poco brillante: en la selva, con calor (como en la referencia).
 		# Specular 0.5: el valor físico (las docs de Godot piden no tocarlo).
-		material.roughness = 0.52
+		# La rugosidad viene por zonas en la textura (zona T y labios más
+		# brillantes, barba mate: tools/blender_mpfb.py); el valor la multiplica.
+		material.roughness = 1.0 if material.roughness_texture else 0.52
 		material.metallic_specular = 0.5
 		material.subsurf_scatter_enabled = true
 		material.subsurf_scatter_skin_mode = true
@@ -295,6 +297,11 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.anisotropy = 0.6
 		material.backlight_enabled = true
 		material.backlight = Color(0.3, 0.18, 0.1)
+		if "mechones" in nombre or "flequillo" in nombre:
+			# Los mechones sueltos sobre la cara son pocos pelos finos: con alpha
+			# hash quedaban como puntitos. Mezclados (con prepaso de profundidad)
+			# se ven suaves; son pocos, así que el orden casi no se nota.
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		return
 	if "short02" in nombre or "ponytail" in nombre:
 		# El pelo: transparente con prepaso de profundidad (el borde con la frente

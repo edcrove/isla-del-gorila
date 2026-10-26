@@ -183,3 +183,156 @@ def rostro(quien, carpeta, etiqueta, tamano=900):
         camara.rotation_euler = (-direccion).to_track_quat("-Z", "Y").to_euler()
         escena.render.filepath = os.path.join(carpeta, f"{quien}_{etiqueta}_rostro_{nombre}.png")
         bpy.ops.render.render(write_still=True)
+
+
+def _posiciones_np(objeto):
+    """Como _posiciones() de blender_mpfb, pero en un array (es mucho más rápido)."""
+    claves = objeto.data.shape_keys
+    n = len(objeto.data.vertices)
+    base = np.empty(n * 3, np.float32)
+    claves.reference_key.data.foreach_get("co", base)
+    base = base.reshape(n, 3)
+    posiciones = base.copy()
+    otra = np.empty(n * 3, np.float32)
+    for clave in claves.key_blocks:
+        if clave is claves.reference_key or clave.value == 0 or clave.mute:
+            continue
+        clave.data.foreach_get("co", otra)
+        posiciones += (otra.reshape(n, 3) - base) * clave.value
+    matriz = np.array(objeto.matrix_world)
+    return posiciones @ matriz[:3, :3].T + matriz[:3, 3]
+
+
+def _cinta(puntos, normal):
+    """Largo de una cinta métrica alrededor de los puntos: el perímetro de su
+    envolvente convexa, proyectada al plano de la sección."""
+    normal = np.asarray(normal, float) / np.linalg.norm(normal)
+    u = np.cross(normal, (0, 0, 1) if abs(normal[2]) < 0.9 else (1, 0, 0))
+    u /= np.linalg.norm(u)
+    v = np.cross(normal, u)
+    plano = sorted(map(tuple, np.stack([puntos @ u, puntos @ v], 1)))
+
+    def giro(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    mitades = []
+    for orden in (plano, plano[::-1]):
+        mitad = []
+        for p in orden:
+            while len(mitad) >= 2 and giro(mitad[-2], mitad[-1], p) <= 0:
+                mitad.pop()
+            mitad.append(p)
+        mitades += mitad[:-1]
+    casco = np.array(mitades)
+    return float(np.linalg.norm(np.roll(casco, -1, 0) - casco, axis=1).sum())
+
+
+class _Cuerpo:
+    """La malla del cuerpo (sin ayudantes) en su forma real, para cortarla."""
+
+    def __init__(self, quien):
+        self.objeto = bpy.data.objects[quien.capitalize()]
+        self.esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
+        self.P = _posiciones_np(self.objeto)
+        grupo = self.objeto.vertex_groups["body"].index
+        self.en_cuerpo = np.zeros(len(self.P), bool)
+        for v in self.objeto.data.vertices:
+            self.en_cuerpo[v.index] = any(g.group == grupo and g.weight > 0.5 for g in v.groups)
+        caras = np.empty(len(self.objeto.data.polygons) * 4, np.int64)
+        self.objeto.data.polygons.foreach_get("vertices", caras)  # la malla base es toda de quads
+        caras = caras.reshape(-1, 4)
+        self.caras = caras[self.en_cuerpo[caras].all(1)]
+        self.piso = self.P[self.en_cuerpo, 2].min()
+
+    def hueso(self, nombre):
+        b = self.esqueleto.data.bones[nombre]
+        return np.array(self.esqueleto.matrix_world @ b.head_local), np.array(self.esqueleto.matrix_world @ b.tail_local)
+
+    def corte(self, origen, normal=(0, 0, 1)):
+        """Sección por un plano: una lista de anillos (arrays de puntos), uno por
+        cada parte cortada (tronco, brazos, piernas)."""
+        normal = np.asarray(normal, float) / np.linalg.norm(normal)
+        d = (self.P - origen) @ normal
+        caras = self.caras[(d[self.caras] > 0).any(1) & ~(d[self.caras] > 0).all(1)]
+        puntos, padre = {}, {}
+
+        def raiz(k):
+            while padre[k] != k:
+                padre[k] = padre[padre[k]]
+                k = padre[k]
+            return k
+        for cara in caras:
+            aristas = []
+            for a, b in zip(cara, np.roll(cara, -1)):
+                if (d[a] > 0) != (d[b] > 0):
+                    k = (min(a, b), max(a, b))
+                    if k not in puntos:
+                        t = d[k[0]] / (d[k[0]] - d[k[1]])
+                        puntos[k] = self.P[k[0]] + t * (self.P[k[1]] - self.P[k[0]])
+                        padre[k] = k
+                    aristas.append(k)
+            for k in aristas[1:]:
+                padre[raiz(k)] = raiz(aristas[0])
+        anillos = {}
+        for k, p in puntos.items():
+            anillos.setdefault(raiz(k), []).append(p)
+        return [np.array(a) for a in anillos.values()]
+
+    def tronco(self, z):
+        anillos = [a for a in self.corte(np.array((0, 0, z))) if a[:, 0].min() < 0 < a[:, 0].max()]
+        return max(anillos, key=len) if anillos else None
+
+    def pierna(self, z):
+        anillos = [a for a in self.corte(np.array((0, 0, z))) if a[:, 0].min() > 0.01]
+        return min(anillos, key=lambda a: abs(a[:, 0].mean() - 0.1)) if anillos else None
+
+
+def medidas(quien, mostrar=True):
+    """Medidas del cuerpo en cm (en reposo, sin ropa), como las toma una cinta,
+    y la diferencia con las de PERSONAJES[quien]["medidas"]."""
+    c = _Cuerpo(quien)
+    vertical = (0, 0, 1)
+    r = {"altura": c.P[c.en_cuerpo, 2].max() - c.piso}
+    # Biacromial: entre los centros de las articulaciones de los hombros, más
+    # ~2 cm por lado hasta el borde del acromion.
+    r["hombros_biacromial"] = np.linalg.norm(c.hueso("upperarm_l")[0] - c.hueso("upperarm_r")[0]) + 0.04
+    # Entrepierna: la altura más alta a la que las piernas ya están separadas.
+    z = c.hueso("pelvis")[0][2]
+    while z > 0.4:
+        anillos = [a for a in c.corte(np.array((0, 0, z))) if len(a) > 20]
+        if any(a[:, 0].min() > 0 for a in anillos) and any(a[:, 0].max() < 0 for a in anillos):
+            break
+        z -= 0.002
+    entrepierna = z
+    r["entrepierna"] = entrepierna - c.piso
+    # Busto: a la altura de los pezones.
+    grupo = c.objeto.vertex_groups["nippleTip"].index
+    pezon = float(np.mean([c.P[v.index, 2] for v in c.objeto.data.vertices if any(g.group == grupo for g in v.groups)]))
+    r["busto"] = max(_cinta(c.tronco(pezon + dz), vertical) for dz in np.arange(-0.02, 0.021, 0.005))
+    # Bajo busto: 1 cm debajo del pliegue, donde el frente a la altura de las
+    # mamas ya no sobresale del esternón.
+    pliegue = pezon
+    while pliegue > pezon - 0.15:
+        pliegue -= 0.003
+        anillo = c.tronco(pliegue)
+        x = np.abs(anillo[:, 0])
+        if anillo[(x > 0.05) & (x < 0.12), 1].min() >= anillo[x < 0.02, 1].min() - 0.003:
+            break
+    r["bajo_busto"] = _cinta(c.tronco(pliegue - 0.01), vertical)
+    # Cintura: el contorno mínimo del tronco; cadera: el máximo debajo de ella.
+    alturas = np.arange(entrepierna + 0.12, pezon - 0.1, 0.005)
+    contornos = [_cinta(c.tronco(h), vertical) for h in alturas]
+    cintura = alturas[int(np.argmin(contornos))]
+    r["cintura"] = min(contornos)
+    r["cadera"] = max(_cinta(c.tronco(h), vertical) for h in np.arange(entrepierna + 0.02, cintura - 0.05, 0.005))
+    r["muslo"] = max(_cinta(c.pierna(entrepierna - dz), vertical) for dz in (0.02, 0.03, 0.04))
+    r["pantorrilla"] = max(_cinta(c.pierna(h), vertical) for h in np.arange(0.25, 0.45, 0.01))
+    # Brazo relajado: a mitad del húmero, perpendicular al hueso.
+    a, b = c.hueso("upperarm_l")
+    anillo = min(c.corte((a + b) / 2, b - a), key=lambda anillo: np.linalg.norm(anillo.mean(0) - (a + b) / 2))
+    r["brazo"] = _cinta(anillo, b - a)
+    r = {k: round(float(v) * 100, 1) for k, v in r.items()}
+    objetivo = PERSONAJES[quien].get("medidas", {})
+    if mostrar:
+        for k, v in r.items():
+            print(f"{k:20s} {v:6.1f}" + (f"  (objetivo {objetivo[k]}, {v - objetivo[k]:+.1f})" if k in objetivo else ""))
+    return r

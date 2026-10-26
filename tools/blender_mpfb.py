@@ -31,31 +31,55 @@ TENIDAS = RAIZ + "assets/modelos/personajes_realistas/texturas/"
 
 PERSONAJES = {
     "valentina": {
-        # 0 = mujer; edad 0.5 son 25 años; un poco más musculosa y alta que el promedio.
+        # 0 = mujer; edad 0.5 son 25 años. Anatomía fija (la misma con cualquier
+        # ropa o animación): 1,73 m, atlética con musculatura moderada-alta y
+        # reloj de arena natural. Las medidas de "medidas" (cm, sin ropa, en
+        # reposo) se comprueban con medidas("valentina") de blender_control.py.
         "macro": {
-            "gender": 0.0, "age": 0.55, "muscle": 0.78, "weight": 0.5, "proportions": 0.7,
-            "height": 0.58, "cupsize": 0.75, "firmness": 0.7,
+            "gender": 0.0, "age": 0.5, "muscle": 0.68, "weight": 0.52, "proportions": 0.45,
+            "height": 0.62, "cupsize": 0.76, "firmness": 0.52,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
-        # Como en la referencia: atlética, brazos y hombros marcados, cintura
-        # angosta, cadera y cola más llenas, labios carnosos y pómulos.
+        # Busto–cintura–cadera ~101–73–104. La hoja de diseño pedía 41 de hombros
+        # y 100/81 de busto y bajo busto; ver abajo por qué quedaron 39 y 101/79.
+        "medidas": {
+            "altura": 173, "hombros_biacromial": 39, "busto": 101, "bajo_busto": 79, "cintura": 73,
+            "cadera": 104, "brazo": 30, "muslo": 59, "pantorrilla": 37, "entrepierna": 80,
+        },
+        # Como en la referencia: atlética, deltoides redondeados y tríceps
+        # visibles, cintura/cadera ~0.70, glúteos y muslos fuertes, labios
+        # carnosos y pómulos.
         "detalles": {
-            "measure-waist-circ-decr": 0.5, "hip-scale-horiz-incr": 0.25, "buttocks-volume-incr": 0.35,
+            # Los measure-* son los que llevan el cuerpo a "medidas" (ajustados por
+            # mínimos cuadrados sobre las medidas reales de la malla). Hombros
+            # y busto quedan adrede en el borde del rango de diseño: 41 cm de
+            # biacromial se veía masculino (39 está en el rango 39–43), y con el
+            # bajo busto en 81 el busto se veía chato (79 está en el rango 78–84).
+            "measure-bust-circ-incr": 0.034, "measure-underbust-circ-incr": 0.298,
+            "measure-waist-circ-incr": 0.143, "measure-hips-circ-incr": 0.062,
+            "measure-shoulder-dist-incr": 0.388, "measure-upperarm-circ-decr": 0.112,
+            "measure-thigh-circ-decr": 0.076, "measure-calf-circ-decr": 0.166,
+            # Piernas sin alargar: entrepierna 80 cm para 1,73 m.
+            "measure-upperleg-height-decr": 0.39,
+            "buttocks-volume-incr": 0.5,
+            "l-upperleg-muscle-incr": 0.3, "r-upperleg-muscle-incr": 0.3,
+            "l-lowerleg-muscle-incr": 0.3, "r-lowerleg-muscle-incr": 0.3,
             "l-upperarm-muscle-incr": 0.6, "r-upperarm-muscle-incr": 0.6,
             "l-upperarm-shoulder-muscle-incr": 0.4, "r-upperarm-shoulder-muscle-incr": 0.4,
             "l-lowerarm-muscle-incr": 0.3, "r-lowerarm-muscle-incr": 0.3, "torso-muscle-dorsi-incr": 0.25,
-            # La cara del recuadro ROSTRO: ovalada y larga, mentón angosto,
-            # pómulos altos, ojos almendrados con el párpado algo caído, cejas
-            # bajas, nariz recta y fina, y labios carnosos con el arco marcado.
-            "head-oval": 0.6, "head-scale-vert-incr": 0.15, "head-scale-horiz-decr": 0.25,
+            # La cara del recuadro ROSTRO: ovalada, pómulos altos y mejillas
+            # llenas, mentón chico y redondeado, ojos almendrados bien abiertos,
+            # cejas bajas, nariz recta y fina, y labios carnosos con el arco marcado.
+            # (Más larga y angosta parecía masculina.)
+            "head-oval": 0.45, "head-scale-horiz-decr": 0.05,
             "eyebrows-trans-down": 0.3, "eyebrows-trans-forward": 0.3,
-            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, "l-eye-scale-incr": 0.15, "r-eye-scale-incr": 0.15,
-            "nose-scale-vert-incr": 0.3, "nose-point-width-decr": 0.4, "nose-trans-forward": 0.3, "nose-width1-decr": 0.15,
+            "l-eye-eyefold-down": 0.1, "r-eye-eyefold-down": 0.1, "l-eye-scale-incr": 0.3, "r-eye-scale-incr": 0.3,
+            "nose-point-width-decr": 0.4, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
             "nose-hump-decr": 0.2,
-            "l-cheek-bones-incr": 0.5, "r-cheek-bones-incr": 0.5, "l-cheek-volume-decr": 0.3, "r-cheek-volume-decr": 0.3,
-            "mouth-upperlip-volume-incr": 0.5, "mouth-lowerlip-volume-incr": 0.6, "mouth-cupidsbow-incr": 0.5,
+            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25,
+            "mouth-upperlip-volume-incr": 0.7, "mouth-lowerlip-volume-incr": 0.8, "mouth-cupidsbow-incr": 0.5,
             "mouth-scale-horiz-incr": 0.3,
-            "chin-prominent-incr": 0.2, "chin-width-decr": 0.35, "chin-height-incr": 0.3,
+            "chin-prominent-incr": 0.1, "chin-width-decr": 0.15, "chin-height-incr": 0.1,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
@@ -69,7 +93,7 @@ PERSONAJES = {
         # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
         "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
         # Cejas castaño oscuro llenas, como en el recuadro ROSTRO.
-        "ceja_pintada": (0.1, 0.066, 0.048),
+        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0045, 0.0018), "opacidad": 0.75, "arco": 0.0025},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -77,9 +101,11 @@ PERSONAJES = {
         "pelo_tarjetas": [
             {
                 "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 30, "largo": (0.1, 0.19),
-                "ancho": 0.022, "volumen": 0.15, "ondas": 2.0, "peinado": "_peinado_mechones",
+                "ancho": 0.016, "volumen": 0.15, "ondas": 3.0, "peinado": "_peinado_mechones",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
-                "amplitud": 0.02,
+                # Mechones medianos y ondulados: con los más finos, el alpha
+                # hash los dejaba como puntitos sueltos.
+                "amplitud": 0.025, "mechones": (1, 3, 5),
             },
             {
                 "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 90, "largo": (0.2, 0.32),
@@ -186,7 +212,7 @@ PERSONAJES = {
                 "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 14, "largo": (0.06, 0.1),
                 "ancho": 0.018, "volumen": 0.25, "ondas": 2.5, "peinado": "_peinado_flequillo",
                 "filtro": "_raices_flequillo", "nombre": "flequillo", "semilla": 5, "pegado": 0.025,
-                "amplitud": 0.015,
+                "amplitud": 0.015, "mechones": (5, 7),
             },
         ],
         "tenir": {
@@ -261,8 +287,9 @@ def crear(quien):
     if "arrugas" in datos:
         _arrugas(cuerpo, **datos["arrugas"])
     if "ceja_pintada" in datos:
-        _ceja_pintada(cuerpo, datos["ceja_pintada"])
+        _ceja_pintada(cuerpo, **datos["ceja_pintada"])
     _poros(cuerpo, datos.get("pecas", 0.0))
+    _rugosidad_piel(cuerpo)
     if datos.get("escote_abierto"):
         _escote_abierto(cuerpo)
     if datos.get("sin_dedos"):
@@ -742,11 +769,12 @@ def _mapa_de_posiciones(cuerpo, posiciones, z_min):
     return nodo, mapa[0] > 0, X, Y, Z
 
 
-def _ceja_pintada(cuerpo, color, grosor=(0.0065, 0.003), opacidad=0.85):
+def _ceja_pintada(cuerpo, color, grosor=(0.0065, 0.003), opacidad=0.85, arco=0.0):
     """Pinta en la piel, debajo de la ceja de MakeHuman (fina y rala), una ceja
     llena con su misma curva: gruesa adentro y fina en la cola, como en la
     referencia. Antes borra la ceja cobriza que trae dibujada la piel, que
-    queda más arriba que la malla si la ceja se bajó con targets."""
+    queda más arriba que la malla si la ceja se bajó con targets. "arco" (m)
+    levanta la ceja hacia los dos tercios, para que no quede recta."""
     posiciones = _posiciones(cuerpo)
     ceja = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".eyebrow"))
     evaluada = ceja.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -767,6 +795,7 @@ def _ceja_pintada(cuerpo, color, grosor=(0.0065, 0.003), opacidad=0.85):
     banda = np.exp(-((Z - zc - 0.004) / 0.011) ** 4) * en_x * adelante
     px[..., :3] += (tono - px[..., :3]) * banda[..., None]
     t = np.clip((ax - x0) / (x1 - x0), 0, 1)
+    zc = zc + arco * np.sin(np.pi * t / 1.3)
     medio = grosor[0] + (grosor[1] - grosor[0]) * t
     m = np.clip((medio / 2 - np.abs(Z - zc)) / 0.0012 + 0.5, 0, 1)
     m *= np.clip((ax - x0 + 0.002) / 0.004, 0, 1) * np.clip((x1 + 0.002 - ax) / 0.004, 0, 1) * adelante
@@ -922,6 +951,64 @@ def _poros(cuerpo, pecas=0.0):
     mapa = arbol.nodes.new("ShaderNodeNormalMap")
     arbol.links.new(textura.outputs["Color"], mapa.inputs["Color"])
     arbol.links.new(mapa.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def _rugosidad_piel(cuerpo, base=0.55):
+    """Rugosidad por zonas, como la piel real: zona T (frente y nariz),
+    pómulos y labios más brillantes; la barba y las cejas, mates; y un poco de
+    ruido de poros. Va como textura de rugosidad (el exportador la pasa al
+    canal verde de metallicRoughness, que Godot sí lee)."""
+    posiciones = _posiciones(cuerpo)
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+    vs = cuerpo.data.vertices
+
+    def en(v, nombre):
+        return any(g.group == grupos[nombre] and g.weight > 0.5 for g in v.groups)
+
+    puntos = [p for v, p in zip(vs, posiciones) if en(v, "joint-l-eye")]
+    ojo = sum(puntos, Vector()) / len(puntos)
+    ojo_x, ojo_z = abs(ojo.x), ojo.z
+    nodo, hay, X, Y, Z = _mapa_de_posiciones(cuerpo, posiciones, ojo_z - 0.15)
+    tam_x, tam_y = nodo.image.size
+    frente_y = Y[hay].min()
+    adelante = hay & (Y < frente_y + 0.04)
+    ceja = ojo_z + 0.022
+    rug = np.full((tam_y, tam_x), base, dtype=np.float32)
+    # Frente (zona T): al medio, entre las cejas y el nacimiento del pelo.
+    rug -= 0.15 * np.exp(-(X / 0.03) ** 2) * np.clip((Z - ceja + 0.005) / 0.01, 0, 1) * np.clip((ceja + 0.06 - Z) / 0.015, 0, 1) * adelante
+    # Nariz: el puente y la punta.
+    rug -= 0.17 * np.exp(-(X / 0.012) ** 2) * np.clip((Z - ojo_z + 0.05) / 0.01, 0, 1) * np.clip((ojo_z + 0.012 - Z) / 0.01, 0, 1) * adelante
+    # Pómulos.
+    for s in (-1, 1):
+        rug -= 0.08 * np.exp(-(((X - s * (ojo_x + 0.006)) / 0.016) ** 2 + ((Z - ojo_z + 0.028) / 0.012) ** 2)) * adelante
+    # Labios (húmedos).
+    labios = np.zeros((tam_y, tam_x), dtype=np.float32)
+    uv = cuerpo.data.uv_layers.active.data
+    for cara in cuerpo.data.polygons:
+        if all(en(vs[i], "lips") for i in cara.vertices):
+            esquinas = [(uv[l].uv.x * tam_x, uv[l].uv.y * tam_y) for l in cara.loop_indices]
+            for k in range(1, len(esquinas) - 1):
+                _rellenar_triangulo(labios, esquinas[0], esquinas[k], esquinas[k + 1])
+    rug -= 0.12 * labios
+    if cuerpo.name in _BARBAS:
+        mascara, pelitos = _BARBAS[cuerpo.name]
+        rug += 0.2 * mascara
+    rug += (np.random.default_rng(9).random((tam_y, tam_x)).astype(np.float32) - 0.5) * 0.06
+    rug = np.clip(rug, 0.25, 0.9)
+    nombre = cuerpo.name.lower() + "_piel_rugosidad.png"
+    imagen = bpy.data.images.new(nombre, tam_x, tam_y)
+    px = np.ones((tam_y, tam_x, 4), dtype=np.float32)
+    px[..., 0] = px[..., 1] = px[..., 2] = rug
+    imagen.pixels = px.ravel()
+    imagen.filepath_raw = TENIDAS + nombre
+    imagen.file_format = "PNG"
+    imagen.save()
+    imagen.colorspace_settings.name = "Non-Color"
+    arbol = cuerpo.data.materials[0].node_tree
+    bsdf = next(n for n in arbol.nodes if n.type == "BSDF_PRINCIPLED")
+    textura = arbol.nodes.new("ShaderNodeTexImage")
+    textura.image = imagen
+    arbol.links.new(textura.outputs["Color"], bsdf.inputs["Roughness"])
 
 
 def _rellenar_triangulo(mascara, a, b, c, valores=None):
@@ -1410,14 +1497,35 @@ def _accesorios(cuerpo, cuales):
     if "collar" in cuales:
         cuello = esqueleto.data.bones["neck_01"]
         base = esqueleto.matrix_world @ cuello.head_local
-        centro, rx, ry = _corte(piel, base.z - 0.01, banda=0.01)
+        centro, _, _ = _corte(piel, base.z + 0.02, banda=0.01)
+        # Cadena fina apoyada en la piel: en la nuca a la altura de la base del
+        # cuello y adelante 5 cm más abajo, sobre el pecho. Cada punto sale de un
+        # rayo desde el eje del cuello (con un anillo elíptico fijo, al cambiar
+        # el ancho de hombros los costados se metían en el trapecio). La piel
+        # va entera, sin las máscaras de la ropa, que la agujerean.
+        grupo = cuerpo.vertex_groups["body"].index
+        en_cuerpo = [any(g.group == grupo and g.weight > 0.5 for g in v.groups) for v in cuerpo.data.vertices]
+        arbol = BVHTree.FromPolygons(piel, [tuple(p.vertices) for p in cuerpo.data.polygons if all(en_cuerpo[i] for i in p.vertices)])
+        puntos = []
+        for t in np.linspace(0, 2 * np.pi, 48, endpoint=False):
+            adelante = (1 - np.sin(t)) / 2  # 1 adelante (-y), 0 en la nuca
+            z = base.z - 0.005 - 0.05 * adelante ** 2
+            golpe, normal, _, _ = arbol.ray_cast(Vector((centro.x, centro.y, z)), Vector((np.cos(t), np.sin(t), 0)), 0.3)
+            puntos.append(golpe + normal * 0.003)
+        puntos = [(puntos[k - 1] + puntos[k] * 2 + puntos[(k + 1) % len(puntos)]) / 4 for k in range(len(puntos))]
         bm = bmesh.new()
-        # Cadena fina, más baja adelante (cae sobre el pecho).
-        inclinada = Vector((0, -0.5, 1)).normalized()  # el plano baja hacia adelante (-y)
-        _anillo(bm, centro + Vector((0, -0.004, -0.035)), rx + 0.004, ry + 0.006, 0.003, 0.002, eje=inclinada, segmentos=32)
-        frente = min((v.co for v in bm.verts), key=lambda c: c.y + abs(c.x) * 3)  # adelante y al centro
-        dije = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.009, radius2=0.009, depth=0.003,
-                                     matrix=Matrix.Translation(frente + Vector((0, -0.004, -0.012))) @ Matrix.Rotation(np.pi / 2, 4, "X"))
+        anillos = []
+        for k, p in enumerate(puntos):
+            tangente = (puntos[(k + 1) % len(puntos)] - puntos[k - 1]).normalized()
+            afuera = (p - Vector((centro.x, centro.y, p.z))).normalized()
+            arriba = tangente.cross(afuera).normalized()
+            anillos.append([bm.verts.new(p + (afuera * np.cos(a) + arriba * np.sin(a)) * 0.0018) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)])
+        for a, b in zip(anillos, anillos[1:] + anillos[:1]):
+            for k in range(6):
+                bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k]))
+        frente = puntos[36]  # t = 3π/2: adelante y al centro
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.009, radius2=0.009, depth=0.003,
+                              matrix=Matrix.Translation(frente + Vector((0, -0.006, -0.011))) @ Matrix.Rotation(np.pi / 2 - 0.35, 4, "X"))
         _pieza(cuerpo, "collar", bm, "spine_03", metal, 0.05)
 
 
@@ -1474,46 +1582,137 @@ def _escote_abierto(cuerpo, profundidad=0.13, ancho=0.6):
         grupo.remove([i for i, p in enumerate(_posiciones(cuerpo)) if en_la_v(p + Vector((0, 0, 0.015)))])
 
 
+# Mechones del atlas de pelo, uno por franja: (pelos, ancho relativo a la
+# franja, cuánto convergen hacia la punta, amplitud y cantidad de ondas,
+# largo mínimo). Los dos últimos son finos, para pelos sueltos. Con margen
+# transparente a los costados: lleno hasta el borde, se veía el rectángulo.
+MECHONES_ATLAS = [
+    (220, 0.62, 0.55, 0.012, 1.5, 0.8),
+    (180, 0.55, 0.7, 0.02, 2.0, 0.75),
+    (260, 0.66, 0.4, 0.008, 1.0, 0.85),
+    (140, 0.5, 0.8, 0.025, 2.5, 0.7),
+    (200, 0.62, 0.6, 0.015, 1.8, 0.8),
+    (90, 0.42, 0.85, 0.03, 3.0, 0.6),
+    (240, 0.66, 0.5, 0.01, 1.2, 0.85),
+    (60, 0.38, 0.3, 0.02, 2.0, 0.55),
+]
+
+
+def _hornear_atlas_pelo(tamano=2048, radio_px=0.6, semilla=1):
+    """Atlas de mechones hecho con pelos de verdad: curvas de pelo de Blender
+    (una franja vertical por mechón, la raíz arriba) en una escena aparte,
+    renderizadas en Cycles desde arriba con fondo transparente. Cada mechón
+    son sub-mechones con huecos entre ellos y algún pelo suelto; el brillo
+    va de la raíz (oscura) a la punta (clara) y varía pelo a pelo. Devuelve
+    los píxeles (en gris, se tiñen después) y por mechón su franja en "u" y
+    hasta dónde llega la punta en "v"."""
+    azar = np.random.default_rng(semilla)
+    escena = bpy.data.scenes.new("AtlasPelo")
+    curvas = bpy.data.hair_curves.new("atlas_pelo")
+    n = len(MECHONES_ATLAS)
+    franjas, trazos = [], []
+    for i, (pelos, ancho, converge, amplitud, ondas, largo_min) in enumerate(MECHONES_ATLAS):
+        cx, w = (i + 0.5) / n, ancho / n
+        fase = azar.uniform(0, 6.28)
+        subs = [(cx + azar.uniform(-w * 0.35, w * 0.35), azar.uniform(-0.6, 0.6), azar.uniform(0.004, 0.012))
+                for _ in range(azar.integers(3, 6))]
+        punta = 1.0
+        for _ in range(pelos):
+            sx, sf, sw = subs[azar.integers(len(subs))]
+            rx = np.clip(sx + azar.normal(0, sw), cx - w / 2, cx + w / 2)
+            t = np.linspace(0, 1, 28)
+            y = 0.99 - 0.97 * azar.uniform(largo_min, 1.0) * t
+            suelto = azar.random() < 0.06  # se escapa del mechón
+            x = (rx + (sx - rx) * converge * t ** 1.3 + (cx - sx) * 0.4 * t ** 2
+                 + amplitud * np.sin(np.pi * ondas * t + fase + sf) * t
+                 + (azar.normal(0, 0.012) * t ** 2 if suelto else azar.normal(0, 0.0015) * t))
+            trazos.append(np.stack([x, y, np.zeros_like(t)], 1))
+            punta = min(punta, y[-1])
+        franjas.append((i / n, (i + 1) / n, max(punta - 0.01, 0.0)))
+    curvas.add_curves([len(tr) for tr in trazos])
+    curvas.position_data.foreach_set("vector", np.concatenate(trazos).astype(np.float32).ravel())
+    radios = np.concatenate([np.linspace(radio_px, radio_px * 0.45, len(tr)) for tr in trazos]) / tamano
+    if "radius" not in curvas.attributes:
+        curvas.attributes.new("radius", "FLOAT", "POINT")
+    curvas.attributes["radius"].data.foreach_set("value", radios.astype(np.float32))
+    objeto = bpy.data.objects.new("atlas_pelo", curvas)
+    escena.collection.objects.link(objeto)
+    # Solo emisión: brillo = (0.6 + 0.4 * de raíz a punta) * (0.75 + 0.5 * azar por pelo).
+    material = bpy.data.materials.new("atlas_pelo_emision")
+    material.use_nodes = True
+    arbol = material.node_tree
+    for nodo in list(arbol.nodes):
+        arbol.nodes.remove(nodo)
+    info = arbol.nodes.new("ShaderNodeHairInfo")
+    largo, azar_pelo, brillo = (arbol.nodes.new("ShaderNodeMath") for _ in range(3))
+    largo.operation = azar_pelo.operation = "MULTIPLY_ADD"
+    brillo.operation = "MULTIPLY"
+    largo.inputs[1].default_value, largo.inputs[2].default_value = 0.4, 0.6
+    azar_pelo.inputs[1].default_value, azar_pelo.inputs[2].default_value = 0.5, 0.75
+    emision = arbol.nodes.new("ShaderNodeEmission")
+    emision.inputs["Color"].default_value = (0.5, 0.5, 0.5, 1.0)
+    salida = arbol.nodes.new("ShaderNodeOutputMaterial")
+    arbol.links.new(info.outputs["Intercept"], largo.inputs[0])
+    arbol.links.new(info.outputs["Random"], azar_pelo.inputs[0])
+    arbol.links.new(largo.outputs[0], brillo.inputs[0])
+    arbol.links.new(azar_pelo.outputs[0], brillo.inputs[1])
+    arbol.links.new(brillo.outputs[0], emision.inputs["Strength"])
+    arbol.links.new(emision.outputs[0], salida.inputs["Surface"])
+    curvas.materials.append(material)
+    camara = bpy.data.objects.new("atlas_camara", bpy.data.cameras.new("atlas_camara"))
+    camara.data.type = "ORTHO"
+    camara.data.ortho_scale = 1.0
+    camara.location = (0.5, 0.5, 1.0)
+    escena.collection.objects.link(camara)
+    escena.camera = camara
+    escena.world = bpy.data.worlds.new("atlas_mundo")
+    escena.render.engine = "CYCLES"
+    escena.cycles.samples = 32
+    escena.render.film_transparent = True
+    escena.render.resolution_x = escena.render.resolution_y = tamano
+    escena.render.image_settings.file_format = "PNG"
+    escena.render.image_settings.color_mode = "RGBA"
+    escena.view_settings.view_transform = "Standard"
+    escena.render.filepath = os.path.join(bpy.app.tempdir, "atlas_pelo.png")
+    bpy.ops.render.render(write_still=True, scene=escena.name)
+    imagen = bpy.data.images.load(escena.render.filepath, check_existing=False)
+    px = np.array(imagen.pixels[:], dtype=np.float32).reshape(tamano, tamano, 4)
+    bpy.data.images.remove(imagen)
+    mundo, datos_camara = escena.world, camara.data
+    bpy.data.objects.remove(camara)
+    bpy.data.objects.remove(objeto)
+    bpy.data.scenes.remove(escena)
+    bpy.data.cameras.remove(datos_camara)
+    bpy.data.worlds.remove(mundo)
+    bpy.data.hair_curves.remove(curvas)
+    bpy.data.materials.remove(material)
+    return px, franjas
+
+
 def _atlas_pelo(nombre, color, tamano=2048):
-    """El atlas de mechones del pack (10 mechones con transparencia, la raíz
-    arriba), teñido para un personaje. Devuelve el material y, por mechón, su
-    franja en "u" y hasta dónde llega la punta en "v"."""
+    """El atlas de mechones (_hornear_atlas_pelo) teñido para un personaje.
+    Devuelve el material y, por mechón, su franja en "u" y hasta dónde llega
+    la punta en "v"."""
     if nombre in bpy.data.materials:
         return bpy.data.materials[nombre], bpy.data.materials[nombre]["franjas"]
-    original = bpy.data.images.load(PBR + "pelo_castano_diff.png", check_existing=True)
-    if tuple(original.size) != (tamano, tamano):
-        original.scale(tamano, tamano)
-    px = np.array(original.pixels[:], dtype=np.float32).reshape(tamano, tamano, 4)
-    # Los pelos del atlas son finos: achicado, el alfa queda a medias (solo el
-    # 1 % opaco) y cada tarjeta se veía como una lámina translúcida y grisácea.
-    # Se empina: el cuerpo del mechón opaco, los bordes suaves.
-    px[..., 3] = np.clip((px[..., 3] - 0.06) / 0.3, 0.0, 1.0)
+    px, franjas = _hornear_atlas_pelo(tamano)
+    # Un poco más cubierto: los pelos son finos y, achicada la textura, el
+    # mechón se volvía translúcido (como con el atlas del pack).
+    px[..., 3] = np.clip(px[..., 3] * 1.25, 0.0, 1.0)
     # La raíz (arriba del atlas) se desvanece: si no, cada tarjeta terminaba
     # en un borde recto que se veía en la coronilla.
     v = np.linspace(0.0, 1.0, tamano)[:, None]
     px[..., 3] *= np.clip((0.985 - v) / 0.16, 0.0, 1.0)
-    alfa = px[..., 3]
-    # Franjas de cada mechón: columnas con pelo cerca de la raíz (arriba = v alto).
-    arriba = alfa[int(tamano * 0.9):int(tamano * 0.93)].max(axis=0) > 0.3
-    franjas, inicio = [], None
-    for x, hay in enumerate(list(arriba) + [False]):
-        if hay and inicio is None:
-            inicio = x
-        elif not hay and inicio is not None:
-            if x - inicio > tamano // 60:
-                columnas = alfa[:, inicio:x].max(axis=1) > 0.2
-                punta = int(np.argmax(columnas))  # primera fila (desde abajo) con pelo
-                # Con un margen hacia el hueco entre mechones: recortada justo en
-                # el cúmulo, la tarjeta quedaba llena de borde a borde (un rectángulo).
-                margen = tamano // 110
-                franjas.append((max(inicio - margen, 0) / tamano, min(x + margen, tamano) / tamano, punta / tamano))
-            inicio = None
     luz = px[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
-    media = float(np.median(luz[alfa > 0.5]))
-    # Rango de brillo acotado: algunos mechones del atlas son mucho más claros
-    # y quedaban como manchas.
-    relativo = np.clip(luz / media, 0.55, 1.6)  # reflejos claros, como en la referencia
+    media = float(np.median(luz[px[..., 3] > 0.5]))
+    # Raíces oscuras, puntas y algunos pelos más claros (con más contraste,
+    # las puntas se veían grises).
+    relativo = np.clip(luz / media, 0.6, 1.35)
     px[..., :3] = np.clip(np.array(color, dtype=np.float32) * relativo[..., None], 0, 1)
+    # Donde no hay pelo, el color del pelo (no negro): al filtrar la textura
+    # el borde de cada pelo se mezcla con el vecino transparente.
+    vacio = px[..., 3] < 0.02
+    px[vacio, :3] = np.array(color, dtype=np.float32) * 0.8
     imagen = bpy.data.images.new(nombre, tamano, tamano, alpha=True)
     imagen.pixels = px.ravel()
     imagen.filepath_raw = TENIDAS + nombre + ".png"
@@ -1534,7 +1733,7 @@ def _atlas_pelo(nombre, color, tamano=2048):
     return material, franjas
 
 
-def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035, amplitud=0.011):
+def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035, amplitud=0.011, mechones=None):
     """Pelo de tarjetas (tiras con un mechón del atlas) que nacen del pelo de
     MakeHuman ("clave_base", que queda abajo de relleno): cada tira sale un poco
     hacia afuera, va hacia donde dice "peinado(raíz, centro)" y cae por la
@@ -1543,11 +1742,14 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
     "pegado" del pelo base avanzan sobre su superficie (cráneo o cola); más
     lejos caen libres. "peinado" puede devolver un tercer valor: cuánto del
     volumen se usa en esa zona (menos arriba, más a los costados); "amplitud"
-    es cuánto ondula cada mechón de costado."""
+    es cuánto ondula cada mechón de costado; "mechones" elige qué mechones
+    del atlas usar (índices de MECHONES_ATLAS; por defecto, todos)."""
     base = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave_base in o.name)
     esqueleto = cuerpo.find_armature()
     centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0.01, 0.09))
     material, franjas = _atlas_pelo(cuerpo.name.lower() + "_pelo_tarjetas", color)
+    if mechones:
+        franjas = [franjas[i] for i in mechones]
     azar = np.random.default_rng(semilla)
     mundo = base.matrix_world
     bm_base = bmesh.new()
@@ -1680,8 +1882,8 @@ def _peinado_copete(raiz, centro):
 
 
 def _peinado_mechones(raiz, centro):
-    """Caen junto a la cara, apenas hacia afuera."""
-    return Vector((0.25 if raiz.x > 0 else -0.25, -0.15, -1.0)), 0.95
+    """Caen junto a la cara, hacia afuera (hacia adelante cruzaban la cara)."""
+    return Vector((0.4 if raiz.x > 0 else -0.4, 0.05, -1.0)), 0.95
 
 
 def _raices_cola(raiz, centro):
