@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c04gutkyjjaqe"
-path.bptc="res://.godot/imported/mochila_color.jpg-6e66504a83121583c0943ed9b8159bc6.bptc.ctex"
+uid="uid://ci0graymyt8j3"
+path.bptc="res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/modelos/mochila/textures/mochila_color.jpg"
-dest_files=["res://.godot/imported/mochila_color.jpg-6e66504a83121583c0943ed9b8159bc6.bptc.ctex"]
+source_file="res://assets/modelos/armas/texturas/metal_gastado_diff.png"
+dest_files=["res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.bptc.ctex"]
 
 [params]
 

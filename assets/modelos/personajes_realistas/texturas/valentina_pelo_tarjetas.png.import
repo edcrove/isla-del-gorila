@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dgarary1uadsd"
-path.bptc="res://.godot/imported/mochila_relieve.jpg-83c7858582b5d32eb4217a0b17e61682.bptc.ctex"
+uid="uid://dvs0cfebvl3li"
+path.bptc="res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/modelos/mochila/textures/mochila_relieve.jpg"
-dest_files=["res://.godot/imported/mochila_relieve.jpg-83c7858582b5d32eb4217a0b17e61682.bptc.ctex"]
+source_file="res://assets/modelos/personajes_realistas/texturas/valentina_pelo_tarjetas.png"
+dest_files=["res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.bptc.ctex"]
 
 [params]
 
@@ -22,7 +22,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

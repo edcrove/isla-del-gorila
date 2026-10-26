@@ -25,18 +25,6 @@ const DETALLE := {
 	"boots": {"textura": "cuero_botas", "escala": 1.0},
 	"gloves": {"textura": "cuero_guantes", "escala": 1.0},
 }
-## Mochila de lona en la espalda (sigue al hueso de la espalda): alto en
-## metros, cuánto queda separada del cuerpo y cuánto más arriba del hueso.
-const MOCHILA := "res://assets/modelos/mochila/scene.gltf"
-const ALTO_MOCHILA := 0.66
-const SEPARACION_MOCHILA := 0.13
-const ALTURA_MOCHILA := 0.1
-## Como en la referencia: mochila de lona oliva, sin la pala, la bolsa de dormir
-## la cantimplora ni la taza que trae el modelo (partes del archivo por nombre). La lona se
-## tiñe; el cuero y las hebillas quedan como están.
-const SIN_USAR_MOCHILA := ["shovel", "handle_Low", "blanket", "belt3", "cup", "Flask", "strap_12", "strap_9", "rope"]
-const LONA_MOCHILA := "backpack_main"
-const COLOR_LONA := Color(0.62, 0.66, 0.42)
 ## Movimientos de las piernas y la animación de cada uno.
 const MOVIMIENTOS := {
 	"quieto": "Idle",
@@ -56,14 +44,14 @@ const HUESOS_PIERNAS := [
 ## Cómo se agarran las armas respecto de la mano derecha: el caño de la
 ## escopeta sigue al antebrazo (bajado 14°, así queda derecho al apuntar) y la
 ## hoja del machete sale del lado del pulgar. "agarre" es el punto del archivo
-## original que va en "posicion" (la empuñadura). La escopeta viene muy gruesa:
-## se afina más de lo que se acorta (queda de 80 cm, con caños de 5 cm).
+## original que va en "posicion" (la empuñadura). La escopeta de dos caños se
+## arma en tools/blender_utileria.py, en metros y con el origen en la empuñadura.
 const ARMAS := {
 	"escopeta":
 	{
-		"archivo": "res://assets/modelos/armas/escopeta.glb",
-		"escala": Vector3(0.045, 0.045, 0.085),
-		"agarre": Vector3(0.0, -0.8, 1.6),
+		"archivo": "res://assets/modelos/armas/escopeta_dos_canos.gltf",
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
 		"posicion": Vector3(0.03, 0.008, 0.017),
 		"escala_textura": 0.3,
 	},
@@ -83,9 +71,24 @@ const MADERA_ARMAS := ["Grip", "Handle", "Rosewood"]
 ## Capa de render del personaje (además de la normal): las luces de
 ## luces_de_juego() alumbran solo a él.
 const CAPA_VISUAL := 2
+## Rugosidad mínima y brillo de borde (pelusa) por tejido, buscado en el nombre
+## de la malla o del material; "tela" es el resto.
+const TELAS := {
+	"lona": {"rugosidad": 0.95, "rim": 0.12},
+	"cordon": {"rugosidad": 0.9, "rim": 0.0},
+	"tank": {"rugosidad": 0.85, "rim": 0.45},
+	"musculosa": {"rugosidad": 0.85, "rim": 0.45},
+	"shirt": {"rugosidad": 0.88, "rim": 0.3},
+	"camisa": {"rugosidad": 0.88, "rim": 0.3},
+	"pants": {"rugosidad": 0.9, "rim": 0.25},
+	"sarga": {"rugosidad": 0.9, "rim": 0.25},
+	"tela": {"rugosidad": 0.85, "rim": 0.35},
+}
 
 var esqueleto: Skeleton3D
 var armas := {}
+## Escopeta a dos manos: solo con ella a la vista.
+var _dos_manos: DosManos
 var _arbol: AnimationTree
 var _raiz: AnimationNodeBlendTree
 var _movimiento := ""
@@ -99,11 +102,11 @@ func armar(quien: String) -> void:
 	add_child(cuerpo)
 	esqueleto = cuerpo.find_child("GeneralSkeleton", true, false)
 	_mejorar_materiales()
-	_armar_mochila()
 	_armar_armas()
 	_armar_animaciones(cuerpo)
 	_giro_torso = GiroTorso.new()
 	esqueleto.add_child(_giro_torso)
+	_armar_dos_manos()
 	for visible: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		visible.layers |= CAPA_VISUAL
 
@@ -136,8 +139,10 @@ static func luces_de_estudio(donde: Node) -> void:
 	var cielo := ProceduralSkyMaterial.new()
 	cielo.sky_top_color = Color(0.45, 0.55, 0.65)
 	cielo.sky_horizon_color = Color(0.6, 0.62, 0.55)
-	cielo.ground_bottom_color = Color(0.12, 0.14, 0.1)
-	cielo.ground_horizon_color = Color(0.35, 0.36, 0.3)
+	# Piso claro de estudio: con el piso oscuro, lo que mira hacia abajo (el
+	# fondo de la mochila, los dobladillos) salía negro del todo.
+	cielo.ground_bottom_color = Color(0.32, 0.31, 0.28)
+	cielo.ground_horizon_color = Color(0.45, 0.45, 0.4)
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_CLEAR_COLOR
 	ambiente.sky = Sky.new()
@@ -201,6 +206,18 @@ func golpeado() -> void:
 func mostrar_arma(nombre: String) -> void:
 	for arma in armas:
 		armas[arma].visible = arma == nombre
+	_dos_manos.active = nombre == "escopeta"
+
+
+## Las animaciones de Quaternius son de pistola, a una mano: con la escopeta,
+## DosManos lleva los dos brazos a una posición "baja lista" (después del giro
+## del torso, que mueve el pecho).
+func _armar_dos_manos() -> void:
+	_dos_manos = DosManos.new()
+	_dos_manos.arbol = _arbol
+	_dos_manos.arma = armas["escopeta"]
+	_dos_manos.active = false
+	esqueleto.add_child(_dos_manos)
 
 
 ## Ajusta los materiales que vienen de MakeHuman (todos transparentes y con el
@@ -209,9 +226,14 @@ func mostrar_arma(nombre: String) -> void:
 ## un poco de brillo de pelusa en los bordes y el relieve del tejido o del cuero
 ## (del pack de texturas de la isla) con la segunda UV a escala real.
 func _mejorar_materiales() -> void:
-	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", false, false):
+	# Recursivo por si alguna pieza llega dentro de un nodo intermedio (hoy
+	# todas son hijas directas del esqueleto).
+	for malla: MeshInstance3D in esqueleto.find_children("*", "MeshInstance3D", true, false):
 		for superficie in malla.mesh.get_surface_count():
 			var material := malla.mesh.surface_get_material(superficie).duplicate() as StandardMaterial3D
+			if material == null:
+				push_warning("%s: superficie %d sin StandardMaterial3D" % [malla.name, superficie])
+				continue
 			_ajustar_material(material, malla.name)
 			malla.set_surface_override_material(superficie, material)
 
@@ -242,6 +264,18 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.roughness = 0.8
 		material.metallic_specular = 0.2
 		return
+	if "pelo_tarjetas" in nombre or "mechones" in nombre or nombre.ends_with("_cola"):
+		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Con alpha
+		# hash (un tramado que el reescalado temporal suaviza): mezclado, las
+		# capas se ordenaban mal y se veía el rectángulo de cada tarjeta.
+		# Sin oscurecer: el tramado del alpha hash ya lo apaga un poco.
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		material.alpha_hash_scale = 1.5
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.normal_enabled = false
+		material.roughness = 0.7
+		material.metallic_specular = 0.12
+		return
 	if "short02" in nombre or "ponytail" in nombre:
 		# El pelo: transparente con prepaso de profundidad (el borde con la frente
 		# queda suave), castaño menos rojizo y con muy poco brillo (con más, las
@@ -254,21 +288,32 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		# Cuero: algo de brillo.
 		material.roughness = minf(material.roughness, 0.55)
 		material.metallic_specular = 0.45
-	elif "hebilla" in nombre:
-		# Con la textura de metal gastado parecía camuflada: metal liso (de
-		# bronce la de Nicolás, como en la referencia).
+	elif material.resource_name == "polimero_negro":
+		# La pistola de utilería de la funda.
+		material.roughness = 0.45
+		material.metallic_specular = 0.5
+	elif "hebilla" in nombre or material.resource_name.begins_with("metal") or material.resource_name == "bronce_ojalillos":
+		# Hebillas y ojalillos. Con la textura de metal gastado parecían
+		# camuflados: metal liso (de bronce los de Nicolás, como en la referencia).
 		material.albedo_texture = null
 		material.roughness_texture = null
 		material.metallic_texture = null
-		material.albedo_color = Color(0.78, 0.6, 0.32) if "Nicolas" in nombre else Color(0.72, 0.7, 0.66)
+		material.albedo_color = Color(0.78, 0.6, 0.32) if "Nicolas" in nombre or "ojalillos" in nombre else Color(0.72, 0.7, 0.66)
 		material.metallic = 1.0
 		material.roughness = 0.35
 	else:
-		# Tela: mate, con pelusa que brilla de costado.
-		material.roughness = maxf(material.roughness, 0.85)
+		# Tela: mate, con pelusa que brilla de costado; cada tejido con lo suyo
+		# (la lona de la mochila y el cordón, sin brillo; el jersey de la
+		# musculosa, con más pelusa que el algodón de la camisa y la sarga).
+		var tejido := TELAS["tela"]
+		for clave in TELAS:
+			if clave in nombre or clave in material.resource_name:
+				tejido = TELAS[clave]
+				break
+		material.roughness = maxf(material.roughness, tejido["rugosidad"])
 		material.metallic_specular = 0.3
-		material.rim_enabled = true
-		material.rim = 0.35
+		material.rim_enabled = tejido["rim"] > 0.0
+		material.rim = tejido["rim"]
 		material.rim_tint = 0.6
 	for parte in DETALLE:
 		if parte in nombre:
@@ -278,59 +323,6 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 			material.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 			material.detail_normal = load(CARPETA + "texturas/" + DETALLE[parte]["textura"] + "_normal.png")
 			material.uv2_scale = Vector3.ONE * DETALLE[parte]["escala"]
-
-
-## La mochila se ubica una vez detrás del pecho (con el cuerpo en reposo) y
-## queda pegada al hueso de la espalda.
-func _armar_mochila() -> void:
-	var espalda := BoneAttachment3D.new()
-	espalda.bone_name = "UpperChest"
-	esqueleto.add_child(espalda)
-	var mochila: Node3D = load(MOCHILA).instantiate()
-	espalda.add_child(mochila)
-	# Todo en el espacio del personaje (todavía puede no estar en la escena).
-	var al_esqueleto := Transform3D.IDENTITY
-	var nodo: Node3D = esqueleto
-	while nodo != self:
-		al_esqueleto = nodo.transform * al_esqueleto
-		nodo = nodo.get_parent()
-	var hueso := al_esqueleto * esqueleto.get_bone_global_pose(esqueleto.find_bone("UpperChest"))
-	# El personaje mira hacia -Z: la espalda queda hacia +Z. En el archivo, la
-	# cara de afuera de la mochila mira a +Z y las correas a -Z.
-	var base := Basis.looking_at(Vector3.FORWARD).scaled(Vector3.ONE * ALTO_MOCHILA / 0.71)
-	# Centro de la bolsa en el archivo (el origen queda en una esquina).
-	var centro := base * Vector3(0.0, 0.33, 0.08)
-	var lugar := Transform3D(base, hueso.origin + Vector3.BACK * SEPARACION_MOCHILA + Vector3.UP * ALTURA_MOCHILA - centro)
-	mochila.transform = hueso.affine_inverse() * lugar
-	var lona: StandardMaterial3D
-	var partes := mochila.find_children("*", "MeshInstance3D", true, false)
-	# Lo que queda del lado del cuerpo (correas de abajo, hebillas) atraviesa a
-	# un personaje delgado y asoma por delante: se esconde. En el archivo el
-	# cuerpo queda hacia -Z.
-	var espalda_bolsa := INF
-	for parte: MeshInstance3D in partes:
-		if LONA_MOCHILA in parte.name:
-			espalda_bolsa = minf(espalda_bolsa, _caja_en(parte, mochila).position.z)
-	for parte: MeshInstance3D in partes:
-		if _caja_en(parte, mochila).get_center().z < espalda_bolsa:
-			parte.visible = false
-		if SIN_USAR_MOCHILA.any(func(nombre): return nombre in parte.name):
-			parte.visible = false
-		elif LONA_MOCHILA in parte.name:
-			if lona == null:
-				lona = parte.get_active_material(0).duplicate()
-				lona.albedo_color = COLOR_LONA
-			parte.set_surface_override_material(0, lona)
-
-
-## La caja de una malla vista desde un nodo antecesor.
-func _caja_en(malla: MeshInstance3D, desde: Node3D) -> AABB:
-	var transformacion := Transform3D.IDENTITY
-	var nodo: Node3D = malla
-	while nodo != desde:
-		transformacion = nodo.transform * transformacion
-		nodo = nodo.get_parent()
-	return transformacion * malla.get_aabb()
 
 
 func _armar_armas() -> void:
@@ -356,7 +348,17 @@ func _materiales_arma(arma: Node3D, escala: float) -> void:
 			var original := malla.mesh.surface_get_material(superficie) as StandardMaterial3D
 			var material := original.duplicate() as StandardMaterial3D
 			var nombre := original.resource_name
-			if METAL_ARMAS.any(func(parte): return parte in nombre):
+			if nombre == "metal_gastado":
+				# La escopeta de tools/blender_utileria.py ya trae sus texturas: el
+				# mapa de metálico, con sus manchas de óxido, la hacía parecer camuflada.
+				material.metallic_texture = null
+				material.metallic = 0.85
+				material.albedo_color = Color(1.3, 1.3, 1.35)
+			elif nombre == "madera_culata":
+				material.clearcoat_enabled = true
+				material.clearcoat = 0.35
+				material.clearcoat_roughness = 0.35
+			elif METAL_ARMAS.any(func(parte): return parte in nombre):
 				material.albedo_texture = load(CARPETA + "texturas/metal_gastado_diff.png")
 				# Acero gastado (las partes negras, más oscuras): la textura ya es
 				# gris oscura; con el color casi negro del modelo se veía negro.

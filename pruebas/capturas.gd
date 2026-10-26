@@ -26,17 +26,17 @@ func _ready() -> void:
 	await _segundos(1.0)
 	await _guardar("3-selva")
 
-	# Cerca de una pantera, despierta.
+	# Un cocodrilo despierto, traído al claro del sendero (entre la vegetación
+	# de su zona no se veía al animal, y la pantera negra se pierde de noche),
+	# a la vista a 6 m del jugador. Sin disparar: con el tiro caía antes de la foto.
 	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
-	var pantera: Animal = animales.filter(func(a): return a.especie == "pantera")[0]
-	jugador.global_position = pantera.global_position + Vector3(0, 0.1, 7)
+	var cocodrilo: Animal = animales.filter(func(a): return a.especie == "cocodrilo")[0]
+	cocodrilo.global_position = jugador.global_position + Vector3(0, 0.1, -6)
 	jugador.direccion_mirada = Vector3.FORWARD
 	await _segundos(0.6)
-	pantera.alertar()
-	await _segundos(0.5)
-	Input.action_press("disparar")
-	await _cuadros(2)
-	Input.action_release("disparar")
+	cocodrilo.alertar()
+	# Ya en carrera hacia el jugador (quieto, de noche, parecía un manchón de musgo).
+	await _segundos(1.2)
 	await _guardar("4-animales")
 
 	# Pelea con el gorila.
@@ -64,11 +64,26 @@ func _ready() -> void:
 	isla.queue_free()
 	await _cuadros(2)
 
+	# Nicolás, de cerca (las otras capturas de recorrido son de Valentina) y después su derrota.
+	Partida.personaje = Partida.Personaje.VARON
+	Partida.nombre = "Nicolás"
 	isla = ESCENA_ISLA.instantiate()
 	add_child(isla)
 	_soltar_mouse(isla)
 	jugador = isla.get_node("Jugador")
-	await _segundos(0.5)
+	var camara: CamaraSeguimiento = isla.get_node("Camara")
+	var encuadre := [camara.distancia, camara.angulo_grados, camara.altura_mira]
+	camara.distancia = 2.6
+	camara.angulo_grados = 12.0
+	camara.altura_mira = 1.1
+	# De tres cuartos hacia la cámara, para ver la ropa y los accesorios.
+	jugador.direccion_mirada = Vector3(0.5, 0.0, 1.0).normalized()
+	await _segundos(1.5)
+	await _guardar("10-nicolas-cerca")
+	camara.distancia = encuadre[0]
+	camara.angulo_grados = encuadre[1]
+	camara.altura_mira = encuadre[2]
+	await _segundos(1.0)
 	for i in 3:
 		jugador.recibir_danio(1, jugador.global_position + Vector3.FORWARD)
 		await _segundos(1.4)

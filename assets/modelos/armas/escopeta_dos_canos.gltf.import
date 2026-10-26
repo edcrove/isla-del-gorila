@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dgkngwxtidg4s"
-path="res://.godot/imported/scene.gltf-198f3fed9eb33e3d176a9fc332d0e5ba.scn"
+uid="uid://cdbhh44ddv7h1"
+path="res://.godot/imported/escopeta_dos_canos.gltf-0a9c73951ae5f87461f1c296b2cb2d1f.scn"
 
 [deps]
 
-source_file="res://assets/modelos/mochila/scene.gltf"
-dest_files=["res://.godot/imported/scene.gltf-198f3fed9eb33e3d176a9fc332d0e5ba.scn"]
+source_file="res://assets/modelos/armas/escopeta_dos_canos.gltf"
+dest_files=["res://.godot/imported/escopeta_dos_canos.gltf-0a9c73951ae5f87461f1c296b2cb2d1f.scn"]
 
 [params]
 

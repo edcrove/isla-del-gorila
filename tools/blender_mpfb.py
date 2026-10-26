@@ -18,13 +18,16 @@ import bmesh
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 from bl_ext.user_default.mpfb.services.locationservice import LocationService
 from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
 DATOS = LocationService.get_user_data()
 ## Texturas teñidas (las originales de MakeHuman quedan como están).
-TENIDAS = "/Users/crove/dev/personal/isla-del-gorila/assets/modelos/personajes_realistas/texturas/"
+## Raíz del proyecto (se puede cambiar con la variable de entorno ISLA_RAIZ).
+RAIZ = os.environ.get("ISLA_RAIZ", "/Users/crove/dev/personal/isla-del-gorila") + "/"
+TENIDAS = RAIZ + "assets/modelos/personajes_realistas/texturas/"
 
 PERSONAJES = {
     "valentina": {
@@ -49,6 +52,20 @@ PERSONAJES = {
         },
         "bronceado": (0.98, 0.88, 0.78),
         "pecas": 0.25,
+        # Como en la referencia: mechones sueltos junto a la cara y una cola más
+        # llena y ondulada, con tarjetas sobre ponytail01 (castaño con cobrizo).
+        "pelo_tarjetas": [
+            {
+                "clave_base": "ponytail01", "color": (0.24, 0.13, 0.075), "cantidad": 16, "largo": (0.08, 0.13),
+                "ancho": 0.018, "volumen": 0.15, "ondas": 2.0, "peinado": "_peinado_mechones",
+                "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
+            },
+            {
+                "clave_base": "ponytail01", "color": (0.24, 0.13, 0.075), "cantidad": 90, "largo": (0.2, 0.32),
+                "ancho": 0.026, "volumen": 0.3, "ondas": 3.0, "peinado": "_peinado_cola",
+                "filtro": "_raices_cola", "nombre": "cola", "semilla": 3, "pegado": 0.05,
+            },
+        ],
         "piel": "skins/toigo_light_skin_female_bronze/toigo_light_skin_female_bronze.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
         "cejas": "eyebrows/eyebrow010/eyebrow010.mhclo",
@@ -65,8 +82,8 @@ PERSONAJES = {
         # borcegos marrón oscuro, guantes de cuero marrón y pelo castaño oscuro.
         "tenir": {
             "elvs_lara_tank1": (0.25, 0.10, 0.10),
-            "cortu_cargo_pants": (0.34, 0.29, 0.21),
-            "mindfront_shoes_biker_boots_female": (0.24, 0.15, 0.09),
+            "cortu_cargo_pants": (0.19, 0.155, 0.11),
+            "mindfront_shoes_biker_boots_female": (0.13, 0.085, 0.055),
             "toigo_gloves_short": (0.22, 0.14, 0.10),
             "ponytail01": (0.25, 0.15, 0.09),
         },
@@ -109,11 +126,16 @@ PERSONAJES = {
         "accesorios": ("cinturon", "funda", "reloj", "collar", "correas_mochila"),
         # En la referencia las correas de la mochila de Nicolás son de cuero.
         "correas_cuero": True,
+        # Pelo ondulado medio largo hecho con tarjetas sobre short02.
+        "pelo_tarjetas": [{
+            "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 420, "largo": (0.08, 0.15),
+            "ancho": 0.022, "volumen": 0.25, "ondas": 3.0, "peinado": "_peinado_nicolas", "pegado": 0.08,
+        }],
         "tenir": {
             "elvs_male_shirt_untucked_bd1": (0.35, 0.34, 0.27),
-            "cortu_cargo_pants": (0.34, 0.29, 0.21),
-            "mindfront_shoes_biker_boots_male": (0.24, 0.15, 0.09),
-            "short02": (0.13, 0.08, 0.05),
+            "cortu_cargo_pants": (0.19, 0.155, 0.11),
+            "mindfront_shoes_biker_boots_male": (0.13, 0.085, 0.055),
+            "short02": (0.17, 0.125, 0.095),
         },
     },
 }
@@ -142,10 +164,17 @@ def _ruta(relativa):
     return ruta
 
 
+## Lo que crea el generador y los scripts de control (para no tocar nada ajeno).
+PREFIJOS_PROPIOS = tuple(q.capitalize() for q in PERSONAJES) + ("Animaciones", "Mannequin", "Control.")
+
+
 def _limpiar():
-    for coleccion in (bpy.data.objects, bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images):
-        for dato in list(coleccion):
-            coleccion.remove(dato)
+    """Borra solo los objetos del generador (y los datos que quedan sin uso);
+    antes vaciaba todo el archivo, incluso lo que no era nuestro."""
+    for objeto in list(bpy.data.objects):
+        if objeto.name.startswith(PREFIJOS_PROPIOS) or objeto.name.startswith("Control"):
+            bpy.data.objects.remove(objeto)
+    bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 
 
 def crear(quien):
@@ -165,6 +194,7 @@ def crear(quien):
     if "manga" in datos:
         _acortar_mangas(cuerpo, datos["manga"])
     _meter_en_las_botas(cuerpo)
+    _cordones(cuerpo)
     _tapar_debajo_del_pantalon(cuerpo)
     if datos.get("barba"):
         _barba(cuerpo)
@@ -175,11 +205,23 @@ def crear(quien):
         _escote_abierto(cuerpo)
     if datos.get("sin_dedos"):
         _sin_dedos(cuerpo)
+    _mochila(cuerpo)  # antes: las correas se anclan a la bolsa
     _accesorios(cuerpo, datos.get("accesorios", ()))
     _uv_detalle(cuerpo)
     for pieza, color in datos.get("tenir", {}).items():
-        # La ropa queda opaca (el cargo de MakeHuman trae las rodillas rotas); el pelo no.
-        _tenir(bpy.data.objects[cuerpo.name + "." + pieza], color, opaco=datos["pelo"].find(pieza) < 0)
+        # La ropa queda opaca (el cargo de MakeHuman trae las rodillas rotas); el
+        # pelo no, ni la camisa: su cuello y su ruedo están recortados por el alpha
+        # de la textura (opaca, el recorte salía como un borde negro dentado).
+        _tenir(bpy.data.objects[cuerpo.name + "." + pieza], color, opaco=datos["pelo"].find(pieza) < 0 and "shirt" not in pieza)
+    _bolsillos_de_tela(cuerpo)  # después de teñir: toman el color de la prenda
+    _dobladillo_mangas(cuerpo)
+    _pliegues(cuerpo)
+    for tanda in datos.get("pelo_tarjetas", []):
+        # Peinado y filtro van por nombre: PERSONAJES está antes que las funciones.
+        tanda = dict(tanda, peinado=globals()[tanda["peinado"]])
+        if "filtro" in tanda:
+            tanda["filtro"] = globals()[tanda["filtro"]]
+        _pelo_tarjetas(cuerpo, **tanda)
     _barro_y_polvo(cuerpo)
     print(quien, sorted(o.name for o in bpy.data.objects))
     return cuerpo, ojos
@@ -204,6 +246,14 @@ def _tenir(objeto, color, opaco=True):
         bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
         for enlace in list(bsdf.inputs["Alpha"].links):
             material.node_tree.links.remove(enlace)
+    # El relieve que traen el cargo y los borcegos de MakeHuman es un ruido de
+    # vetas largas: a fuerza 1 la tela parecía pelaje y el cuero, corteza. Queda
+    # apenas, y el relieve real lo pone la segunda UV (_uv_detalle).
+    for n in material.node_tree.nodes:
+        if n.type == "NORMAL_MAP" and n.name != "detalle":
+            n.inputs["Strength"].default_value = 0.15
+        if n.type == "BUMP":
+            n.inputs["Strength"].default_value = 0.1
     os.makedirs(TENIDAS, exist_ok=True)
     nombre = objeto.name.split(".", 1)[1] + "_tenido.png"
     tenida = bpy.data.images.new(nombre, ancho, alto, alpha=True)
@@ -238,23 +288,54 @@ def _meter_en_las_botas(cuerpo):
             p.x = c.x + (p.x - c.x) * (1 - 0.4 * t)
             p.y = c.y + (p.y - c.y) * (1 - 0.4 * t)
             v.co = inversa @ p
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if (mundo @ f.calc_center_median()).z < borde - 0.04], context="FACES")
+    # Se borra todo lo que queda por debajo del borde de la caña (medido en la
+    # bota evaluada, con sus modificadores): a altura fija por caras quedaban
+    # triángulos de botamanga asomando por el costado, como un parche de tela.
+    dg = bpy.context.evaluated_depsgraph_get()
+    bm_bota = bmesh.new()
+    bm_bota.from_object(botas, dg)
+    bm_bota.transform(botas.matrix_world)
+    borde_real = max(v.co.z for v in bm_bota.verts)
+    bm_bota.free()
+    # Los quads de la botamanga miden más de 10 cm: borrar caras (por centro o
+    # por vértice) dejaba o un parche colgando o media pantorrilla al aire. En
+    # vez de borrar, se meten: todo vértice por debajo del borde de la caña se
+    # clava a 2,5 cm del eje de la pantorrilla (el hueso calf, que sí está en el
+    # medio de la caña: el promedio de los vértices de la bota caía a un costado).
+    esqueleto = cuerpo.find_armature()
+    ejes = {}
+    for lado, hueso in ((1, "calf_l"), (-1, "calf_r")):
+        h = esqueleto.data.bones[hueso]
+        ejes[lado] = (esqueleto.matrix_world @ h.head_local, esqueleto.matrix_world @ h.tail_local)
+    for v in bm.verts:
+        p = mundo @ v.co
+        if p.z < borde_real + 0.035:
+            lado = 1 if p.x > 0 else -1
+            a, b = ejes[lado]
+            t = (p.z - a.z) / (b.z - a.z) if abs(b.z - a.z) > 1e-6 else 0.0
+            c = a.lerp(b, max(0.0, min(1.0, t)))
+            radio = Vector((p.x - c.x, p.y - c.y)).length
+            objetivo = 0.025
+            if radio > objetivo:
+                f = objetivo / radio
+                p.x = c.x + (p.x - c.x) * f
+                p.y = c.y + (p.y - c.y) * f
+            p.z = max(p.z, borde_real - 0.03)  # no baja más de 3 cm adentro
+            v.co = inversa @ p
     bm.to_mesh(pantalon.data)
     bm.free()
 
 
-SALIDA = "/Users/crove/dev/personal/isla-del-gorila/assets/modelos/personajes_realistas/"
+SALIDA = RAIZ + "assets/modelos/personajes_realistas/"
 SUBDIVIDIR = ("pants", "tank", "shirt", "boots", "gloves")
 ## Bolsillos y funda: cajas biseladas que con dos subdivisiones quedan como
 ## bolsas de tela o cuero (sin, el bisel de dos segmentos se veía escalonado).
-REDONDEAR = ("bolsillos", "funda")
+REDONDEAR = ("bolsillos", "funda", "mochila_lona")
 
 
-def exportar(quien):
-    """Escribe <quien>.gltf (con sus texturas en texturas/) para Godot."""
-    esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
-    for hueso in esqueleto.pose.bones:
-        hueso.matrix_basis.identity()
+def _subdividir(esqueleto):
+    """Las subdivisiones con que el personaje llega al juego (las usan exportar()
+    y los renders de control). Devuelve las mallas del personaje."""
     mallas = [o for o in bpy.data.objects if o.type == "MESH" and o.find_armature() == esqueleto]
     # El cuerpo y la ropa de MakeHuman son de pocos polígonos: una subdivisión
     # redondea las siluetas y los bordes (el pelo, las cejas y el equipo armado
@@ -269,13 +350,80 @@ def exportar(quien):
             sub = o.modifiers.new("Redondear", "SUBSURF")
             sub.levels = sub.render_levels = 2
             o.modifiers.move(len(o.modifiers) - 1, 0)
+    return mallas
+
+
+def exportar(quien):
+    """Escribe <quien>.gltf (con sus texturas en texturas/) para Godot."""
+    esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
+    for hueso in esqueleto.pose.bones:
+        hueso.matrix_basis.identity()
+    mallas = _subdividir(esqueleto)
     bpy.ops.object.select_all(action="DESELECT")
     for o in mallas + [esqueleto]:
         o.select_set(True)
+    con_detalle = _normales_para_exportar(mallas)
     bpy.ops.export_scene.gltf(
         filepath=SALIDA + quien + ".gltf", export_format="GLTF_SEPARATE", export_texture_dir="texturas",
         use_selection=True, export_apply=True, export_animations=False, export_skins=True,
     )
+    _normales_de_vuelta(con_detalle)
+    _verificar_exportado(SALIDA + quien + ".gltf")
+
+
+def _normales_para_exportar(mallas):
+    """Conecta el relieve propio de cada prenda (el que guardó _relieve_detalle)
+    en lugar del de detalle, solo durante la exportación. Devuelve lo que hay
+    que restaurar."""
+    cambiados = []
+    for o in mallas:
+        for material in o.data.materials:
+            if not material or "normal_previo" not in material:
+                continue
+            arbol = material.node_tree
+            bsdf = next(n for n in arbol.nodes if n.type == "BSDF_PRINCIPLED")
+            detalle = arbol.nodes.get("detalle")
+            previo = arbol.nodes.get(material["normal_previo"]) if material["normal_previo"] else None
+            if detalle is None or material in [c[0] for c in cambiados]:
+                continue
+            if previo is not None:
+                arbol.links.new(previo.outputs[0], bsdf.inputs["Normal"])
+            else:
+                # La prenda no traía relieve (la camisa): sin nada conectado.
+                for enlace in list(bsdf.inputs["Normal"].links):
+                    arbol.links.remove(enlace)
+            cambiados.append((material, detalle))
+    return cambiados
+
+
+def _normales_de_vuelta(cambiados):
+    for material, detalle in cambiados:
+        arbol = material.node_tree
+        bsdf = next(n for n in arbol.nodes if n.type == "BSDF_PRINCIPLED")
+        arbol.links.new(detalle.outputs["Normal"], bsdf.inputs["Normal"])
+
+
+def _verificar_exportado(ruta):
+    """Que el glTF esté entero: todas las texturas en disco, cada malla con
+    material y piel, ningún relieve de detalle exportado por error."""
+    import json
+    with open(ruta) as archivo:
+        g = json.load(archivo)
+    carpeta = os.path.dirname(ruta)
+    faltan = [i["uri"] for i in g.get("images", []) if not os.path.exists(os.path.join(carpeta, i["uri"]))]
+    sin_material = [m["name"] for m in g["meshes"] if any("material" not in p for p in m["primitives"])]
+    sin_piel = [n["name"] for n in g["nodes"] if "mesh" in n and "skin" not in n]
+    imagenes = [i["uri"] for i in g.get("images", [])]
+    detalle_exportado = [
+        m["name"] for m in g["materials"]
+        if "normalTexture" in m and m["normalTexture"].get("texCoord", 0) != 0
+    ]
+    problemas = {"texturas faltantes": faltan, "mallas sin material": sin_material, "mallas sin piel": sin_piel, "relieve de detalle exportado": detalle_exportado}
+    problemas = {k: v for k, v in problemas.items() if v}
+    tris = sum(a.get("count", 0) for m in g["meshes"] for p in m["primitives"] for a in [g["accessors"][p["indices"]]]) // 3
+    print(f"{os.path.basename(ruta)}: {len(g['meshes'])} mallas, {len(g['materials'])} materiales, {len(imagenes)} texturas, ~{tris} triángulos")
+    if problemas:
+        raise RuntimeError(f"exportación con problemas: {problemas}")
 
 
 
@@ -306,18 +454,54 @@ def _tapar_debajo_del_pantalon(cuerpo):
         inversa = mundo.inverted()
         puntos = [mundo @ v.co for v in musculosa.data.vertices]
         centro = sum(puntos, start=puntos[0] * 0) / len(puntos)
+        # Donde el borde queda por encima del pantalón (atrás, en la musculosa
+        # de ella asomaba la piel) se estiran los últimos 7 cm hacia abajo.
+        sectores = 24
+
+        def sector(p):
+            return int((np.arctan2(p.y - centro.y, p.x - centro.x) % (2 * np.pi)) / (2 * np.pi) * sectores) % sectores
+
+        bordes = [min((p.z for p in puntos if sector(p) == k), default=0.0) for k in range(sectores)]
+        bordes = _suavizar(bordes, 2)
+        # El borde del pantalón en cada sector (adelante está más abajo).
+        tela = [pantalon.matrix_world @ v.co for v in pantalon.data.vertices]
+        tela = [p for p in tela if p.z > arriba - 0.12]
+        cintura = _suavizar([max((p.z for p in tela if sector(p) == k), default=arriba) for k in range(sectores)], 2)
         for v, p in zip(musculosa.data.vertices, puntos):
-            t = min(max((arriba + 0.01 - p.z) / 0.06, 0.0), 1.0)
+            borde = bordes[sector(p)]
+            falta = borde - (cintura[sector(p)] - 0.035)
+            if falta > 0 and p.z < borde + 0.07:
+                p.z -= falta * (1 - (p.z - borde) / 0.07)
+                v.co = inversa @ p
+        # Se mete hacia adentro solo lo que ya tapa el pantalón: arriba de su
+        # borde, metida, dejaba ver la piel del cuerpo.
+        for v, p in zip(musculosa.data.vertices, puntos):
+            t = min(max((cintura[sector(p)] - 0.008 - p.z) / 0.04, 0.0), 1.0)
             if t > 0:
                 p.x = centro.x + (p.x - centro.x) * (1 - 0.12 * t)
                 p.y = centro.y + (p.y - centro.y) * (1 - 0.12 * t)
                 v.co = inversa @ p
-        # Lo que cuelga más abajo (la camisa de él) queda adentro del pantalón: se borra.
+        # Lo que cuelga más abajo (la camisa de él) queda adentro del pantalón: se
+        # borra, por sector y solo las caras enteras por debajo del borde: cortando
+        # a una altura fija (la de atrás, donde el pantalón es más alto) el borde
+        # dentado del corte asomaba adelante sobre el cinturón en la pose del juego.
         bm = bmesh.new()
         bm.from_mesh(musculosa.data)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (mundo @ f.calc_center_median()).z < arriba - 0.07], context="FACES")
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all((mundo @ v.co).z < cintura[sector(mundo @ v.co)] - 0.06 for v in f.verts)], context="FACES")
         bm.to_mesh(musculosa.data)
         bm.free()
+        # La piel de la cintura, tapada entre la musculosa y el pantalón, también
+        # se esconde: la tela va pegada y, subdividida, la piel la atravesaba
+        # (una franja dentada de piel justo arriba del pantalón).
+        tronco = {cuerpo.vertex_groups[h].index for h in ("pelvis", "spine_01", "spine_02") if h in cuerpo.vertex_groups}
+        puntos = [mundo @ v.co for v in musculosa.data.vertices]
+        bordes = _suavizar([min((p.z for p in puntos if sector(p) == k), default=0.0) for k in range(sectores)], 2)
+        cintura_piel = []
+        for v, p in zip(cuerpo.data.vertices, _posiciones(cuerpo)):
+            k = sector(p)
+            if bordes[k] - 0.01 < p.z < cintura[k] + 0.06 and sum(g.weight for g in v.groups if g.group in tronco) > 0.5:
+                cintura_piel.append(v.index)
+        grupo.add(cintura_piel, 1.0, "REPLACE")
 
 
 def _acortar_mangas(cuerpo, fraccion):
@@ -536,25 +720,28 @@ def _barro_y_polvo(cuerpo):
     def pantalon(p):
         rodilla = max(0.0, 1.0 - min((p - r).length for r in rodillas) / 0.13)
         abajo = min(max((z_rodilla - 0.22 - p.z) / 0.2, 0.0), 1.0) * 0.6
-        return min(1.0, 0.15 + rodilla + abajo)
+        return min(1.0, 0.45 + rodilla + abajo)
 
     def botas(p):
-        return min(1.0, 0.25 + max((0.13 - p.z) / 0.1, 0.0))
+        return min(1.0, 0.35 + max((0.13 - p.z) / 0.1, 0.0))
 
-    _ensuciar(cuerpo, "pants", pantalon, (0.15, 0.11, 0.08), 0.7)
-    _ensuciar(cuerpo, "boots", botas, (0.33, 0.26, 0.18), 0.75)
+    # Polvo seco claro por todo el pantalón (la máscara de manchas lo rompe) y
+    # barro más oscuro en las botas, como en la hoja de referencia.
+    _ensuciar(cuerpo, "pants", pantalon, (0.42, 0.36, 0.27), 0.55)
+    _ensuciar(cuerpo, "boots", botas, (0.3, 0.24, 0.17), 0.6)
 
 
-PBR = "/Users/crove/dev/personal/isla-del-gorila/assets/texturas/Isla_del_Gorila_PBR_4K/"
+PBR = RAIZ + "assets/texturas/Isla_del_Gorila_PBR_4K/"
 
 
-def _material_pbr(nombre, tamano=1024, metal=False, tono=None):
+def _material_pbr(nombre, tamano=1024, metal=False, tono=None, como=None):
     """Material con las texturas PBR del pack de la isla (color, rugosidad y el
     relieve pasado a normal map), achicadas a "tamano" para las piezas chicas.
     Las copias quedan en TENIDAS (las originales de 4K no van al juego)."""
-    if nombre in bpy.data.materials:
-        return bpy.data.materials[nombre]
-    material = bpy.data.materials.new(nombre)
+    como = como or nombre  # otro nombre: la misma tela con otro tono
+    if como in bpy.data.materials:
+        return bpy.data.materials[como]
+    material = bpy.data.materials.new(como)
     material.use_nodes = True
     nodos = material.node_tree
     bsdf = next(n for n in nodos.nodes if n.type == "BSDF_PRINCIPLED")
@@ -614,10 +801,45 @@ def _material_pbr(nombre, tamano=1024, metal=False, tono=None):
 # --- Accesorios (como en la referencia) ---------------------------------------
 
 
+def _material_liso(nombre, color, rugosidad):
+    """Material de un color, sin texturas (plástico, goma)."""
+    if nombre in bpy.data.materials:
+        return bpy.data.materials[nombre]
+    material = bpy.data.materials.new(nombre)
+    material.use_nodes = True
+    bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Roughness"].default_value = rugosidad
+    return material
+
+
+def _normales_afuera(bm):
+    """En cada isla cerrada de la malla, las normales hacia afuera. Blender
+    dibuja las dos caras y no se notaba; Godot descarta la de atrás y las cajas
+    con normales invertidas (fondo y esquinas de la mochila) salían negras.
+    Las tiras abiertas (correas) se dejan como están."""
+    vistos = set()
+    for cara in bm.faces:
+        if cara.index in vistos:
+            continue
+        isla, pila = [], [cara]
+        while pila:
+            f = pila.pop()
+            if f.index in vistos:
+                continue
+            vistos.add(f.index)
+            isla.append(f)
+            pila.extend(h for e in f.edges for h in e.link_faces if h.index not in vistos)
+        if all(len(e.link_faces) == 2 for f in isla for e in f.edges):
+            bmesh.ops.recalc_face_normals(bm, faces=isla)
+
+
 def _pieza(cuerpo, nombre, bm, hueso, material, baldosa):
     """Objeto nuevo con la malla bm, pegado a un hueso del esqueleto y con UV
     a escala real (la textura se repite cada "baldosa" metros)."""
     esqueleto = cuerpo.find_armature()
+    bm.faces.ensure_lookup_table()
+    _normales_afuera(bm)
     malla = bpy.data.meshes.new(nombre)
     uv = bm.loops.layers.uv.verify()
     for cara in bm.faces:
@@ -634,11 +856,51 @@ def _pieza(cuerpo, nombre, bm, hueso, material, baldosa):
     malla.materials.append(material)
     for cara in malla.polygons:
         cara.use_smooth = True
+    # Esquinas nítidas (más de 50°): con todo suave, una correa de sección
+    # rectangular parecía un tubo y las cajas, almohadones.
+    malla.set_sharp_from_angle(angle=np.radians(50))
     grupo = objeto.vertex_groups.new(name=hueso)
     grupo.add(range(len(malla.vertices)), 1.0, "REPLACE")
     objeto.parent = esqueleto
     objeto.modifiers.new("Armature", "ARMATURE").object = esqueleto
     return objeto
+
+
+def _seccion(centro, ancho, alto, n=16, redondez=4.0):
+    """Puntos de una sección (superelipse en el plano XY): redondez 2 es una
+    elipse; más alta, un rectángulo de esquinas redondeadas."""
+    puntos = []
+    for k in range(n):
+        t = 2 * np.pi * k / n
+        c, s = np.cos(t), np.sin(t)
+        x = ancho * np.sign(c) * abs(c) ** (2 / redondez)
+        y = alto * np.sign(s) * abs(s) ** (2 / redondez)
+        puntos.append(centro + Vector((x, y, 0)))
+    return puntos
+
+
+def _loft(bm, secciones, n=16, redondez=4.0):
+    """Sólido que pasa por las secciones (z, x, y, medio ancho, medio alto),
+    con tapas en las puntas."""
+    anillos = [[bm.verts.new(p) for p in _seccion(Vector((x, y, z)), a, h, n, redondez)] for z, x, y, a, h in secciones]
+    for a, b in zip(anillos, anillos[1:]):
+        for k in range(n):
+            bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    bm.faces.new(anillos[0])
+    bm.faces.new(list(reversed(anillos[-1])))
+
+
+def _tubo(bm, puntos, radio, n=8):
+    """Caño fino que sigue una línea de puntos (el guardamonte)."""
+    anillos = []
+    for i, p in enumerate(puntos):
+        adelante = (puntos[min(i + 1, len(puntos) - 1)] - puntos[max(i - 1, 0)]).normalized()
+        lado = Vector((1, 0, 0))
+        arriba = adelante.cross(lado).normalized()
+        anillos.append([bm.verts.new(p + (lado * np.cos(t) + arriba * np.sin(t)) * radio) for t in np.linspace(0, 2 * np.pi, n, endpoint=False)])
+    for a, b in zip(anillos, anillos[1:]):
+        for k in range(n):
+            bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
 
 
 def _caja(bm, centro, ancho, alto, fondo, angulo=0.0, bisel=0.008):
@@ -691,6 +953,36 @@ def _contorno(puntos, centro, z_bajo, z_alto, segmentos):
     return radios
 
 
+def _superficie(objeto, subdivision=1):
+    """Árbol para buscar sobre la superficie del objeto tal como se ve en el
+    juego (con la subdivisión que le agrega exportar())."""
+    modificador = objeto.modifiers.new("Temporal", "SUBSURF") if subdivision else None
+    if modificador:
+        modificador.levels = subdivision
+    bm = bmesh.new()
+    bm.from_object(objeto, bpy.context.evaluated_depsgraph_get())
+    bm.transform(objeto.matrix_world)
+    if modificador:
+        objeto.modifiers.remove(modificador)
+    return BVHTree.FromBMesh(bm)
+
+
+def _contorno_rayos(arbol, centro, z, segmentos, respaldo):
+    """Radio de la superficie en cada ángulo a la altura z (z puede ser función
+    del ángulo): donde la toca un rayo desde "centro" hacia afuera (la prenda
+    es una cáscara: desde adentro no hay otra pierna en el medio).
+    Con la malla rala, el radio por puntos quedaba hasta 2 cm afuera."""
+    radios = []
+    for k in range(segmentos):
+        t = 2 * np.pi * k / segmentos
+        altura = z(t) if callable(z) else z
+        direccion = Vector((np.cos(t), np.sin(t), 0.0))
+        origen = Vector((centro.x, centro.y, altura))
+        golpe = arbol.ray_cast(origen, direccion, 0.3)[0]
+        radios.append((golpe - Vector((centro.x, centro.y, altura))).length if golpe else respaldo[k])
+    return radios
+
+
 def _suavizar(valores, ancho):
     """Promedio móvil circular (los valores dan la vuelta)."""
     n = len(valores)
@@ -732,6 +1024,7 @@ def _accesorios(cuerpo, cuales):
     arriba = max(p.z for p in pp)
     cuero = _material_pbr("cuero_cinturon")
     metal = _material_pbr("metal_gastado", metal=True)
+    tela = _superficie(pantalon)
     if "cinturon" in cuales:
         # El borde del pantalón no es horizontal (adelante está más abajo): el
         # cinturón sigue la altura del borde en cada ángulo.
@@ -751,7 +1044,8 @@ def _accesorios(cuerpo, cuales):
         def debajo(t):
             return borde(t) - 0.045
 
-        radios = _suavizar(_contorno(cintura, centro, debajo, borde, n), 2)
+        radios = _contorno(cintura, centro, debajo, borde, n)
+        radios = _suavizar(_contorno_rayos(tela, centro, lambda t: borde(t) - 0.022, n, radios), 2)
         bm = bmesh.new()
         _banda(bm, centro, radios, debajo, borde, 0.003, 0.006)
         _pieza(cuerpo, "cinturon", bm, "pelvis", cuero, 0.2)
@@ -768,7 +1062,7 @@ def _accesorios(cuerpo, cuales):
         _pieza(cuerpo, "hebilla", bm, "pelvis", metal, 0.1)
         bm = bmesh.new()
         for grados in (215, 325, 160, 20):
-            sitio, t = en_la_cintura(grados, 0.03)
+            sitio, t = en_la_cintura(grados, 0.024)
             _caja(bm, sitio - Vector((0, 0, 0.03)), 0.08, 0.095, 0.04, angulo=t + np.pi / 2)
         # Cartucheras de cuero oscuro, como en la referencia.
         _pieza(cuerpo, "bolsillos", bm, "pelvis", _material_pbr("cuero_botas"), 0.3)
@@ -781,18 +1075,46 @@ def _accesorios(cuerpo, cuales):
             z = entrepierna + dz
             tramo = [p for p in pierna if abs(p.z - z) < 0.03]
             centro = sum(tramo, start=Vector()) / len(tramo)
-            radios = _contorno(tramo, centro, z - 0.015, z + 0.015, 32)
-            _banda(bm, centro, radios, z - 0.015, z + 0.015, 0.003, 0.005)
+            radios = _contorno_rayos(tela, centro, z, 32, _contorno(tramo, centro, z - 0.015, z + 0.015, 32))
+            _banda(bm, centro, radios, z - 0.019, z + 0.019, 0.002, 0.004)
         _pieza(cuerpo, "correas_muslo", bm, "thigh_r", cuero, 0.2)
         z = entrepierna - 0.11
         tramo = [p for p in pierna if abs(p.z - z) < 0.03]
         centro = sum(tramo, start=Vector()) / len(tramo)
-        radios = _contorno(tramo, centro, z - 0.02, z + 0.02, 32)
-        afuera = centro + Vector((-radios[16] - 0.022, 0.0, 0.0))  # ángulo 180°: hacia -x
+        radios = _contorno_rayos(tela, centro, z, 32, _contorno(tramo, centro, z - 0.02, z + 0.02, 32))
+        # Adelante y afuera del muslo (a 240°, girada 60° hacia adelante), como
+        # en la referencia: de frente se ve la cara ancha de la funda, no el canto.
+        giro = np.radians(60)
+        hacia = Vector((-np.cos(giro), -np.sin(giro), 0.0))
+        afuera = centro + hacia * (radios[21] + 0.024)
+
+        def girar(bm):
+            bmesh.ops.rotate(bm, verts=bm.verts[:], cent=Vector((afuera.x, afuera.y, z)), matrix=Matrix.Rotation(giro, 3, "Z"))
+        # Funda de cuero ahusada (más ancha arriba, donde entra la pistola), con
+        # solapa y broche; una correa la cuelga del cinturón.
         bm = bmesh.new()
-        _caja(bm, afuera, 0.035, 0.19, 0.075)
-        _caja(bm, afuera + Vector((0.0, 0.02, 0.115)), 0.028, 0.075, 0.032, bisel=0.006)  # culata
+        x, y = afuera.x, afuera.y + 0.01
+        _loft(bm, [(z - 0.10, x, y + 0.008, 0.016, 0.026), (z + 0.02, x, y, 0.02, 0.042), (z + 0.09, x, y - 0.004, 0.022, 0.047)], n=16, redondez=3.0)
+        _loft(bm, [(z + 0.06, x - 0.004, y - 0.02, 0.02, 0.024), (z + 0.1, x - 0.004, y - 0.02, 0.021, 0.026)], n=12, redondez=4.0)
+        cintura = arriba - 0.03  # el cinturón, en el borde del pantalón
+        _caja(bm, Vector((x + 0.016, y, (z + 0.09 + cintura) / 2)), 0.006, cintura - z - 0.09, 0.035, bisel=0.002)
+        girar(bm)
         _pieza(cuerpo, "funda", bm, "thigh_r", cuero, 0.2)
+        # Pistola de utilería (sin mecanismo): asoma la empuñadura y la cola de la corredera.
+        bm = bmesh.new()
+        _loft(bm, [(z + 0.08, x, y + 0.012, 0.013, 0.024), (z + 0.16, x, y + 0.022, 0.014, 0.026)], n=12, redondez=5.0)
+        _loft(bm, [(z + 0.155, x, y - 0.03, 0.012, 0.016), (z + 0.185, x, y - 0.03, 0.012, 0.016)], n=12, redondez=5.0)
+        girar(bm)
+        _pieza(cuerpo, "pistola", bm, "thigh_r", _material_liso("polimero_negro", (0.03, 0.03, 0.033), 0.65), 0.1)
+        bm = bmesh.new()
+        _caja(bm, Vector((x - 0.026, y - 0.02, z + 0.075)), 0.004, 0.012, 0.012, bisel=0.002)  # broche
+        girar(bm)
+        for dz in (-0.03, -0.19):  # hebillas de las correas, adelante del muslo
+            zz = entrepierna + dz
+            frente = min((p for p in pierna if abs(p.z - zz) < 0.03), key=lambda p: p.y)
+            frente.z = zz
+            _caja(bm, frente + Vector((0, -0.008, 0)), 0.03, 0.026, 0.005, bisel=0.002)
+        _pieza(cuerpo, "hebillas_muslo", bm, "thigh_r", _material_pbr("metal_gastado", metal=True), 0.1)
     esqueleto = cuerpo.find_armature()
     piel = _posiciones(cuerpo)
     if "reloj" in cuales:
@@ -865,6 +1187,16 @@ def _escote_abierto(cuerpo, profundidad=0.13, ancho=0.6):
     bm = bmesh.new()
     bm.from_mesh(camisa.data)
     mundo = camisa.matrix_world
+    # Primero se corta la tela justo por las dos líneas de la V (borrando caras
+    # enteras, con lo grandes que son, el escote quedaba dentado) y después se
+    # borra lo que queda adentro.
+    z0 = base - profundidad
+    normales = mundo.to_3x3().inverted().transposed()
+    for lado in (-1, 1):
+        frente = [f for f in bm.faces if (mundo @ f.calc_center_median()).y < 0 and (mundo @ f.calc_center_median()).z > z0 - 0.05]
+        geom = list({g for f in frente for g in (f, *f.edges, *f.verts)})
+        # El plano x = lado * ancho * (z - z0): normal (lado, 0, -ancho).
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=mundo.inverted() @ Vector((0, 0, z0)), plane_no=(normales @ Vector((lado, 0, -ancho))).normalized(), dist=0.0001)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if en_la_v(mundo @ f.calc_center_median())], context="FACES")
     bm.to_mesh(camisa.data)
     bm.free()
@@ -873,14 +1205,550 @@ def _escote_abierto(cuerpo, profundidad=0.13, ancho=0.6):
         grupo.remove([i for i, p in enumerate(_posiciones(cuerpo)) if en_la_v(p + Vector((0, 0, 0.015)))])
 
 
-def _correas_mochila(cuerpo, separacion=0.105, largo=0.27):
-    """Las correas de la mochila por delante: bajan desde arriba del hombro por
-    el pecho, apoyadas sobre la remera (o la piel)."""
+def _atlas_pelo(nombre, color, tamano=2048):
+    """El atlas de mechones del pack (10 mechones con transparencia, la raíz
+    arriba), teñido para un personaje. Devuelve el material y, por mechón, su
+    franja en "u" y hasta dónde llega la punta en "v"."""
+    if nombre in bpy.data.materials:
+        return bpy.data.materials[nombre], bpy.data.materials[nombre]["franjas"]
+    original = bpy.data.images.load(PBR + "pelo_castano_diff.png", check_existing=True)
+    if tuple(original.size) != (tamano, tamano):
+        original.scale(tamano, tamano)
+    px = np.array(original.pixels[:], dtype=np.float32).reshape(tamano, tamano, 4)
+    # Los pelos del atlas son finos: achicado, el alfa queda a medias (solo el
+    # 1 % opaco) y cada tarjeta se veía como una lámina translúcida y grisácea.
+    # Se empina: el cuerpo del mechón opaco, los bordes suaves.
+    px[..., 3] = np.clip((px[..., 3] - 0.06) / 0.3, 0.0, 1.0)
+    # La raíz (arriba del atlas) se desvanece: si no, cada tarjeta terminaba
+    # en un borde recto que se veía en la coronilla.
+    v = np.linspace(0.0, 1.0, tamano)[:, None]
+    px[..., 3] *= np.clip((0.985 - v) / 0.16, 0.0, 1.0)
+    alfa = px[..., 3]
+    # Franjas de cada mechón: columnas con pelo cerca de la raíz (arriba = v alto).
+    arriba = alfa[int(tamano * 0.9):int(tamano * 0.93)].max(axis=0) > 0.3
+    franjas, inicio = [], None
+    for x, hay in enumerate(list(arriba) + [False]):
+        if hay and inicio is None:
+            inicio = x
+        elif not hay and inicio is not None:
+            if x - inicio > tamano // 60:
+                columnas = alfa[:, inicio:x].max(axis=1) > 0.2
+                punta = int(np.argmax(columnas))  # primera fila (desde abajo) con pelo
+                # Con un margen hacia el hueco entre mechones: recortada justo en
+                # el cúmulo, la tarjeta quedaba llena de borde a borde (un rectángulo).
+                margen = tamano // 110
+                franjas.append((max(inicio - margen, 0) / tamano, min(x + margen, tamano) / tamano, punta / tamano))
+            inicio = None
+    luz = px[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    media = float(np.median(luz[alfa > 0.5]))
+    # Rango de brillo acotado: algunos mechones del atlas son mucho más claros
+    # y quedaban como manchas.
+    relativo = np.clip(luz / media, 0.55, 1.6)  # reflejos claros, como en la referencia
+    px[..., :3] = np.clip(np.array(color, dtype=np.float32) * relativo[..., None], 0, 1)
+    imagen = bpy.data.images.new(nombre, tamano, tamano, alpha=True)
+    imagen.pixels = px.ravel()
+    imagen.filepath_raw = TENIDAS + nombre + ".png"
+    imagen.file_format = "PNG"
+    imagen.save()
+    material = bpy.data.materials.new(nombre)
+    material.use_nodes = True
+    arbol = material.node_tree
+    bsdf = next(n for n in arbol.nodes if n.type == "BSDF_PRINCIPLED")
+    textura = arbol.nodes.new("ShaderNodeTexImage")
+    textura.image = imagen
+    arbol.links.new(textura.outputs["Color"], bsdf.inputs["Base Color"])
+    arbol.links.new(textura.outputs["Alpha"], bsdf.inputs["Alpha"])
+    bsdf.inputs["Roughness"].default_value = 0.6
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.15  # si no, se ve grisáceo
+    material["franjas"] = franjas
+    return material, franjas
+
+
+def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035):
+    """Pelo de tarjetas (tiras con un mechón del atlas) que nacen del pelo de
+    MakeHuman ("clave_base", que queda abajo de relleno): cada tira sale un poco
+    hacia afuera, va hacia donde dice "peinado(raíz, centro)" y cae por la
+    gravedad, ondulando de costado. "largo" es (mínimo, máximo) en metros;
+    "filtro(raíz, centro)" elige de qué zona nacen. Mientras están a menos de
+    "pegado" del pelo base avanzan sobre su superficie (cráneo o cola); más
+    lejos caen libres."""
+    base = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave_base in o.name)
+    esqueleto = cuerpo.find_armature()
+    centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0.01, 0.09))
+    material, franjas = _atlas_pelo(cuerpo.name.lower() + "_pelo_tarjetas", color)
+    azar = np.random.default_rng(semilla)
+    mundo = base.matrix_world
+    bm_base = bmesh.new()
+    bm_base.from_mesh(base.data)
+    bm_base.transform(mundo)
+    arbol = BVHTree.FromBMesh(bm_base)
+    raices = [(mundo @ v.co, (mundo.to_3x3() @ v.normal).normalized()) for v in base.data.vertices]
+    # Sin las raíces del borde de adelante (el pelo base baja hasta las cejas):
+    # ahí "hacia atrás" sobre la cabeza queda "hacia abajo", sobre la cara.
+    raices = [(r, n) for r, n in raices if not (r.y < centro.y - 0.03 and r.z < centro.z + 0.02) or filtro]
+    if filtro:
+        raices = [(r, n) for r, n in raices if filtro(r, centro)]
+    elegidas = azar.choice(len(raices), size=min(cantidad, len(raices)), replace=False)
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.verify()
+    abajo = Vector((0, 0, -1))
+    segmentos = 7
+    for i in elegidas:
+        raiz, normal = raices[i]
+        # Hacia afuera desde el centro de la cabeza (las normales del pelo base no
+        # son confiables: algunas miran hacia adentro y paraban mechones).
+        afuera = (raiz - centro).normalized()
+        direccion, gravedad = peinado(raiz, centro)
+        tangente = (direccion - afuera * direccion.dot(afuera)).normalized()
+        costado = tangente.cross(afuera).normalized()
+        mi_largo = azar.uniform(*largo)
+        paso = mi_largo / segmentos
+        fase = azar.uniform(0, 2 * np.pi)
+        esponja = azar.uniform(0.6, 1.2)  # cada mechón con su volumen (capas)
+        u0, u1, punta = franjas[azar.integers(len(franjas))]
+        p = raiz + afuera * 0.003
+        camino = []
+        for k in range(segmentos + 1):
+            t = k / segmentos
+            onda = costado * np.sin(fase + t * np.pi * ondas) * 0.011 * t
+            camino.append(p + onda)
+            # Cae de a poco según la gravedad de esa zona; cerca del pelo base
+            # avanza sobre su superficie (cráneo o cola), si no cae libre.
+            quiere = direccion.normalized() * (1 - gravedad * t) + abajo * (gravedad * t)
+            cerca, normal_cuero, _, distancia = arbol.find_nearest(p)
+            d = quiere.normalized()
+            if cerca is not None and distancia < pegado:
+                if normal_cuero.dot(p - centro) < 0:
+                    normal_cuero = -normal_cuero
+                sobre = quiere - normal_cuero * quiere.dot(normal_cuero)
+                if sobre.length > 1e-6:
+                    d = (sobre.normalized() + normal_cuero * volumen * (1 - t)).normalized()
+            p = p + d * paso
+            # Pegado al pelo base (no a una esfera: sobre la coronilla quedaba
+            # flotando) a una altura que crece con el volumen; pasado el borde
+            # (nuca, orejas) cuelga libre.
+            cerca, normal_cuero, _, distancia = arbol.find_nearest(p)
+            if cerca is not None and distancia < pegado:
+                if normal_cuero.dot(p - centro) < 0:
+                    normal_cuero = -normal_cuero
+                altura = 0.004 + 0.06 * volumen * t * esponja
+                encima = (p - cerca).dot(normal_cuero)
+                if encima < altura:
+                    p = cerca + normal_cuero * altura
+                elif encima > altura + 0.012:
+                    p = cerca + normal_cuero * (altura + 0.012)
+        angulo = azar.uniform(-0.2, 0.2)
+        giro = costado * np.cos(angulo) + afuera * np.sin(angulo)
+        filas = []
+        for k, q in enumerate(camino):
+            t = k / segmentos
+            a, b = bm.verts.new(q - giro * ancho / 2), bm.verts.new(q + giro * ancho / 2)
+            filas.append((a, b, 0.99 - (0.99 - punta) * t))
+        for (a, b, va), (c, d, vc) in zip(filas, filas[1:]):
+            cara = bm.faces.new((a, b, d, c))
+            for bucle, coord in zip(cara.loops, ((u0, va), (u1, va), (u1, vc), (u0, vc))):
+                bucle[uv].uv = coord
+    malla = bpy.data.meshes.new(nombre)
+    bm.to_mesh(malla)
+    bm.free()
+    objeto = bpy.data.objects.new(cuerpo.name + "." + nombre, malla)
+    bpy.context.scene.collection.objects.link(objeto)
+    malla.materials.append(material)
+    for cara in malla.polygons:
+        cara.use_smooth = True
+    grupo = objeto.vertex_groups.new(name="head")
+    grupo.add(range(len(malla.vertices)), 1.0, "REPLACE")
+    objeto.parent = esqueleto
+    objeto.modifiers.new("Armature", "ARMATURE").object = esqueleto
+    return objeto
+
+
+def _peinado_nicolas(raiz, centro):
+    """Ondulado medio largo, como en la referencia: arriba y adelante peinado
+    hacia atrás (casi sin caer, con volumen); a los costados por detrás de las
+    orejas y atrás, cayendo hasta la nuca. Devuelve (dirección, gravedad)."""
+    alto = raiz.z - centro.z
+    lado = 1.0 if raiz.x > 0 else -1.0
+    if raiz.y < centro.y - 0.02 and alto > -0.01:  # adelante, sobre la frente
+        return Vector((lado * 0.15, 1.0, 0.0)), 0.15
+    if alto > 0.03:  # coronilla
+        return Vector((lado * 0.12, 0.9, -0.3)), 0.4
+    if raiz.y < centro.y + 0.02:  # costados: hacia atrás, por encima de la oreja
+        return Vector((lado * 0.3, 0.9, -0.5)), 0.6
+    return Vector((lado * 0.15, 0.3, -1.0)), 0.9
+
+
+def _raices_sienes(raiz, centro):
+    """Mechones sueltos: nacen en el borde de adelante, a los costados de la frente."""
+    return raiz.y < centro.y - 0.02 and 0.05 < abs(raiz.x) < 0.08 and centro.z - 0.04 < raiz.z < centro.z + 0.05
+
+
+def _peinado_mechones(raiz, centro):
+    """Caen junto a la cara, apenas hacia afuera."""
+    return Vector((0.25 if raiz.x > 0 else -0.25, -0.15, -1.0)), 0.95
+
+
+def _raices_cola(raiz, centro):
+    """La cola de caballo: lo que está detrás y debajo del atado."""
+    return raiz.y > centro.y + 0.06 and raiz.z < centro.z + 0.04
+
+
+def _peinado_cola(raiz, centro):
+    """Hacia abajo por la superficie de la cola (que sale hacia atrás)."""
+    return Vector((0.0, 0.5, -1.0)), 0.5
+
+
+def _tela_del_color(prenda, tela, nombre):
+    """La tela del pack recoloreada al color medio de la prenda (como _tenir:
+    conserva la trama). Multiplicarla por un factor la dejaba gris verdosa."""
+    if nombre in bpy.data.materials:
+        return bpy.data.materials[nombre]
+    material = _material_pbr(tela, como=nombre)
+    nodo = next(n for n in prenda.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(-1, 4)[::97]
+    px = px[(px[:, 3] > 0.5) & (px[:, :3].sum(axis=1) > 0.15)]
+    color = np.median(px[:, :3], axis=0)
+    textura = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.startswith(tela + "_diff"))
+    origen = textura.image
+    ancho, alto = origen.size
+    pp = np.array(origen.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    luz = pp[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    pp[..., :3] = np.clip(color * np.clip(luz / np.median(luz), 0.5, 1.6)[..., None], 0, 1)
+    imagen = bpy.data.images.new(nombre + "_diff", ancho, alto)
+    imagen.pixels = pp.ravel()
+    imagen.filepath_raw = TENIDAS + nombre + "_diff.png"
+    imagen.file_format = "PNG"
+    imagen.save()
+    textura.image = imagen
+    return material
+
+
+def _tono_de(prenda, tela):
+    """Factor de color para que la tela del pack ("tela") quede del color de la
+    prenda: la mediana de la prenda teñida sobre la de la tela."""
+    def mediana(imagen):
+        px = np.array(imagen.pixels[:], dtype=np.float32).reshape(-1, 4)[::97]
+        # Sin lo transparente ni las zonas negras sin usar de la textura (en el
+        # pantalón son más de la mitad: la mediana daba negro).
+        px = px[(px[:, 3] > 0.5) & (px[:, :3].sum(axis=1) > 0.15)]
+        return np.median(px[:, :3], axis=0)
+    nodo = next(n for n in prenda.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    pack = bpy.data.images.load(TENIDAS + tela + "_diff.png", check_existing=True)
+    return tuple(float(v) for v in np.clip(mediana(nodo.image) / np.maximum(mediana(pack), 1e-3), 0, 3))
+
+
+def _parche(bm, arbol, centro, angulos, alturas, afuera=0.003, n=8):
+    """Panel que sigue la superficie de una prenda (cáscara alrededor de
+    "centro"): en cada ángulo y altura, donde la toca un rayo desde adentro,
+    un poco afuera. Para bolsillos y tapas."""
+    filas = []
+    for z in np.linspace(*alturas, n):
+        fila = []
+        for t in np.linspace(*angulos, n):
+            direccion = Vector((np.cos(t), np.sin(t), 0.0))
+            golpe, normal, _, _ = arbol.ray_cast(Vector((centro.x, centro.y, z)), direccion, 0.3)
+            if golpe is None:
+                golpe, normal = Vector((centro.x, centro.y, z)) + direccion * 0.1, direccion
+            if normal.dot(direccion) < 0:
+                normal = -normal
+            fila.append(bm.verts.new(golpe + normal * afuera))
+        filas.append(fila)
+    caras = []
+    for a, b in zip(filas, filas[1:]):
+        for k in range(n - 1):
+            caras.append(bm.faces.new((a[k], a[k + 1], b[k + 1], b[k])))
+    return caras
+
+
+def _dobladillo_mangas(cuerpo, radio=0.006):
+    """Dobladillo con grosor en el borde de las mangas cortas: un tubo que
+    recorre el borde cortado de cada manga, de la tela de la camisa."""
+    camisa = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "shirt" in o.name), None)
+    if camisa is None:
+        return
+    esqueleto = cuerpo.find_armature()
+    mundo = camisa.matrix_world
+    bm_camisa = bmesh.new()
+    bm_camisa.from_mesh(camisa.data)
+    bm_camisa.verts.ensure_lookup_table()
+    bm_camisa.normal_update()
+    bm = bmesh.new()
+    for lado in ("l", "r"):
+        hueso = esqueleto.data.bones["upperarm_" + lado]
+        a = esqueleto.matrix_world @ hueso.head_local
+        eje = (esqueleto.matrix_world @ hueso.tail_local - a).normalized()
+        # Bordes abiertos de la manga (lejos del torso, cerca del eje del brazo).
+        def de_la_manga(v):
+            p = mundo @ v.co
+            t = (p - a).dot(eje)
+            return 0.05 < t < 0.4 and (p - (a + eje * t)).length < 0.1
+        bordes = [e for e in bm_camisa.edges if e.is_boundary and all(de_la_manga(v) for v in e.verts)]
+        if not bordes:
+            continue
+        # Recorre el borde como un lazo ordenado.
+        vecinos = {}
+        for e in bordes:
+            for v, w in ((e.verts[0], e.verts[1]), (e.verts[1], e.verts[0])):
+                vecinos.setdefault(v, []).append(w)
+        inicio = bordes[0].verts[0]
+        lazo, previo, actual = [inicio], None, inicio
+        while True:
+            siguientes = [w for w in vecinos[actual] if w is not previo]
+            if not siguientes or siguientes[0] is inicio:
+                break
+            previo, actual = actual, siguientes[0]
+            lazo.append(actual)
+        if len(lazo) < 4:
+            continue
+        anillos = []
+        for v in lazo:
+            p = mundo @ v.co
+            n = (mundo.to_3x3() @ v.normal).normalized()
+            # Afuera y a lo largo del brazo: el tubo queda pegado al borde.
+            u = n
+            w = (eje - n * eje.dot(n)).normalized()
+            centro = p + n * 0.002 - w * radio * 0.5
+            anillos.append([bm.verts.new(centro + (u * np.cos(t) + w * np.sin(t)) * radio) for t in np.linspace(0, 2 * np.pi, 8, endpoint=False)])
+        for r1, r2 in zip(anillos, anillos[1:] + anillos[:1]):
+            for k in range(8):
+                bm.faces.new((r1[k], r1[(k + 1) % 8], r2[(k + 1) % 8], r2[k]))
+    bm_camisa.free()
+    if not bm.faces:
+        bm.free()
+        return
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    material = _tela_del_color(camisa, "camisa_oliva", "camisa_oliva_" + cuerpo.name.lower())
+    _copiar_pesos(_pieza(cuerpo, "dobladillos", bm, "spine_03", material, 0.25), camisa)
+
+
+def _pliegues(cuerpo, fuerza=0.011, tamano=0.055):
+    """Arrugas de la camisa: un desplazamiento con ruido, más fuerte en la
+    cintura y las axilas, nulo en el cuello y en los bordes (antes del
+    esqueleto y de la subdivisión, que lo suaviza)."""
+    camisa = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "shirt" in o.name), None)
+    if camisa is None:
+        return
+    esqueleto = cuerpo.find_armature()
+    cuello = (esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local).z
+    cintura = (esqueleto.matrix_world @ esqueleto.data.bones["spine_02"].head_local).z
+    axilas = [esqueleto.matrix_world @ esqueleto.data.bones["upperarm_" + l].head_local - Vector((0, 0, 0.06)) for l in ("l", "r")]
+    puntos = [camisa.matrix_world @ v.co for v in camisa.data.vertices]
+    abajo = min(p.z for p in puntos)
+    grupo = camisa.vertex_groups.new(name="pliegues")
+    for v, p in zip(camisa.data.vertices, puntos):
+        peso = 0.3
+        if p.z < cintura + 0.08:
+            peso = 1.0
+        if min((p - ax).length for ax in axilas) < 0.12:
+            peso = 1.0
+        if p.z > cuello - 0.06 or p.z < abajo + 0.04:
+            peso = 0.0
+        grupo.add([v.index], peso, "REPLACE")
+    textura = bpy.data.textures.new("pliegues_" + cuerpo.name.lower(), "CLOUDS")
+    textura.noise_scale = tamano
+    textura.noise_depth = 1
+    desplazar = camisa.modifiers.new("Pliegues", "DISPLACE")
+    desplazar.texture = textura
+    desplazar.texture_coords = "LOCAL"
+    desplazar.strength = fuerza
+    desplazar.mid_level = 0.5
+    desplazar.vertex_group = grupo.name
+    camisa.modifiers.move(len(camisa.modifiers) - 1, 0)
+
+
+def _bolsillos_de_tela(cuerpo):
+    """Bolsillos cargo a los costados de los muslos y, si hay camisa, dos de
+    pecho con tapa (como en la referencia). Siguen la prenda subdividida, de su
+    misma tela y color, y se doblan con ella."""
+    esqueleto = cuerpo.find_armature()
+    for clave, tela, piezas in (("pants", "cargo_sarga", "cargo"), ("shirt", "camisa_oliva", "pecho")):
+        prenda = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave in o.name), None)
+        if prenda is None:
+            continue
+        arbol = _superficie(prenda)
+        bm = bmesh.new()
+        cuerpos, tapas = [], []
+        if piezas == "cargo":
+            for lado, mitad in (("l", 0.0), ("r", np.radians(165))):
+                # Centro: el eje del muslo (la malla del pantalón es muy rala
+                # para promediar sus puntos a una altura).
+                cadera = esqueleto.matrix_world @ esqueleto.data.bones["thigh_" + lado].head_local
+                rodilla_p = esqueleto.matrix_world @ esqueleto.data.bones["calf_" + lado].head_local
+                rodilla = rodilla_p.z
+                centro = rodilla_p.lerp(cadera, 0.14 / (cadera.z - rodilla))
+                ancho = np.radians(30)
+                cuerpos += _parche(bm, arbol, centro, (mitad - ancho, mitad + ancho), (rodilla + 0.05, rodilla + 0.21), 0.006)
+                tapas += _parche(bm, arbol, centro, (mitad - ancho * 1.08, mitad + ancho * 1.08), (rodilla + 0.18, rodilla + 0.225), 0.011, n=6)
+        else:
+            cuello = (esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local).z
+            z = cuello - 0.17
+            centro = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+            for medio in (np.radians(270 - 22), np.radians(270 + 22)):
+                ancho = np.radians(9)
+                cuerpos += _parche(bm, arbol, centro, (medio - ancho, medio + ancho), (z - 0.06, z + 0.04), 0.004, n=6)
+                tapas += _parche(bm, arbol, centro, (medio - ancho * 1.1, medio + ancho * 1.1), (z + 0.02, z + 0.05), 0.008, n=5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.003)
+        material = _tela_del_color(prenda, tela, tela + "_" + cuerpo.name.lower())
+        _copiar_pesos(_pieza(cuerpo, "bolsillos_" + piezas, bm, "pelvis", material, 0.25), prenda)
+
+
+## Medido contra la hoja de referencia: lona oliva amarronada, cuero oscuro.
+COLOR_LONA = (0.42, 0.29, 0.19)
+COLOR_CUERO_MOCHILA = (0.5, 0.34, 0.25)
+
+
+def _tira(bm, camino, ancho, grosor):
+    """Cinta que sigue un camino de puntos, de "ancho" a lo largo de X y
+    "grosor" de espesor (tapa, correas de la mochila)."""
+    bordes = [(bm.verts.new(p - Vector((ancho / 2, 0, 0))), bm.verts.new(p + Vector((ancho / 2, 0, 0)))) for p in camino]
+    caras = [bm.faces.new((a, b, d, c)) for (a, b), (c, d) in zip(bordes, bordes[1:])]
+    bmesh.ops.recalc_face_normals(bm, faces=caras)
+    bmesh.ops.solidify(bm, geom=caras, thickness=grosor)
+
+
+def _camino_tapa(fondo, alto, hasta, afuera, radio=0.03):
+    """De atrás hacia adelante por arriba de la bolsa, dobla con un radio en la
+    esquina y baja por el frente hasta "hasta" (coordenadas y, z locales)."""
+    y_frente, z_arriba = fondo / 2 + afuera, alto / 2 + afuera
+    puntos = [Vector((0, -fondo / 2, z_arriba)), Vector((0, y_frente - radio, z_arriba))]
+    for t in np.linspace(0, np.pi / 2, 6)[1:]:
+        puntos.append(Vector((0, y_frente - radio + radio * np.sin(t), z_arriba - radio + radio * np.cos(t))))
+    puntos.append(Vector((0, y_frente, hasta)))
+    return puntos
+
+
+def _mochila(cuerpo, alto=0.36, ancho=0.24, fondo=0.13):
+    """Mochila de lona como la de la referencia: bolsa redondeada, un poco
+    vencida hacia abajo, con tapa, dos correas de cuero verticales con hebillas
+    que bajan por la tapa y el bolsillo frontal, bolsillos laterales con tapa,
+    fondo de cuero y manija. Va pegada al hueso del pecho alto, contra la
+    espalda. La lona se subdivide y se arruga al exportar (REDONDEAR)."""
+    esqueleto = cuerpo.find_armature()
+    pecho = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+    # Apoyada contra la prenda del torso (o la piel), 1 cm separada.
+    torso = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and ("shirt" in o.name or "tank" in o.name)), None)
+    golpe = _superficie(torso).ray_cast(pecho, Vector((0, 1, 0)), 0.4)[0] if torso else None
+    espalda = golpe.y if golpe else pecho.y + 0.1
+    centro = Vector((0.0, espalda + 0.012 + fondo / 2, pecho.z + 0.06))
+    lona = _material_pbr("lona_mochila", tono=COLOR_LONA)
+    cuero = _material_pbr("cuero_cinturon", tono=COLOR_CUERO_MOCHILA, como="cuero_mochila")
+    metal = _material_pbr("metal_gastado", metal=True)
+    piezas = {"lona": bmesh.new(), "cuero": bmesh.new(), "metal": bmesh.new()}
+    a2, f2 = ancho / 2, fondo / 2
+    # La bolsa: redondeada, más llena abajo (el peso la vence hacia adelante)
+    # y angosta arriba, donde la cierra la tapa.
+    # Sin estrechar hacia abajo: la panza dejaba una cara mirando al piso, que
+    # en el juego se veía como una franja negra sobre la base de cuero.
+    _loft(piezas["lona"], [
+        (-alto / 2, 0, 0.012, a2 + 0.002, f2 + 0.01), (-alto / 2 + 0.04, 0, 0.012, a2 + 0.004, f2 + 0.012),
+        (-alto / 2 + 0.14, 0, 0.012, a2 + 0.006, f2 + 0.014), (alto / 2 - 0.09, 0, 0.004, a2, f2 + 0.004),
+        (alto / 2 - 0.03, 0, -0.004, a2 - 0.012, f2 - 0.008), (alto / 2, 0, -0.008, a2 - 0.03, f2 - 0.02),
+    ], n=28, redondez=3.0)
+    # Tapa: cubre la parte de arriba y baja un tercio por el frente.
+    _tira(piezas["lona"], _camino_tapa(fondo, alto, alto / 2 - alto * 0.36, 0.004, radio=0.035), ancho - 0.01, 0.008)
+    # Bolsillo frontal ancho con su tapa, abajo; bolsillos laterales con tapa.
+    frente = f2 + 0.014
+    _caja(piezas["lona"], Vector((0, frente + 0.02, -alto / 2 + alto * 0.2)), ancho * 0.66, alto * 0.3, 0.04, bisel=0.012)
+    _tira(piezas["lona"], [Vector((0, frente + 0.012, -alto / 2 + alto * 0.37)), Vector((0, frente + 0.046, -alto / 2 + alto * 0.37)),
+                           Vector((0, frente + 0.046, -alto / 2 + alto * 0.27))], ancho * 0.68, 0.005)
+    for lado in (-1, 1):
+        x = lado * (a2 + 0.016)
+        _caja(piezas["lona"], Vector((x - lado * 0.004, 0.012, -alto / 2 + alto * 0.26)), 0.026, alto * 0.3, fondo * 0.6, bisel=0.008)
+        _caja(piezas["lona"], Vector((x + lado * 0.003, 0.012, -alto / 2 + alto * 0.45)), 0.038, 0.028, fondo * 0.66, bisel=0.004)
+    # Correas verticales de cuero sobre la tapa y el bolsillo, con hebillas.
+    for x in (-ancho * 0.22, ancho * 0.22):
+        camino = [p + Vector((x, 0, 0)) for p in _camino_tapa(fondo, alto, -alto / 2 + 0.05, 0.02, radio=0.04)]
+        camino[0] += Vector((0, -0.02, 0))
+        _tira(piezas["cuero"], camino, 0.024, 0.004)
+        for z in (alto / 2 - alto * 0.42, -alto / 2 + alto * 0.27):
+            _caja(piezas["metal"], Vector((x, f2 + 0.034, z)), 0.03, 0.026, 0.006, bisel=0.002)
+    # Fondo y esquinas de cuero por fuera de la bolsa (metidos debajo de su
+    # panza quedaban en un hueco en sombra y salían negros en el juego), manija arriba.
+    _caja(piezas["cuero"], Vector((0, 0.008, -alto / 2 + 0.006)), ancho + 0.012, 0.018, fondo + 0.036, bisel=0.004)
+    for lado in (-1, 1):
+        _caja(piezas["cuero"], Vector((lado * (a2 + 0.004), 0.008, -alto / 2 + 0.03)), 0.04, 0.055, fondo + 0.036, bisel=0.004)
+    manija = [Vector((0, -0.025 + 0.05 * t, alto / 2 + 0.004 + 0.022 * np.sin(np.pi * t))) for t in np.linspace(0, 1, 7)]
+    _tira(piezas["cuero"], manija, 0.02, 0.005)
+    for nombre, bm in piezas.items():
+        material = {"lona": lona, "cuero": cuero, "metal": metal}[nombre]
+        for v in bm.verts:
+            v.co += centro
+        objeto = _pieza(cuerpo, "mochila_" + nombre, bm, "spine_03", material, 0.3 if nombre == "lona" else 0.1)
+        if nombre == "lona":
+            # Arrugas de la lona (antes del esqueleto y de la subdivisión).
+            textura = bpy.data.textures.new("arrugas_mochila_" + cuerpo.name.lower(), "CLOUDS")
+            textura.noise_scale = 0.04
+            desplazar = objeto.modifiers.new("Arrugas", "DISPLACE")
+            desplazar.texture = textura
+            desplazar.texture_coords = "LOCAL"
+            desplazar.strength = 0.006
+            desplazar.mid_level = 0.5
+            objeto.modifiers.move(len(objeto.modifiers) - 1, 0)
+
+
+def _cordones(cuerpo, separacion=0.016, paso=0.022):
+    """Borcegos con cordones (como en la referencia): ojalillos de bronce a los
+    dos lados del frente de la caña y el cordón cruzado en X entre ellos. Los
+    pesos del esqueleto se copian de la bota, así se doblan con el tobillo."""
+    botas = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name)
+    puntos = [botas.matrix_world @ v.co for v in botas.data.vertices]
+    arriba = max(p.z for p in puntos)
+    ojalillos, cordon = bmesh.new(), bmesh.new()
+    for lado in (1, -1):
+        bota = [p for p in puntos if p.x * lado > 0.02]
+        cx = sum(p.x for p in bota) / len(bota)
+
+        def frente(x, z):
+            capa = [p for p in bota if abs(p.z - z) < 0.008 and abs(p.x - x) < 0.006]
+            return Vector((x, min(p.y for p in capa) - 0.002, z)) if capa else None
+
+        filas = []
+        for z in np.arange(0.075, arriba - 0.035, paso):
+            par = [frente(cx - separacion, z), frente(cx + separacion, z)]
+            if all(par):
+                filas.append(par)
+        for par in filas:
+            for p in par:
+                _anillo(ojalillos, p, 0.0045, 0.0045, 0.0025, 0.0022, eje=Vector((0, -1, 0)), segmentos=10)
+        for (a, b), (c, d) in zip(filas, filas[1:]):
+            for desde, hasta in ((a, d), (b, c)):
+                medio = (desde + hasta) / 2 + Vector((0, -0.003, 0))
+                _tubo(cordon, [desde, medio, hasta], 0.0024, n=6)
+    for nombre, bm, material in (
+        ("ojalillos", ojalillos, _material_liso("bronce_ojalillos", (0.6, 0.42, 0.2), 0.35)),
+        ("cordones", cordon, _material_liso("cordon", (0.42, 0.33, 0.2), 0.85)),
+    ):
+        _copiar_pesos(_pieza(cuerpo, nombre, bm, "foot_l", material, 0.05), botas)
+
+
+def _copiar_pesos(objeto, origen):
+    """Los pesos del esqueleto de cada vértice, copiados de lo más cercano de
+    "origen" (para que una pieza agregada se doble con la prenda de abajo)."""
+    objeto.vertex_groups.clear()
+    transferir = objeto.modifiers.new("Pesos", "DATA_TRANSFER")
+    transferir.object = origen
+    transferir.use_vert_data = True
+    transferir.data_types_verts = {"VGROUP_WEIGHTS"}
+    transferir.vert_mapping = "POLYINTERP_NEAREST"
+    with bpy.context.temp_override(object=objeto, active_object=objeto):
+        bpy.ops.object.datalayout_transfer(modifier=transferir.name)
+        bpy.ops.object.modifier_move_to_index(modifier=transferir.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=transferir.name)
+
+
+def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
+    """Las correas de la mochila: desde arriba del hombro bajan por el pecho,
+    apoyadas sobre la remera (o la piel), y abajo doblan por el costado hacia
+    la espalda (por debajo del brazo), donde se engancha la mochila. Llevan una
+    hebilla a la altura del pecho y se doblan con la prenda del torso."""
     torso = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and ("shirt" in o.name or "tank" in o.name))
     esqueleto = cuerpo.find_armature()
     cuello = (esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local).z
     puntos = [torso.matrix_world @ v.co for v in torso.data.vertices] + [p for p in _posiciones(cuerpo) if p.z < cuello]
     bm = bmesh.new()
+    hebillas = bmesh.new()
     for lado in (1, -1):
         x0 = separacion * lado
         franja = [p for p in puntos if abs(p.x - x0) < 0.012]
@@ -894,10 +1762,37 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.27):
         camino.reverse()
         # Una curva suave por esos puntos (la cinta va tirante: no sigue cada bulto
         # de la camisa ni salta entre la tela y la piel de la sisa).
+        if len(camino) < 3:
+            raise RuntimeError("correas de mochila: no hay puntos del torso en x=%.3f" % x0)
         zs = np.array([p.z for p in camino])
         curva = np.polyfit(zs, [p.y for p in camino], 2)
         for p in camino:
             p.y = float(np.polyval(curva, p.z)) - 0.004
+        # Abajo: rodea el costado hacia atrás siguiendo el contorno del torso.
+        z0 = camino[0].z
+        # Solo la prenda del torso: en pose A los brazos pasan a esta altura.
+        capa = [torso.matrix_world @ v.co for v in torso.data.vertices]
+        capa = [p for p in capa if abs(p.z - z0) < 0.015 and abs(p.x) < 0.22]
+        centro = sum(capa, start=Vector()) / len(capa)
+        centro.z = z0
+        inicio = np.arctan2(camino[0].y - centro.y, camino[0].x - centro.x)
+        vuelta = []
+        for grados in range(12, 72, 12):
+            t = inicio + lado * np.radians(grados)  # hacia el costado de su lado y atrás
+            direccion = Vector((np.cos(t), np.sin(t), 0))
+            cerca = [p for p in capa if (Vector((p.x - centro.x, p.y - centro.y, 0)).normalized() - direccion).length < 0.25]
+            if not cerca:
+                continue
+            r = max(Vector((p.x - centro.x, p.y - centro.y, 0)).length for p in cerca) + 0.008
+            vuelta.append(Vector((centro.x, centro.y, z0 - 0.018 * len(vuelta))) + direccion * r)
+        camino = list(reversed(vuelta)) + camino
+        # Termina en la esquina de abajo de la bolsa (ver _mochila: 13 cm detrás
+        # y 10 cm arriba del hueso del pecho; la bolsa mide unos 40 cm de alto).
+        bolsa = bpy.data.objects[cuerpo.name + ".mochila_lona"]
+        caja = [bolsa.matrix_world @ Vector(c) for c in bolsa.bound_box]
+        anclaje = Vector((lado * 0.12, min(p.y for p in caja) + 0.03, min(p.z for p in caja) + 0.05))
+        camino.insert(0, (camino[0] + anclaje) / 2 + Vector((0, 0, -0.01)))
+        camino.insert(0, anclaje)
         # Por arriba del hombro, de adelante hacia atrás: lo más alto de cada punto.
         y0 = camino[-1].y
         hombro = []
@@ -909,19 +1804,34 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.27):
             curva = np.polyfit([p.y for p in hombro], [p.z for p in hombro], 2)
             for p in hombro:
                 p.z = float(np.polyval(curva, p.y))
+        n_hombro = len(hombro)
         camino += hombro
+        # Sin esquinas: donde la cinta pasa del pecho a la vuelta por el costado
+        # quedaba un codo en ángulo recto.
+        for _ in range(4):
+            camino = [camino[0]] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(1, len(camino) - 1)] + [camino[-1]]
+        # Cinta de 4 cm: el ancho va de costado respecto del avance y de "afuera"
+        # (afuera es arriba sobre el hombro y hacia el lado contrario al torso el resto).
         bordes = []
-        for p in camino:
-            bordes.append((bm.verts.new(p + Vector((-0.02, 0, 0))), bm.verts.new(p + Vector((0.02, 0, 0)))))
+        for i, p in enumerate(camino):
+            avance = (camino[min(i + 1, len(camino) - 1)] - camino[max(i - 1, 0)]).normalized()
+            afuera = Vector((0, 0, 1)) if i >= len(camino) - n_hombro else Vector((p.x - centro.x, p.y - centro.y, 0)).normalized()
+            ancho = avance.cross(afuera).normalized() * 0.02
+            bordes.append((bm.verts.new(p - ancho), bm.verts.new(p + ancho)))
         for (a, b), (c, d) in zip(bordes, bordes[1:]):
             bm.faces.new((a, b, d, c))
+        # Hebilla a mitad del pecho.
+        pecho = camino[len(vuelta):len(camino) - n_hombro]
+        medio = pecho[len(pecho) // 2]
+        _caja(hebillas, medio + Vector((0, -0.006, 0)), 0.048, 0.03, 0.006, bisel=0.002)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
+    _copiar_pesos(_pieza(cuerpo, "hebillas_mochila", hebillas, "spine_03", _material_pbr("metal_gastado", metal=True), 0.1), torso)
     if PERSONAJES[cuerpo.name.lower()].get("correas_cuero"):
         material = _material_pbr("cuero_cinturon")
     else:
         material = _material_pbr("cinta_nylon", tono=(0.55, 0.5, 0.42))
-    _pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2)
+    _copiar_pesos(_pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2), torso)
 
 
 ## Relieve de las texturas del pack de la isla sobre cada prenda (lo usa
@@ -936,6 +1846,37 @@ DETALLE = {
 }
 
 
+def _relieve_detalle(objeto, pack, capa):
+    """El normal map de la tela del pack sobre la prenda, con la UV "capa" (a
+    escala real), sumado al relieve propio de la prenda. En el juego lo hace
+    modelo_humano.gd; acá es para que los renders de control lo muestren."""
+    material = objeto.data.materials[0]
+    arbol = material.node_tree
+    bsdf = next(n for n in arbol.nodes if n.type == "BSDF_PRINCIPLED")
+    imagen = next(n.image for n in pack.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and "_normal" in n.image.name)
+    uv = arbol.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = capa
+    textura = arbol.nodes.new("ShaderNodeTexImage")
+    textura.image = imagen
+    arbol.links.new(uv.outputs["UV"], textura.inputs["Vector"])
+    normal = arbol.nodes.new("ShaderNodeNormalMap")
+    normal.name = "detalle"  # _tenir apaga los otros relieves, no este
+    normal.uv_map = capa
+    normal.inputs["Strength"].default_value = 0.6
+    arbol.links.new(textura.outputs["Color"], normal.inputs["Color"])
+    # El nodo Normal Map no acepta otro normal de entrada (no se encadenan):
+    # en Blender se ve solo el detalle y el relieve de MakeHuman queda guardado
+    # para volver a conectarlo al exportar (en el juego el detalle lo agrega
+    # modelo_humano.gd con la segunda UV; si se exportara este, iría estirado
+    # sobre la primera UV y encima duplicado).
+    material["normal_previo"] = bsdf.inputs["Normal"].links[0].from_node.name if bsdf.inputs["Normal"].is_linked else ""
+    arbol.links.new(normal.outputs["Normal"], bsdf.inputs["Normal"])
+    # Tela mate; cuero algo brillante (el 0,7 parejo de MakeHuman dejaba
+    # todo plástico).
+    es_cuero = any(k in objeto.name for k in ("boots", "gloves"))
+    bsdf.inputs["Roughness"].default_value = 0.55 if es_cuero else 0.85
+
+
 def _uv_detalle(cuerpo):
     """Segunda UV ("detalle") a escala real en cada prenda, proyectada desde
     los seis lados (como las piezas nuevas), y el normal map de su textura."""
@@ -944,9 +1885,10 @@ def _uv_detalle(cuerpo):
         if clave is None:
             continue
         textura, baldosa = DETALLE[clave]
-        _material_pbr(textura)  # deja <textura>_normal.png en TENIDAS
+        pack = _material_pbr(textura)  # deja <textura>_normal.png en TENIDAS
         malla = objeto.data
         capa = malla.uv_layers.new(name="detalle")
+        _relieve_detalle(objeto, pack, "detalle")
         mundo = objeto.matrix_world
         for cara in malla.polygons:
             n = mundo.to_3x3() @ cara.normal

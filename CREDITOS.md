@@ -43,6 +43,5 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Texturas de las ruinas y el puente: Mossy Stone Wall, Weathered Planks | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/mossy_stone_wall/`, `assets/texturas/weathered_planks/` |
 | Cofre del tesoro: "Treasure Chest" | Poly Haven | CC0 | https://polyhaven.com/a/treasure_chest | `assets/modelos/tesoro/` |
 | Velero de escape: "Yacht" (texturas achicadas a 2048/1024 px) | MesXwi (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/yacht-ae42c1609c25412cbfe40baf9728d987 | `assets/modelos/velero/` |
-| Mochila: "VINTAGE MILITARY BACKPACK" | pixabar (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/vintage-military-backpack-dce182b7965546118df059f90df497dc | `assets/modelos/mochila/` |
 | Bote de remos (botes rotos de la playa): "Rowboat" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/dt1yhb5AYXD | `assets/modelos/playa/bote.glb` |
 | Coco: "Coconut" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/fY5jzVAVuCl | `assets/modelos/playa/coco.glb` |
