@@ -155,9 +155,13 @@ static func luces_de_estudio(donde: Node) -> void:
 	ambiente.ambient_light_energy = 0.55
 	ambiente.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	ambiente.tonemap_mode = Environment.TONE_MAPPER_AGX
+	# Blanco de AgX en 6: las docs lo recomiendan para luz fotorrealista.
+	ambiente.tonemap_agx_white = 6.0
 	ambiente.ssao_enabled = true
 	ambiente.ssao_radius = 0.4
 	ambiente.ssao_intensity = 1.5
+	# Que la oclusión se note también bajo luz directa (comisuras, pliegues).
+	ambiente.ssao_light_affect = 0.2
 	var mundo := WorldEnvironment.new()
 	mundo.environment = ambiente
 	donde.add_child(mundo)
@@ -248,8 +252,9 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 		material.cull_mode = BaseMaterial3D.CULL_BACK
 		# Un poco brillante: en la selva, con calor (como en la referencia).
+		# Specular 0.5: el valor físico (las docs de Godot piden no tocarlo).
 		material.roughness = 0.52
-		material.metallic_specular = 0.4
+		material.metallic_specular = 0.5
 		material.subsurf_scatter_enabled = true
 		material.subsurf_scatter_skin_mode = true
 		material.subsurf_scatter_strength = 0.35
@@ -260,6 +265,10 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.roughness = 0.1
 		# (Con más reflejo, el cielo del estudio aclaraba el iris hasta el gris.)
 		material.metallic_specular = 0.45
+		# Capa húmeda: un brillo chico y nítido encima, como el de la córnea.
+		material.clearcoat_enabled = true
+		material.clearcoat = 1.0
+		material.clearcoat_roughness = 0.05
 		return
 	if "eyebrow" in nombre or "eyelashes" in nombre:
 		# La textura de las cejas venía puesta también como relieve. Más
@@ -278,8 +287,14 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.alpha_hash_scale = 1.5
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		material.normal_enabled = false
-		material.roughness = 0.7
-		material.metallic_specular = 0.12
+		# Banda de brillo a lo largo del mechón (anisotropía) y luz que lo
+		# atraviesa de atrás. Con más specular el reflejo del cielo lo volvía gris.
+		material.roughness = 0.5
+		material.metallic_specular = 0.18
+		material.anisotropy_enabled = true
+		material.anisotropy = 0.6
+		material.backlight_enabled = true
+		material.backlight = Color(0.3, 0.18, 0.1)
 		return
 	if "short02" in nombre or "ponytail" in nombre:
 		# El pelo: transparente con prepaso de profundidad (el borde con la frente

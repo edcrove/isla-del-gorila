@@ -57,8 +57,12 @@ PERSONAJES = {
             "mouth-scale-horiz-incr": 0.3,
             "chin-prominent-incr": 0.2, "chin-width-decr": 0.35, "chin-height-incr": 0.3,
         },
-        # Piel tostada (medida en el recuadro ROSTRO: más saturada que la de MakeHuman).
-        "bronceado": (0.93, 0.77, 0.66),
+        # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
+        # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
+        "bronceado": (0.6, 0.58, 0.61),
+        # Labios rosado oscuro: con el rosado de siempre, sobre la piel más
+        # tostada parecían pintados de un labial claro.
+        "labios": (0.68, 0.52, 0.52),
         # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
         "pecas": 0.4,
         # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
@@ -146,8 +150,9 @@ PERSONAJES = {
             "mouth-upperlip-volume-decr": 0.4, "mouth-lowerlip-volume-decr": 0.45, "mouth-scale-horiz-incr": 0.15,
             "chin-height-incr": 0.3, "chin-jaw-drop-incr": 0.2,
         },
-        # Piel tostada (medida en el recuadro ROSTRO: más saturada que la de MakeHuman).
-        "bronceado": (0.88, 0.7, 0.59),
+        # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
+        # la anterior quedaba naranja; el naranja venía del color, no del SSS).
+        "bronceado": (0.81, 0.7, 0.65),
         "arrugas": {"surcos": 1.0},
         "labios": (0.84, 0.68, 0.64),  # apagados, casi tapados por el bigote
         "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
@@ -252,7 +257,7 @@ def crear(quien):
     if datos.get("barba"):
         _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
     elif "bronceado" in datos:
-        _barba(cuerpo, fuerza=0.0, bronceado=datos["bronceado"])
+        _barba(cuerpo, fuerza=0.0, bronceado=datos["bronceado"], color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
     if "arrugas" in datos:
         _arrugas(cuerpo, **datos["arrugas"])
     if "ceja_pintada" in datos:
@@ -897,7 +902,7 @@ def _poros(cuerpo, pecas=0.0):
         mascara, pelitos = _BARBAS[cuerpo.name]
         relieve += mascara * pelitos * 2.5
     if cuerpo.name in _ARRUGAS:
-        relieve -= _ARRUGAS[cuerpo.name] * 6.0  # surcos hundidos
+        relieve -= _ARRUGAS[cuerpo.name] * 3.0  # surcos hundidos (más hondos, el borde brillaba blanco)
     dx = (np.roll(relieve, -1, 1) - np.roll(relieve, 1, 1)) * 0.22
     dy = (np.roll(relieve, -1, 0) - np.roll(relieve, 1, 0)) * 0.22
     n = np.dstack([-dx, -dy, np.ones_like(relieve)])

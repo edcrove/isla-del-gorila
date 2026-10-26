@@ -31,7 +31,7 @@ func _init() -> void:
 				elif c.s < 0.25:
 					# Blanco del ojo: más limpio y apenas cálido, pero no blanco
 					# puro (dentro de la órbita casi siempre está en sombra).
-					c = Color.from_hsv(0.08, c.s * 0.7, minf(c.v * 0.95, 0.68), c.a)
+					c = Color.from_hsv(0.07, maxf(c.s * 0.7, 0.06), minf(c.v * 0.85, 0.58), c.a)
 				imagen.set_pixel(x, y, c)
 		imagen.save_png(CARPETA + nombre)
 	quit()
