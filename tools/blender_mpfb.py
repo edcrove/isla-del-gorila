@@ -44,31 +44,53 @@ PERSONAJES = {
             "l-upperarm-muscle-incr": 0.6, "r-upperarm-muscle-incr": 0.6,
             "l-upperarm-shoulder-muscle-incr": 0.4, "r-upperarm-shoulder-muscle-incr": 0.4,
             "l-lowerarm-muscle-incr": 0.3, "r-lowerarm-muscle-incr": 0.3, "torso-muscle-dorsi-incr": 0.25,
-            "mouth-upperlip-volume-incr": 0.35, "mouth-lowerlip-volume-incr": 0.3,
-            "l-cheek-bones-incr": 0.3, "r-cheek-bones-incr": 0.3,
-            # Cara ovalada (la de MakeHuman es redonda).
-            "head-scale-horiz-decr": 0.15, "l-cheek-volume-decr": 0.35, "r-cheek-volume-decr": 0.35,
-            "chin-width-decr": 0.2,
+            # La cara del recuadro ROSTRO: ovalada y larga, mentón angosto,
+            # pómulos altos, ojos almendrados con el párpado algo caído, cejas
+            # bajas, nariz recta y fina, y labios carnosos con el arco marcado.
+            "head-oval": 0.6, "head-scale-vert-incr": 0.15, "head-scale-horiz-decr": 0.25,
+            "eyebrows-trans-down": 0.3, "eyebrows-trans-forward": 0.3,
+            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, "l-eye-scale-incr": 0.15, "r-eye-scale-incr": 0.15,
+            "nose-scale-vert-incr": 0.3, "nose-point-width-decr": 0.4, "nose-trans-forward": 0.3, "nose-width1-decr": 0.15,
+            "nose-hump-decr": 0.2,
+            "l-cheek-bones-incr": 0.5, "r-cheek-bones-incr": 0.5, "l-cheek-volume-decr": 0.3, "r-cheek-volume-decr": 0.3,
+            "mouth-upperlip-volume-incr": 0.5, "mouth-lowerlip-volume-incr": 0.6, "mouth-cupidsbow-incr": 0.5,
+            "mouth-scale-horiz-incr": 0.3,
+            "chin-prominent-incr": 0.2, "chin-width-decr": 0.35, "chin-height-incr": 0.3,
         },
-        "bronceado": (0.98, 0.88, 0.78),
-        "pecas": 0.25,
-        # Como en la referencia: mechones sueltos junto a la cara y una cola más
-        # llena y ondulada, con tarjetas sobre ponytail01 (castaño con cobrizo).
+        # Piel tostada (medida en el recuadro ROSTRO: más saturada que la de MakeHuman).
+        "bronceado": (0.93, 0.77, 0.66),
+        # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
+        "pecas": 0.4,
+        # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
+        # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
+        "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
+        # Cejas castaño oscuro llenas, como en el recuadro ROSTRO.
+        "ceja_pintada": (0.1, 0.066, 0.048),
+        # Como en la referencia: mechones sueltos junto a la cara, una cola más
+        # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
+        # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
+        # oscuro: el cobrizo de antes era mucho más rojo que el del recuadro ROSTRO).
         "pelo_tarjetas": [
             {
-                "clave_base": "ponytail01", "color": (0.24, 0.13, 0.075), "cantidad": 16, "largo": (0.08, 0.13),
-                "ancho": 0.018, "volumen": 0.15, "ondas": 2.0, "peinado": "_peinado_mechones",
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 30, "largo": (0.1, 0.19),
+                "ancho": 0.022, "volumen": 0.15, "ondas": 2.0, "peinado": "_peinado_mechones",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
+                "amplitud": 0.02,
             },
             {
-                "clave_base": "ponytail01", "color": (0.24, 0.13, 0.075), "cantidad": 90, "largo": (0.2, 0.32),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 90, "largo": (0.2, 0.32),
                 "ancho": 0.026, "volumen": 0.3, "ondas": 3.0, "peinado": "_peinado_cola",
                 "filtro": "_raices_cola", "nombre": "cola", "semilla": 3, "pegado": 0.05,
+            },
+            {
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 160, "largo": (0.1, 0.16),
+                "ancho": 0.02, "volumen": 0.1, "ondas": 1.5, "peinado": "_peinado_copete",
+                "filtro": "_raices_copete", "nombre": "copete", "semilla": 4, "pegado": 0.12,
             },
         ],
         "piel": "skins/toigo_light_skin_female_bronze/toigo_light_skin_female_bronze.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
-        "cejas": "eyebrows/eyebrow010/eyebrow010.mhclo",
+        "cejas": "eyebrows/eyebrow002/eyebrow002.mhclo",
         "pestanas": "eyelashes/eyelashes02/eyelashes02.mhclo",
         "pelo": "hair/ponytail01/ponytail01.mhclo",
         "ropa": [
@@ -85,7 +107,7 @@ PERSONAJES = {
             "cortu_cargo_pants": (0.19, 0.155, 0.11),
             "mindfront_shoes_biker_boots_female": (0.13, 0.085, 0.055),
             "toigo_gloves_short": (0.22, 0.14, 0.10),
-            "ponytail01": (0.25, 0.15, 0.09),
+            "ponytail01": (0.16, 0.1, 0.065),
         },
         "sin_dedos": True,
         "accesorios": ("cinturon", "funda", "collar", "correas_mochila"),
@@ -107,10 +129,30 @@ PERSONAJES = {
             "l-lowerarm-muscle-incr": 0.7, "r-lowerarm-muscle-incr": 0.7,
             "neck-scale-horiz-incr": 0.3, "chin-width-incr": 0.4, "chin-prominent-incr": 0.25,
             "chin-bones-incr": 0.35,
+            # La cara del recuadro ROSTRO: larga y rectangular, cejas bajas y
+            # adelantadas (ceño), ojos entrecerrados y hundidos, nariz larga y
+            # recta con algo de caballete, pómulos altos, mejillas chupadas y
+            # labios finos.
+            "head-rectangular": 0.5, "head-oval": 0.3, "head-scale-vert-incr": 0.2, "head-scale-horiz-decr": 0.15,
+            "forehead-nubian-incr": 0.3,
+            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.45, "eyebrows-angle-down": 0.3,
+            "l-eye-height2-decr": 0.75, "r-eye-height2-decr": 0.75, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
+            "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-eyefold-down": 0.8, "r-eye-eyefold-down": 0.8,
+            "l-eye-height1-decr": 0.4, "r-eye-height1-decr": 0.4, "l-eye-height3-decr": 0.4, "r-eye-height3-decr": 0.4,
+            "nose-scale-vert-incr": 0.45, "nose-scale-depth-incr": 0.5, "nose-hump-incr": 0.2,
+            "nose-point-width-decr": 0.25, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
+            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-decr": 0.7, "r-cheek-volume-decr": 0.7,
+            "l-cheek-inner-decr": 0.4, "r-cheek-inner-decr": 0.4,
+            "mouth-upperlip-volume-decr": 0.4, "mouth-lowerlip-volume-decr": 0.45, "mouth-scale-horiz-incr": 0.15,
+            "chin-height-incr": 0.3, "chin-jaw-drop-incr": 0.2,
         },
+        # Piel tostada (medida en el recuadro ROSTRO: más saturada que la de MakeHuman).
+        "bronceado": (0.88, 0.7, 0.59),
+        "arrugas": {"surcos": 1.0},
+        "labios": (0.84, 0.68, 0.64),  # apagados, casi tapados por el bigote
         "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
-        "cejas": "eyebrows/eyebrow001/eyebrow001.mhclo",
+        "cejas": "eyebrows/eyebrow009/eyebrow009.mhclo",
         "pestanas": "eyelashes/eyelashes01/eyelashes01.mhclo",
         "pelo": "hair/short02/short02.mhclo",
         "ropa": [
@@ -126,16 +168,27 @@ PERSONAJES = {
         "accesorios": ("cinturon", "funda", "reloj", "collar", "correas_mochila"),
         # En la referencia las correas de la mochila de Nicolás son de cuero.
         "correas_cuero": True,
-        # Pelo ondulado medio largo hecho con tarjetas sobre short02.
-        "pelo_tarjetas": [{
-            "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 420, "largo": (0.08, 0.15),
-            "ancho": 0.022, "volumen": 0.25, "ondas": 3.0, "peinado": "_peinado_nicolas", "pegado": 0.08,
-        }],
+        # Pelo ondulado medio largo hecho con tarjetas sobre short02 (tapa media
+        # oreja y llega al cuello de la camisa), con unos mechones que caen
+        # sobre la frente hacia su derecha, como en el recuadro ROSTRO.
+        "pelo_tarjetas": [
+            {
+                "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 650, "largo": (0.12, 0.21),
+                "ancho": 0.021, "volumen": 0.28, "ondas": 3.0, "peinado": "_peinado_nicolas", "pegado": 0.08,
+                "amplitud": 0.025,
+            },
+            {
+                "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 14, "largo": (0.06, 0.1),
+                "ancho": 0.018, "volumen": 0.25, "ondas": 2.5, "peinado": "_peinado_flequillo",
+                "filtro": "_raices_flequillo", "nombre": "flequillo", "semilla": 5, "pegado": 0.025,
+                "amplitud": 0.015,
+            },
+        ],
         "tenir": {
             "elvs_male_shirt_untucked_bd1": (0.35, 0.34, 0.27),
             "cortu_cargo_pants": (0.19, 0.155, 0.11),
             "mindfront_shoes_biker_boots_male": (0.13, 0.085, 0.055),
-            "short02": (0.17, 0.125, 0.095),
+            "short02": (0.2, 0.15, 0.115),
         },
     },
 }
@@ -197,9 +250,13 @@ def crear(quien):
     _cordones(cuerpo)
     _tapar_debajo_del_pantalon(cuerpo)
     if datos.get("barba"):
-        _barba(cuerpo)
+        _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
     elif "bronceado" in datos:
         _barba(cuerpo, fuerza=0.0, bronceado=datos["bronceado"])
+    if "arrugas" in datos:
+        _arrugas(cuerpo, **datos["arrugas"])
+    if "ceja_pintada" in datos:
+        _ceja_pintada(cuerpo, datos["ceja_pintada"])
     _poros(cuerpo, datos.get("pecas", 0.0))
     if datos.get("escote_abierto"):
         _escote_abierto(cuerpo)
@@ -542,11 +599,24 @@ def _acortar_mangas(cuerpo, fraccion):
         brazo = [i for i, p in enumerate(_posiciones(cuerpo)) if a_lo_largo(p) > fraccion - 0.12]
         grupo.remove(brazo)
 
-def _barba(cuerpo, color=(0.03, 0.022, 0.016), fuerza=0.88, bronceado=(0.95, 0.83, 0.72)):
-    """Barba de pocos días pintada sobre la textura de la piel: bigote, mentón,
-    mandíbula y patillas finas junto a las orejas (sin los labios). De paso
-    broncea la piel (la de MakeHuman es muy blanca para alguien en la selva);
-    con fuerza 0, solo broncea."""
+## Máscara y pelitos de la barba de cada cuerpo: _poros les da relieve.
+_BARBAS = {}
+_ARRUGAS = {}
+
+
+def _suave(a, b, x):
+    """smoothstep: 0 antes de a, 1 después de b."""
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83, 0.72), color_labios=(0.9, 0.74, 0.72)):
+    """Barba corta y tupida pintada sobre la textura de la piel, como en la
+    referencia: bigote unido a la barba del mentón, mejillas cubiertas por debajo
+    de una línea limpia que sube de la comisura a la patilla, y por debajo de la
+    mandíbula hasta el ángulo del cuello (con sombra de pocos días más allá).
+    De paso broncea la piel (la de MakeHuman es muy blanca para alguien en la
+    selva); con fuerza 0, solo broncea."""
     grupos = {g.name: g.index for g in cuerpo.vertex_groups}
 
     def en(v, nombre):
@@ -558,45 +628,83 @@ def _barba(cuerpo, color=(0.03, 0.022, 0.016), fuerza=0.88, bronceado=(0.95, 0.8
     orejas = [p for v, p in zip(vs, posiciones) if en(v, "ears")]
     z_labio_arriba = max(p.z for p in labios)
     z_labio_abajo = min(p.z for p in labios)
+    comisura = max(labios, key=lambda p: abs(p.x))
+    x_comisura, y_comisura = abs(comisura.x), comisura.y
     y_orejas = sum(p.y for p in orejas) / len(orejas)
     z_orejas = sum(p.z for p in orejas) / len(orejas)
 
-    def zona(v, p):
-        if en(v, "lips") or en(v, "ears"):
-            return False
-        if p.y > y_orejas + 0.01:  # detrás de las orejas (adelante es -y)
-            return False
-        if p.z < z_labio_abajo - 0.05:  # cuello
-            return False
-        # Patilla: franja angosta delante de la oreja, hasta la mitad de la oreja.
-        if abs(p.x) > 0.062 and p.y > y_orejas - 0.03:
-            return p.z < z_orejas
-        # Bigote, y en las mejillas sube en diagonal hacia la patilla (barba corta tupida).
-        return p.z < z_labio_arriba + (0.014 if abs(p.x) < 0.03 else 0.008 + 0.35 * (abs(p.x) - 0.03))
+    def densidad(v, p):
+        """Distancia con signo (m) al borde de la barba: positiva adentro."""
+        if en(v, "ears") or p.y > y_orejas + 0.004:
+            return -1.0
+        if en(v, "lips"):
+            # El bigote cae sobre el borde del labio de arriba.
+            if abs(p.x) > x_comisura * 0.85 or p.z < z_labio_arriba - 0.0035:
+                return -1.0
+            return min(p.z - (z_labio_arriba - 0.0035), 0.004)
+        ax = abs(p.x)
+        # Línea de la mejilla: de la comisura sube (curvada) a la patilla,
+        # delante de la mitad de la oreja; sobre el labio, el bigote llega
+        # hasta la base de la nariz.
+        # (Hacia la oreja según la profundidad: así el pómulo, que está al
+        # costado pero adelante, queda afuera.)
+        if ax < x_comisura:
+            arriba = z_labio_arriba + 0.011
+        else:
+            t = min(max((p.y - y_comisura) / (y_orejas - 0.015 - y_comisura), 0.0), 1.0)
+            arriba = z_labio_arriba + 0.004 + (z_orejas - z_labio_arriba - 0.004) * t ** 2.2
+        # Debajo de la mandíbula hasta el ángulo del cuello: más bajo adelante
+        # (bajo el mentón) y sube hacia el ángulo de la mandíbula, bajo la oreja.
+        u = min(max((p.y - (y_orejas - 0.05)) / 0.05, 0.0), 1.0)
+        abajo = z_labio_abajo - 0.075 + 0.075 * u
+        return min(arriba - p.z, p.z - abajo)
 
-    en_zona = [zona(v, p) for v, p in zip(vs, posiciones)]
+    distancias = [densidad(v, p) for v, p in zip(vs, posiciones)]
+    # Adentro, tupida; borde suave de ~6 mm y una sombra de pocos días que se
+    # apaga en 2,5 cm (más en el cuello que en la mejilla, como en la referencia).
+    valores = [max(_suave(-0.002, 0.005, d), 0.22 * _suave(-0.025, 0.0, d)) if d > -0.5 else 0.0 for d in distancias]
     material = cuerpo.data.materials[0]
     nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
     ancho, alto = nodo.image.size
     mascara = np.zeros((alto, ancho), dtype=np.float32)
     uv = cuerpo.data.uv_layers.active.data
     for cara in cuerpo.data.polygons:
-        if not all(en_zona[i] for i in cara.vertices):
+        vals = [valores[i] for i in cara.vertices]
+        if max(vals) <= 0:
             continue
         puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
         for k in range(1, len(puntos) - 1):
-            _rellenar_triangulo(mascara, puntos[0], puntos[k], puntos[k + 1])
-    # Borde suave (la barba se desvanece) y pelitos sueltos.
-    for _ in range(5):
-        mascara = (mascara + np.roll(mascara, 3, 0) + np.roll(mascara, -3, 0) + np.roll(mascara, 3, 1) + np.roll(mascara, -3, 1)) / 5
-    pelitos = np.random.default_rng(7).random((alto, ancho)).astype(np.float32)
-    cantidad = (mascara * fuerza * (0.25 + 0.75 * pelitos))[..., None]
+            _rellenar_triangulo(mascara, puntos[0], puntos[k], puntos[k + 1], (vals[0], vals[k], vals[k + 1]))
+    for _ in range(2):
+        mascara = (mascara + np.roll(mascara, 1, 0) + np.roll(mascara, -1, 0) + np.roll(mascara, 1, 1) + np.roll(mascara, -1, 1)) / 5
+    # Pelitos: ruido estirado a lo largo de la cara (en el atlas de MakeHuman la
+    # cara está acostada: hacia el mentón es +x de la imagen).
+    azar = np.random.default_rng(7).random((alto, ancho)).astype(np.float32)
+    pelitos = sum(np.roll(azar, k, 1) for k in range(-3, 4)) / 7
+    pelitos = np.clip((pelitos - pelitos.mean()) / (pelitos.std() + 1e-6) * 0.35 + 0.5, 0, 1)
+    if fuerza:
+        _BARBAS[cuerpo.name] = (mascara, pelitos)
+    cantidad = (mascara * fuerza * (0.6 + 0.4 * pelitos))[..., None]
+    tono = np.array(color, dtype=np.float32) * (0.65 + 0.7 * pelitos)[..., None]
+    # Los labios, sin el bronceado (quedaban naranjas): rosados, apenas más oscuros.
+    boca = np.zeros((alto, ancho), dtype=np.float32)
+    for cara in cuerpo.data.polygons:
+        if all(en(vs[i], "lips") for i in cara.vertices):
+            puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
+            for k in range(1, len(puntos) - 1):
+                _rellenar_triangulo(boca, puntos[0], puntos[k], puntos[k + 1])
+    for _ in range(3):
+        boca = (boca + np.roll(boca, 2, 0) + np.roll(boca, -2, 0) + np.roll(boca, 2, 1) + np.roll(boca, -2, 1)) / 5
+    boca = boca[..., None]
     px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
-    px[..., :3] *= np.array(bronceado, dtype=np.float32)
-    px[..., :3] = px[..., :3] * (1 - cantidad) + np.array(color, dtype=np.float32) * cantidad
+    # (Desaturados quedaban grises: el borde de los labios de MakeHuman es violáceo.)
+    tostado = np.array(bronceado, dtype=np.float32)
+    rosado = np.array(color_labios, dtype=np.float32)
+    px[..., :3] *= tostado * (1 - boca) + rosado * boca
+    px[..., :3] = px[..., :3] * (1 - cantidad) + tono * cantidad
     nombre = cuerpo.name.lower() + ("_piel_barba.png" if fuerza else "_piel.png")
     imagen = bpy.data.images.new(nombre, ancho, alto, alpha=True)
-    imagen.pixels = px.ravel()
+    imagen.pixels = np.clip(px, 0, 1).ravel()
     # Copia de trabajo fuera del juego: el exportador escribe la definitiva.
     imagen.filepath_raw = os.path.join(bpy.app.tempdir, nombre)
     imagen.file_format = "PNG"
@@ -605,6 +713,156 @@ def _barba(cuerpo, color=(0.03, 0.022, 0.016), fuerza=0.88, bronceado=(0.95, 0.8
         if n.type == "TEX_IMAGE" and n.image == nodo.image and n is not nodo:
             n.image = imagen
     nodo.image = imagen
+
+
+def _mapa_de_posiciones(cuerpo, posiciones, z_min):
+    """Para pintar la cara en 3D: la posición (x, y, z) de la piel en cada
+    píxel de su textura de color, por encima de z_min. Devuelve el nodo de la
+    textura, la máscara de píxeles con piel y X, Y, Z."""
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    tam_x, tam_y = nodo.image.size
+    # (+10, para distinguirlas del vacío, que queda en 0.)
+    mapa = np.zeros((3, tam_y, tam_x), dtype=np.float32)
+    uv = cuerpo.data.uv_layers.active.data
+    for cara in cuerpo.data.polygons:
+        ps = [posiciones[i] for i in cara.vertices]
+        if min(p.z for p in ps) < z_min:
+            continue
+        puntos = [(uv[l].uv.x * tam_x, uv[l].uv.y * tam_y) for l in cara.loop_indices]
+        for k in range(1, len(puntos) - 1):
+            for e in range(3):
+                _rellenar_triangulo(mapa[e], puntos[0], puntos[k], puntos[k + 1], (ps[0][e] + 10, ps[k][e] + 10, ps[k + 1][e] + 10))
+    X, Y, Z = mapa - 10
+    return nodo, mapa[0] > 0, X, Y, Z
+
+
+def _ceja_pintada(cuerpo, color, grosor=(0.0065, 0.003), opacidad=0.85):
+    """Pinta en la piel, debajo de la ceja de MakeHuman (fina y rala), una ceja
+    llena con su misma curva: gruesa adentro y fina en la cola, como en la
+    referencia. Antes borra la ceja cobriza que trae dibujada la piel, que
+    queda más arriba que la malla si la ceja se bajó con targets."""
+    posiciones = _posiciones(cuerpo)
+    ceja = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".eyebrow"))
+    evaluada = ceja.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    pelos = np.array([tuple(ceja.matrix_world @ v.co) for v in evaluada.data.vertices])
+    pelos = pelos[pelos[:, 0] > 0]
+    curva = np.polyfit(pelos[:, 0], pelos[:, 2], 3)
+    x0, x1 = pelos[:, 0].min(), pelos[:, 0].max()
+    z_ceja = float(np.polyval(curva, (x0 + x1) / 2))
+    nodo, hay, X, Y, Z = _mapa_de_posiciones(cuerpo, posiciones, z_ceja - 0.07)
+    ax = np.abs(X)
+    zc = np.polyval(curva, np.clip(ax, x0, x1))
+    adelante = hay & (Y < Y[hay].min() + 0.05)
+    tam_x, tam_y = nodo.image.size
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(tam_y, tam_x, 4)
+    frente = adelante & (ax < 0.03) & (Z > z_ceja + 0.02) & (Z < z_ceja + 0.035)
+    tono = np.median(px[frente, :3], axis=0)
+    en_x = np.clip((ax - 0.004) / 0.006, 0, 1) * np.clip((x1 + 0.014 - ax) / 0.008, 0, 1)
+    banda = np.exp(-((Z - zc - 0.004) / 0.011) ** 4) * en_x * adelante
+    px[..., :3] += (tono - px[..., :3]) * banda[..., None]
+    t = np.clip((ax - x0) / (x1 - x0), 0, 1)
+    medio = grosor[0] + (grosor[1] - grosor[0]) * t
+    m = np.clip((medio / 2 - np.abs(Z - zc)) / 0.0012 + 0.5, 0, 1)
+    m *= np.clip((ax - x0 + 0.002) / 0.004, 0, 1) * np.clip((x1 + 0.002 - ax) / 0.004, 0, 1) * adelante
+    # Pelitos: ruido estirado a lo largo de la ceja (en el atlas, vertical).
+    azar = np.random.default_rng(5).random(m.shape).astype(np.float32)
+    pelitos = np.clip((sum(np.roll(azar, k, 0) for k in range(-2, 3)) / 5 - 0.5) * 3 + 0.6, 0, 1)
+    m = (m * opacidad * (0.6 + 0.4 * pelitos))[..., None]
+    px[..., :3] = px[..., :3] * (1 - m) + np.array(color, dtype=np.float32) * m
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+
+
+def _arrugas(cuerpo, surcos=1.0, cuencas=1.0, parpados=0.0, ancho=0.0007):
+    """Arrugas de expresión pintadas sobre la piel, como en el recuadro ROSTRO:
+    cuatro líneas en la frente, el entrecejo, patas de gallo, el pliegue bajo
+    los ojos y los surcos de la nariz a la boca ("surcos" es su fuerza), más
+    las cuencas de los ojos algo más oscuras ("cuencas") y, con "parpados",
+    los párpados desaturados (la piel femenina de MakeHuman trae sombra de
+    ojos). Oscurece el color; los surcos pasan a _poros como relieve. Las líneas se ubican en 3D (con un mapa de posiciones por
+    píxel), así no dependen de cómo está armado el atlas."""
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+    vs = cuerpo.data.vertices
+    posiciones = _posiciones(cuerpo)
+
+    def promedio(nombre):
+        puntos = [p for v, p in zip(vs, posiciones) if any(g.group == grupos[nombre] and g.weight > 0.5 for g in v.groups)]
+        return sum(puntos, Vector()) / len(puntos)
+
+    ojo = promedio("joint-l-eye")
+    ojo_x, ojo_z = abs(ojo.x), ojo.z
+    frente_y = min(p.y for p in posiciones if abs(p.x) < 0.01 and abs(p.z - ojo_z - 0.04) < 0.01)
+    rabillo_y = sorted((abs(abs(p.x) - ojo_x - 0.017) + abs(p.z - ojo_z), p.y) for p in posiciones)[0][1]
+    nodo, hay, X, Y, Z = _mapa_de_posiciones(cuerpo, posiciones, ojo_z - 0.15)
+    tam_x, tam_y = nodo.image.size
+    azar = np.random.default_rng(11)
+    fuerza_surcos = surcos
+    surcos = np.zeros(X.shape, dtype=np.float32)
+    adelante = Y < frente_y + 0.03
+
+    def linea(distancia, f, a=ancho):
+        return f * np.exp(-(distancia / a) ** 2)
+
+    def segmento(a, b, sin_y=False):
+        """Distancia de cada píxel al segmento a-b (en el plano x-z si sin_y)."""
+        a, b = np.array(a, dtype=np.float32), np.array(b, dtype=np.float32)
+        y = 0 * Y if sin_y else Y
+        d = b - a
+        t = np.clip(((X - a[0]) * d[0] + (y - a[1]) * d[1] + (Z - a[2]) * d[2]) / float(d @ d), 0, 1)
+        return np.sqrt((X - a[0] - t * d[0]) ** 2 + (y - a[1] - t * d[1]) ** 2 + (Z - a[2] - t * d[2]) ** 2), t
+
+    ceja = ojo_z + 0.022
+    # Frente: más marcadas al medio, bajan un poco hacia los costados y ondulan.
+    for i, (dz, f) in enumerate(((0.011, 0.6), (0.019, 1.0), (0.027, 0.9), (0.035, 0.6))):
+        z_linea = ceja + dz - 4.0 * X ** 2 + 0.0015 * np.sin(X * 90 + azar.uniform(0, 6.28))
+        largo = np.exp(-(X / (0.045 - 0.004 * i)) ** 4)
+        surcos = np.maximum(surcos, linea(np.abs(Z - z_linea), f) * largo * adelante)
+    for s in (-1, 1):
+        # Entrecejo: dos surcos cortos, apenas abiertos hacia arriba.
+        x_linea = s * (0.0055 + 0.0025 * np.clip((Z - ceja + 0.006) / 0.02, 0, 1))
+        en_z = np.exp(-((Z - ceja + 0.002) / 0.007) ** 4)
+        surcos = np.maximum(surcos, linea(np.abs(X - x_linea), 0.55, ancho * 1.5) * en_z * adelante)
+        # Patas de gallo: rayos desde el rabillo del ojo hacia atrás.
+        rabillo = np.array((s * (ojo_x + 0.017), rabillo_y, ojo_z), dtype=np.float32)
+        for angulo, largo, f in ((-0.5, 0.014, 0.6), (-0.15, 0.018, 0.9), (0.2, 0.016, 0.8), (0.55, 0.012, 0.5)):
+            rayo = np.array((s * 0.45, 0.85, np.tan(angulo)), dtype=np.float32)
+            rayo /= np.linalg.norm(rayo)
+            d, t = segmento(rabillo + rayo * 0.003, rabillo + rayo * (0.003 + largo))
+            surcos = np.maximum(surcos, linea(d, f) * (1 - t) ** 0.7)
+        # Pliegue curvo bajo el ojo.
+        dx = X - s * (ojo_x + 0.003)
+        en_x = np.exp(-(dx / 0.014) ** 4)
+        surcos = np.maximum(surcos, linea(np.abs(Z - (ojo_z - 0.013 + 30.0 * dx ** 2)), 0.6) * en_x * adelante)
+        # De la nariz a afuera de la comisura (más ancho y suave).
+        d, t = segmento((s * 0.02, 0, ojo_z - 0.045), (s * 0.032, 0, ojo_z - 0.085), sin_y=True)
+        d = d + np.maximum(Y - (frente_y + 0.04), 0)
+        surcos = np.maximum(surcos, linea(d, 0.7, ancho * 2.2) * (1 - 0.5 * t))
+    surcos *= hay * fuerza_surcos
+    # Cuencas de los ojos (párpado y ojera) algo más oscuras y cálidas.
+    sombra = np.zeros(X.shape, dtype=np.float32)
+    parpado = np.zeros(X.shape, dtype=np.float32)
+    for s in (-1, 1):
+        r2 = ((X - s * ojo_x) / 0.02) ** 2 + ((Z - ojo_z - 0.002) / 0.016) ** 2
+        sombra = np.maximum(sombra, np.exp(-r2 ** 1.5))
+        r2 = ((X - s * ojo_x) / 0.022) ** 2 + ((Z - ojo_z - 0.008) / 0.012) ** 2
+        parpado = np.maximum(parpado, np.exp(-r2 ** 2))
+    sombra *= hay * adelante * cuencas
+    parpado *= hay * adelante * parpados
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(tam_y, tam_x, 4)
+    luz = np.array((0.3, 0.59, 0.11), dtype=np.float32)
+    gris = (px[..., :3] @ luz)[..., None]
+    # Hacia el tono de la piel (no al gris: quedaba ceniciento), algo más
+    # claro (el párpado de MakeHuman es oscuro) y un poco menos saturado.
+    piel = np.median(px[hay & adelante & (parpado < 0.05) & (sombra < 0.05), :3], axis=0)
+    tono = np.sqrt(gris / float(piel @ luz)) * piel
+    tono = tono + ((tono @ luz)[..., None] - tono) * 0.3
+    px[..., :3] += (tono - px[..., :3]) * parpado[..., None]
+    px[..., :3] *= (1 - 0.28 * surcos)[..., None]
+    px[..., :3] *= 1 - 0.28 * sombra[..., None] * np.array((0.8, 1.0, 1.1), dtype=np.float32)
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+    _ARRUGAS[cuerpo.name] = surcos
 
 
 def _poros(cuerpo, pecas=0.0):
@@ -634,6 +892,12 @@ def _poros(cuerpo, pecas=0.0):
     # Poros: ruido fino como relieve, pasado a normal map (OpenGL).
     # (Con poros de 3 píxeles y más fuerza parecía piel de lagarto.)
     relieve = azar.random((alto, ancho)).astype(np.float32)
+    if cuerpo.name in _BARBAS:
+        # Los pelitos de la barba, con más relieve que los poros.
+        mascara, pelitos = _BARBAS[cuerpo.name]
+        relieve += mascara * pelitos * 2.5
+    if cuerpo.name in _ARRUGAS:
+        relieve -= _ARRUGAS[cuerpo.name] * 6.0  # surcos hundidos
     dx = (np.roll(relieve, -1, 1) - np.roll(relieve, 1, 1)) * 0.22
     dy = (np.roll(relieve, -1, 0) - np.roll(relieve, 1, 0)) * 0.22
     n = np.dstack([-dx, -dy, np.ones_like(relieve)])
@@ -1265,14 +1529,16 @@ def _atlas_pelo(nombre, color, tamano=2048):
     return material, franjas
 
 
-def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035):
+def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035, amplitud=0.011):
     """Pelo de tarjetas (tiras con un mechón del atlas) que nacen del pelo de
     MakeHuman ("clave_base", que queda abajo de relleno): cada tira sale un poco
     hacia afuera, va hacia donde dice "peinado(raíz, centro)" y cae por la
     gravedad, ondulando de costado. "largo" es (mínimo, máximo) en metros;
     "filtro(raíz, centro)" elige de qué zona nacen. Mientras están a menos de
     "pegado" del pelo base avanzan sobre su superficie (cráneo o cola); más
-    lejos caen libres."""
+    lejos caen libres. "peinado" puede devolver un tercer valor: cuánto del
+    volumen se usa en esa zona (menos arriba, más a los costados); "amplitud"
+    es cuánto ondula cada mechón de costado."""
     base = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave_base in o.name)
     esqueleto = cuerpo.find_armature()
     centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0.01, 0.09))
@@ -1299,7 +1565,8 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
         # Hacia afuera desde el centro de la cabeza (las normales del pelo base no
         # son confiables: algunas miran hacia adentro y paraban mechones).
         afuera = (raiz - centro).normalized()
-        direccion, gravedad = peinado(raiz, centro)
+        direccion, gravedad, *resto = peinado(raiz, centro)
+        mi_volumen = volumen * (resto[0] if resto else 1.0)
         tangente = (direccion - afuera * direccion.dot(afuera)).normalized()
         costado = tangente.cross(afuera).normalized()
         mi_largo = azar.uniform(*largo)
@@ -1311,7 +1578,7 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
         camino = []
         for k in range(segmentos + 1):
             t = k / segmentos
-            onda = costado * np.sin(fase + t * np.pi * ondas) * 0.011 * t
+            onda = costado * np.sin(fase + t * np.pi * ondas) * amplitud * t
             camino.append(p + onda)
             # Cae de a poco según la gravedad de esa zona; cerca del pelo base
             # avanza sobre su superficie (cráneo o cola), si no cae libre.
@@ -1323,7 +1590,7 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
                     normal_cuero = -normal_cuero
                 sobre = quiere - normal_cuero * quiere.dot(normal_cuero)
                 if sobre.length > 1e-6:
-                    d = (sobre.normalized() + normal_cuero * volumen * (1 - t)).normalized()
+                    d = (sobre.normalized() + normal_cuero * mi_volumen * (1 - t)).normalized()
             p = p + d * paso
             # Pegado al pelo base (no a una esfera: sobre la coronilla quedaba
             # flotando) a una altura que crece con el volumen; pasado el borde
@@ -1332,7 +1599,7 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
             if cerca is not None and distancia < pegado:
                 if normal_cuero.dot(p - centro) < 0:
                     normal_cuero = -normal_cuero
-                altura = 0.004 + 0.06 * volumen * t * esponja
+                altura = 0.004 + 0.06 * mi_volumen * t * esponja
                 encima = (p - cerca).dot(normal_cuero)
                 if encima < altura:
                     p = cerca + normal_cuero * altura
@@ -1365,23 +1632,46 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
 
 
 def _peinado_nicolas(raiz, centro):
-    """Ondulado medio largo, como en la referencia: arriba y adelante peinado
-    hacia atrás (casi sin caer, con volumen); a los costados por detrás de las
-    orejas y atrás, cayendo hasta la nuca. Devuelve (dirección, gravedad)."""
+    """Ondulado medio largo, como en la referencia: adelante peinado hacia el
+    costado y atrás, con poco volumen (si no, quedaba un jopo); la coronilla
+    hacia atrás; los costados caen tapando media oreja, abiertos y con mucho
+    volumen, y atrás hasta la nuca. Devuelve (dirección, gravedad, volumen)."""
     alto = raiz.z - centro.z
-    lado = 1.0 if raiz.x > 0 else -1.0
+    # La raya, despareja: recta dejaba ver el pelo base como una franja oscura.
+    lado = 1.0 if raiz.x + 0.012 * np.sin(raiz.y * 400) > 0 else -1.0
     if raiz.y < centro.y - 0.02 and alto > -0.01:  # adelante, sobre la frente
-        return Vector((lado * 0.15, 1.0, 0.0)), 0.15
+        return Vector((lado * 0.9, 0.7, -0.1)), 0.55, 0.4
     if alto > 0.03:  # coronilla
-        return Vector((lado * 0.12, 0.9, -0.3)), 0.4
-    if raiz.y < centro.y + 0.02:  # costados: hacia atrás, por encima de la oreja
-        return Vector((lado * 0.3, 0.9, -0.5)), 0.6
-    return Vector((lado * 0.15, 0.3, -1.0)), 0.9
+        return Vector((lado * 0.4, 1.0, -0.35)), 0.6, 0.6
+    if raiz.y < centro.y + 0.02:  # costados
+        return Vector((lado * 0.7, 0.35, -0.9)), 0.7, 2.0
+    return Vector((lado * 0.35, 0.6, -1.0)), 0.8, 1.6
+
+
+def _raices_flequillo(raiz, centro):
+    """Mechones sobre la frente: del borde de adelante, apenas a su derecha (-x)."""
+    return raiz.y < centro.y - 0.05 and raiz.z > centro.z + 0.01 and -0.045 < raiz.x < 0.01
+
+
+def _peinado_flequillo(raiz, centro):
+    """Caen sobre la frente hacia su derecha."""
+    return Vector((-0.7, -0.2, -0.5)), 0.7
 
 
 def _raices_sienes(raiz, centro):
     """Mechones sueltos: nacen en el borde de adelante, a los costados de la frente."""
-    return raiz.y < centro.y - 0.02 and 0.05 < abs(raiz.x) < 0.08 and centro.z - 0.04 < raiz.z < centro.z + 0.05
+    return raiz.y < centro.y - 0.015 and 0.035 < abs(raiz.x) < 0.085 and centro.z - 0.05 < raiz.z < centro.z + 0.06
+
+
+def _raices_copete(raiz, centro):
+    """Lo de arriba de la cabeza, de la coronilla hacia adelante."""
+    return raiz.z > centro.z + 0.02 and raiz.y < centro.y + 0.04
+
+
+def _peinado_copete(raiz, centro):
+    """Hacia atrás, pegado al cráneo, abriéndose desde la raya (apenas a su izquierda)."""
+    lado = 1.0 if raiz.x > 0.012 else -1.0
+    return Vector((lado * 0.25, 1.0, -0.25)), 0.3
 
 
 def _peinado_mechones(raiz, centro):

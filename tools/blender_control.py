@@ -156,3 +156,30 @@ def poses(quien, carpeta, etiqueta):
             bpy.ops.render.render(write_still=True)
     for hueso in esqueleto.pose.bones:
         hueso.matrix_basis.identity()
+
+
+## Vistas de la cara: (dirección de la cámara desde la cabeza, en planta).
+## "tres_cuartos" es el ángulo del recuadro ROSTRO de la hoja de referencia
+## (la cara gira hacia la derecha de la imagen: cámara del lado derecho del personaje).
+VISTAS_ROSTRO = {"frente": (0.0, -1.0), "tres_cuartos": (-0.55, -0.83), "perfil": (-1.0, 0.0)}
+
+
+def rostro(quien, carpeta, etiqueta, tamano=900):
+    """Primer plano de la cara con cámara en perspectiva (teleobjetivo, como un
+    retrato), para compararla con los recuadros ROSTRO de la referencia."""
+    os.makedirs(carpeta, exist_ok=True)
+    escena = bpy.context.scene
+    camara = _estudio()
+    camara.data.type = "PERSP"
+    camara.data.lens = 85
+    esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
+    _subdividir(esqueleto)
+    cabeza = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local
+    centro = cabeza + Vector((0, 0, 0.075))
+    escena.render.resolution_x = escena.render.resolution_y = tamano
+    for nombre, (x, y) in VISTAS_ROSTRO.items():
+        direccion = Vector((x, y, 0.05)).normalized()
+        camara.location = centro + direccion * 0.9
+        camara.rotation_euler = (-direccion).to_track_quat("-Z", "Y").to_euler()
+        escena.render.filepath = os.path.join(carpeta, f"{quien}_{etiqueta}_rostro_{nombre}.png")
+        bpy.ops.render.render(write_still=True)

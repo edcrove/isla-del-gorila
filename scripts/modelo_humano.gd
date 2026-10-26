@@ -13,6 +13,8 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## Nicolás y Valentina realistas, armados con MPFB en Blender
 ## (tools/blender_mpfb.py) como en arte-concepto/referencia-personajes.png.
 const MODELOS := {"nena": "valentina.gltf", "varon": "nicolas.gltf"}
+## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
+const OJOS := {"nena": "ojos_marrones.png", "varon": "ojos_grises.png"}
 ## Relieve del tejido o del cuero (del pack de texturas de la isla) encima de
 ## cada prenda, con la segunda UV que les pone tools/blender_mpfb.py a escala
 ## real: parte del nombre de la malla -> textura.
@@ -87,6 +89,7 @@ const TELAS := {
 
 var esqueleto: Skeleton3D
 var armas := {}
+var _quien := ""
 ## Escopeta a dos manos: solo con ella a la vista.
 var _dos_manos: DosManos
 var _arbol: AnimationTree
@@ -96,6 +99,7 @@ var _giro_torso: GiroTorso
 
 
 func armar(quien: String) -> void:
+	_quien = quien
 	var cuerpo: Node3D = load(CARPETA + MODELOS[quien]).instantiate()
 	# Los modelos miran hacia +Z; en el juego "adelante" es -Z.
 	cuerpo.rotation.y = PI
@@ -252,9 +256,10 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		return
 	if "high-poly" in nombre:
 		# Los ojos (la córnea es la parte transparente de la textura).
-		material.albedo_texture = load(CARPETA + "texturas/ojos_marrones.png")
-		material.roughness = 0.08
-		material.metallic_specular = 0.7
+		material.albedo_texture = load(CARPETA + "texturas/" + OJOS.get(_quien, "ojos_marrones.png"))
+		material.roughness = 0.1
+		# (Con más reflejo, el cielo del estudio aclaraba el iris hasta el gris.)
+		material.metallic_specular = 0.45
 		return
 	if "eyebrow" in nombre or "eyelashes" in nombre:
 		# La textura de las cejas venía puesta también como relieve. Más
@@ -264,7 +269,7 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.roughness = 0.8
 		material.metallic_specular = 0.2
 		return
-	if "pelo_tarjetas" in nombre or "mechones" in nombre or nombre.ends_with("_cola"):
+	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or nombre.ends_with("_cola"):
 		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Con alpha
 		# hash (un tramado que el reescalado temporal suaviza): mezclado, las
 		# capas se ordenaban mal y se veía el rectángulo de cada tarjeta.
