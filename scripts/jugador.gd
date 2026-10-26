@@ -16,8 +16,11 @@ enum Arma { ESCOPETA, MACHETE }
 
 ## Segundos que el mouse sigue mandando la puntería después de moverlo.
 const TIEMPO_PUNTERIA_MOUSE := 2.0
-## Cuánto puede girar el torso respecto de las piernas (radianes, unos 100°).
-const GIRO_MAXIMO_TORSO := 1.75
+## Cuánto puede girar el torso respecto de las piernas (radianes, unos 45°): con
+## 100°, de costado la columna se retorcía y el cuerpo parecía partido en dos.
+const GIRO_MAXIMO_TORSO := 0.8
+## Margen para pasar a caminar de espaldas (radianes): de costado no cambia a cada rato.
+const MARGEN_ESPALDAS := 0.35
 ## Qué tan rápido acomoda el cuerpo hacia donde camina.
 const RAPIDEZ_GIRO_CUERPO := 12.0
 const ALTURA_PARADO := 1.8
@@ -389,18 +392,22 @@ func _actualizar_mirada(direccion: Vector3, delta: float) -> void:
 
 ## Apunta hacia donde mira la cámara. Quieto, todo el cuerpo mira hacia ahí;
 ## caminando, las piernas van hacia donde camina (o de espaldas, si va hacia
-## atrás) y el torso gira lo que falta para apuntar.
+## atrás) y el torso gira lo que falta para apuntar. No hay animaciones de paso
+## lateral: de costado las piernas se abren a lo sumo GIRO_MAXIMO_TORSO de la
+## mira y avanza en diagonal.
 func _apuntar_con_la_camara(mira: Vector3, direccion: Vector3, delta: float) -> void:
 	direccion_mirada = mira
 	var cuerpo := mira
-	_hacia_atras = false
-	if direccion != Vector3.ZERO:
+	if direccion == Vector3.ZERO:
+		_hacia_atras = false
+	else:
 		var hacia := direccion.normalized()
-		if absf(hacia.signed_angle_to(mira, Vector3.UP)) <= GIRO_MAXIMO_TORSO:
-			cuerpo = hacia
-		else:
-			cuerpo = -hacia
-			_hacia_atras = true
+		var umbral := PI / 2.0 + (-MARGEN_ESPALDAS if _hacia_atras else MARGEN_ESPALDAS)
+		_hacia_atras = absf(hacia.signed_angle_to(mira, Vector3.UP)) > umbral
+		if _hacia_atras:
+			hacia = -hacia
+		var desvio := mira.signed_angle_to(hacia, Vector3.UP)
+		cuerpo = mira.rotated(Vector3.UP, clampf(desvio, -GIRO_MAXIMO_TORSO, GIRO_MAXIMO_TORSO))
 	var objetivo := Fabrica.angulo_hacia(cuerpo)
 	rotation.y = lerp_angle(rotation.y, objetivo, minf(RAPIDEZ_GIRO_CUERPO * delta, 1.0))
 	# El torso gira justo lo que falta entre las piernas y la mira.

@@ -38,6 +38,10 @@ const MOVIMIENTOS := {
 	"agachado_mov": "Crouch_Fwd",
 	"muerto": "Death01",
 }
+## Movimientos en los que los hombros se bambolean de más (ver GiroTorso).
+const MOVIMIENTOS_CON_VAIVEN := ["trotar", "correr", "agachado_mov"]
+## Cuánto de ese bamboleo se cancela: queda en unos ±15° al trotar.
+const CALMA_HOMBROS := 0.7
 ## Huesos de las piernas (nombres humanoides de Godot): no los mueve el ataque.
 const HUESOS_PIERNAS := [
 	"Root", "Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes",
@@ -192,6 +196,8 @@ func mover(movimiento: String, hacia_atras := false) -> void:
 		return
 	_movimiento = movimiento
 	_arbol.set("parameters/mov/transition_request", movimiento)
+	if _giro_torso:
+		_giro_torso.calma = CALMA_HOMBROS if movimiento in MOVIMIENTOS_CON_VAIVEN else 0.0
 
 
 ## Gira el torso (y los brazos con el arma) respecto de las piernas.

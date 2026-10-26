@@ -277,9 +277,11 @@ def crear(quien):
         HumanService.add_mhclo_asset(_ruta(relativa), cuerpo, asset_type="Clothes", subdiv_levels=0)
     if "manga" in datos:
         _acortar_mangas(cuerpo, datos["manga"])
+    _ajustar_canas(cuerpo)
     _meter_en_las_botas(cuerpo)
     _cordones(cuerpo)
     _tapar_debajo_del_pantalon(cuerpo)
+    _tapar_debajo_del_torso(cuerpo)
     if datos.get("barba"):
         _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
     elif "bronceado" in datos:
@@ -353,66 +355,138 @@ def _tenir(objeto, color, opaco=True):
     nodo.image = tenida
 
 
+def _pantorrilla(cuerpo, lado):
+    """Para medir alrededor de la pantorrilla de un lado (1: izquierda): da, para
+    puntos (N x 3), su radio y su ángulo alrededor del eje del hueso calf y el
+    desvío horizontal desde ese eje."""
+    esqueleto = cuerpo.find_armature()
+    h = esqueleto.data.bones["calf_l" if lado > 0 else "calf_r"]
+    a = np.array(esqueleto.matrix_world @ h.head_local)
+    b = np.array(esqueleto.matrix_world @ h.tail_local)
+
+    def polar(puntos):
+        t = np.clip((puntos[:, 2] - a[2]) / (b[2] - a[2]), 0.0, 1.0)
+        d = puntos[:, :2] - (a[:2] + t[:, None] * (b - a)[:2])
+        return np.hypot(d[:, 0], d[:, 1]), np.arctan2(d[:, 1], d[:, 0]), d
+
+    return polar, b[2]
+
+
+def _maximo_cerca(z, angulo, z_ref, angulo_ref, valor, dz, dangulo):
+    """Para cada (z, angulo): el máximo de "valor" entre los puntos de referencia
+    a menos de dz de altura y dangulo de ángulo (NaN si no hay ninguno)."""
+    cerca = np.abs(z[:, None] - z_ref[None, :]) < dz
+    giro = np.abs((angulo[:, None] - angulo_ref[None, :] + np.pi) % (2 * np.pi) - np.pi)
+    cerca &= giro < dangulo
+    return np.where(cerca, valor[None, :], -np.inf).max(axis=1)
+
+
+def _islas(malla):
+    """Para cada vértice, el índice del primer vértice de su parte conexa."""
+    isla = np.full(len(malla.vertices), -1)
+    vecinos = [[] for _ in malla.vertices]
+    for e in malla.edges:
+        a, b = e.vertices
+        vecinos[a].append(b)
+        vecinos[b].append(a)
+    for inicio in range(len(isla)):
+        if isla[inicio] >= 0:
+            continue
+        isla[inicio] = inicio
+        pila = [inicio]
+        while pila:
+            for otro in vecinos[pila.pop()]:
+                if isla[otro] < 0:
+                    isla[otro] = inicio
+                    pila.append(otro)
+    return isla
+
+
+def _ajustar_canas(cuerpo, margen=0.009):
+    """La caña de los borcegos de MakeHuman es un tubo derecho y ancho: con la
+    pierna doblada parecía una bota de lluvia. Se ajusta a la pantorrilla (a
+    "margen" de la piel en cada ángulo), de a poco desde el tobillo; las hebillas
+    y los cordones (que se ponen después) la siguen. Los radios se miden con
+    rayos desde el eje: con los vértices más cercanos del cuerpo (anillos cada
+    2-3 cm) la caña quedaba con roscas."""
+    botas = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name)
+    grupo = cuerpo.vertex_groups["body"].index
+    en_cuerpo = [any(g.group == grupo and g.weight > 0.5 for g in v.groups) for v in cuerpo.data.vertices]
+    piel = BVHTree.FromPolygons(
+        _posiciones(cuerpo), [p.vertices for p in cuerpo.data.polygons if all(en_cuerpo[i] for i in p.vertices)]
+    )
+    mundo = botas.matrix_world
+    puntos = np.array([mundo @ v.co for v in botas.data.vertices])
+    # La caña es la isla más grande de cada lado (las otras son hebillas y
+    # correas: medidas con ellas, se hundían en el cuero).
+    isla = _islas(botas.data)
+    principales = {np.bincount(isla[puntos[:, 0] * lado > 0.02]).argmax() for lado in (1, -1)}
+    cuero = BVHTree.FromPolygons(
+        [Vector(p) for p in puntos], [p.vertices for p in botas.data.polygons if isla[p.vertices[0]] in principales]
+    )
+    nuevos = puntos.copy()
+    for lado in (1, -1):
+        polar, tobillo = _pantorrilla(cuerpo, lado)
+        suyos = np.nonzero(puntos[:, 0] * lado > 0.02)[0]
+        r, a, d = polar(puntos[suyos])
+        factor = np.ones(len(suyos))
+        for k, (p, angulo) in enumerate(zip(puntos[suyos], a)):
+            if p[2] < tobillo + 0.03:
+                continue
+            centro = Vector(p) - Vector((d[k][0], d[k][1], 0.0))
+            hacia = Vector((np.cos(angulo), np.sin(angulo), 0.0))
+            r_piel = piel.ray_cast(centro, hacia, 0.3)[3]
+            afuera = cuero.ray_cast(centro + hacia * 0.3, -hacia, 0.3)[3]
+            if r_piel is not None and afuera is not None:
+                factor[k] = min(1.0, max(0.6, (r_piel + margen) / (0.3 - afuera)))
+        t = np.clip((puntos[suyos, 2] - tobillo - 0.03) / 0.05, 0.0, 1.0)
+        factor = 1.0 - t * t * (3 - 2 * t) * (1.0 - factor)
+        nuevos[suyos, :2] = puntos[suyos, :2] - d * (1.0 - factor)[:, None]
+    inversa = mundo.inverted()
+    for v, p in zip(botas.data.vertices, nuevos):
+        v.co = inversa @ Vector(p)
+
+
 def _meter_en_las_botas(cuerpo):
-    """El pantalón va metido adentro de los borcegos: se borra la botamanga por
-    debajo del borde de la bota."""
+    """El pantalón va metido adentro de los borcegos: la botamanga se angosta
+    hasta el ancho de la caña en el borde (en cada ángulo: atrás la caña es más
+    alta que adelante) y lo de abajo queda adentro, contra el cuero. Antes se
+    clavaba a 2,5 cm del eje, más finito que la pierna: entre la caña y el
+    pantalón se veía el hueco."""
     botas = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name)
     pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
-    # El punto más alto es la lengüeta de atrás: el borde de adelante está más abajo.
-    borde = max((botas.matrix_world @ v.co).z for v in botas.data.vertices) - 0.05
-    # Centro de la caña de cada bota, a la altura del borde.
-    cana = [botas.matrix_world @ v.co for v in botas.data.vertices]
-    cana = [p for p in cana if p.z > borde - 0.03]
-    centros = {lado: sum((p for p in cana if p.x * lado > 0), start=cana[0] * 0) / max(1, sum(1 for p in cana if p.x * lado > 0)) for lado in (1, -1)}
-    bm = bmesh.new()
-    bm.from_mesh(pantalon.data)
+    bota = np.array([botas.matrix_world @ v.co for v in botas.data.vertices])
+    # Solo la caña (la isla más grande de cada lado), sin las hebillas.
+    isla = _islas(botas.data)
+    bota = bota[np.isin(isla, [np.bincount(isla[bota[:, 0] * lado > 0.02]).argmax() for lado in (1, -1)])]
     mundo = pantalon.matrix_world
     inversa = mundo.inverted()
-    # La botamanga se angosta hacia la caña (como si estuviera metida y apretada).
-    for v in bm.verts:
-        p = mundo @ v.co
-        t = min(max((borde + 0.10 - p.z) / 0.14, 0.0), 1.0)
-        if t > 0:
-            c = centros[1 if p.x > 0 else -1]
-            p.x = c.x + (p.x - c.x) * (1 - 0.4 * t)
-            p.y = c.y + (p.y - c.y) * (1 - 0.4 * t)
-            v.co = inversa @ p
-    # Se borra todo lo que queda por debajo del borde de la caña (medido en la
-    # bota evaluada, con sus modificadores): a altura fija por caras quedaban
-    # triángulos de botamanga asomando por el costado, como un parche de tela.
-    dg = bpy.context.evaluated_depsgraph_get()
-    bm_bota = bmesh.new()
-    bm_bota.from_object(botas, dg)
-    bm_bota.transform(botas.matrix_world)
-    borde_real = max(v.co.z for v in bm_bota.verts)
-    bm_bota.free()
-    # Los quads de la botamanga miden más de 10 cm: borrar caras (por centro o
-    # por vértice) dejaba o un parche colgando o media pantorrilla al aire. En
-    # vez de borrar, se meten: todo vértice por debajo del borde de la caña se
-    # clava a 2,5 cm del eje de la pantorrilla (el hueso calf, que sí está en el
-    # medio de la caña: el promedio de los vértices de la bota caía a un costado).
-    esqueleto = cuerpo.find_armature()
-    ejes = {}
-    for lado, hueso in ((1, "calf_l"), (-1, "calf_r")):
-        h = esqueleto.data.bones[hueso]
-        ejes[lado] = (esqueleto.matrix_world @ h.head_local, esqueleto.matrix_world @ h.tail_local)
-    for v in bm.verts:
-        p = mundo @ v.co
-        if p.z < borde_real + 0.035:
-            lado = 1 if p.x > 0 else -1
-            a, b = ejes[lado]
-            t = (p.z - a.z) / (b.z - a.z) if abs(b.z - a.z) > 1e-6 else 0.0
-            c = a.lerp(b, max(0.0, min(1.0, t)))
-            radio = Vector((p.x - c.x, p.y - c.y)).length
-            objetivo = 0.025
-            if radio > objetivo:
-                f = objetivo / radio
-                p.x = c.x + (p.x - c.x) * f
-                p.y = c.y + (p.y - c.y) * f
-            p.z = max(p.z, borde_real - 0.03)  # no baja más de 3 cm adentro
-            v.co = inversa @ p
-    bm.to_mesh(pantalon.data)
-    bm.free()
+    puntos = np.array([mundo @ v.co for v in pantalon.data.vertices])
+    nuevos = puntos.copy()
+    for lado in (1, -1):
+        polar, _ = _pantorrilla(cuerpo, lado)
+        cana = bota[bota[:, 0] * lado > 0.02]
+        r_cana, a_cana, _ = polar(cana)
+        suyos = np.nonzero((puntos[:, 0] * lado > 0.0) & (puntos[:, 2] < cana[:, 2].max() + 0.12))[0]
+        if not len(suyos):
+            continue
+        p = puntos[suyos]
+        r, a, d = polar(p)
+        # Borde de la caña en ese ángulo (la subdivisión lo baja unos milímetros).
+        cerca = np.abs((a[:, None] - a_cana[None, :] + np.pi) % (2 * np.pi) - np.pi) < 0.3
+        borde = np.where(cerca, cana[None, :, 2], -np.inf).max(axis=1) - 0.005
+        z = np.maximum(p[:, 2], borde - 0.03)  # no baja más de 3 cm adentro
+        r_bota = _maximo_cerca(z, a, cana[:, 2], a_cana, r_cana, 0.012, 0.35)
+        r_bota = np.where(np.isfinite(r_bota), r_bota, r)
+        # Contra el cuero por dentro y, arriba del borde, se va soltando en 8 cm.
+        t = np.clip((z - borde) / 0.08, 0.0, 1.0)
+        s = t * t * (3 - 2 * t)
+        objetivo = (r_bota - 0.004) * (1 - s) + r * s
+        escala = np.where(r > objetivo, objetivo / np.maximum(r, 1e-6), 1.0)
+        nuevos[suyos, :2] = p[:, :2] - d * (1.0 - escala)[:, None]
+        nuevos[suyos, 2] = z
+    for v, p in zip(pantalon.data.vertices, nuevos):
+        v.co = inversa @ Vector(p)
 
 
 SALIDA = RAIZ + "assets/modelos/personajes_realistas/"
@@ -591,6 +665,117 @@ def _tapar_debajo_del_pantalon(cuerpo):
             if bordes[k] - 0.01 < p.z < cintura[k] + 0.06 and sum(g.weight for g in v.groups if g.group in tronco) > 0.5:
                 cintura_piel.append(v.index)
         grupo.add(cintura_piel, 1.0, "REPLACE")
+
+
+def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04):
+    """En las poses del juego la piel de los hombros y la espalda atravesaba la
+    musculosa (y la camisa): se esconde la piel que la prenda tapa, es decir la
+    que queda a menos de "hasta" por debajo de la tela, salvo a menos de
+    "margen" de los bordes (cuello, sisas, ruedo), donde se vería el hueco."""
+    from mathutils.kdtree import KDTree
+    prenda = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and ("tank" in o.name or "shirt" in o.name)), None)
+    if prenda is None:
+        return
+    import heapq
+    bm = bmesh.new()
+    bm.from_mesh(prenda.data)
+    bm.transform(prenda.matrix_world)
+    bm.verts.ensure_lookup_table()
+    bordes = [v.co.copy() for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    # Profundidad de cada vértice de la tela: lo que hay que caminar sobre ella
+    # hasta el borde más cercano.
+    profundidad = [float("inf")] * len(bm.verts)
+    cola = [(0.0, v.index) for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    for _, i in cola:
+        profundidad[i] = 0.0
+    while cola:
+        d, i = heapq.heappop(cola)
+        if d > profundidad[i]:
+            continue
+        for e in bm.verts[i].link_edges:
+            otro = e.other_vert(bm.verts[i])
+            nueva = d + e.calc_length()
+            if nueva < profundidad[otro.index]:
+                profundidad[otro.index] = nueva
+                heapq.heappush(cola, (nueva, otro.index))
+    bm.faces.ensure_lookup_table()
+    hondura = [min(profundidad[v.index] for v in f.verts) for f in bm.faces]
+    arbol = BVHTree.FromBMesh(bm)
+    bm.free()
+    # Normales de la piel en su forma real (v.normal es la de la malla base).
+    piel = bmesh.new()
+    vertices = [piel.verts.new(p) for p in _posiciones(cuerpo)]
+    for cara in cuerpo.data.polygons:
+        piel.faces.new([vertices[i] for i in cara.vertices])
+    piel.normal_update()
+    tapados = []
+    hundir = {}
+    # La cabeza y el cuello nunca: el cuello de la camisa queda a centímetros de
+    # la mandíbula y la escondía (huecos en la cara).
+    cabeza = {cuerpo.vertex_groups[h].index for h in ("head", "neck_01") if h in cuerpo.vertex_groups}
+    for i, v in enumerate(vertices):
+        if sum(g.weight for g in cuerpo.data.vertices[i].groups if g.group in cabeza) > 0.3:
+            continue
+        # El punto de la prenda más cercano, con signo (también cuenta la piel
+        # que ya asoma: entre vértice y vértice de la tela, de pocos polígonos,
+        # la piel más curva queda por fuera).
+        cerca, normal, cara = arbol.find_nearest(v.co)[:3]
+        if cerca is None or (v.co - cerca).length > hasta or normal.dot(v.normal) < 0.5:
+            continue
+        afuera = (v.co - cerca).dot(normal)
+        if not -hasta < afuera < 0.012:
+            continue
+        if hondura[cara] >= margen:
+            tapados.append(i)
+        elif hondura[cara] > 0.002 and afuera > -0.005:
+            # Cerca del borde no se puede esconder (se vería el hueco): se hunde
+            # hasta 5 mm por debajo de la tela, que subdividida se achica.
+            hundir[i] = -normal * (afuera + 0.005)
+    piel.free()
+    # Cerca de la sisa y del cuello la prenda se dobla como la piel de abajo: con
+    # sus pesos propios (más del pecho que del brazo) la piel del hombro salía
+    # por encima del borde en dientes al mover el brazo.
+    esqueleto = cuerpo.find_armature()
+    huesos = {b.name for b in esqueleto.data.bones}
+    posiciones = _posiciones(cuerpo)
+    en_cuerpo = cuerpo.vertex_groups["body"].index
+    piel_kd = KDTree(len(posiciones))
+    for v, p in zip(cuerpo.data.vertices, posiciones):
+        if any(g.group == en_cuerpo and g.weight > 0.5 for g in v.groups):
+            piel_kd.insert(p, v.index)
+    piel_kd.balance()
+    nombres = {g.index: g.name for g in cuerpo.vertex_groups}
+    arriba = [p for p in bordes if p.z > min(b.z for b in bordes) + 0.2]  # sin el ruedo
+    sisas = KDTree(len(arriba))
+    for i, p in enumerate(arriba):
+        sisas.insert(p, i)
+    sisas.balance()
+    for v in prenda.data.vertices:
+        p = prenda.matrix_world @ v.co
+        t = 1 - sisas.find(p)[2] / 0.04
+        if t <= 0:
+            continue
+        de_la_piel = {nombres[g.group]: g.weight for g in cuerpo.data.vertices[piel_kd.find(p)[1]].groups if nombres[g.group] in huesos}
+        propios = {prenda.vertex_groups[g.group].name: g.weight for g in v.groups if prenda.vertex_groups[g.group].name in huesos}
+        mezcla = {h: t * de_la_piel.get(h, 0) + (1 - t) * propios.get(h, 0) for h in set(de_la_piel) | set(propios)}
+        total = sum(mezcla.values()) or 1.0
+        for h, peso in mezcla.items():
+            grupo = prenda.vertex_groups.get(h) or prenda.vertex_groups.new(name=h)
+            if peso > 1e-4:
+                grupo.add([v.index], peso / total, "REPLACE")
+            else:
+                grupo.remove([v.index])
+    if hundir:
+        clave = cuerpo.shape_key_add(name="Ajuste.torso", from_mix=False)
+        inversa = cuerpo.matrix_world.inverted().to_3x3()
+        for i, d in hundir.items():
+            clave.data[i].co += inversa @ d
+        clave.value = 1.0
+    grupo = cuerpo.vertex_groups.new(name="Delete.torso")
+    grupo.add(tapados, 1.0, "REPLACE")
+    mascara = cuerpo.modifiers.new("Delete.torso", "MASK")
+    mascara.vertex_group = grupo.name
+    mascara.invert_vertex_group = True
 
 
 def _acortar_mangas(cuerpo, fraccion):
@@ -1404,7 +1589,7 @@ def _accesorios(cuerpo, cuales):
         radios = _suavizar(_contorno_rayos(tela, centro, lambda t: borde(t) - 0.022, n, radios), 2)
         bm = bmesh.new()
         _banda(bm, centro, radios, debajo, borde, 0.003, 0.006)
-        _pieza(cuerpo, "cinturon", bm, "pelvis", cuero, 0.2)
+        _copiar_pesos(_pieza(cuerpo, "cinturon", bm, "pelvis", cuero, 0.2), pantalon)
 
         def en_la_cintura(grados, afuera):
             t = np.radians(grados) % (2 * np.pi)
@@ -1415,13 +1600,13 @@ def _accesorios(cuerpo, cuales):
         sitio, t = en_la_cintura(270, 0.012)
         bm = bmesh.new()
         _caja(bm, sitio, 0.05, 0.042, 0.008, angulo=t + np.pi / 2, bisel=0.003)
-        _pieza(cuerpo, "hebilla", bm, "pelvis", metal, 0.1)
+        _copiar_pesos(_pieza(cuerpo, "hebilla", bm, "pelvis", metal, 0.1), pantalon)
         bm = bmesh.new()
         for grados in (215, 325, 160, 20):
             sitio, t = en_la_cintura(grados, 0.024)
             _caja(bm, sitio - Vector((0, 0, 0.03)), 0.08, 0.095, 0.04, angulo=t + np.pi / 2)
         # Cartucheras de cuero oscuro, como en la referencia.
-        _pieza(cuerpo, "bolsillos", bm, "pelvis", _material_pbr("cuero_botas"), 0.3)
+        _copiar_pesos(_pieza(cuerpo, "bolsillos", bm, "pelvis", _material_pbr("cuero_botas"), 0.3), pantalon)
     if "funda" in cuales:
         # Muslo derecho del personaje (mira hacia -y: su derecha es -x).
         pierna = [p for p in pp if p.x < -0.015]
@@ -1433,7 +1618,7 @@ def _accesorios(cuerpo, cuales):
             centro = sum(tramo, start=Vector()) / len(tramo)
             radios = _contorno_rayos(tela, centro, z, 32, _contorno(tramo, centro, z - 0.015, z + 0.015, 32))
             _banda(bm, centro, radios, z - 0.019, z + 0.019, 0.002, 0.004)
-        _pieza(cuerpo, "correas_muslo", bm, "thigh_r", cuero, 0.2)
+        _copiar_pesos(_pieza(cuerpo, "correas_muslo", bm, "thigh_r", cuero, 0.2), pantalon)
         z = entrepierna - 0.11
         tramo = [p for p in pierna if abs(p.z - z) < 0.03]
         centro = sum(tramo, start=Vector()) / len(tramo)
@@ -1470,7 +1655,7 @@ def _accesorios(cuerpo, cuales):
             frente = min((p for p in pierna if abs(p.z - zz) < 0.03), key=lambda p: p.y)
             frente.z = zz
             _caja(bm, frente + Vector((0, -0.008, 0)), 0.03, 0.026, 0.005, bisel=0.002)
-        _pieza(cuerpo, "hebillas_muslo", bm, "thigh_r", _material_pbr("metal_gastado", metal=True), 0.1)
+        _copiar_pesos(_pieza(cuerpo, "hebillas_muslo", bm, "thigh_r", _material_pbr("metal_gastado", metal=True), 0.1), pantalon)
     esqueleto = cuerpo.find_armature()
     piel = _posiciones(cuerpo)
     if "reloj" in cuales:
@@ -1491,9 +1676,11 @@ def _accesorios(cuerpo, cuales):
                               matrix=Matrix.Translation(sitio + arriba_muneca * (radio + 0.008)) @ arriba_muneca.to_track_quat("Z", "Y").to_matrix().to_4x4())
         _pieza(cuerpo, "reloj", bm, "lowerarm_l", metal, 0.05)
     if "correas_mochila" in cuales:
-        # Ella: más hacia los costados y más cortas (si no, bajan desde el busto y quedan en el aire).
+        # Ella: más hacia los costados (si no, bajan desde el busto y quedan en el
+        # aire). Cortas daban la vuelta a la altura del brazo, que las atravesaba
+        # en la pose de la escopeta: van hasta debajo de la axila, como las de él.
         es_ella = any("tank" in o.name for o in bpy.data.objects if o.name.startswith(cuerpo.name + "."))
-        _correas_mochila(cuerpo, *((0.125, 0.17) if es_ella else (0.105, 0.27)))
+        _correas_mochila(cuerpo, *((0.125, 0.26) if es_ella else (0.105, 0.27)))
     if "collar" in cuales:
         cuello = esqueleto.data.bones["neck_01"]
         base = esqueleto.matrix_world @ cuello.head_local
@@ -2217,7 +2404,9 @@ def _cordones(cuerpo, separacion=0.016, paso=0.022):
         ("ojalillos", ojalillos, _material_liso("bronce_ojalillos", (0.6, 0.42, 0.2), 0.35)),
         ("cordones", cordon, _material_liso("cordon", (0.42, 0.33, 0.2), 0.85)),
     ):
-        _copiar_pesos(_pieza(cuerpo, nombre, bm, "foot_l", material, 0.05), botas)
+        # Los de abajo heredaban el peso de los dedos (ball) y al doblar el pie
+        # se salían de la bota como una tira.
+        _pasar_pesos(_copiar_pesos(_pieza(cuerpo, nombre, bm, "foot_l", material, 0.05), botas), {"ball_l": "foot_l", "ball_r": "foot_r"})
 
 
 def _copiar_pesos(objeto, origen):
@@ -2233,6 +2422,29 @@ def _copiar_pesos(objeto, origen):
         bpy.ops.object.datalayout_transfer(modifier=transferir.name)
         bpy.ops.object.modifier_move_to_index(modifier=transferir.name, index=0)
         bpy.ops.object.modifier_apply(modifier=transferir.name)
+    return objeto
+
+
+def _sin_brazos(objeto):
+    """Las correas de la mochila heredan de la prenda pesos del brazo y del
+    cuello: el brazo arrastraba el tramo de debajo de la axila (se cruzaba por
+    delante del brazo) y girar la cabeza torcía la cinta sobre el trapecio. Ese
+    peso pasa a la clavícula de su lado y al pecho."""
+    _pasar_pesos(objeto, {"upperarm_l": "clavicle_l", "upperarm_r": "clavicle_r", "neck_01": "spine_03"})
+
+
+def _pasar_pesos(objeto, pasar):
+    """Suma el peso de cada hueso de "pasar" al de su destino y borra el grupo."""
+    grupos = objeto.vertex_groups
+    for origen, destino in pasar.items():
+        if origen not in grupos:
+            continue
+        de = grupos[origen]
+        a = grupos.get(destino) or grupos.new(name=destino)
+        pesos = [(v.index, g.weight) for v in objeto.data.vertices for g in v.groups if g.group == de.index and g.weight > 0]
+        for i, peso in pesos:
+            a.add([i], peso, "ADD")
+        grupos.remove(de)
 
 
 def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
@@ -2323,12 +2535,12 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         _caja(hebillas, medio + Vector((0, -0.006, 0)), 0.048, 0.03, 0.006, bisel=0.002)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
-    _copiar_pesos(_pieza(cuerpo, "hebillas_mochila", hebillas, "spine_03", _material_pbr("metal_gastado", metal=True), 0.1), torso)
+    _sin_brazos(_copiar_pesos(_pieza(cuerpo, "hebillas_mochila", hebillas, "spine_03", _material_pbr("metal_gastado", metal=True), 0.1), torso))
     if PERSONAJES[cuerpo.name.lower()].get("correas_cuero"):
         material = _material_pbr("cuero_cinturon")
     else:
         material = _material_pbr("cinta_nylon", tono=(0.55, 0.5, 0.42))
-    _copiar_pesos(_pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2), torso)
+    _sin_brazos(_copiar_pesos(_pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2), torso))
 
 
 ## Relieve de las texturas del pack de la isla sobre cada prenda (lo usa

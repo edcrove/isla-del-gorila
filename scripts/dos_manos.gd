@@ -9,13 +9,13 @@ extends SkeletonModifier3D
 ## y la izquierda sigue el guardamanos: apunta con las dos.
 
 ## La muñeca derecha respecto del pecho (izquierda, arriba, adelante), en metros.
-const MANO_DERECHA := Vector3(-0.12, -0.10, 0.12)
+const MANO_DERECHA := Vector3(-0.12, -0.10, 0.24)
 ## Hacia dónde apunta la escopeta en reposo (izquierda, arriba, adelante).
-const DIRECCION := Vector3(0.6, -0.4, 0.7)
+const DIRECCION := Vector3(0.6, -0.2, 0.75)
 ## La muñeca izquierda en el espacio de la escopeta: debajo del guardamanos.
-const GUARDAMANOS := Vector3(0.0, -0.045, -0.20)
-## Hacia dónde sale el codo si el brazo llega estirado (izquierda, arriba, adelante).
-const CODO := {"Right": Vector3(-0.6, -0.3, -0.7), "Left": Vector3(0.6, -0.3, -0.7)}
+const GUARDAMANOS := Vector3(0.0, -0.045, -0.13)
+## Hacia dónde sale el codo (izquierda, arriba, adelante): también decide cómo se dobla el brazo si llega estirado.
+const CODO := {"Right": Vector3(-0.7, 0.4, -0.5), "Left": Vector3(0.5, -0.6, 0.6)}
 ## Qué tan rápido pasa de la pose a la animación de disparo y vuelve (por segundo).
 const VELOCIDAD_MEZCLA := 8.0
 ## Adelante y arriba en el espacio del esqueleto (los modelos miran a +Z).
@@ -86,6 +86,16 @@ func _alcanzar(esqueleto: Skeleton3D, lado: String, objetivo: Vector3, ejes: Bas
 	esqueleto.set_bone_global_pose(codo, pose_codo)
 	p_muneca = esqueleto.get_bone_global_pose(muneca).origin
 	var giro := Quaternion(p_muneca - p_hombro, objetivo - p_hombro)
+	# Y se gira el brazo entero alrededor de la línea hombro-muñeca para que el
+	# codo salga hacia CODO: con el giro más corto, el brazo izquierdo cruzaba
+	# por adentro del pecho para llegar al guardamanos.
+	var linea := (objetivo - p_hombro).normalized()
+	var codo_girado := giro * (esqueleto.get_bone_global_pose(codo).origin - p_hombro)
+	var hacia: Vector3 = ejes * (CODO[lado] as Vector3)
+	var actual: Vector3 = codo_girado - linea * codo_girado.dot(linea)
+	var deseado: Vector3 = hacia - linea * hacia.dot(linea)
+	if actual.length() > 0.01 and deseado.length() > 0.01:
+		giro = Quaternion(linea, actual.signed_angle_to(deseado, linea)) * giro
 	var pose_hombro := esqueleto.get_bone_global_pose(hombro)
 	pose_hombro.basis = Basis(Quaternion.IDENTITY.slerp(giro, peso)) * pose_hombro.basis
 	esqueleto.set_bone_global_pose(hombro, pose_hombro)
