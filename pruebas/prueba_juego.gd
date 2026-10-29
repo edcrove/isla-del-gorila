@@ -50,6 +50,7 @@ func _probar_partida_ganada() -> void:
 	)
 	_revisar(jugador.balas == 5 and jugador.corazones == 3, "arranca con 5 balas y 3 corazones")
 	_revisar(isla.get_node("Arboles").get_child_count() > 300, "hay selva")
+	_revisar(hud._radar.objetivo is Gorila, "la brújula apunta al gorila")
 
 	# Un tiro mata a la serpiente.
 	var serpiente := _primero(animales, "serpiente")
@@ -117,12 +118,14 @@ func _probar_partida_ganada() -> void:
 	var cofre: Cofre = _buscar(isla, Cofre)
 	var barco: Barco = _buscar(isla, Barco)
 	_revisar(cofre != null and barco != null, "aparecen el cofre y el barco")
+	_revisar(hud._radar.objetivo == cofre, "muerto el gorila, la brújula apunta al cofre")
 	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
 	await _segundos(0.3)
 	_revisar(jugador.controlable, "sin el oro no se sube al barco")
 	_mover_jugador(jugador, cofre.global_position)
 	await _segundos(0.3)
 	_revisar(jugador.tiene_oro, "agarra el oro del cofre")
+	_revisar(hud._radar.objetivo == barco, "con el oro, la brújula apunta al barco")
 	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
 	await _segundos(0.5)
 	_revisar(not jugador.controlable, "con el oro se sube al barco")
@@ -219,16 +222,30 @@ func _probar_de_a_uno() -> void:
 	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
 	var primero: Animal = animales[0]
 	var segundo: Animal = animales[1]
-	jugador.global_position = Vector3(30.0, 0.1, 40.0)
-	primero.global_position = jugador.global_position + Vector3(4.0, 0.0, 0.0)
-	segundo.global_position = jugador.global_position + Vector3(-4.0, 0.0, 0.0)
+	var tercero: Animal = animales[2]
+	var lugar := Vector3(30.0, 0.1, 40.0)
+	jugador.global_position = lugar
+	primero.global_position = lugar + Vector3(4.0, 0.0, 0.0)
+	segundo.global_position = lugar + Vector3(-8.0, 0.0, 0.0)
 	await _segundos(0.3)
 	var cazando := animales.filter(func(a): return a._estado != Animal.Estado.QUIETO)
 	_revisar(cazando.size() == 1, "con dos cerca, ataca uno solo (atacan %d)" % cazando.size())
-	var el_que_espera: Animal = segundo if cazando.has(primero) else primero
-	(cazando[0] as Animal).recibir_danio(100, jugador.global_position)
+	_revisar(cazando.has(primero), "ataca el que está más cerca")
+
+	# Se le escapa al primero: deja de perseguirlo y sigue el más cercano.
+	primero.global_position = lugar + Vector3(Animal.RANGO_OLVIDO + 3.0, 0.0, 0.0)
+	segundo.global_position = lugar + Vector3(-8.0, 0.0, 0.0)
+	tercero.global_position = lugar + Vector3(0.0, 0.0, 5.0)
 	await _segundos(0.3)
-	_revisar(el_que_espera._estado != Animal.Estado.QUIETO, "cuando ese muere, ataca el otro")
+	_revisar(primero._estado == Animal.Estado.QUIETO, "si se aleja, el que lo perseguía lo deja")
+	_revisar(
+		tercero._estado != Animal.Estado.QUIETO and segundo._estado == Animal.Estado.QUIETO,
+		"después lo persigue el más cercano"
+	)
+
+	tercero.recibir_danio(100, jugador.global_position)
+	await _segundos(0.3)
+	_revisar(segundo._estado != Animal.Estado.QUIETO, "cuando ese muere, ataca el otro")
 	isla.queue_free()
 	await _cuadros(2)
 

@@ -1,7 +1,8 @@
 class_name Hud
 extends CanvasLayer
 ## Lo que se ve encima del juego: corazones, balas, arma, cansancio,
-## vida del gorila, avisos, pausa y carteles de victoria/derrota.
+## brújula con radar, vida del gorila, avisos, pausa y carteles de
+## victoria/derrota.
 
 signal jugar_de_nuevo
 signal ir_al_menu
@@ -14,6 +15,7 @@ var _nombre: Label
 var _balas: Label
 var _cartuchos: Cartuchos
 var _mira: Mira
+var _radar: Radar
 var _puntos: Label
 var _puntos_ganados: Label
 var _puntos_final: Label
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_mira.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_mira)
 	_armar_panel()
+	_armar_radar()
 	_armar_aviso()
 	_armar_gorila()
 	_armar_pausa()
@@ -60,6 +63,7 @@ func _capturar_mouse(si: bool) -> void:
 
 func conectar(jugador: Jugador) -> void:
 	_jugador = jugador
+	_radar.jugador = jugador
 	_nombre.text = Partida.nombre
 	jugador.estado_cambiado.connect(_actualizar)
 	jugador.aviso.connect(mostrar_aviso)
@@ -116,6 +120,12 @@ func mostrar_aviso(texto: String, segundos := 3.5) -> void:
 	_aviso.text = texto
 	_tiempo_aviso = segundos
 	_aviso.modulate.a = 1.0
+
+
+## Adónde apunta la flecha de la brújula: el gorila, después el cofre y al
+## final el barco.
+func apuntar_a(objetivo: Node3D) -> void:
+	_radar.objetivo = objetivo
 
 
 func mostrar_gorila(visible_ahora: bool) -> void:
@@ -246,6 +256,18 @@ func _armar_panel() -> void:
 	_oro.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_oro.visible = false
 	panel.add_child(_oro)
+
+
+func _armar_radar() -> void:
+	_radar = Radar.new()
+	_radar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lado := Radar.TAMANO + Radar.MARGEN * 2.0
+	_radar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_radar.offset_left = -lado - 12.0
+	_radar.offset_right = -12.0
+	_radar.offset_top = 8.0
+	_radar.offset_bottom = 8.0 + lado
+	add_child(_radar)
 
 
 func _armar_aviso() -> void:
@@ -453,3 +475,106 @@ class Mira:
 			for eje in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 				draw_line(eje * HUECO, eje * (HUECO + LARGO), c, ancho)
 			draw_circle(Vector2.ZERO, 2.5 if borde else 1.5, c)
+
+
+## Brújula con radar. Gira con la cámara (lo que está adelante queda arriba):
+## los animales cercanos son puntos azules, el gorila uno más grande, y la
+## flecha dorada del borde apunta al objetivo aunque esté lejos.
+class Radar:
+	extends Control
+
+	const TAMANO := 150.0
+	## Lugar alrededor del círculo para la flecha, que asoma por fuera.
+	const MARGEN := 14.0
+	## Metros que entran del centro al borde.
+	const ALCANCE := 40.0
+	const AZUL := Color(0.3, 0.62, 1.0)
+	const ORO := Color(1.0, 0.82, 0.25)
+	const SOMBRA := Color(0.0, 0.0, 0.0, 0.7)
+	const PUNTOS_CARDINALES := {
+		"N": Vector3.FORWARD, "E": Vector3.RIGHT, "S": Vector3.BACK, "O": Vector3.LEFT
+	}
+
+	var jugador: Jugador
+	var objetivo: Node3D
+	var _adelante := Vector3.FORWARD
+	var _derecha := Vector3.RIGHT
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var centro := size * 0.5
+		var radio := TAMANO * 0.5
+		draw_circle(centro, radio, Color(0.0, 0.0, 0.0, 0.5))
+		draw_arc(centro, radio * 0.5, 0.0, TAU, 48, Color(1, 1, 1, 0.12), 1.0, true)
+		draw_arc(centro, radio, 0.0, TAU, 64, Color(1, 1, 1, 0.6), 2.0, true)
+		if jugador == null:
+			return
+		_orientar()
+		_letras(centro, radio)
+		for enemigo in get_tree().get_nodes_in_group("enemigos"):
+			if enemigo.esta_vivo():
+				_punto(centro, radio, enemigo)
+		draw_colored_polygon(
+			PackedVector2Array([centro + Vector2(0, -7), centro + Vector2(-5, 5), centro + Vector2(5, 5)]),
+			Color.WHITE
+		)
+		_flecha(centro, radio)
+
+	## Hacia dónde mira la cámara, en el piso.
+	func _orientar() -> void:
+		var camara := get_viewport().get_camera_3d()
+		if camara is CamaraSeguimiento:
+			_adelante = (camara as CamaraSeguimiento).adelante()
+		elif camara != null:
+			_adelante = (-camara.global_basis.z * Vector3(1, 0, 1)).normalized()
+		_derecha = Vector3(-_adelante.z, 0.0, _adelante.x)
+
+	## Un desplazamiento en el mundo, visto en el radar (en metros).
+	func _en_radar(desplazamiento: Vector3) -> Vector2:
+		return Vector2(desplazamiento.dot(_derecha), -desplazamiento.dot(_adelante))
+
+	func _letras(centro: Vector2, radio: float) -> void:
+		var fuente := ThemeDB.fallback_font
+		var tamano := 13
+		for letra in PUNTOS_CARDINALES:
+			var lugar := centro + _en_radar(PUNTOS_CARDINALES[letra]) * (radio - 11.0)
+			var medida := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano)
+			var base := lugar + Vector2(-medida.x * 0.5, (fuente.get_ascent(tamano) - fuente.get_descent(tamano)) * 0.5)
+			var color := Color(1.0, 0.4, 0.3) if letra == "N" else Color(1, 1, 1, 0.8)
+			draw_string_outline(fuente, base, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 4, SOMBRA)
+			draw_string(fuente, base, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, color)
+
+	func _punto(centro: Vector2, radio: float, enemigo: Enemigo) -> void:
+		var hasta := (enemigo.global_position - jugador.global_position) * Vector3(1, 0, 1)
+		if hasta.length() > ALCANCE:
+			return
+		var lugar := centro + _en_radar(hasta) / ALCANCE * (radio - 4.0)
+		var tamano := 7.0 if enemigo is Gorila else 3.5
+		draw_circle(lugar, tamano + 1.5, SOMBRA)
+		draw_circle(lugar, tamano, AZUL)
+
+	func _flecha(centro: Vector2, radio: float) -> void:
+		if not is_instance_valid(objetivo):
+			return
+		var hasta := (objetivo.global_position - jugador.global_position) * Vector3(1, 0, 1)
+		if hasta.length() < 0.5:
+			return
+		var direccion := _en_radar(hasta).normalized()
+		var costado := Vector2(-direccion.y, direccion.x)
+		# Punta de flecha con muesca atrás, asomando por fuera del círculo.
+		var base := centro + direccion * (radio - 8.0)
+		var muesca := centro + direccion * (radio - 2.0)
+		var punta := centro + direccion * (radio + MARGEN - 2.0)
+		for borde in [true, false]:
+			var extra := 2.0 if borde else 0.0
+			var flecha := PackedVector2Array(
+				[
+					punta + direccion * extra,
+					base + costado * (7.0 + extra) - direccion * extra,
+					muesca - direccion * extra,
+					base - costado * (7.0 + extra) - direccion * extra,
+				]
+			)
+			draw_colored_polygon(flecha, SOMBRA if borde else ORO)

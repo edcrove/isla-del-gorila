@@ -119,6 +119,7 @@ func _ready() -> void:
 	_jugador.limite_radio = LIMITE_JUGADOR
 	_jugador.murio.connect(_al_morir_jugador)
 	_hud.conectar(_jugador)
+	_hud.apuntar_a(_gorila)
 	_hud.jugar_de_nuevo.connect(Partida.ir_a.bind(Partida.ESCENA_ISLA))
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
 	Sonido.musica("selva")
@@ -179,6 +180,8 @@ func _al_morir_gorila(_enemigo: Enemigo) -> void:
 	barco.falta_oro.connect(_hud.mostrar_aviso.bind("Primero agarrá el oro del cofre", 3.0))
 	add_child(barco)
 	barco.global_position = POSICION_BARCO
+	_hud.apuntar_a(cofre)
+	cofre.abierto.connect(_hud.apuntar_a.bind(barco))
 
 
 func _victoria(jugador: Jugador, barco: Barco) -> void:

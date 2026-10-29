@@ -3,7 +3,9 @@ extends Enemigo
 ## Serpiente, pantera o cocodrilo. Ciclo de ataque:
 ## persigue -> se prepara (ojos rojos) -> ataca -> retrocede unos pasos -> espera -> vuelve.
 ## Atacan de a uno: mientras uno persigue al jugador, los demás esperan quietos
-## aunque lo vean, hasta que ese muera o lo pierda.
+## aunque lo vean, hasta que ese muera o lo pierda. Si el jugador se le escapa
+## (le saca unos metros más allá de donde lo ve), deja de perseguirlo y toma el
+## turno el que esté más cerca de los que lo ven.
 
 enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO }
 
@@ -45,7 +47,8 @@ const ESPECIES := {
 }
 
 const RANGO_DETECCION := 13.0
-const RANGO_OLVIDO := 26.0
+## Si el jugador se aleja hasta acá, el que lo perseguía se da por vencido.
+const RANGO_OLVIDO := RANGO_DETECCION + 5.0
 const VELOCIDAD_RETROCESO := 3.0
 ## Pasos hacia atrás después de atacar.
 const TIEMPO_RETROCESO := 0.6
@@ -131,13 +134,34 @@ func _soltar_turno() -> void:
 		_cazando = null
 
 
+func _distancia_al_objetivo() -> float:
+	var al_jugador := objetivo.global_position - global_position
+	al_jugador.y = 0.0
+	return al_jugador.length() - radio()
+
+
+## Cuando nadie persigue al jugador, el turno es del que está más cerca de los
+## que lo ven (si no, lo agarraba cualquiera, según el orden en que se procesan).
+func _soy_el_mas_cercano(distancia: float) -> bool:
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		if (
+			otro != self
+			and otro is Animal
+			and otro._estado == Estado.QUIETO
+			and otro.objetivo == objetivo
+			and otro._distancia_al_objetivo() < distancia
+		):
+			return false
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	if _estado == Estado.MUERTO or objetivo == null:
 		return
 	_temporizador -= delta
 	var al_jugador := objetivo.global_position - global_position
 	al_jugador.y = 0.0
-	var distancia := al_jugador.length() - radio()
+	var distancia := _distancia_al_objetivo()
 	var hacia := al_jugador.normalized() if al_jugador.length() > 0.01 else Vector3.FORWARD
 	# Hacia dónde quiere ir y qué tan rápido (0 = quieto); el cuerpo gira hacia
 	# ahí y avanza en la dirección en la que mira.
@@ -146,7 +170,12 @@ func _physics_process(delta: float) -> void:
 
 	match _estado:
 		Estado.QUIETO:
-			if objetivo.vivo and distancia < RANGO_DETECCION:
+			if (
+				objetivo.vivo
+				and distancia < RANGO_DETECCION
+				and _es_mi_turno()
+				and _soy_el_mas_cercano(distancia)
+			):
 				alertar()
 		Estado.PERSIGUIENDO:
 			if not objetivo.vivo or distancia > RANGO_OLVIDO:
