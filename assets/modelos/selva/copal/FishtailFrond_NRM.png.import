@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmset2uib6fyg"
 path.s3tc="res://.godot/imported/FishtailFrond_NRM.png-7e00a7d879fc1a07fdaa63712e120892.s3tc.ctex"
+path.etc2="res://.godot/imported/FishtailFrond_NRM.png-7e00a7d879fc1a07fdaa63712e120892.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/copal/FishtailFrond_NRM.png"
-dest_files=["res://.godot/imported/FishtailFrond_NRM.png-7e00a7d879fc1a07fdaa63712e120892.s3tc.ctex"]
+dest_files=["res://.godot/imported/FishtailFrond_NRM.png-7e00a7d879fc1a07fdaa63712e120892.s3tc.ctex", "res://.godot/imported/FishtailFrond_NRM.png-7e00a7d879fc1a07fdaa63712e120892.etc2.ctex"]
 
 [params]
 

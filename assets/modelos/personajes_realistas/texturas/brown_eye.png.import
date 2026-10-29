@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbt58kqegaio"
 path.bptc="res://.godot/imported/brown_eye.png-1e581258e15980316d1f92ee4a9f8b1d.bptc.ctex"
+path.astc="res://.godot/imported/brown_eye.png-1e581258e15980316d1f92ee4a9f8b1d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/brown_eye.png"
-dest_files=["res://.godot/imported/brown_eye.png-1e581258e15980316d1f92ee4a9f8b1d.bptc.ctex"]
+dest_files=["res://.godot/imported/brown_eye.png-1e581258e15980316d1f92ee4a9f8b1d.bptc.ctex", "res://.godot/imported/brown_eye.png-1e581258e15980316d1f92ee4a9f8b1d.astc.ctex"]
 
 [params]
 

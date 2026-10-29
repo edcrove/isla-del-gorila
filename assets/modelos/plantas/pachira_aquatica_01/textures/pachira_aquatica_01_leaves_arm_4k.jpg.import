@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://daxkuwoq0lk36"
 path.s3tc="res://.godot/imported/pachira_aquatica_01_leaves_arm_4k.jpg-0e5c6d7961d8dc2f6db03cf41273a02e.s3tc.ctex"
+path.etc2="res://.godot/imported/pachira_aquatica_01_leaves_arm_4k.jpg-0e5c6d7961d8dc2f6db03cf41273a02e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/plantas/pachira_aquatica_01/textures/pachira_aquatica_01_leaves_arm_4k.jpg"
-dest_files=["res://.godot/imported/pachira_aquatica_01_leaves_arm_4k.jpg-0e5c6d7961d8dc2f6db03cf41273a02e.s3tc.ctex"]
+dest_files=["res://.godot/imported/pachira_aquatica_01_leaves_arm_4k.jpg-0e5c6d7961d8dc2f6db03cf41273a02e.s3tc.ctex", "res://.godot/imported/pachira_aquatica_01_leaves_arm_4k.jpg-0e5c6d7961d8dc2f6db03cf41273a02e.etc2.ctex"]
 
 [params]
 

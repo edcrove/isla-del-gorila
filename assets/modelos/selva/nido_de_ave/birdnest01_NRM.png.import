@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5x6wsvvkjk44"
 path.s3tc="res://.godot/imported/birdnest01_NRM.png-27a1e772d80958352733b3134896fe41.s3tc.ctex"
+path.etc2="res://.godot/imported/birdnest01_NRM.png-27a1e772d80958352733b3134896fe41.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/nido_de_ave/birdnest01_NRM.png"
-dest_files=["res://.godot/imported/birdnest01_NRM.png-27a1e772d80958352733b3134896fe41.s3tc.ctex"]
+dest_files=["res://.godot/imported/birdnest01_NRM.png-27a1e772d80958352733b3134896fe41.s3tc.ctex", "res://.godot/imported/birdnest01_NRM.png-27a1e772d80958352733b3134896fe41.etc2.ctex"]
 
 [params]
 

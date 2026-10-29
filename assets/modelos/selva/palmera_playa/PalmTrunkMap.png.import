@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnglr6exil4h6"
 path.s3tc="res://.godot/imported/PalmTrunkMap.png-383b37f23e7cd752ec38905ffe64c4ba.s3tc.ctex"
+path.etc2="res://.godot/imported/PalmTrunkMap.png-383b37f23e7cd752ec38905ffe64c4ba.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_playa/PalmTrunkMap.png"
-dest_files=["res://.godot/imported/PalmTrunkMap.png-383b37f23e7cd752ec38905ffe64c4ba.s3tc.ctex"]
+dest_files=["res://.godot/imported/PalmTrunkMap.png-383b37f23e7cd752ec38905ffe64c4ba.s3tc.ctex", "res://.godot/imported/PalmTrunkMap.png-383b37f23e7cd752ec38905ffe64c4ba.etc2.ctex"]
 
 [params]
 

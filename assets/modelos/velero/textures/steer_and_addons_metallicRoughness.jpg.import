@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c678350boq6ww"
 path.bptc="res://.godot/imported/steer_and_addons_metallicRoughness.jpg-9ecd75bdabc43bc58fdd7418904a889e.bptc.ctex"
+path.astc="res://.godot/imported/steer_and_addons_metallicRoughness.jpg-9ecd75bdabc43bc58fdd7418904a889e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/steer_and_addons_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/steer_and_addons_metallicRoughness.jpg-9ecd75bdabc43bc58fdd7418904a889e.bptc.ctex"]
+dest_files=["res://.godot/imported/steer_and_addons_metallicRoughness.jpg-9ecd75bdabc43bc58fdd7418904a889e.bptc.ctex", "res://.godot/imported/steer_and_addons_metallicRoughness.jpg-9ecd75bdabc43bc58fdd7418904a889e.astc.ctex"]
 
 [params]
 

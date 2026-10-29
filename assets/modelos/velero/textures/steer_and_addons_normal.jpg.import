@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://csekmwkpl0ipn"
 path.bptc="res://.godot/imported/steer_and_addons_normal.jpg-2daa92ae1897f4b708e97d74d2e61c4e.bptc.ctex"
+path.astc="res://.godot/imported/steer_and_addons_normal.jpg-2daa92ae1897f4b708e97d74d2e61c4e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/steer_and_addons_normal.jpg"
-dest_files=["res://.godot/imported/steer_and_addons_normal.jpg-2daa92ae1897f4b708e97d74d2e61c4e.bptc.ctex"]
+dest_files=["res://.godot/imported/steer_and_addons_normal.jpg-2daa92ae1897f4b708e97d74d2e61c4e.bptc.ctex", "res://.godot/imported/steer_and_addons_normal.jpg-2daa92ae1897f4b708e97d74d2e61c4e.astc.ctex"]
 
 [params]
 

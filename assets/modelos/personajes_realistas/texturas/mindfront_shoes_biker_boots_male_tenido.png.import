@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://r4pxtgx1v5fp"
 path.bptc="res://.godot/imported/mindfront_shoes_biker_boots_male_tenido.png-8e13ab8cf0bc9cdab2ca298df5fa8c31.bptc.ctex"
+path.astc="res://.godot/imported/mindfront_shoes_biker_boots_male_tenido.png-8e13ab8cf0bc9cdab2ca298df5fa8c31.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/mindfront_shoes_biker_boots_male_tenido.png"
-dest_files=["res://.godot/imported/mindfront_shoes_biker_boots_male_tenido.png-8e13ab8cf0bc9cdab2ca298df5fa8c31.bptc.ctex"]
+dest_files=["res://.godot/imported/mindfront_shoes_biker_boots_male_tenido.png-8e13ab8cf0bc9cdab2ca298df5fa8c31.bptc.ctex", "res://.godot/imported/mindfront_shoes_biker_boots_male_tenido.png-8e13ab8cf0bc9cdab2ca298df5fa8c31.astc.ctex"]
 
 [params]
 

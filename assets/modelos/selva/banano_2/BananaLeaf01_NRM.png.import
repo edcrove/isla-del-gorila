@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://byxmj4tct3b18"
 path.s3tc="res://.godot/imported/BananaLeaf01_NRM.png-af69b35a2394326f197ecd1c13436c91.s3tc.ctex"
+path.etc2="res://.godot/imported/BananaLeaf01_NRM.png-af69b35a2394326f197ecd1c13436c91.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/banano_2/BananaLeaf01_NRM.png"
-dest_files=["res://.godot/imported/BananaLeaf01_NRM.png-af69b35a2394326f197ecd1c13436c91.s3tc.ctex"]
+dest_files=["res://.godot/imported/BananaLeaf01_NRM.png-af69b35a2394326f197ecd1c13436c91.s3tc.ctex", "res://.godot/imported/BananaLeaf01_NRM.png-af69b35a2394326f197ecd1c13436c91.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://r5t6uddag4s"
 path.bptc="res://.godot/imported/camisa_oliva_rough.png-0a1b885d828c4993fb7f3322b1f9af14.bptc.ctex"
+path.astc="res://.godot/imported/camisa_oliva_rough.png-0a1b885d828c4993fb7f3322b1f9af14.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/camisa_oliva_rough.png"
-dest_files=["res://.godot/imported/camisa_oliva_rough.png-0a1b885d828c4993fb7f3322b1f9af14.bptc.ctex"]
+dest_files=["res://.godot/imported/camisa_oliva_rough.png-0a1b885d828c4993fb7f3322b1f9af14.bptc.ctex", "res://.godot/imported/camisa_oliva_rough.png-0a1b885d828c4993fb7f3322b1f9af14.astc.ctex"]
 
 [params]
 

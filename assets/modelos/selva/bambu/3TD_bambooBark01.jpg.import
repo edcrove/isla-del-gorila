@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdibjqviebgem"
 path.s3tc="res://.godot/imported/3TD_bambooBark01.jpg-e5fe3e7afa1c3a2323065b4191b0ac86.s3tc.ctex"
+path.etc2="res://.godot/imported/3TD_bambooBark01.jpg-e5fe3e7afa1c3a2323065b4191b0ac86.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/bambu/3TD_bambooBark01.jpg"
-dest_files=["res://.godot/imported/3TD_bambooBark01.jpg-e5fe3e7afa1c3a2323065b4191b0ac86.s3tc.ctex"]
+dest_files=["res://.godot/imported/3TD_bambooBark01.jpg-e5fe3e7afa1c3a2323065b4191b0ac86.s3tc.ctex", "res://.godot/imported/3TD_bambooBark01.jpg-e5fe3e7afa1c3a2323065b4191b0ac86.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqvwnsd6byrfg"
 path.bptc="res://.godot/imported/elvs_lara_tank1_tenido.png-4434cf1556c0a46cb0a13d68cf290ca5.bptc.ctex"
+path.astc="res://.godot/imported/elvs_lara_tank1_tenido.png-4434cf1556c0a46cb0a13d68cf290ca5.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/elvs_lara_tank1_tenido.png"
-dest_files=["res://.godot/imported/elvs_lara_tank1_tenido.png-4434cf1556c0a46cb0a13d68cf290ca5.bptc.ctex"]
+dest_files=["res://.godot/imported/elvs_lara_tank1_tenido.png-4434cf1556c0a46cb0a13d68cf290ca5.bptc.ctex", "res://.godot/imported/elvs_lara_tank1_tenido.png-4434cf1556c0a46cb0a13d68cf290ca5.astc.ctex"]
 
 [params]
 

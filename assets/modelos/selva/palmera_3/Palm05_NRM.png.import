@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dhk3inanj0qkm"
 path.s3tc="res://.godot/imported/Palm05_NRM.png-b902e4e5969e89e940ce57f6cceb308e.s3tc.ctex"
+path.etc2="res://.godot/imported/Palm05_NRM.png-b902e4e5969e89e940ce57f6cceb308e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_3/Palm05_NRM.png"
-dest_files=["res://.godot/imported/Palm05_NRM.png-b902e4e5969e89e940ce57f6cceb308e.s3tc.ctex"]
+dest_files=["res://.godot/imported/Palm05_NRM.png-b902e4e5969e89e940ce57f6cceb308e.s3tc.ctex", "res://.godot/imported/Palm05_NRM.png-b902e4e5969e89e940ce57f6cceb308e.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmkk1hw0okpo4"
 path.bptc="res://.godot/imported/treasure_chest_arm_4k.jpg-17e4bb749e91730644d9782d2e1d9d13.bptc.ctex"
+path.astc="res://.godot/imported/treasure_chest_arm_4k.jpg-17e4bb749e91730644d9782d2e1d9d13.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/tesoro/textures/treasure_chest_arm_4k.jpg"
-dest_files=["res://.godot/imported/treasure_chest_arm_4k.jpg-17e4bb749e91730644d9782d2e1d9d13.bptc.ctex"]
+dest_files=["res://.godot/imported/treasure_chest_arm_4k.jpg-17e4bb749e91730644d9782d2e1d9d13.bptc.ctex", "res://.godot/imported/treasure_chest_arm_4k.jpg-17e4bb749e91730644d9782d2e1d9d13.astc.ctex"]
 
 [params]
 

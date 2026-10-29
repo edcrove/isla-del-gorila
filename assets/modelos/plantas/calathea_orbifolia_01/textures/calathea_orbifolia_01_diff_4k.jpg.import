@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cws6foq46tikk"
 path.s3tc="res://.godot/imported/calathea_orbifolia_01_diff_4k.jpg-e19220f40c319c3973d7653008644467.s3tc.ctex"
+path.etc2="res://.godot/imported/calathea_orbifolia_01_diff_4k.jpg-e19220f40c319c3973d7653008644467.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/plantas/calathea_orbifolia_01/textures/calathea_orbifolia_01_diff_4k.jpg"
-dest_files=["res://.godot/imported/calathea_orbifolia_01_diff_4k.jpg-e19220f40c319c3973d7653008644467.s3tc.ctex"]
+dest_files=["res://.godot/imported/calathea_orbifolia_01_diff_4k.jpg-e19220f40c319c3973d7653008644467.s3tc.ctex", "res://.godot/imported/calathea_orbifolia_01_diff_4k.jpg-e19220f40c319c3973d7653008644467.etc2.ctex"]
 
 [params]
 

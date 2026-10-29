@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkthad1nbqlol"
 path.bptc="res://.godot/imported/ropes_and_boyas_metallicRoughness.jpg-339338a6e277e2d47b72b74dc54c04bd.bptc.ctex"
+path.astc="res://.godot/imported/ropes_and_boyas_metallicRoughness.jpg-339338a6e277e2d47b72b74dc54c04bd.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/ropes_and_boyas_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/ropes_and_boyas_metallicRoughness.jpg-339338a6e277e2d47b72b74dc54c04bd.bptc.ctex"]
+dest_files=["res://.godot/imported/ropes_and_boyas_metallicRoughness.jpg-339338a6e277e2d47b72b74dc54c04bd.bptc.ctex", "res://.godot/imported/ropes_and_boyas_metallicRoughness.jpg-339338a6e277e2d47b72b74dc54c04bd.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c03hf3aeptmbs"
 path.bptc="res://.godot/imported/cuero_botas_diff.png-8376a37d4bed1850f63836e6f47a9cd6.bptc.ctex"
+path.astc="res://.godot/imported/cuero_botas_diff.png-8376a37d4bed1850f63836e6f47a9cd6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cuero_botas_diff.png"
-dest_files=["res://.godot/imported/cuero_botas_diff.png-8376a37d4bed1850f63836e6f47a9cd6.bptc.ctex"]
+dest_files=["res://.godot/imported/cuero_botas_diff.png-8376a37d4bed1850f63836e6f47a9cd6.bptc.ctex", "res://.godot/imported/cuero_botas_diff.png-8376a37d4bed1850f63836e6f47a9cd6.astc.ctex"]
 
 [params]
 

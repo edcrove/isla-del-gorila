@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8xskjsutqaxd"
 path.bptc="res://.godot/imported/cargo_sarga_normal.png-c51c55311b87328b55b8bf6814d0fb30.bptc.ctex"
+path.astc="res://.godot/imported/cargo_sarga_normal.png-c51c55311b87328b55b8bf6814d0fb30.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cargo_sarga_normal.png"
-dest_files=["res://.godot/imported/cargo_sarga_normal.png-c51c55311b87328b55b8bf6814d0fb30.bptc.ctex"]
+dest_files=["res://.godot/imported/cargo_sarga_normal.png-c51c55311b87328b55b8bf6814d0fb30.bptc.ctex", "res://.godot/imported/cargo_sarga_normal.png-c51c55311b87328b55b8bf6814d0fb30.astc.ctex"]
 
 [params]
 

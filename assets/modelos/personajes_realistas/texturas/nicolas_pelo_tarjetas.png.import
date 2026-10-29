@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxx5u5se3r6tg"
 path.bptc="res://.godot/imported/nicolas_pelo_tarjetas.png-7a3027c817c5d5cd50f47523a8f5133e.bptc.ctex"
+path.astc="res://.godot/imported/nicolas_pelo_tarjetas.png-7a3027c817c5d5cd50f47523a8f5133e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/nicolas_pelo_tarjetas.png"
-dest_files=["res://.godot/imported/nicolas_pelo_tarjetas.png-7a3027c817c5d5cd50f47523a8f5133e.bptc.ctex"]
+dest_files=["res://.godot/imported/nicolas_pelo_tarjetas.png-7a3027c817c5d5cd50f47523a8f5133e.bptc.ctex", "res://.godot/imported/nicolas_pelo_tarjetas.png-7a3027c817c5d5cd50f47523a8f5133e.astc.ctex"]
 
 [params]
 

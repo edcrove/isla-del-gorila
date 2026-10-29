@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://m5biwxomri4d"
 path.s3tc="res://.godot/imported/fern_image2_NRM.png-854269cffdafe640d242b4f151ac4e38.s3tc.ctex"
+path.etc2="res://.godot/imported/fern_image2_NRM.png-854269cffdafe640d242b4f151ac4e38.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/helecho_tropical/fern_image2_NRM.png"
-dest_files=["res://.godot/imported/fern_image2_NRM.png-854269cffdafe640d242b4f151ac4e38.s3tc.ctex"]
+dest_files=["res://.godot/imported/fern_image2_NRM.png-854269cffdafe640d242b4f151ac4e38.s3tc.ctex", "res://.godot/imported/fern_image2_NRM.png-854269cffdafe640d242b4f151ac4e38.etc2.ctex"]
 
 [params]
 

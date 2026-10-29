@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://sah2m8m2uhhg"
 path.s3tc="res://.godot/imported/3td_litePalmBark_01.jpg-0d9c1a5ee86c1ba5e496601f117a5c9e.s3tc.ctex"
+path.etc2="res://.godot/imported/3td_litePalmBark_01.jpg-0d9c1a5ee86c1ba5e496601f117a5c9e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_3/3td_litePalmBark_01.jpg"
-dest_files=["res://.godot/imported/3td_litePalmBark_01.jpg-0d9c1a5ee86c1ba5e496601f117a5c9e.s3tc.ctex"]
+dest_files=["res://.godot/imported/3td_litePalmBark_01.jpg-0d9c1a5ee86c1ba5e496601f117a5c9e.s3tc.ctex", "res://.godot/imported/3td_litePalmBark_01.jpg-0d9c1a5ee86c1ba5e496601f117a5c9e.etc2.ctex"]
 
 [params]
 

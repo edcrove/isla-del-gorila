@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cghoytj7sfkk2"
 path.s3tc="res://.godot/imported/banana_bark.png-f79ce29c551c3163be860382b2aaa8ea.s3tc.ctex"
+path.etc2="res://.godot/imported/banana_bark.png-f79ce29c551c3163be860382b2aaa8ea.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/oreja_elefante/banana_bark.png"
-dest_files=["res://.godot/imported/banana_bark.png-f79ce29c551c3163be860382b2aaa8ea.s3tc.ctex"]
+dest_files=["res://.godot/imported/banana_bark.png-f79ce29c551c3163be860382b2aaa8ea.s3tc.ctex", "res://.godot/imported/banana_bark.png-f79ce29c551c3163be860382b2aaa8ea.etc2.ctex"]
 
 [params]
 

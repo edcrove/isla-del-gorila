@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci0graymyt8j3"
 path.bptc="res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.bptc.ctex"
+path.astc="res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/armas/texturas/metal_gastado_diff.png"
-dest_files=["res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.bptc.ctex"]
+dest_files=["res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.bptc.ctex", "res://.godot/imported/metal_gastado_diff.png-1ece96775df95a38df913c9dc93ea766.astc.ctex"]
 
 [params]
 

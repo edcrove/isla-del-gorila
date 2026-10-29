@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://w38jdps7vk4y"
 path.bptc="res://.godot/imported/ojos_marrones.png-43340e25bc25738499a2579e606613c3.bptc.ctex"
+path.astc="res://.godot/imported/ojos_marrones.png-43340e25bc25738499a2579e606613c3.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/ojos_marrones.png"
-dest_files=["res://.godot/imported/ojos_marrones.png-43340e25bc25738499a2579e606613c3.bptc.ctex"]
+dest_files=["res://.godot/imported/ojos_marrones.png-43340e25bc25738499a2579e606613c3.bptc.ctex", "res://.godot/imported/ojos_marrones.png-43340e25bc25738499a2579e606613c3.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxbj2j6bsa5op"
 path.bptc="res://.godot/imported/treasure_chest_nor_gl_4k.jpg-2ed72956b3b87b5207037814d94423e6.bptc.ctex"
+path.astc="res://.godot/imported/treasure_chest_nor_gl_4k.jpg-2ed72956b3b87b5207037814d94423e6.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/tesoro/textures/treasure_chest_nor_gl_4k.jpg"
-dest_files=["res://.godot/imported/treasure_chest_nor_gl_4k.jpg-2ed72956b3b87b5207037814d94423e6.bptc.ctex"]
+dest_files=["res://.godot/imported/treasure_chest_nor_gl_4k.jpg-2ed72956b3b87b5207037814d94423e6.bptc.ctex", "res://.godot/imported/treasure_chest_nor_gl_4k.jpg-2ed72956b3b87b5207037814d94423e6.astc.ctex"]
 
 [params]
 

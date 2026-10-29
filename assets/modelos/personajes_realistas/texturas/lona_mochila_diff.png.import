@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clfff4c206a4v"
 path.bptc="res://.godot/imported/lona_mochila_diff.png-2ea6912e17eda7c3e6aebc8674fac32f.bptc.ctex"
+path.astc="res://.godot/imported/lona_mochila_diff.png-2ea6912e17eda7c3e6aebc8674fac32f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/lona_mochila_diff.png"
-dest_files=["res://.godot/imported/lona_mochila_diff.png-2ea6912e17eda7c3e6aebc8674fac32f.bptc.ctex"]
+dest_files=["res://.godot/imported/lona_mochila_diff.png-2ea6912e17eda7c3e6aebc8674fac32f.bptc.ctex", "res://.godot/imported/lona_mochila_diff.png-2ea6912e17eda7c3e6aebc8674fac32f.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0011jueyft7k"
 path.bptc="res://.godot/imported/mindfront_shoes_biker_boots_female_tenido.png-3d415813d0a8e4b7d4d99519b47a4fe7.bptc.ctex"
+path.astc="res://.godot/imported/mindfront_shoes_biker_boots_female_tenido.png-3d415813d0a8e4b7d4d99519b47a4fe7.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/mindfront_shoes_biker_boots_female_tenido.png"
-dest_files=["res://.godot/imported/mindfront_shoes_biker_boots_female_tenido.png-3d415813d0a8e4b7d4d99519b47a4fe7.bptc.ctex"]
+dest_files=["res://.godot/imported/mindfront_shoes_biker_boots_female_tenido.png-3d415813d0a8e4b7d4d99519b47a4fe7.bptc.ctex", "res://.godot/imported/mindfront_shoes_biker_boots_female_tenido.png-3d415813d0a8e4b7d4d99519b47a4fe7.astc.ctex"]
 
 [params]
 

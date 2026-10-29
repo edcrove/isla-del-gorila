@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://1xcbapysl3po"
 path.bptc="res://.godot/imported/short02_tenido.png-a4bd5afb374c84948ea9062c389a8baa.bptc.ctex"
+path.astc="res://.godot/imported/short02_tenido.png-a4bd5afb374c84948ea9062c389a8baa.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/short02_tenido.png"
-dest_files=["res://.godot/imported/short02_tenido.png-a4bd5afb374c84948ea9062c389a8baa.bptc.ctex"]
+dest_files=["res://.godot/imported/short02_tenido.png-a4bd5afb374c84948ea9062c389a8baa.bptc.ctex", "res://.godot/imported/short02_tenido.png-a4bd5afb374c84948ea9062c389a8baa.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjl4alkigje6s"
 path.bptc="res://.godot/imported/nicolas_piel_barba-young_lightskinned_male_diffuse.png-077277152b49b5ea8f0eaaa7fc7d1756.bptc.ctex"
+path.astc="res://.godot/imported/nicolas_piel_barba-young_lightskinned_male_diffuse.png-077277152b49b5ea8f0eaaa7fc7d1756.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/nicolas_piel_barba-young_lightskinned_male_diffuse.png"
-dest_files=["res://.godot/imported/nicolas_piel_barba-young_lightskinned_male_diffuse.png-077277152b49b5ea8f0eaaa7fc7d1756.bptc.ctex"]
+dest_files=["res://.godot/imported/nicolas_piel_barba-young_lightskinned_male_diffuse.png-077277152b49b5ea8f0eaaa7fc7d1756.bptc.ctex", "res://.godot/imported/nicolas_piel_barba-young_lightskinned_male_diffuse.png-077277152b49b5ea8f0eaaa7fc7d1756.astc.ctex"]
 
 [params]
 

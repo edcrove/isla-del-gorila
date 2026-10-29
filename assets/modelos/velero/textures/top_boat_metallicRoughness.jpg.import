@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://duwcjig7agpiw"
 path.bptc="res://.godot/imported/top_boat_metallicRoughness.jpg-b43ef7e27e857e958d523369f99a4d28.bptc.ctex"
+path.astc="res://.godot/imported/top_boat_metallicRoughness.jpg-b43ef7e27e857e958d523369f99a4d28.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/top_boat_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/top_boat_metallicRoughness.jpg-b43ef7e27e857e958d523369f99a4d28.bptc.ctex"]
+dest_files=["res://.godot/imported/top_boat_metallicRoughness.jpg-b43ef7e27e857e958d523369f99a4d28.bptc.ctex", "res://.godot/imported/top_boat_metallicRoughness.jpg-b43ef7e27e857e958d523369f99a4d28.astc.ctex"]
 
 [params]
 

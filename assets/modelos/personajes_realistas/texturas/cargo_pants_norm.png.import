@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://824aec7aqdqc"
 path.bptc="res://.godot/imported/cargo_pants_norm.png-fcb4a4b1b6fc8503d3c99f65228eb867.bptc.ctex"
+path.astc="res://.godot/imported/cargo_pants_norm.png-fcb4a4b1b6fc8503d3c99f65228eb867.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cargo_pants_norm.png"
-dest_files=["res://.godot/imported/cargo_pants_norm.png-fcb4a4b1b6fc8503d3c99f65228eb867.bptc.ctex"]
+dest_files=["res://.godot/imported/cargo_pants_norm.png-fcb4a4b1b6fc8503d3c99f65228eb867.bptc.ctex", "res://.godot/imported/cargo_pants_norm.png-fcb4a4b1b6fc8503d3c99f65228eb867.astc.ctex"]
 
 [params]
 

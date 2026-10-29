@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d03sdkcmoo6a0"
 path.bptc="res://.godot/imported/camisa_oliva_nicolas_diff.png-554a1b63a38fa877fbd6be35a7029407.bptc.ctex"
+path.astc="res://.godot/imported/camisa_oliva_nicolas_diff.png-554a1b63a38fa877fbd6be35a7029407.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/camisa_oliva_nicolas_diff.png"
-dest_files=["res://.godot/imported/camisa_oliva_nicolas_diff.png-554a1b63a38fa877fbd6be35a7029407.bptc.ctex"]
+dest_files=["res://.godot/imported/camisa_oliva_nicolas_diff.png-554a1b63a38fa877fbd6be35a7029407.bptc.ctex", "res://.godot/imported/camisa_oliva_nicolas_diff.png-554a1b63a38fa877fbd6be35a7029407.astc.ctex"]
 
 [params]
 

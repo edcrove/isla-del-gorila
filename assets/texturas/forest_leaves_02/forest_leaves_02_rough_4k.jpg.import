@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://57w28pkvtpo4"
 path.s3tc="res://.godot/imported/forest_leaves_02_rough_4k.jpg-3c1af08d8797b8fc6614b9e9bb69ea48.s3tc.ctex"
+path.etc2="res://.godot/imported/forest_leaves_02_rough_4k.jpg-3c1af08d8797b8fc6614b9e9bb69ea48.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/texturas/forest_leaves_02/forest_leaves_02_rough_4k.jpg"
-dest_files=["res://.godot/imported/forest_leaves_02_rough_4k.jpg-3c1af08d8797b8fc6614b9e9bb69ea48.s3tc.ctex"]
+dest_files=["res://.godot/imported/forest_leaves_02_rough_4k.jpg-3c1af08d8797b8fc6614b9e9bb69ea48.s3tc.ctex", "res://.godot/imported/forest_leaves_02_rough_4k.jpg-3c1af08d8797b8fc6614b9e9bb69ea48.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwtqfhmdb6eel"
 path.bptc="res://.godot/imported/metal_gastado_metal-metal_gastado_rough.png-448fb2f6479afc9bdf274f040514ea1f.bptc.ctex"
+path.astc="res://.godot/imported/metal_gastado_metal-metal_gastado_rough.png-448fb2f6479afc9bdf274f040514ea1f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/armas/texturas/metal_gastado_metal-metal_gastado_rough.png"
-dest_files=["res://.godot/imported/metal_gastado_metal-metal_gastado_rough.png-448fb2f6479afc9bdf274f040514ea1f.bptc.ctex"]
+dest_files=["res://.godot/imported/metal_gastado_metal-metal_gastado_rough.png-448fb2f6479afc9bdf274f040514ea1f.bptc.ctex", "res://.godot/imported/metal_gastado_metal-metal_gastado_rough.png-448fb2f6479afc9bdf274f040514ea1f.astc.ctex"]
 
 [params]
 

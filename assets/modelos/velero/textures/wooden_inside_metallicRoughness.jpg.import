@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm36n1btq7ure"
 path.bptc="res://.godot/imported/wooden_inside_metallicRoughness.jpg-417bcc47742080ce9666dd8b9db2a53d.bptc.ctex"
+path.astc="res://.godot/imported/wooden_inside_metallicRoughness.jpg-417bcc47742080ce9666dd8b9db2a53d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/wooden_inside_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/wooden_inside_metallicRoughness.jpg-417bcc47742080ce9666dd8b9db2a53d.bptc.ctex"]
+dest_files=["res://.godot/imported/wooden_inside_metallicRoughness.jpg-417bcc47742080ce9666dd8b9db2a53d.bptc.ctex", "res://.godot/imported/wooden_inside_metallicRoughness.jpg-417bcc47742080ce9666dd8b9db2a53d.astc.ctex"]
 
 [params]
 

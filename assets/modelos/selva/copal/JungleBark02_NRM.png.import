@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnn6uyrhndebs"
 path.s3tc="res://.godot/imported/JungleBark02_NRM.png-ab36b7c3f3eb7301ac46090f65971d52.s3tc.ctex"
+path.etc2="res://.godot/imported/JungleBark02_NRM.png-ab36b7c3f3eb7301ac46090f65971d52.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/copal/JungleBark02_NRM.png"
-dest_files=["res://.godot/imported/JungleBark02_NRM.png-ab36b7c3f3eb7301ac46090f65971d52.s3tc.ctex"]
+dest_files=["res://.godot/imported/JungleBark02_NRM.png-ab36b7c3f3eb7301ac46090f65971d52.s3tc.ctex", "res://.godot/imported/JungleBark02_NRM.png-ab36b7c3f3eb7301ac46090f65971d52.etc2.ctex"]
 
 [params]
 

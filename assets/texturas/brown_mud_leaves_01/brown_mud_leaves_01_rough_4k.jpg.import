@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3aw6g16mt7es"
 path.s3tc="res://.godot/imported/brown_mud_leaves_01_rough_4k.jpg-ffb199efdeca5ef9230f5ee4eb0fb26c.s3tc.ctex"
+path.etc2="res://.godot/imported/brown_mud_leaves_01_rough_4k.jpg-ffb199efdeca5ef9230f5ee4eb0fb26c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/texturas/brown_mud_leaves_01/brown_mud_leaves_01_rough_4k.jpg"
-dest_files=["res://.godot/imported/brown_mud_leaves_01_rough_4k.jpg-ffb199efdeca5ef9230f5ee4eb0fb26c.s3tc.ctex"]
+dest_files=["res://.godot/imported/brown_mud_leaves_01_rough_4k.jpg-ffb199efdeca5ef9230f5ee4eb0fb26c.s3tc.ctex", "res://.godot/imported/brown_mud_leaves_01_rough_4k.jpg-ffb199efdeca5ef9230f5ee4eb0fb26c.etc2.ctex"]
 
 [params]
 

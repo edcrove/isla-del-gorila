@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3gig7ag3b4m6"
 path.s3tc="res://.godot/imported/JungleBark02.png-d6e07720312add186d736885fe9d1c2a.s3tc.ctex"
+path.etc2="res://.godot/imported/JungleBark02.png-d6e07720312add186d736885fe9d1c2a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/copal/JungleBark02.png"
-dest_files=["res://.godot/imported/JungleBark02.png-d6e07720312add186d736885fe9d1c2a.s3tc.ctex"]
+dest_files=["res://.godot/imported/JungleBark02.png-d6e07720312add186d736885fe9d1c2a.s3tc.ctex", "res://.godot/imported/JungleBark02.png-d6e07720312add186d736885fe9d1c2a.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bnkkb1vsw7fje"
 path.bptc="res://.godot/imported/wooden_inside_normal.jpg-c888cda3533454ab1412607ab2d8fe96.bptc.ctex"
+path.astc="res://.godot/imported/wooden_inside_normal.jpg-c888cda3533454ab1412607ab2d8fe96.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/wooden_inside_normal.jpg"
-dest_files=["res://.godot/imported/wooden_inside_normal.jpg-c888cda3533454ab1412607ab2d8fe96.bptc.ctex"]
+dest_files=["res://.godot/imported/wooden_inside_normal.jpg-c888cda3533454ab1412607ab2d8fe96.bptc.ctex", "res://.godot/imported/wooden_inside_normal.jpg-c888cda3533454ab1412607ab2d8fe96.astc.ctex"]
 
 [params]
 

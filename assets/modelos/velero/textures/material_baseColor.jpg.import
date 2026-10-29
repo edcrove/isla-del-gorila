@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dy2b8jnpvmnmb"
 path.bptc="res://.godot/imported/material_baseColor.jpg-8aa15302afbd395ab66b257406cf29b1.bptc.ctex"
+path.astc="res://.godot/imported/material_baseColor.jpg-8aa15302afbd395ab66b257406cf29b1.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/material_baseColor.jpg"
-dest_files=["res://.godot/imported/material_baseColor.jpg-8aa15302afbd395ab66b257406cf29b1.bptc.ctex"]
+dest_files=["res://.godot/imported/material_baseColor.jpg-8aa15302afbd395ab66b257406cf29b1.bptc.ctex", "res://.godot/imported/material_baseColor.jpg-8aa15302afbd395ab66b257406cf29b1.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://7rpk8v5dn71a"
 path.bptc="res://.godot/imported/mossy_stone_wall_rough_4k.jpg-0ac03dbc940639128386989dbc4ddc57.bptc.ctex"
+path.astc="res://.godot/imported/mossy_stone_wall_rough_4k.jpg-0ac03dbc940639128386989dbc4ddc57.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/texturas/mossy_stone_wall/mossy_stone_wall_rough_4k.jpg"
-dest_files=["res://.godot/imported/mossy_stone_wall_rough_4k.jpg-0ac03dbc940639128386989dbc4ddc57.bptc.ctex"]
+dest_files=["res://.godot/imported/mossy_stone_wall_rough_4k.jpg-0ac03dbc940639128386989dbc4ddc57.bptc.ctex", "res://.godot/imported/mossy_stone_wall_rough_4k.jpg-0ac03dbc940639128386989dbc4ddc57.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8f3dy8r2oiu8"
 path.bptc="res://.godot/imported/nicolas_piel_normal.png-3aa86ebd2a0194b3ceeb8fe7e20b379f.bptc.ctex"
+path.astc="res://.godot/imported/nicolas_piel_normal.png-3aa86ebd2a0194b3ceeb8fe7e20b379f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/nicolas_piel_normal.png"
-dest_files=["res://.godot/imported/nicolas_piel_normal.png-3aa86ebd2a0194b3ceeb8fe7e20b379f.bptc.ctex"]
+dest_files=["res://.godot/imported/nicolas_piel_normal.png-3aa86ebd2a0194b3ceeb8fe7e20b379f.bptc.ctex", "res://.godot/imported/nicolas_piel_normal.png-3aa86ebd2a0194b3ceeb8fe7e20b379f.astc.ctex"]
 
 [params]
 

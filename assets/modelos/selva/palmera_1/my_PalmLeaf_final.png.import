@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cylnsjnmv37vj"
 path.s3tc="res://.godot/imported/my_PalmLeaf_final.png-24faa68230686b7237b1f8bedd6d1bc4.s3tc.ctex"
+path.etc2="res://.godot/imported/my_PalmLeaf_final.png-24faa68230686b7237b1f8bedd6d1bc4.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_1/my_PalmLeaf_final.png"
-dest_files=["res://.godot/imported/my_PalmLeaf_final.png-24faa68230686b7237b1f8bedd6d1bc4.s3tc.ctex"]
+dest_files=["res://.godot/imported/my_PalmLeaf_final.png-24faa68230686b7237b1f8bedd6d1bc4.s3tc.ctex", "res://.godot/imported/my_PalmLeaf_final.png-24faa68230686b7237b1f8bedd6d1bc4.etc2.ctex"]
 
 [params]
 

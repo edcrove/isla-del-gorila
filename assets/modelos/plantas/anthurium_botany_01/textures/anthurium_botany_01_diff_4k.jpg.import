@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmy51844opqgf"
 path.s3tc="res://.godot/imported/anthurium_botany_01_diff_4k.jpg-0b17db888c192f8a381118de84463075.s3tc.ctex"
+path.etc2="res://.godot/imported/anthurium_botany_01_diff_4k.jpg-0b17db888c192f8a381118de84463075.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/plantas/anthurium_botany_01/textures/anthurium_botany_01_diff_4k.jpg"
-dest_files=["res://.godot/imported/anthurium_botany_01_diff_4k.jpg-0b17db888c192f8a381118de84463075.s3tc.ctex"]
+dest_files=["res://.godot/imported/anthurium_botany_01_diff_4k.jpg-0b17db888c192f8a381118de84463075.s3tc.ctex", "res://.godot/imported/anthurium_botany_01_diff_4k.jpg-0b17db888c192f8a381118de84463075.etc2.ctex"]
 
 [params]
 

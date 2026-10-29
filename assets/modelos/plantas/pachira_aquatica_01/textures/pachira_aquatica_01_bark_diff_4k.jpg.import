@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://25p6b1xxwfkb"
 path.s3tc="res://.godot/imported/pachira_aquatica_01_bark_diff_4k.jpg-76734877fa493dd808d7a9ecceada5a5.s3tc.ctex"
+path.etc2="res://.godot/imported/pachira_aquatica_01_bark_diff_4k.jpg-76734877fa493dd808d7a9ecceada5a5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/plantas/pachira_aquatica_01/textures/pachira_aquatica_01_bark_diff_4k.jpg"
-dest_files=["res://.godot/imported/pachira_aquatica_01_bark_diff_4k.jpg-76734877fa493dd808d7a9ecceada5a5.s3tc.ctex"]
+dest_files=["res://.godot/imported/pachira_aquatica_01_bark_diff_4k.jpg-76734877fa493dd808d7a9ecceada5a5.s3tc.ctex", "res://.godot/imported/pachira_aquatica_01_bark_diff_4k.jpg-76734877fa493dd808d7a9ecceada5a5.etc2.ctex"]
 
 [params]
 

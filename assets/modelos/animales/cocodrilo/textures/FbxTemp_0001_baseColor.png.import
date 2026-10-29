@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bw0waffxcjfuk"
 path.bptc="res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.bptc.ctex"
+path.astc="res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/animales/cocodrilo/textures/FbxTemp_0001_baseColor.png"
-dest_files=["res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.bptc.ctex"]
+dest_files=["res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.bptc.ctex", "res://.godot/imported/FbxTemp_0001_baseColor.png-adb77e7366b9ce895371f069f4c57f77.astc.ctex"]
 
 [params]
 

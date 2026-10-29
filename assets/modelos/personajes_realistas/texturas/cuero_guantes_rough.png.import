@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuv25mdloeitu"
 path.bptc="res://.godot/imported/cuero_guantes_rough.png-c02ce7c8f31c34bd499051f27d83cd22.bptc.ctex"
+path.astc="res://.godot/imported/cuero_guantes_rough.png-c02ce7c8f31c34bd499051f27d83cd22.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cuero_guantes_rough.png"
-dest_files=["res://.godot/imported/cuero_guantes_rough.png-c02ce7c8f31c34bd499051f27d83cd22.bptc.ctex"]
+dest_files=["res://.godot/imported/cuero_guantes_rough.png-c02ce7c8f31c34bd499051f27d83cd22.bptc.ctex", "res://.godot/imported/cuero_guantes_rough.png-c02ce7c8f31c34bd499051f27d83cd22.astc.ctex"]
 
 [params]
 

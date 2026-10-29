@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd3w4xfmoj76d"
 path.s3tc="res://.godot/imported/KingsPalm_NRM.png-cfc5d5d11a8861393001825c3c090974.s3tc.ctex"
+path.etc2="res://.godot/imported/KingsPalm_NRM.png-cfc5d5d11a8861393001825c3c090974.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_playa/KingsPalm_NRM.png"
-dest_files=["res://.godot/imported/KingsPalm_NRM.png-cfc5d5d11a8861393001825c3c090974.s3tc.ctex"]
+dest_files=["res://.godot/imported/KingsPalm_NRM.png-cfc5d5d11a8861393001825c3c090974.s3tc.ctex", "res://.godot/imported/KingsPalm_NRM.png-cfc5d5d11a8861393001825c3c090974.etc2.ctex"]
 
 [params]
 

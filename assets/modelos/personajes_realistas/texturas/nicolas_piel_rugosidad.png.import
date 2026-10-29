@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://2vckrrqm2xa3"
 path.bptc="res://.godot/imported/nicolas_piel_rugosidad.png-b0ad76cb338584bad2808c2c0915862f.bptc.ctex"
+path.astc="res://.godot/imported/nicolas_piel_rugosidad.png-b0ad76cb338584bad2808c2c0915862f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/nicolas_piel_rugosidad.png"
-dest_files=["res://.godot/imported/nicolas_piel_rugosidad.png-b0ad76cb338584bad2808c2c0915862f.bptc.ctex"]
+dest_files=["res://.godot/imported/nicolas_piel_rugosidad.png-b0ad76cb338584bad2808c2c0915862f.bptc.ctex", "res://.godot/imported/nicolas_piel_rugosidad.png-b0ad76cb338584bad2808c2c0915862f.astc.ctex"]
 
 [params]
 

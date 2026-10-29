@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://usbv5xyen6uq"
 path.bptc="res://.godot/imported/steel_ropes_normal.jpg-f2d0ffcd2893fb434259b1aac0d281b1.bptc.ctex"
+path.astc="res://.godot/imported/steel_ropes_normal.jpg-f2d0ffcd2893fb434259b1aac0d281b1.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/steel_ropes_normal.jpg"
-dest_files=["res://.godot/imported/steel_ropes_normal.jpg-f2d0ffcd2893fb434259b1aac0d281b1.bptc.ctex"]
+dest_files=["res://.godot/imported/steel_ropes_normal.jpg-f2d0ffcd2893fb434259b1aac0d281b1.bptc.ctex", "res://.godot/imported/steel_ropes_normal.jpg-f2d0ffcd2893fb434259b1aac0d281b1.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc33h033vis12"
 path.bptc="res://.godot/imported/valentina_piel_normal.png-25e29ba4f3ca0b95f20f2e1e3c941677.bptc.ctex"
+path.astc="res://.godot/imported/valentina_piel_normal.png-25e29ba4f3ca0b95f20f2e1e3c941677.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/valentina_piel_normal.png"
-dest_files=["res://.godot/imported/valentina_piel_normal.png-25e29ba4f3ca0b95f20f2e1e3c941677.bptc.ctex"]
+dest_files=["res://.godot/imported/valentina_piel_normal.png-25e29ba4f3ca0b95f20f2e1e3c941677.bptc.ctex", "res://.godot/imported/valentina_piel_normal.png-25e29ba4f3ca0b95f20f2e1e3c941677.astc.ctex"]
 
 [params]
 

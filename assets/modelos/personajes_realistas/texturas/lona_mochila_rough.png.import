@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb3oavovau20h"
 path.bptc="res://.godot/imported/lona_mochila_rough.png-6b50f8d3bf8bcd3c724738f039496798.bptc.ctex"
+path.astc="res://.godot/imported/lona_mochila_rough.png-6b50f8d3bf8bcd3c724738f039496798.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/lona_mochila_rough.png"
-dest_files=["res://.godot/imported/lona_mochila_rough.png-6b50f8d3bf8bcd3c724738f039496798.bptc.ctex"]
+dest_files=["res://.godot/imported/lona_mochila_rough.png-6b50f8d3bf8bcd3c724738f039496798.bptc.ctex", "res://.godot/imported/lona_mochila_rough.png-6b50f8d3bf8bcd3c724738f039496798.astc.ctex"]
 
 [params]
 

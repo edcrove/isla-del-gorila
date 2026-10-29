@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4a7cwkebadjr"
 path.bptc="res://.godot/imported/treasure_chest_diff_4k.jpg-a56733fae4bf57f042d6d616d4b66837.bptc.ctex"
+path.astc="res://.godot/imported/treasure_chest_diff_4k.jpg-a56733fae4bf57f042d6d616d4b66837.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/tesoro/textures/treasure_chest_diff_4k.jpg"
-dest_files=["res://.godot/imported/treasure_chest_diff_4k.jpg-a56733fae4bf57f042d6d616d4b66837.bptc.ctex"]
+dest_files=["res://.godot/imported/treasure_chest_diff_4k.jpg-a56733fae4bf57f042d6d616d4b66837.bptc.ctex", "res://.godot/imported/treasure_chest_diff_4k.jpg-a56733fae4bf57f042d6d616d4b66837.astc.ctex"]
 
 [params]
 

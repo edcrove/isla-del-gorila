@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://mnluc5g38en5"
 path.bptc="res://.godot/imported/canvas_metallicRoughness.jpg-c2e021ce3d3a74a2590bb113f2772fca.bptc.ctex"
+path.astc="res://.godot/imported/canvas_metallicRoughness.jpg-c2e021ce3d3a74a2590bb113f2772fca.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/canvas_metallicRoughness.jpg"
-dest_files=["res://.godot/imported/canvas_metallicRoughness.jpg-c2e021ce3d3a74a2590bb113f2772fca.bptc.ctex"]
+dest_files=["res://.godot/imported/canvas_metallicRoughness.jpg-c2e021ce3d3a74a2590bb113f2772fca.bptc.ctex", "res://.godot/imported/canvas_metallicRoughness.jpg-c2e021ce3d3a74a2590bb113f2772fca.astc.ctex"]
 
 [params]
 

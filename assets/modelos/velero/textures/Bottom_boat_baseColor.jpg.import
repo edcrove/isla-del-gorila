@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvwxppsnerein"
 path.bptc="res://.godot/imported/Bottom_boat_baseColor.jpg-ba6b84ea06935b2f312b6a7b25070e5f.bptc.ctex"
+path.astc="res://.godot/imported/Bottom_boat_baseColor.jpg-ba6b84ea06935b2f312b6a7b25070e5f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/Bottom_boat_baseColor.jpg"
-dest_files=["res://.godot/imported/Bottom_boat_baseColor.jpg-ba6b84ea06935b2f312b6a7b25070e5f.bptc.ctex"]
+dest_files=["res://.godot/imported/Bottom_boat_baseColor.jpg-ba6b84ea06935b2f312b6a7b25070e5f.bptc.ctex", "res://.godot/imported/Bottom_boat_baseColor.jpg-ba6b84ea06935b2f312b6a7b25070e5f.astc.ctex"]
 
 [params]
 

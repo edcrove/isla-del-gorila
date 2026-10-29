@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5i1s5wrygoi"
 path.s3tc="res://.godot/imported/coast_sand_01_nor_gl_4k.jpg-b06dce9e737ddaac51ab589a48847c1f.s3tc.ctex"
+path.etc2="res://.godot/imported/coast_sand_01_nor_gl_4k.jpg-b06dce9e737ddaac51ab589a48847c1f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/texturas/coast_sand_01/coast_sand_01_nor_gl_4k.jpg"
-dest_files=["res://.godot/imported/coast_sand_01_nor_gl_4k.jpg-b06dce9e737ddaac51ab589a48847c1f.s3tc.ctex"]
+dest_files=["res://.godot/imported/coast_sand_01_nor_gl_4k.jpg-b06dce9e737ddaac51ab589a48847c1f.s3tc.ctex", "res://.godot/imported/coast_sand_01_nor_gl_4k.jpg-b06dce9e737ddaac51ab589a48847c1f.etc2.ctex"]
 
 [params]
 

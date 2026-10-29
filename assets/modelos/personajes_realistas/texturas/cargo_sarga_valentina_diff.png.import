@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://pb8k2gqbd408"
 path.bptc="res://.godot/imported/cargo_sarga_valentina_diff.png-e1e6493a512951072fc9adf72fcb2d3a.bptc.ctex"
+path.astc="res://.godot/imported/cargo_sarga_valentina_diff.png-e1e6493a512951072fc9adf72fcb2d3a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cargo_sarga_valentina_diff.png"
-dest_files=["res://.godot/imported/cargo_sarga_valentina_diff.png-e1e6493a512951072fc9adf72fcb2d3a.bptc.ctex"]
+dest_files=["res://.godot/imported/cargo_sarga_valentina_diff.png-e1e6493a512951072fc9adf72fcb2d3a.bptc.ctex", "res://.godot/imported/cargo_sarga_valentina_diff.png-e1e6493a512951072fc9adf72fcb2d3a.astc.ctex"]
 
 [params]
 

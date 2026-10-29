@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7wivetho8eid"
 path.s3tc="res://.godot/imported/PalmTrunkMap01_NRM.png-91fadbc06146da9ffb9f8e46139c2c07.s3tc.ctex"
+path.etc2="res://.godot/imported/PalmTrunkMap01_NRM.png-91fadbc06146da9ffb9f8e46139c2c07.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_reina/PalmTrunkMap01_NRM.png"
-dest_files=["res://.godot/imported/PalmTrunkMap01_NRM.png-91fadbc06146da9ffb9f8e46139c2c07.s3tc.ctex"]
+dest_files=["res://.godot/imported/PalmTrunkMap01_NRM.png-91fadbc06146da9ffb9f8e46139c2c07.s3tc.ctex", "res://.godot/imported/PalmTrunkMap01_NRM.png-91fadbc06146da9ffb9f8e46139c2c07.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bsdeyrddwj3h2"
 path.bptc="res://.godot/imported/eyelashes01.png-f55085e1b510bcc1866a250fb202019e.bptc.ctex"
+path.astc="res://.godot/imported/eyelashes01.png-f55085e1b510bcc1866a250fb202019e.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/eyelashes01.png"
-dest_files=["res://.godot/imported/eyelashes01.png-f55085e1b510bcc1866a250fb202019e.bptc.ctex"]
+dest_files=["res://.godot/imported/eyelashes01.png-f55085e1b510bcc1866a250fb202019e.bptc.ctex", "res://.godot/imported/eyelashes01.png-f55085e1b510bcc1866a250fb202019e.astc.ctex"]
 
 [params]
 

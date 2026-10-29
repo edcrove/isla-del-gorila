@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce8yaxsjjeegh"
 path.s3tc="res://.godot/imported/GreenVine02_NRM.png-58f7ad828c869c73f55d6ddb8b08aba0.s3tc.ctex"
+path.etc2="res://.godot/imported/GreenVine02_NRM.png-58f7ad828c869c73f55d6ddb8b08aba0.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/cecropia/GreenVine02_NRM.png"
-dest_files=["res://.godot/imported/GreenVine02_NRM.png-58f7ad828c869c73f55d6ddb8b08aba0.s3tc.ctex"]
+dest_files=["res://.godot/imported/GreenVine02_NRM.png-58f7ad828c869c73f55d6ddb8b08aba0.s3tc.ctex", "res://.godot/imported/GreenVine02_NRM.png-58f7ad828c869c73f55d6ddb8b08aba0.etc2.ctex"]
 
 [params]
 

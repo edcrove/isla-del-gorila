@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d35nqdhew2vk1"
 path.bptc="res://.godot/imported/toigo_gloves_short_tenido.png-2648c15ddb2fde27a9bbaad561087421.bptc.ctex"
+path.astc="res://.godot/imported/toigo_gloves_short_tenido.png-2648c15ddb2fde27a9bbaad561087421.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/toigo_gloves_short_tenido.png"
-dest_files=["res://.godot/imported/toigo_gloves_short_tenido.png-2648c15ddb2fde27a9bbaad561087421.bptc.ctex"]
+dest_files=["res://.godot/imported/toigo_gloves_short_tenido.png-2648c15ddb2fde27a9bbaad561087421.bptc.ctex", "res://.godot/imported/toigo_gloves_short_tenido.png-2648c15ddb2fde27a9bbaad561087421.astc.ctex"]
 
 [params]
 

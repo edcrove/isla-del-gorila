@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cys3xc46jqxs1"
 path.bptc="res://.godot/imported/madera_culata_normal.png-22e4bdd2208b88ff0c84b49876324140.bptc.ctex"
+path.astc="res://.godot/imported/madera_culata_normal.png-22e4bdd2208b88ff0c84b49876324140.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/armas/texturas/madera_culata_normal.png"
-dest_files=["res://.godot/imported/madera_culata_normal.png-22e4bdd2208b88ff0c84b49876324140.bptc.ctex"]
+dest_files=["res://.godot/imported/madera_culata_normal.png-22e4bdd2208b88ff0c84b49876324140.bptc.ctex", "res://.godot/imported/madera_culata_normal.png-22e4bdd2208b88ff0c84b49876324140.astc.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bi1pgb5ymaviy"
 path.bptc="res://.godot/imported/cortu_cargo_pants_tenido.png-59d608678d4704415b778ea9f48e463c.bptc.ctex"
+path.astc="res://.godot/imported/cortu_cargo_pants_tenido.png-59d608678d4704415b778ea9f48e463c.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cortu_cargo_pants_tenido.png"
-dest_files=["res://.godot/imported/cortu_cargo_pants_tenido.png-59d608678d4704415b778ea9f48e463c.bptc.ctex"]
+dest_files=["res://.godot/imported/cortu_cargo_pants_tenido.png-59d608678d4704415b778ea9f48e463c.bptc.ctex", "res://.godot/imported/cortu_cargo_pants_tenido.png-59d608678d4704415b778ea9f48e463c.astc.ctex"]
 
 [params]
 

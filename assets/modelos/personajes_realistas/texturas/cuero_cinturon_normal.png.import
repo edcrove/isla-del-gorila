@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cx8m11rtixmnr"
 path.bptc="res://.godot/imported/cuero_cinturon_normal.png-d6eb14ebb941be371391a0fb726449dd.bptc.ctex"
+path.astc="res://.godot/imported/cuero_cinturon_normal.png-d6eb14ebb941be371391a0fb726449dd.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cuero_cinturon_normal.png"
-dest_files=["res://.godot/imported/cuero_cinturon_normal.png-d6eb14ebb941be371391a0fb726449dd.bptc.ctex"]
+dest_files=["res://.godot/imported/cuero_cinturon_normal.png-d6eb14ebb941be371391a0fb726449dd.bptc.ctex", "res://.godot/imported/cuero_cinturon_normal.png-d6eb14ebb941be371391a0fb726449dd.astc.ctex"]
 
 [params]
 

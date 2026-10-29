@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxykxs417wkpg"
 path.bptc="res://.godot/imported/cinta_nylon_rough.png-b0773661b47074933c6b72f3398ae23d.bptc.ctex"
+path.astc="res://.godot/imported/cinta_nylon_rough.png-b0773661b47074933c6b72f3398ae23d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cinta_nylon_rough.png"
-dest_files=["res://.godot/imported/cinta_nylon_rough.png-b0773661b47074933c6b72f3398ae23d.bptc.ctex"]
+dest_files=["res://.godot/imported/cinta_nylon_rough.png-b0773661b47074933c6b72f3398ae23d.bptc.ctex", "res://.godot/imported/cinta_nylon_rough.png-b0773661b47074933c6b72f3398ae23d.astc.ctex"]
 
 [params]
 

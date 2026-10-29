@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://hkw0je3xw20k"
 path.s3tc="res://.godot/imported/QueensPalm01.png-8cde303a102650d0c88929e1a0f8e902.s3tc.ctex"
+path.etc2="res://.godot/imported/QueensPalm01.png-8cde303a102650d0c88929e1a0f8e902.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/palmera_reina/QueensPalm01.png"
-dest_files=["res://.godot/imported/QueensPalm01.png-8cde303a102650d0c88929e1a0f8e902.s3tc.ctex"]
+dest_files=["res://.godot/imported/QueensPalm01.png-8cde303a102650d0c88929e1a0f8e902.s3tc.ctex", "res://.godot/imported/QueensPalm01.png-8cde303a102650d0c88929e1a0f8e902.etc2.ctex"]
 
 [params]
 

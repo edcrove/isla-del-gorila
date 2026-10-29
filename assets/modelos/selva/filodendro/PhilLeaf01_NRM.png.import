@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbpc0v63pc35d"
 path.s3tc="res://.godot/imported/PhilLeaf01_NRM.png-01dae063025fa19a089db5e5e9c97f9a.s3tc.ctex"
+path.etc2="res://.godot/imported/PhilLeaf01_NRM.png-01dae063025fa19a089db5e5e9c97f9a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/filodendro/PhilLeaf01_NRM.png"
-dest_files=["res://.godot/imported/PhilLeaf01_NRM.png-01dae063025fa19a089db5e5e9c97f9a.s3tc.ctex"]
+dest_files=["res://.godot/imported/PhilLeaf01_NRM.png-01dae063025fa19a089db5e5e9c97f9a.s3tc.ctex", "res://.godot/imported/PhilLeaf01_NRM.png-01dae063025fa19a089db5e5e9c97f9a.etc2.ctex"]
 
 [params]
 

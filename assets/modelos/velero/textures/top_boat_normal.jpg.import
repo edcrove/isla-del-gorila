@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://clnbrwbrdeyms"
 path.bptc="res://.godot/imported/top_boat_normal.jpg-ac6defafa9551ff1ca6b850f26d958f1.bptc.ctex"
+path.astc="res://.godot/imported/top_boat_normal.jpg-ac6defafa9551ff1ca6b850f26d958f1.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/velero/textures/top_boat_normal.jpg"
-dest_files=["res://.godot/imported/top_boat_normal.jpg-ac6defafa9551ff1ca6b850f26d958f1.bptc.ctex"]
+dest_files=["res://.godot/imported/top_boat_normal.jpg-ac6defafa9551ff1ca6b850f26d958f1.bptc.ctex", "res://.godot/imported/top_boat_normal.jpg-ac6defafa9551ff1ca6b850f26d958f1.astc.ctex"]
 
 [params]
 

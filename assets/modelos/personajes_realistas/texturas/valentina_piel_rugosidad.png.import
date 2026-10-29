@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b22id0fba1ska"
 path.bptc="res://.godot/imported/valentina_piel_rugosidad.png-e5f63e675d62d907888cf0d2f0497deb.bptc.ctex"
+path.astc="res://.godot/imported/valentina_piel_rugosidad.png-e5f63e675d62d907888cf0d2f0497deb.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/valentina_piel_rugosidad.png"
-dest_files=["res://.godot/imported/valentina_piel_rugosidad.png-e5f63e675d62d907888cf0d2f0497deb.bptc.ctex"]
+dest_files=["res://.godot/imported/valentina_piel_rugosidad.png-e5f63e675d62d907888cf0d2f0497deb.bptc.ctex", "res://.godot/imported/valentina_piel_rugosidad.png-e5f63e675d62d907888cf0d2f0497deb.astc.ctex"]
 
 [params]
 

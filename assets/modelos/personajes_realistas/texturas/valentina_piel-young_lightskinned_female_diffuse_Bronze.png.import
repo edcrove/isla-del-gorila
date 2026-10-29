@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0cmc4tmlkc7h"
 path.bptc="res://.godot/imported/valentina_piel-young_lightskinned_female_diffuse_Bronze.png-8a90b08558e2c5e3d0445ffeeea90e72.bptc.ctex"
+path.astc="res://.godot/imported/valentina_piel-young_lightskinned_female_diffuse_Bronze.png-8a90b08558e2c5e3d0445ffeeea90e72.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/valentina_piel-young_lightskinned_female_diffuse_Bronze.png"
-dest_files=["res://.godot/imported/valentina_piel-young_lightskinned_female_diffuse_Bronze.png-8a90b08558e2c5e3d0445ffeeea90e72.bptc.ctex"]
+dest_files=["res://.godot/imported/valentina_piel-young_lightskinned_female_diffuse_Bronze.png-8a90b08558e2c5e3d0445ffeeea90e72.bptc.ctex", "res://.godot/imported/valentina_piel-young_lightskinned_female_diffuse_Bronze.png-8a90b08558e2c5e3d0445ffeeea90e72.astc.ctex"]
 
 [params]
 

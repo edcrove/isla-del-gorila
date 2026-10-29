@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cadkn60cahclw"
 path.bptc="res://.godot/imported/cuero_botas_rough.png-363faf4668f701ba3976cc04a8bf420d.bptc.ctex"
+path.astc="res://.godot/imported/cuero_botas_rough.png-363faf4668f701ba3976cc04a8bf420d.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cuero_botas_rough.png"
-dest_files=["res://.godot/imported/cuero_botas_rough.png-363faf4668f701ba3976cc04a8bf420d.bptc.ctex"]
+dest_files=["res://.godot/imported/cuero_botas_rough.png-363faf4668f701ba3976cc04a8bf420d.bptc.ctex", "res://.godot/imported/cuero_botas_rough.png-363faf4668f701ba3976cc04a8bf420d.astc.ctex"]
 
 [params]
 

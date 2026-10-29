@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://fa3vj7sqyn4r"
 path.s3tc="res://.godot/imported/GreenLeafLong_NRM.png-ac7d49c27bba6d4496c95de63803c8bf.s3tc.ctex"
+path.etc2="res://.godot/imported/GreenLeafLong_NRM.png-ac7d49c27bba6d4496c95de63803c8bf.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/selva/oreja_elefante/GreenLeafLong_NRM.png"
-dest_files=["res://.godot/imported/GreenLeafLong_NRM.png-ac7d49c27bba6d4496c95de63803c8bf.s3tc.ctex"]
+dest_files=["res://.godot/imported/GreenLeafLong_NRM.png-ac7d49c27bba6d4496c95de63803c8bf.s3tc.ctex", "res://.godot/imported/GreenLeafLong_NRM.png-ac7d49c27bba6d4496c95de63803c8bf.etc2.ctex"]
 
 [params]
 

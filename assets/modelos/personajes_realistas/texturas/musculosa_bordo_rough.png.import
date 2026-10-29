@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn3f61iv31so5"
 path.bptc="res://.godot/imported/musculosa_bordo_rough.png-2f0de1056c98ff35328ed1088454550a.bptc.ctex"
+path.astc="res://.godot/imported/musculosa_bordo_rough.png-2f0de1056c98ff35328ed1088454550a.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/musculosa_bordo_rough.png"
-dest_files=["res://.godot/imported/musculosa_bordo_rough.png-2f0de1056c98ff35328ed1088454550a.bptc.ctex"]
+dest_files=["res://.godot/imported/musculosa_bordo_rough.png-2f0de1056c98ff35328ed1088454550a.bptc.ctex", "res://.godot/imported/musculosa_bordo_rough.png-2f0de1056c98ff35328ed1088454550a.astc.ctex"]
 
 [params]
 

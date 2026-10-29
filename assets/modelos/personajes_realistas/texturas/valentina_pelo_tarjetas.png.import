@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dvs0cfebvl3li"
 path.bptc="res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.bptc.ctex"
+path.astc="res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/valentina_pelo_tarjetas.png"
-dest_files=["res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.bptc.ctex"]
+dest_files=["res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.bptc.ctex", "res://.godot/imported/valentina_pelo_tarjetas.png-bb459b14e02f06703c85990c6efd2c2f.astc.ctex"]
 
 [params]
 

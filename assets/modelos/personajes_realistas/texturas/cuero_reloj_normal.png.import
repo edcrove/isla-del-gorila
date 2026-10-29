@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://phub2m44k3mp"
 path.bptc="res://.godot/imported/cuero_reloj_normal.png-40089fe6bffcd9aba5d5cf4906fae935.bptc.ctex"
+path.astc="res://.godot/imported/cuero_reloj_normal.png-40089fe6bffcd9aba5d5cf4906fae935.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/cuero_reloj_normal.png"
-dest_files=["res://.godot/imported/cuero_reloj_normal.png-40089fe6bffcd9aba5d5cf4906fae935.bptc.ctex"]
+dest_files=["res://.godot/imported/cuero_reloj_normal.png-40089fe6bffcd9aba5d5cf4906fae935.bptc.ctex", "res://.godot/imported/cuero_reloj_normal.png-40089fe6bffcd9aba5d5cf4906fae935.astc.ctex"]
 
 [params]
 

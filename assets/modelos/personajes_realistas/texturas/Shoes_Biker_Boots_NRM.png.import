@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce6wsxyioh0l2"
 path.bptc="res://.godot/imported/Shoes_Biker_Boots_NRM.png-bd75b83edee8126379659151bcdf4199.bptc.ctex"
+path.astc="res://.godot/imported/Shoes_Biker_Boots_NRM.png-bd75b83edee8126379659151bcdf4199.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/modelos/personajes_realistas/texturas/Shoes_Biker_Boots_NRM.png"
-dest_files=["res://.godot/imported/Shoes_Biker_Boots_NRM.png-bd75b83edee8126379659151bcdf4199.bptc.ctex"]
+dest_files=["res://.godot/imported/Shoes_Biker_Boots_NRM.png-bd75b83edee8126379659151bcdf4199.bptc.ctex", "res://.godot/imported/Shoes_Biker_Boots_NRM.png-bd75b83edee8126379659151bcdf4199.astc.ctex"]
 
 [params]
 
