@@ -286,7 +286,7 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.roughness = 0.8
 		material.metallic_specular = 0.2
 		return
-	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or nombre.ends_with("_cola"):
+	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or "costados" in nombre or nombre.ends_with("_cola"):
 		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Con alpha
 		# hash (un tramado que el reescalado temporal suaviza): mezclado, las
 		# capas se ordenaban mal y se veía el rectángulo de cada tarjeta.

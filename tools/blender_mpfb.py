@@ -86,14 +86,17 @@ PERSONAJES = {
         "bronceado": (0.6, 0.58, 0.61),
         # Labios rosado oscuro: con el rosado de siempre, sobre la piel más
         # tostada parecían pintados de un labial claro.
-        "labios": (0.68, 0.52, 0.52),
+        # (Medido en Godot contra el recuadro ROSTRO: con (0.68, 0.52, 0.52)
+        # quedaban más saturados, anaranjados.)
+        "labios": (0.62, 0.52, 0.52),
         # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
         "pecas": 0.4,
         # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
         # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
         "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
         # Cejas castaño oscuro llenas, como en el recuadro ROSTRO.
-        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0045, 0.0018), "opacidad": 0.75, "arco": 0.0025},
+        # (Con opacidad 0.75 se veían pesadas, con el ceño fruncido.)
+        "ceja_pintada": {"color": (0.13, 0.088, 0.064), "grosor": (0.0042, 0.0016), "opacidad": 0.55, "arco": 0.0025},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -101,16 +104,21 @@ PERSONAJES = {
         "pelo_tarjetas": [
             {
                 "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 30, "largo": (0.1, 0.19),
-                "ancho": 0.016, "volumen": 0.15, "ondas": 3.0, "peinado": "_peinado_mechones",
+                "ancho": 0.016, "volumen": 0.15, "ondas": 2.0, "peinado": "_peinado_mechones",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
                 # Mechones medianos y ondulados: con los más finos, el alpha
                 # hash los dejaba como puntitos sueltos.
-                "amplitud": 0.025, "mechones": (1, 3, 5),
+                "amplitud": 0.018, "mechones": (1, 3, 5),
             },
             {
                 "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 90, "largo": (0.2, 0.32),
-                "ancho": 0.026, "volumen": 0.3, "ondas": 3.0, "peinado": "_peinado_cola",
+                "ancho": 0.026, "volumen": 0.3, "ondas": 2.0, "peinado": "_peinado_cola",
                 "filtro": "_raices_cola", "nombre": "cola", "semilla": 3, "pegado": 0.05,
+            },
+            {
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 240, "largo": (0.07, 0.12),
+                "ancho": 0.02, "volumen": 0.08, "ondas": 1.0, "peinado": "_peinado_recogido",
+                "filtro": "_raices_costados", "nombre": "costados", "semilla": 6, "pegado": 0.12,
             },
             {
                 "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 160, "largo": (0.1, 0.16),
@@ -179,8 +187,10 @@ PERSONAJES = {
         # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
         # la anterior quedaba naranja; el naranja venía del color, no del SSS).
         "bronceado": (0.81, 0.7, 0.65),
-        "arrugas": {"surcos": 1.0},
-        "labios": (0.84, 0.68, 0.64),  # apagados, casi tapados por el bigote
+        # Surcos más suaves: con 1.0 la frente parecía rayada.
+        "arrugas": {"surcos": 0.6},
+        # Apagados, casi tapados por el bigote (los de antes se veían anaranjados).
+        "labios": (0.64, 0.53, 0.52),
         "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
         "cejas": "eyebrows/eyebrow009/eyebrow009.mhclo",
@@ -194,7 +204,9 @@ PERSONAJES = {
         # Camisa de manga corta: la manga se corta a esta fracción del brazo
         # (0 = hombro, 1 = codo).
         "manga": 0.45,
-        "barba": True,
+        # Bigote y mentón tupidos y oscuros, la parte alta de la mejilla rala,
+        # como en el recuadro ROSTRO.
+        "barba": {"color": (0.075, 0.056, 0.045), "mejilla_rala": 0.45, "bajar_linea": 0.008},
         "escote_abierto": True,
         "accesorios": ("cinturon", "funda", "reloj", "collar", "correas_mochila"),
         # En la referencia las correas de la mochila de Nicolás son de cuero.
@@ -205,14 +217,14 @@ PERSONAJES = {
         "pelo_tarjetas": [
             {
                 "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 650, "largo": (0.12, 0.21),
-                "ancho": 0.021, "volumen": 0.28, "ondas": 3.0, "peinado": "_peinado_nicolas", "pegado": 0.08,
-                "amplitud": 0.025,
+                "ancho": 0.021, "volumen": 0.36, "ondas": 2.0, "peinado": "_peinado_nicolas", "pegado": 0.08,
+                "amplitud": 0.018,
             },
             {
                 "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 14, "largo": (0.06, 0.1),
-                "ancho": 0.018, "volumen": 0.25, "ondas": 2.5, "peinado": "_peinado_flequillo",
+                "ancho": 0.018, "volumen": 0.25, "ondas": 1.5, "peinado": "_peinado_flequillo",
                 "filtro": "_raices_flequillo", "nombre": "flequillo", "semilla": 5, "pegado": 0.025,
-                "amplitud": 0.015, "mechones": (5, 7),
+                "amplitud": 0.01, "mechones": (5, 7),
             },
         ],
         "tenir": {
@@ -283,7 +295,8 @@ def crear(quien):
     _tapar_debajo_del_pantalon(cuerpo)
     _tapar_debajo_del_torso(cuerpo)
     if datos.get("barba"):
-        _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
+        _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)),
+               **(datos["barba"] if isinstance(datos["barba"], dict) else {}))
     elif "bronceado" in datos:
         _barba(cuerpo, fuerza=0.0, bronceado=datos["bronceado"], color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
     if "arrugas" in datos:
@@ -827,11 +840,14 @@ def _suave(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83, 0.72), color_labios=(0.9, 0.74, 0.72)):
+def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83, 0.72), color_labios=(0.9, 0.74, 0.72),
+           mejilla_rala=0.0, bajar_linea=0.0):
     """Barba corta y tupida pintada sobre la textura de la piel, como en la
     referencia: bigote unido a la barba del mentón, mejillas cubiertas por debajo
     de una línea limpia que sube de la comisura a la patilla, y por debajo de la
     mandíbula hasta el ángulo del cuello (con sombra de pocos días más allá).
+    "mejilla_rala" aclara la parte alta de la mejilla (0: pareja) y
+    "bajar_linea" baja esa línea junto a la patilla (m).
     De paso broncea la piel (la de MakeHuman es muy blanca para alguien en la
     selva); con fuerza 0, solo broncea."""
     grupos = {g.name: g.index for g in cuerpo.vertex_groups}
@@ -869,17 +885,25 @@ def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83
             arriba = z_labio_arriba + 0.011
         else:
             t = min(max((p.y - y_comisura) / (y_orejas - 0.015 - y_comisura), 0.0), 1.0)
-            arriba = z_labio_arriba + 0.004 + (z_orejas - z_labio_arriba - 0.004) * t ** 2.2
+            arriba = z_labio_arriba + 0.004 + (z_orejas - z_labio_arriba - 0.004 - bajar_linea) * t ** 2.2
         # Debajo de la mandíbula hasta el ángulo del cuello: más bajo adelante
         # (bajo el mentón) y sube hacia el ángulo de la mandíbula, bajo la oreja.
         u = min(max((p.y - (y_orejas - 0.05)) / 0.05, 0.0), 1.0)
         abajo = z_labio_abajo - 0.075 + 0.075 * u
         return min(arriba - p.z, p.z - abajo)
 
+    def espesor(p):
+        """Tupida en bigote, mentón y mandíbula; más rala arriba en la mejilla,
+        como en la referencia (pareja parecía una máscara pintada)."""
+        if abs(p.x) < x_comisura:
+            return 1.0
+        return 1.0 - mejilla_rala * _suave(z_labio_abajo, z_labio_arriba + 0.02, p.z)
+
     distancias = [densidad(v, p) for v, p in zip(vs, posiciones)]
     # Adentro, tupida; borde suave de ~6 mm y una sombra de pocos días que se
     # apaga en 2,5 cm (más en el cuello que en la mejilla, como en la referencia).
-    valores = [max(_suave(-0.002, 0.005, d), 0.22 * _suave(-0.025, 0.0, d)) if d > -0.5 else 0.0 for d in distancias]
+    valores = [max(_suave(-0.002, 0.005, d) * espesor(p), 0.22 * _suave(-0.025, 0.0, d)) if d > -0.5 else 0.0
+               for d, p in zip(distancias, posiciones)]
     material = cuerpo.data.materials[0]
     nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
     ancho, alto = nodo.image.size
@@ -1160,13 +1184,14 @@ def _rugosidad_piel(cuerpo, base=0.55):
     ceja = ojo_z + 0.022
     rug = np.full((tam_y, tam_x), base, dtype=np.float32)
     # Frente (zona T): al medio, entre las cejas y el nacimiento del pelo.
-    rug -= 0.15 * np.exp(-(X / 0.03) ** 2) * np.clip((Z - ceja + 0.005) / 0.01, 0, 1) * np.clip((ceja + 0.06 - Z) / 0.015, 0, 1) * adelante
+    # (Más brillante, la frente de Valentina parecía de plástico en Godot.)
+    rug -= 0.08 * np.exp(-(X / 0.03) ** 2) * np.clip((Z - ceja + 0.005) / 0.01, 0, 1) * np.clip((ceja + 0.06 - Z) / 0.015, 0, 1) * adelante
     # Nariz: el puente y la punta.
-    rug -= 0.17 * np.exp(-(X / 0.012) ** 2) * np.clip((Z - ojo_z + 0.05) / 0.01, 0, 1) * np.clip((ojo_z + 0.012 - Z) / 0.01, 0, 1) * adelante
+    rug -= 0.1 * np.exp(-(X / 0.012) ** 2) * np.clip((Z - ojo_z + 0.05) / 0.01, 0, 1) * np.clip((ojo_z + 0.012 - Z) / 0.01, 0, 1) * adelante
     # Pómulos.
     for s in (-1, 1):
         rug -= 0.08 * np.exp(-(((X - s * (ojo_x + 0.006)) / 0.016) ** 2 + ((Z - ojo_z + 0.028) / 0.012) ** 2)) * adelante
-    # Labios (húmedos).
+    # Labios (apenas húmedos: más, parecían con brillo labial).
     labios = np.zeros((tam_y, tam_x), dtype=np.float32)
     uv = cuerpo.data.uv_layers.active.data
     for cara in cuerpo.data.polygons:
@@ -1174,7 +1199,7 @@ def _rugosidad_piel(cuerpo, base=0.55):
             esquinas = [(uv[l].uv.x * tam_x, uv[l].uv.y * tam_y) for l in cara.loop_indices]
             for k in range(1, len(esquinas) - 1):
                 _rellenar_triangulo(labios, esquinas[0], esquinas[k], esquinas[k + 1])
-    rug -= 0.12 * labios
+    rug -= 0.05 * labios
     if cuerpo.name in _BARBAS:
         mascara, pelitos = _BARBAS[cuerpo.name]
         rug += 0.2 * mascara
@@ -1928,7 +1953,8 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
     "filtro(raíz, centro)" elige de qué zona nacen. Mientras están a menos de
     "pegado" del pelo base avanzan sobre su superficie (cráneo o cola); más
     lejos caen libres. "peinado" puede devolver un tercer valor: cuánto del
-    volumen se usa en esa zona (menos arriba, más a los costados); "amplitud"
+    volumen se usa en esa zona (menos arriba, más a los costados), y un cuarto:
+    cuánto del largo (cortos a los costados, largos arriba); "amplitud"
     es cuánto ondula cada mechón de costado; "mechones" elige qué mechones
     del atlas usar (índices de MECHONES_ATLAS; por defecto, todos)."""
     base = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave_base in o.name)
@@ -1953,7 +1979,8 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
     bm = bmesh.new()
     uv = bm.loops.layers.uv.verify()
     abajo = Vector((0, 0, -1))
-    segmentos = 7
+    # Con 7 tramos y el pegado al pelo base, las tarjetas quebraban en zigzag.
+    segmentos = 14
     for i in elegidas:
         raiz, normal = raices[i]
         # Hacia afuera desde el centro de la cabeza (las normales del pelo base no
@@ -1961,19 +1988,22 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
         afuera = (raiz - centro).normalized()
         direccion, gravedad, *resto = peinado(raiz, centro)
         mi_volumen = volumen * (resto[0] if resto else 1.0)
-        tangente = (direccion - afuera * direccion.dot(afuera)).normalized()
-        costado = tangente.cross(afuera).normalized()
-        mi_largo = azar.uniform(*largo)
+        mi_largo = azar.uniform(*largo) * (resto[1] if len(resto) > 1 else 1.0)
         paso = mi_largo / segmentos
-        fase = azar.uniform(0, 2 * np.pi)
+        # La fase de la onda depende de dónde nace: las vecinas ondulan juntas y
+        # forman mechones (con una fase al azar por tarjeta era un garabato).
+        fase = (raiz.x * 70 + raiz.y * 45 + raiz.z * 30) % (2 * np.pi) + azar.normal(0, 0.35)
         esponja = azar.uniform(0.6, 1.2)  # cada mechón con su volumen (capas)
         u0, u1, punta = franjas[azar.integers(len(franjas))]
         p = raiz + afuera * 0.003
-        camino = []
+        camino, normales = [], []
         for k in range(segmentos + 1):
+            camino.append(p)
+            cerca, normal_cuero, _, distancia = arbol.find_nearest(p)
+            if cerca is not None and normal_cuero.dot(p - centro) < 0:
+                normal_cuero = -normal_cuero
+            normales.append(normal_cuero if cerca is not None and distancia < 0.05 else (p - centro).normalized())
             t = k / segmentos
-            onda = costado * np.sin(fase + t * np.pi * ondas) * amplitud * t
-            camino.append(p + onda)
             # Cae de a poco según la gravedad de esa zona; cerca del pelo base
             # avanza sobre su superficie (cráneo o cola), si no cae libre.
             quiere = direccion.normalized() * (1 - gravedad * t) + abajo * (gravedad * t)
@@ -1999,11 +2029,25 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
                     p = cerca + normal_cuero * altura
                 elif encima > altura + 0.012:
                     p = cerca + normal_cuero * (altura + 0.012)
+        # Suavizado: el pegado al pelo base movía el camino a saltos.
+        for _ in range(3):
+            camino = [camino[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(camino, camino[1:], camino[2:])] + [camino[-1]]
+        # El ancho de la tarjeta, acostado sobre la cabeza en cada punto (fijo
+        # desde la raíz, al bajar por el costado quedaba de canto: una raya fina).
         angulo = azar.uniform(-0.2, 0.2)
-        giro = costado * np.cos(angulo) + afuera * np.sin(angulo)
-        filas = []
+        filas, anterior = [], None
         for k, q in enumerate(camino):
             t = k / segmentos
+            avance = (camino[min(k + 1, segmentos)] - camino[max(k - 1, 0)]).normalized()
+            costado = avance.cross(normales[k])
+            if costado.length < 1e-4:
+                costado = anterior if anterior is not None else avance.orthogonal()
+            costado.normalize()
+            if anterior is not None and costado.dot(anterior) < 0:
+                costado = -costado
+            anterior = costado
+            q = q + costado * np.sin(fase + t * np.pi * ondas) * amplitud * t
+            giro = costado * np.cos(angulo) + normales[k] * np.sin(angulo)
             a, b = bm.verts.new(q - giro * ancho / 2), bm.verts.new(q + giro * ancho / 2)
             filas.append((a, b, 0.99 - (0.99 - punta) * t))
         for (a, b, va), (c, d, vc) in zip(filas, filas[1:]):
@@ -2029,17 +2073,18 @@ def _peinado_nicolas(raiz, centro):
     """Ondulado medio largo, como en la referencia: adelante peinado hacia el
     costado y atrás, con poco volumen (si no, quedaba un jopo); la coronilla
     hacia atrás; los costados caen tapando media oreja, abiertos y con mucho
-    volumen, y atrás hasta la nuca. Devuelve (dirección, gravedad, volumen)."""
+    volumen, y atrás hasta la nuca (más largos caían como cortinas hasta los
+    hombros). Devuelve (dirección, gravedad, volumen, largo)."""
     alto = raiz.z - centro.z
     # La raya, despareja: recta dejaba ver el pelo base como una franja oscura.
     lado = 1.0 if raiz.x + 0.012 * np.sin(raiz.y * 400) > 0 else -1.0
     if raiz.y < centro.y - 0.02 and alto > -0.01:  # adelante, sobre la frente
-        return Vector((lado * 0.9, 0.7, -0.1)), 0.55, 0.4
+        return Vector((lado * 0.9, 0.7, -0.1)), 0.55, 0.4, 1.0
     if alto > 0.03:  # coronilla
-        return Vector((lado * 0.4, 1.0, -0.35)), 0.6, 0.6
+        return Vector((lado * 0.4, 1.0, -0.35)), 0.6, 0.6, 1.0
     if raiz.y < centro.y + 0.02:  # costados
-        return Vector((lado * 0.7, 0.35, -0.9)), 0.7, 2.0
-    return Vector((lado * 0.35, 0.6, -1.0)), 0.8, 1.6
+        return Vector((lado * 0.7, 0.35, -0.9)), 0.7, 2.0, 0.6
+    return Vector((lado * 0.35, 0.6, -1.0)), 0.8, 1.6, 0.75
 
 
 def _raices_flequillo(raiz, centro):
@@ -2073,9 +2118,23 @@ def _peinado_mechones(raiz, centro):
     return Vector((0.4 if raiz.x > 0 else -0.4, 0.05, -1.0)), 0.95
 
 
+def _raices_costados(raiz, centro):
+    """Sienes, costados y nuca, debajo de la coronilla y fuera de la cola
+    (sin tarjetas se veía el pelo base liso, como un casco)."""
+    return raiz.z < centro.z + 0.03 and raiz.y > centro.y - 0.06 and not _raices_cola(raiz, centro)
+
+
+def _peinado_recogido(raiz, centro):
+    """Tirante hacia el atado de la cola, arriba y atrás de la cabeza, sin
+    pasarse (los que seguían de largo se enrulaban en un nudo sobre el atado)."""
+    atado = centro + Vector((0.0, 0.1, 0.0))
+    return (atado - raiz).normalized(), 0.05, 1.0, min(1.0, max((atado - raiz).length - 0.015, 0.02) / 0.12)
+
+
 def _raices_cola(raiz, centro):
-    """La cola de caballo: lo que está detrás y debajo del atado."""
-    return raiz.y > centro.y + 0.06 and raiz.z < centro.z + 0.04
+    """La cola de caballo: lo que cuelga detrás del atado (la nuca no: sus
+    mechones colgaban por el cuello en vez de subir al atado)."""
+    return raiz.z < centro.z + 0.04 and (raiz.y > centro.y + 0.105 or (raiz.z < centro.z - 0.15 and abs(raiz.x) < 0.035))
 
 
 def _peinado_cola(raiz, centro):
