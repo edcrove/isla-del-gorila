@@ -48,7 +48,9 @@ Macros live in `PERSONAJES[q]["macro"]`. Targets live in `PERSONAJES[q]["detalle
 | Shorter, wider face | `head-scale-vert` down, `head-scale-horiz` up, `forehead-scale-vert-decr`, `nose-scale-vert-decr`, `chin-width-incr`, `chin-bones-incr` | |
 | Almond eyes, heavy lid | `*-eye-eyefold-down` 0.45, `*-eye-height2-decr` 0.55, `*-eye-scale-incr` 0.35, `*-eye-corner1-up` 0.6 (outer corner up) | eye-scale 0.5 gives a staring look; 0.2 plus eyefold 0.6 made small, droopy, sad eyes |
 | Brows | `eyebrows-trans-down` 0.6, `eyebrows-angle-down` 0.3 once the lid is heavy | `angle-up` reads worried; `angle-down` read angry only while the eyes were wide open |
-| Defined, adult face | `head-fat-decr` 0.45, `cheek-volume` ≤ 0.1, `chin-bones-incr` 0.6, lips ≤ 0.45 volume | fat cheeks and lips at 0.7–0.8 looked childish and swollen |
+| Defined, adult face | `head-fat-decr` 0.45–0.8, `chin-bones-incr` 0.6–0.9, lips ≤ 0.45 volume | fat cheeks and lips at 0.7–0.8 looked childish and swollen. With a narrow, lean face, `cheek-volume` 0.25 keeps it from looking bony and masculine |
+| Narrower face | `head-scale-horiz-decr` 0.25, `cheek-bones` ≤ 0.6, `nose-scale-horiz-decr` 0.2, `mouth-scale-horiz` ≤ 0.25 | `head-scale-horiz-incr` read wide and flat from the front |
+| Jaw and chin forward (profile) | `chin-prognathism-incr` 1.0, `chin-prominent-incr` 1.0, `chin-jaw-drop-incr` 0.6, `mouth-trans-backward` 0.6 | Without them the MakeHuman jaw climbs diagonally to the ear and the chin sits behind the lips. `chin-height-incr` 0.3 plus jaw-drop 0.8 made the face long and masculine; keep chin height ≤ 0.1 |
 
 Face targets are subtle: 0.1–0.2 cannot be seen in a 420 px render, and useful
 values are 0.3–0.8. When two variants look the same, make the step bigger
@@ -104,7 +106,16 @@ navel, linea semilunaris, obliques). The same field feeds three places:
   Check it in a close-up (`variantes`/`primer_plano`) with the shape key at 0
   and at 1.
 
-## 5. Face checks
+## 5. Pose is not shape
+
+Before blaming the body for a silhouette difference, check the pose. Quaternius'
+Idle opens the upper arms about 20°, leaving a gap between arm and torso that
+reads as wide shoulders and thin arms. `scripts/brazos_al_costado.gd`
+(`BrazosAlCostado`) lowers the upper arms 13° in the frontal plane, only while
+`quieto`. Measure hand distance to the body against the sheet first: the hands
+were already right, so the forearms are left alone.
+
+## 6. Face checks
 
 - Compare against the reference's face crop in the same view. The ROSTRO crop
   is a 3/4 with the face turned to image right, which is `VISTAS_ROSTRO["tres_cuartos"]`.
@@ -113,6 +124,11 @@ navel, linea semilunaris, obliques). The same field feeds three places:
 - `variantes_cara` re-fits eyes, brows, lashes and the base hair after each
   shape change (`ClothesService.fit_clothes_to_human`). Without it, the eyes
   float.
+- Check the jaw in **profile** against the reference's LADO view, with the
+  hair hidden (`hide_render` on the hair objects): strands cover the jaw
+  line. Crop the sheet's profile head as the reference image.
+- Compare variants side by side at a large size before judging: at
+  thumbnail size a jaw-drop of 0.8 looked like no change.
 - Expression matters as much as shape: brow angle and eyelid height change
   the read (angry, worried, surprised) more than jaw width does.
 - Godot (`.medir/rostro.tscn` or `tools/comparar_personaje.tscn`) is the final

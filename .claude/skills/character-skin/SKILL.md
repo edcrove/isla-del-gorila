@@ -25,8 +25,13 @@ the neutral base mesh, and the character's shape lives in shape keys.
 ## Order inside `crear()` (it matters)
 
 `_barba` (also the tan and lip colour) → `_arrugas` → `_ceja_pintada` →
-`_musculos_y_tono` → `_poros` (writes the normal map, including the muscle
-slope) → `_rugosidad_piel`. Each pass reads the texture the previous one left.
+`_musculos_y_tono` → `_modelado_cara` → `_tierra_y_raspones` → `_poros`
+(writes the normal map, including the muscle slope) → `_rugosidad_piel`.
+Each pass reads the texture the previous one left.
+
+For noise in body space use `_ruido_3d(P, longitudes, semilla)` (value noise
+on a 3D grid): it has no seams between atlas islands. Sums of random sine
+waves gave visible stripes.
 
 ## Calibrated values and what failed
 
@@ -39,6 +44,8 @@ slope) → `_rugosidad_piel`. Each pass reads the texture the previous one left.
 | Sun / tone | sun on shoulders, upper back and arm tops; reddish elbows; inner arm +6 %; shoulder freckles | Limit body passes below the neck (z < 1.49 for Valentina), or they repaint the calibrated face |
 | Wrinkles (`arrugas`) | grooves 0 for young characters; eye sockets 0.6; eyelid desaturation 0.8 | The female skin ships orange eyeshadow and a painted copper brow: neutralise both. Strong groove relief gives white specular lines in Godot |
 | Brows (`ceja_pintada`) | full dark brow painted under the sparse brow mesh, opacity about 0.68, `arco` 0.003 | `arco` is in **metres**: 0.1 stretched the brow up to the hairline as two thin lines across the forehead. Opacity 0.75 plus an arch looked heavy and frowning |
+| Face shading (`modelado_cara`) | 1.5: convex +6 %, concave −13 %, down-facing −8 %, head only (half on the neck) | From `_normales_y_pliegues`: each vertex's offset from a 40-step Laplacian-smoothed copy of the mesh, along the normal. The even MakeHuman skin made the face look flat next to the painted reference |
+| Dirt and scrapes (`tierra`) | dirt 1.0, 12 scrapes on the arms | Blotches must be sparse (about a quarter of the skin): with a wide, saturated mask the arms just looked more tanned. Restrict scrapes to points near the arm bone axis (`rr` < 7 cm), or they land on the hips |
 | Beard (`barba`) | per-vertex signed distance to the beard edge, strand noise smeared along the face, strand relief in the normal map | No beard asset exists: it is painted |
 | Roughness (`rugosidad_piel`) | base 0.64 (woman), 0.55 (man) | 0.55 on her forehead looked like plastic under studio light |
 
@@ -59,6 +66,13 @@ comment next to it says which. When an artefact appears after a parameter
 change, rebuild with the old value in memory (`PERSONAJES[q][...] = ...`)
 before suspecting the geometry, and diff against the texture from an earlier
 commit (`git show <rev>:<path>`).
+
+## Iterating on a pass
+
+A full rebuild takes about 100 s. To tune one albedo pass, build once without
+it, keep the diffuse pixels in `bpy.app.driver_namespace`, and then restore
+them and rerun only the pass for each try. A diff image of before and after
+(darkening × 6) shows at a glance where a mask lands in the atlas.
 
 ## Checking
 
