@@ -100,6 +100,7 @@ var _arbol: AnimationTree
 var _raiz: AnimationNodeBlendTree
 var _movimiento := ""
 var _giro_torso: GiroTorso
+var _brazos: BrazosAlCostado
 
 
 func armar(quien: String) -> void:
@@ -114,6 +115,9 @@ func armar(quien: String) -> void:
 	_armar_animaciones(cuerpo)
 	_giro_torso = GiroTorso.new()
 	esqueleto.add_child(_giro_torso)
+	_brazos = BrazosAlCostado.new()
+	esqueleto.add_child(_brazos)
+	_brazos.cuanto = 1.0 if _movimiento == "quieto" else 0.0
 	_armar_dos_manos()
 	for visible: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		visible.layers |= CAPA_VISUAL
@@ -198,6 +202,8 @@ func mover(movimiento: String, hacia_atras := false) -> void:
 	_arbol.set("parameters/mov/transition_request", movimiento)
 	if _giro_torso:
 		_giro_torso.calma = CALMA_HOMBROS if movimiento in MOVIMIENTOS_CON_VAIVEN else 0.0
+	if _brazos:
+		_brazos.cuanto = 1.0 if movimiento == "quieto" else 0.0
 
 
 ## Gira el torso (y los brazos con el arma) respecto de las piernas.
