@@ -282,3 +282,23 @@ def hoja_godot(quien, carpeta, etiquetas, alto=760, vistas=("frente", "lado", "e
     ruta = os.path.join(carpeta, f"godot_{'_'.join(etiquetas)}.png")
     escribir(salida, ruta)
     return ruta
+
+
+def hoja_solape(carpeta, etiqueta, quien="nena", alto=330, franja=(0.25, 0.75),
+                vistas=("frente", "tq_izq", "perfil_izq", "espalda", "perfil_der", "tq_der")):
+    """Las capturas de .medir/solape.tscn (escopeta y trote) en una hoja,
+    recortadas a la franja de altura "franja" (el torso, por defecto)."""
+    filas = []
+    for estado in ("escopeta", "trotar"):
+        imagenes = []
+        for vista in vistas:
+            px = leer(os.path.join(carpeta, f"{quien}_{etiqueta}_{estado}_{vista}.png"))
+            h, w = px.shape[:2]
+            if w > 1500:
+                px = px[:, w // 2 - int(h * 0.3):w // 2 + int(h * 0.3)]
+            h = px.shape[0]
+            imagenes.append(escalar(px[int(h * franja[0]):int(h * franja[1])], alto))
+        filas.append(fila(imagenes))
+    ruta = os.path.join(carpeta, f"solape_{quien}_{etiqueta}.png")
+    escribir(columna(filas), ruta)
+    return ruta

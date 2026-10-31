@@ -185,8 +185,9 @@ def rostro(quien, carpeta, etiqueta, tamano=900):
         bpy.ops.render.render(write_still=True)
 
 
-def _posiciones_np(objeto):
-    """Como _posiciones() de blender_mpfb, pero en un array (es mucho más rápido)."""
+def _posiciones_np(objeto, sin=()):
+    """Como _posiciones() de blender_mpfb, pero en un array (es mucho más
+    rápido). "sin": shape keys que no cuentan."""
     claves = objeto.data.shape_keys
     n = len(objeto.data.vertices)
     base = np.empty(n * 3, np.float32)
@@ -195,7 +196,7 @@ def _posiciones_np(objeto):
     posiciones = base.copy()
     otra = np.empty(n * 3, np.float32)
     for clave in claves.key_blocks:
-        if clave is claves.reference_key or clave.value == 0 or clave.mute:
+        if clave is claves.reference_key or clave.value == 0 or clave.mute or clave.name in sin:
             continue
         clave.data.foreach_get("co", otra)
         posiciones += (otra.reshape(n, 3) - base) * clave.value
@@ -232,7 +233,9 @@ class _Cuerpo:
     def __init__(self, quien):
         self.objeto = bpy.data.objects[quien.capitalize()]
         self.esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
-        self.P = _posiciones_np(self.objeto)
+        # Sin el hundido de la piel debajo de la musculosa (es ajuste de la
+        # ropa, no anatomía: con la musculosa corta caía en la cintura).
+        self.P = _posiciones_np(self.objeto, sin=("Ajuste.torso",))
         grupo = self.objeto.vertex_groups["body"].index
         self.en_cuerpo = np.zeros(len(self.P), bool)
         for v in self.objeto.data.vertices:

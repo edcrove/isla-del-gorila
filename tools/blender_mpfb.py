@@ -51,7 +51,7 @@ PERSONAJES = {
         # músculo marcado sobre poca grasa.
         "medidas": {
             "altura": 173, "hombros_biacromial": 37.5, "busto": 100, "bajo_busto": 75, "cintura": 66,
-            "cadera": 104, "brazo": 28, "muslo": 59, "pantorrilla": 37, "entrepierna": 80.5,
+            "cadera": 104, "brazo": 26.5, "muslo": 58, "pantorrilla": 34.5, "entrepierna": 80.5,
         },
         # Como en la referencia: espalda en V hacia una cintura fina, vientre
         # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
@@ -61,10 +61,10 @@ PERSONAJES = {
             # (ajustar_medidas, por mínimos cuadrados sobre la malla real).
             # (El bajo busto no se ajusta: el pliegue cambia con la forma del
             # busto, la medida salta y el ajuste divergía; queda en ~75.)
-            "measure-bust-circ-decr": 0.168, "measure-waist-circ-incr": 0.068, "measure-hips-circ-incr": 0.241,
-            "measure-shoulder-dist-decr": 0.057, "measure-upperarm-circ-decr": 0.2,
-            "measure-thigh-circ-decr": 0.209, "measure-calf-circ-decr": 0.275,
-            "measure-upperleg-height-incr": 0.046,
+            "measure-bust-circ-decr": 0.17, "measure-waist-circ-incr": 0.078, "measure-hips-circ-incr": 0.256,
+            "measure-shoulder-dist-decr": 0.082, "measure-upperarm-circ-decr": 0.405,
+            "measure-thigh-circ-decr": 0.627, "measure-calf-circ-decr": 0.525,
+            "measure-upperleg-height-incr": 0.055,
             "breast-trans-up": 1.0, "breast-volume-vert-up": 0.4,
             "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.25,
             "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
@@ -80,7 +80,12 @@ PERSONAJES = {
             "l-upperarm-shoulder-muscle-incr": 0.15, "r-upperarm-shoulder-muscle-incr": 0.15,
             # Cuello largo y fino, como en la referencia.
             "measure-neck-height-incr": 0.5, "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.3,
-            "l-lowerarm-muscle-incr": 0.6, "r-lowerarm-muscle-incr": 0.6, "torso-muscle-dorsi-incr": 0.5, "torso-muscle-pectoral-incr": 0.3,
+            # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
+            # gruesos que en la referencia (vista ESPALDA).
+            "l-lowerarm-muscle-incr": 0.15, "r-lowerarm-muscle-incr": 0.15,
+            "l-lowerarm-scale-horiz-decr": 0.25, "r-lowerarm-scale-horiz-decr": 0.25,
+            "l-lowerarm-scale-depth-decr": 0.15, "r-lowerarm-scale-depth-decr": 0.15,
+            "torso-muscle-dorsi-incr": 0.5, "torso-muscle-pectoral-incr": 0.3,
             # La cara del recuadro ROSTRO: ovalada y algo larga, pómulos altos y
             # marcados, mandíbula que se angosta hacia un mentón definido, ojos
             # grandes con el párpado de arriba algo caído, cejas bajas y casi
@@ -222,6 +227,9 @@ PERSONAJES = {
         # el ombligo). Con el cargo de tiro bajo, el torso se veía largo.
         "musculosa_corta": 0.06,
         "tiro_alto": 0.0,
+        # Piernas del pantalón ceñidas: (holgura sobre la piel en m, fracción
+        # del exceso que queda).
+        "cenir_pantalon": (0.012, 0.35),
         # Sin las muescas de rasgado del cuello y las sisas de la musculosa.
         "alisar_bordes": "tank",
         # La máscara de MakeHuman de la musculosa, solo lejos de los bordes:
@@ -389,6 +397,8 @@ def crear(quien):
         _acortar_musculosa(cuerpo, datos["musculosa_corta"])
     if "tiro_alto" in datos:
         _subir_pantalon(cuerpo, datos["tiro_alto"])
+    if "cenir_pantalon" in datos:
+        _cenir_pantalon(cuerpo, *datos["cenir_pantalon"])
     _ajustar_canas(cuerpo)
     _meter_en_las_botas(cuerpo)
     _cordones(cuerpo)
@@ -1318,7 +1328,7 @@ def _relieve_muscular(Q, huesos, abdominales=1.0):
     t, phi, radio = _coordenadas_hueso(Q, huesos, "upperarm_l")
     brazo = np.clip((0.085 - radio) / 0.02, 0, 1) * (t > -0.35) * (t < 1.1)
     relieve = brazo * (
-        0.0045 * _bulto(t, phi, 0.1, 0.36, 95.0, 125.0)     # deltoides, la "V" que baja por afuera
+        0.0038 * _bulto(t, phi, 0.1, 0.36, 95.0, 125.0)     # deltoides, la "V" que baja por afuera
         + 0.0035 * _bulto(t, phi, 0.62, 0.3, -10.0, 55.0)   # bíceps
         + 0.003 * _bulto(t, phi, 0.42, 0.28, 140.0, 40.0)   # tríceps, cabeza lateral
         + 0.003 * _bulto(t, phi, 0.38, 0.32, -150.0, 45.0)  # tríceps, cabeza larga
@@ -1326,7 +1336,7 @@ def _relieve_muscular(Q, huesos, abdominales=1.0):
     t2, phi2, radio2 = _coordenadas_hueso(Q, huesos, "lowerarm_l")
     antebrazo = np.clip((0.07 - radio2) / 0.02, 0, 1) * (t2 > -0.1) * (t2 < 1.0)
     relieve = relieve + antebrazo * (
-        0.003 * _bulto(t2, phi2, 0.22, 0.3, 60.0, 50.0)     # braquiorradial
+        0.002 * _bulto(t2, phi2, 0.22, 0.3, 60.0, 50.0)     # braquiorradial
         + 0.002 * _bulto(t2, phi2, 0.25, 0.32, 160.0, 60.0)  # extensores
         + 0.002 * _bulto(t2, phi2, 0.2, 0.3, -60.0, 60.0)    # flexores
     )
@@ -2301,6 +2311,55 @@ def _subir_pantalon(cuerpo, sobre_ombligo=0.0, banda=0.1, sectores=48):
     pantalon.data.update()
     _pesos_del_cuerpo(pantalon, [i for i, _ in movidos], cuerpo)
     return len(movidos)
+
+
+def _cenir_pantalon(cuerpo, holgura=0.012, resto=0.35):
+    """Piernas del pantalón más ceñidas, como el cargo de la referencia, que se
+    angosta hacia los borcegos (el de MakeHuman es holgado: a la altura de la
+    rodilla la pierna se veía una vez y media más ancha). La tela que pasa
+    "holgura" metros de la piel se acerca, dejando "resto" del exceso;
+    la distancia a la piel se mide con un rayo desde el eje del muslo o de la
+    pantorrilla. Se desvanece hacia la entrepierna y hacia la caña de las
+    botas (de ahí abajo se ocupa _meter_en_las_botas)."""
+    pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
+    botas = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name), None)
+    esqueleto = cuerpo.find_armature()
+    mundo, inversa = pantalon.matrix_world, pantalon.matrix_world.inverted()
+    piel = _arbol_de_la_piel(cuerpo)
+    tope_botas = max((botas.matrix_world @ v.co).z for v in botas.data.vertices) if botas else 0.0
+    movidos = 0
+    for lado, sufijo in ((1, "_l"), (-1, "_r")):
+        huesos = [(esqueleto.matrix_world @ esqueleto.data.bones[h + sufijo].head_local,
+                   esqueleto.matrix_world @ esqueleto.data.bones[h + sufijo].tail_local) for h in ("thigh", "calf")]
+        entrepierna = huesos[0][0].z - 0.06
+        for v in pantalon.data.vertices:
+            p = mundo @ v.co
+            if p.x * lado <= 0.0 or not tope_botas + 0.1 < p.z < entrepierna:
+                continue
+            # El punto más cercano sobre el eje de la pierna.
+            mejor = None
+            for a, b in huesos:
+                eje = b - a
+                t = min(max((p - a).dot(eje) / eje.length_squared, 0.0), 1.0)
+                q = a + eje * t
+                if mejor is None or (p - q).length < (p - mejor[0]).length:
+                    mejor = (q, eje.normalized())
+            q, eje = mejor
+            radial = p - q
+            radial -= eje * radial.dot(eje)
+            if radial.length < 1e-4:
+                continue
+            golpe, _, _, _ = piel.ray_cast(q, radial.normalized(), 0.3)
+            if golpe is None:
+                continue
+            exceso = radial.length - (golpe - q).length - holgura
+            if exceso <= 0:
+                continue
+            peso = min((entrepierna - p.z) / 0.08, (p.z - tope_botas - 0.1) / 0.08, 1.0)
+            v.co = inversa @ (p - radial.normalized() * exceso * (1 - resto) * peso)
+            movidos += 1
+    pantalon.data.update()
+    return movidos
 
 
 def _acortar_musculosa(cuerpo, sobre_ombligo=0.045, banda=0.08, sectores=48):
