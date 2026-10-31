@@ -250,6 +250,10 @@ func _mejorar_materiales() -> void:
 				continue
 			_ajustar_material(material, malla.name)
 			malla.set_surface_override_material(superficie, material)
+		if "copete" in malla.name or "costados" in malla.name or "nuca" in malla.name:
+			# El pelo pegado al cráneo no da sombra: sus tarjetas se sombreaban
+			# entre sí y la coronilla se veía rayada de vetas negras.
+			malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
@@ -286,7 +290,7 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.roughness = 0.8
 		material.metallic_specular = 0.2
 		return
-	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or "costados" in nombre or nombre.ends_with("_cola"):
+	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or "costados" in nombre or "nuca" in nombre or nombre.ends_with("_cola"):
 		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Con alpha
 		# hash (un tramado que el reescalado temporal suaviza): mezclado, las
 		# capas se ordenaban mal y se veía el rectángulo de cada tarjeta.
@@ -309,11 +313,21 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 			# se ven suaves; son pocos, así que el orden casi no se nota.
 			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		return
+	if "gomita" in nombre:
+		# La gomita del atado: casi negra y apenas satinada (como tela, con el
+		# brillo de pelusa, se veía gris).
+		material.albedo_color = Color(0.03, 0.027, 0.025)
+		material.roughness = 0.55
+		material.metallic_specular = 0.3
+		return
 	if "short02" in nombre or "ponytail" in nombre:
 		# El pelo: transparente con prepaso de profundidad (el borde con la frente
 		# queda suave), castaño menos rojizo y con muy poco brillo (con más, las
 		# tiras de pelo que miran a la luz se veían blancas).
 		material.albedo_color = Color(0.62, 0.56, 0.53)
+		# El borde de la nuca se desvanece con el alpha del color por vértice
+		# (tools/blender_mpfb.py, _borde_suave).
+		material.vertex_color_use_as_albedo = true
 		material.roughness = 0.8
 		material.metallic_specular = 0.08
 		return

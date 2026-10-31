@@ -32,88 +32,133 @@ TENIDAS = RAIZ + "assets/modelos/personajes_realistas/texturas/"
 PERSONAJES = {
     "valentina": {
         # 0 = mujer; edad 0.5 son 25 años. Anatomía fija (la misma con cualquier
-        # ropa o animación): 1,73 m, atlética con musculatura moderada-alta y
-        # reloj de arena natural. Las medidas de "medidas" (cm, sin ropa, en
-        # reposo) se comprueban con medidas("valentina") de blender_control.py.
+        # ropa o animación): 1,73 m, fibrosa (poca grasa, mucho músculo) y
+        # reloj de arena, medida sobre la hoja de referencia (vistas FRENTE,
+        # LADO y ESPALDA a la misma altura). Las medidas de "medidas" (cm, sin
+        # ropa, en reposo) se comprueban con medidas("valentina") y se ajustan
+        # con ajustar_medidas("valentina") de blender_control.py.
+        # (Con weight 0.52 y muscle 0.68, cintura 73 y brazo 30, como pedía la
+        # primera hoja de diseño, quedaba más ancha y maciza que la referencia,
+        # y con firmness 0.52 el busto caía en vez de quedar alto y redondo.)
         "macro": {
-            "gender": 0.0, "age": 0.5, "muscle": 0.68, "weight": 0.52, "proportions": 0.45,
-            "height": 0.62, "cupsize": 0.76, "firmness": 0.52,
+            "gender": 0.0, "age": 0.5, "muscle": 0.85, "weight": 0.44, "proportions": 0.45,
+            "height": 0.583, "cupsize": 0.75, "firmness": 1.0,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
-        # Busto–cintura–cadera ~101–73–104. La hoja de diseño pedía 41 de hombros
-        # y 100/81 de busto y bajo busto; ver abajo por qué quedaron 39 y 101/79.
+        # Busto–cintura–cadera 100–66–104: la cintura medida en la hoja (0,14 de
+        # la altura de ancho en la vista ESPALDA); busto, glúteos, muslos y
+        # brazos de la referencia corporal (en bikini): curvas grandes y
+        # músculo marcado sobre poca grasa.
         "medidas": {
-            "altura": 173, "hombros_biacromial": 39, "busto": 101, "bajo_busto": 79, "cintura": 73,
-            "cadera": 104, "brazo": 30, "muslo": 59, "pantorrilla": 37, "entrepierna": 80,
+            "altura": 173, "hombros_biacromial": 38.5, "busto": 100, "bajo_busto": 75, "cintura": 66,
+            "cadera": 104, "brazo": 29.5, "muslo": 59, "pantorrilla": 37, "entrepierna": 80.5,
         },
-        # Como en la referencia: atlética, deltoides redondeados y tríceps
-        # visibles, cintura/cadera ~0.70, glúteos y muslos fuertes, labios
-        # carnosos y pómulos.
+        # Como en la referencia: espalda en V hacia una cintura fina, vientre
+        # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
+        # tríceps visibles, labios carnosos y pómulos.
         "detalles": {
-            # Los measure-* son los que llevan el cuerpo a "medidas" (ajustados por
-            # mínimos cuadrados sobre las medidas reales de la malla). Hombros
-            # y busto quedan adrede en el borde del rango de diseño: 41 cm de
-            # biacromial se veía masculino (39 está en el rango 39–43), y con el
-            # bajo busto en 81 el busto se veía chato (79 está en el rango 78–84).
-            "measure-bust-circ-incr": 0.034, "measure-underbust-circ-incr": 0.298,
-            "measure-waist-circ-incr": 0.143, "measure-hips-circ-incr": 0.062,
-            "measure-shoulder-dist-incr": 0.388, "measure-upperarm-circ-decr": 0.112,
-            "measure-thigh-circ-decr": 0.076, "measure-calf-circ-decr": 0.166,
-            # Piernas sin alargar: entrepierna 80 cm para 1,73 m.
-            "measure-upperleg-height-decr": 0.39,
-            "buttocks-volume-incr": 0.5,
-            "l-upperleg-muscle-incr": 0.3, "r-upperleg-muscle-incr": 0.3,
-            "l-lowerleg-muscle-incr": 0.3, "r-lowerleg-muscle-incr": 0.3,
-            "l-upperarm-muscle-incr": 0.6, "r-upperarm-muscle-incr": 0.6,
-            "l-upperarm-shoulder-muscle-incr": 0.4, "r-upperarm-shoulder-muscle-incr": 0.4,
-            "l-lowerarm-muscle-incr": 0.3, "r-lowerarm-muscle-incr": 0.3, "torso-muscle-dorsi-incr": 0.25,
-            # La cara del recuadro ROSTRO: ovalada, pómulos altos y mejillas
-            # llenas, mentón chico y redondeado, ojos almendrados bien abiertos,
-            # cejas bajas, nariz recta y fina, y labios carnosos con el arco marcado.
-            # (Más larga y angosta parecía masculina.)
-            "head-oval": 0.45, "head-scale-horiz-decr": 0.05,
-            "eyebrows-trans-down": 0.3, "eyebrows-trans-forward": 0.3,
-            "l-eye-eyefold-down": 0.1, "r-eye-eyefold-down": 0.1, "l-eye-scale-incr": 0.3, "r-eye-scale-incr": 0.3,
-            "nose-point-width-decr": 0.4, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
-            "nose-hump-decr": 0.2,
-            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25,
+            # Los measure-* son los que llevan el cuerpo a "medidas"
+            # (ajustar_medidas, por mínimos cuadrados sobre la malla real).
+            # (El bajo busto no se ajusta: el pliegue cambia con la forma del
+            # busto, la medida salta y el ajuste divergía; queda en ~75.)
+            "measure-bust-circ-decr": 0.195, "measure-waist-circ-incr": 0.143, "measure-hips-circ-incr": 0.269,
+            "measure-shoulder-dist-incr": 0.05, "measure-upperarm-circ-decr": 0.118,
+            "measure-thigh-circ-decr": 0.211, "measure-calf-circ-decr": 0.255,
+            "measure-upperleg-height-incr": 0.126,
+            "breast-trans-up": 0.8, "breast-volume-vert-up": 0.4,
+            "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.4,
+            "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
+            "l-upperleg-muscle-incr": 0.7, "r-upperleg-muscle-incr": 0.7,
+            "l-lowerleg-muscle-incr": 0.6, "r-lowerleg-muscle-incr": 0.6,
+            # Brazos magros y marcados (sin la grasa, el músculo se ve).
+            "l-upperarm-fat-decr": 1.0, "r-upperarm-fat-decr": 1.0, "l-lowerarm-fat-decr": 1.0, "r-lowerarm-fat-decr": 1.0,
+            "l-upperarm-muscle-incr": 1.0, "r-upperarm-muscle-incr": 1.0,
+            # (Con el músculo del hombro en 1 y la V en 0.8, al bajar los brazos
+            # el deltoides se plegaba en un escalón, como una hombrera.)
+            "l-upperarm-shoulder-muscle-incr": 0.5, "r-upperarm-shoulder-muscle-incr": 0.5,
+            # Cuello largo y fino, como en la referencia.
+            "measure-neck-height-incr": 0.5, "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.3,
+            "l-lowerarm-muscle-incr": 0.6, "r-lowerarm-muscle-incr": 0.6, "torso-muscle-dorsi-incr": 0.5, "torso-muscle-pectoral-incr": 0.3,
+            # La cara del recuadro ROSTRO: ovalada y algo larga, pómulos altos y
+            # marcados, mandíbula que se angosta hacia un mentón definido, ojos
+            # grandes con el párpado de arriba algo caído, cejas bajas y casi
+            # rectas, nariz recta y fina, y labios carnosos con el arco marcado.
+            # (Con head-scale-vert 0.15–0.25, nariz 0.4 y mentón angosto 0.35
+            # se veía demacrada y alargada; con eyebrows-angle-down, enojada.)
+            # La cabeza de la referencia es ~6 % más grande respecto de la
+            # altura: escala pareja en los tres ejes (solo vertical la alargaba).
+            # Cara más corta y ancha que la primera versión (se veía larga y
+            # angosta junto al recuadro ROSTRO): frente más baja, mandíbula y
+            # mentón más anchos, nariz más corta con la punta más llena.
+            "head-oval": 0.45, "head-scale-horiz-incr": 0.45, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
+            "head-fat-decr": 0.15, "forehead-scale-vert-decr": 0.5,
+            # (Con eyebrows-angle-up 0.5 y el párpado pesado, la expresión era de
+            # preocupación: el ángulo queda apenas levantado.)
+            "eyebrows-trans-down": 0.6, "eyebrows-trans-forward": 0.3, "eyebrows-angle-up": 0.2,
+            # Ojos almendrados con el párpado pesado (con eye-scale 0.5 la
+            # mirada quedaba fija, de ojos muy abiertos).
+            "l-eye-eyefold-down": 0.6, "r-eye-eyefold-down": 0.6, "l-eye-scale-incr": 0.2, "r-eye-scale-incr": 0.2,
+            # El párpado de arriba tapa el borde del iris (sin esto se veía
+            # blanco arriba: mirada de sorpresa).
+            "l-eye-height2-decr": 0.55, "r-eye-height2-decr": 0.55,
+            "nose-point-width-decr": 0.3, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
+            "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3,
+            "nose-scale-horiz-incr": 0.2, "nose-volume-incr": 0.2,
+            "l-cheek-bones-incr": 0.85, "r-cheek-bones-incr": 0.85, "l-cheek-volume-incr": 0.4, "r-cheek-volume-incr": 0.4,
             "mouth-upperlip-volume-incr": 0.7, "mouth-lowerlip-volume-incr": 0.8, "mouth-cupidsbow-incr": 0.5,
             "mouth-scale-horiz-incr": 0.3,
-            "chin-prominent-incr": 0.1, "chin-width-decr": 0.15, "chin-height-incr": 0.1,
+            "chin-prominent-incr": 0.25, "chin-width-incr": 0.4, "chin-bones-incr": 0.4, "chin-height-decr": 0.2,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
-        "bronceado": (0.6, 0.58, 0.61),
+        "bronceado": (0.61, 0.6, 0.6),
         # Labios rosado oscuro: con el rosado de siempre, sobre la piel más
         # tostada parecían pintados de un labial claro.
         # (Medido en Godot contra el recuadro ROSTRO: con (0.68, 0.52, 0.52)
         # quedaban más saturados, anaranjados.)
-        "labios": (0.62, 0.52, 0.52),
+        # (Con (0.62, 0.52, 0.52) seguían naranjas y claros en Godot: tono 11°
+        # contra 6° en la referencia.)
+        "labios": (0.57, 0.45, 0.47),
+        # Piel algo más mate que la de Nicolás: con 0.55 la frente brillaba
+        # como plástico bajo la luz de estudio.
+        "rugosidad_piel": 0.64,
+        # Poros apenas marcados: con 0.22 la frente se veía granulada, como
+        # piel de naranja, y la de la referencia es lisa con poros finos.
+        "relieve_poros": 0.08,
         # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
         "pecas": 0.4,
+        # Brazos definidos (deltoides, bíceps, tríceps) y tono: hombros más
+        # tostados, codos rojizos, interior de los brazos más claro y pecas en
+        # los hombros, como en la referencia.
+        "musculos_y_tono": {"musculos": 1.7, "sol": 1.0, "codos": 1.0, "pecas_hombros": 0.5},
+        # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
+        "musculos_geometria": 3.0,
         # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
         # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
         "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
-        # Cejas castaño oscuro llenas, como en el recuadro ROSTRO.
-        # (Con opacidad 0.75 se veían pesadas, con el ceño fruncido.)
-        "ceja_pintada": {"color": (0.13, 0.088, 0.064), "grosor": (0.0042, 0.0016), "opacidad": 0.55, "arco": 0.0025},
+        # Cejas castaño oscuro llenas y casi rectas, como en el recuadro ROSTRO.
+        # (Con opacidad 0.75 y arco se veían pesadas, con el ceño fruncido.)
+        "ceja_pintada": {"color": (0.13, 0.088, 0.064), "grosor": (0.0052, 0.0019), "opacidad": 0.68, "arco": 0.1},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
         # oscuro: el cobrizo de antes era mucho más rojo que el del recuadro ROSTRO).
         "pelo_tarjetas": [
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 30, "largo": (0.1, 0.19),
-                "ancho": 0.016, "volumen": 0.15, "ondas": 2.0, "peinado": "_peinado_mechones",
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 40, "largo": (0.14, 0.24),
+                "ancho": 0.022, "volumen": 0.15, "ondas": 2.5, "peinado": "_peinado_mechones",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
-                # Mechones medianos y ondulados: con los más finos, el alpha
-                # hash los dejaba como puntitos sueltos.
-                "amplitud": 0.018, "mechones": (1, 3, 5),
+                # Mechones medianos y ondulados hasta la mandíbula: con los más
+                # finos, el alpha hash los dejaba como puntitos sueltos.
+                "amplitud": 0.026, "mechones": (1, 3, 5),
             },
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 90, "largo": (0.2, 0.32),
-                "ancho": 0.026, "volumen": 0.3, "ondas": 2.0, "peinado": "_peinado_cola",
-                "filtro": "_raices_cola", "nombre": "cola", "semilla": 3, "pegado": 0.05,
+                # Mechones que se escapan de la raya y caen hacia los costados
+                # sobre las sienes, como en el recuadro ROSTRO.
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 14, "largo": (0.13, 0.2),
+                "ancho": 0.02, "volumen": 0.2, "ondas": 2.0, "peinado": "_peinado_cortina",
+                "filtro": "_raices_raya", "nombre": "flequillo", "semilla": 7, "pegado": 0.03,
+                "amplitud": 0.022, "mechones": (1, 3, 5),
             },
             {
                 "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 240, "largo": (0.07, 0.12),
@@ -121,14 +166,31 @@ PERSONAJES = {
                 "filtro": "_raices_costados", "nombre": "costados", "semilla": 6, "pegado": 0.12,
             },
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 160, "largo": (0.1, 0.16),
-                "ancho": 0.02, "volumen": 0.1, "ondas": 1.5, "peinado": "_peinado_copete",
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 200, "largo": (0.18, 0.24),
+                "ancho": 0.02, "volumen": 0.12, "ondas": 1.0, "peinado": "_peinado_atras",
                 "filtro": "_raices_copete", "nombre": "copete", "semilla": 4, "pegado": 0.12,
             },
+            {
+                # La nuca, tirante hacia el atado: sin tarjetas se veía el pelo
+                # base como una "V" oscura y lisa, de borde duro.
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 130, "largo": (0.05, 0.09),
+                "ancho": 0.016, "volumen": 0.03, "ondas": 0.5, "peinado": "_peinado_recogido",
+                "filtro": "_raices_nuca", "nombre": "nuca", "semilla": 9, "pegado": 0.12, "amplitud": 0.004,
+            },
         ],
+        # El borde de abajo del pelo base, en la nuca y detrás de las orejas, se
+        # desvanece en estos metros (opaco hasta el borde, era una línea dura).
+        "borde_suave": 0.025,
+        # La cola, abierta en mechones ondulados que caen hasta los omóplatos.
+        "cola_de_caballo": {
+            "color": (0.17, 0.105, 0.065), "cantidad": 130, "largo": (0.24, 0.33), "ancho": 0.03,
+            "radio": 0.058, "ondas": 3.0, "amplitud": 0.04,
+        },
         "piel": "skins/toigo_light_skin_female_bronze/toigo_light_skin_female_bronze.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
-        "cejas": "eyebrows/eyebrow002/eyebrow002.mhclo",
+        # Llenas y casi rectas como en el recuadro ROSTRO (la 002, arqueada y
+        # fina, se veía como una raya alta sobre el ojo).
+        "cejas": "eyebrows/eyebrow001/eyebrow001.mhclo",
         "pestanas": "eyelashes/eyelashes02/eyelashes02.mhclo",
         "pelo": "hair/ponytail01/ponytail01.mhclo",
         "ropa": [
@@ -147,6 +209,20 @@ PERSONAJES = {
             "toigo_gloves_short": (0.22, 0.14, 0.10),
             "ponytail01": (0.16, 0.1, 0.065),
         },
+        # Escote redondo y bajo de la musculosa, como en DETALLE SUPERIOR (la de
+        # MakeHuman llega casi al cuello).
+        "escote_redondo": {"profundidad": 0.19, "curva": 5.0, "curva4": 600.0},
+        # Sin las muescas de rasgado del cuello y las sisas de la musculosa.
+        "alisar_bordes": "tank",
+        # La máscara de MakeHuman de la musculosa, solo lejos de los bordes:
+        # junto a ellos cortaba la piel en dientes y se veía el hueco.
+        "mascara_lejos_del_borde": ("tank", 0.04),
+        # Hasta 3,5 cm del borde, hundida 9 mm debajo de la tela y más cuanto
+        # más lejos (con 5 mm, al trotar la piel asomaba junto a las sisas y
+        # debajo del escote; con 1,5 cm de margen en el escote volvían los dientes).
+        "tapar_torso": {"margen": 0.035, "hundido": 0.009, "pendiente": 0.25},
+        # El collar baja hasta el escote, como en DETALLE SUPERIOR.
+        "caida_collar": 0.1,
         "sin_dedos": True,
         "accesorios": ("cinturon", "funda", "collar", "correas_mochila"),
     },
@@ -281,6 +357,9 @@ def crear(quien):
     for target, valor in datos.get("detalles", {}).items():
         TargetService.load_target(cuerpo, TargetService.target_full_path(target), weight=valor, name=target)
     HumanService.add_builtin_rig(cuerpo, "game_engine")
+    if "musculos_geometria" in datos:
+        # Antes que la ropa: las prendas se ajustan sobre los músculos.
+        _musculos_en_la_malla(cuerpo, datos["musculos_geometria"])
     HumanService.set_character_skin(_ruta(datos["piel"]), cuerpo, skin_type="GAMEENGINE")
     ojos = HumanService.add_mhclo_asset(_ruta("eyes/high-poly/high-poly.mhclo"), cuerpo, asset_type="Eyes", subdiv_levels=0)
     for relativa, tipo in ((datos["cejas"], "Eyebrows"), (datos["pestanas"], "Eyelashes"), (datos["pelo"], "Hair")):
@@ -289,11 +368,17 @@ def crear(quien):
         HumanService.add_mhclo_asset(_ruta(relativa), cuerpo, asset_type="Clothes", subdiv_levels=0)
     if "manga" in datos:
         _acortar_mangas(cuerpo, datos["manga"])
+    if datos.get("alisar_bordes"):
+        _alisar_bordes(cuerpo, datos["alisar_bordes"])
+    if "escote_redondo" in datos:
+        _escote_redondo(cuerpo, **datos["escote_redondo"])
     _ajustar_canas(cuerpo)
     _meter_en_las_botas(cuerpo)
     _cordones(cuerpo)
     _tapar_debajo_del_pantalon(cuerpo)
-    _tapar_debajo_del_torso(cuerpo)
+    if "mascara_lejos_del_borde" in datos:
+        _mascara_lejos_del_borde(cuerpo, *datos["mascara_lejos_del_borde"])
+    _tapar_debajo_del_torso(cuerpo, **datos.get("tapar_torso", {}))
     if datos.get("barba"):
         _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)),
                **(datos["barba"] if isinstance(datos["barba"], dict) else {}))
@@ -303,14 +388,16 @@ def crear(quien):
         _arrugas(cuerpo, **datos["arrugas"])
     if "ceja_pintada" in datos:
         _ceja_pintada(cuerpo, **datos["ceja_pintada"])
-    _poros(cuerpo, datos.get("pecas", 0.0))
-    _rugosidad_piel(cuerpo)
+    if "musculos_y_tono" in datos:
+        _musculos_y_tono(cuerpo, **datos["musculos_y_tono"])
+    _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22))
+    _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55))
     if datos.get("escote_abierto"):
         _escote_abierto(cuerpo)
     if datos.get("sin_dedos"):
         _sin_dedos(cuerpo)
     _mochila(cuerpo)  # antes: las correas se anclan a la bolsa
-    _accesorios(cuerpo, datos.get("accesorios", ()))
+    _accesorios(cuerpo, datos.get("accesorios", ()), datos.get("caida_collar", 0.05))
     _uv_detalle(cuerpo)
     for pieza, color in datos.get("tenir", {}).items():
         # La ropa queda opaca (el cargo de MakeHuman trae las rodillas rotas); el
@@ -320,12 +407,18 @@ def crear(quien):
     _bolsillos_de_tela(cuerpo)  # después de teñir: toman el color de la prenda
     _dobladillo_mangas(cuerpo)
     _pliegues(cuerpo)
+    if "cola_de_caballo" in datos:
+        # Antes que las demás tandas: saca la cola de MakeHuman, y sobre ella
+        # nacían mechones de los costados que quedaban colgando bajo el atado.
+        _cola_de_caballo(cuerpo, **datos["cola_de_caballo"])
     for tanda in datos.get("pelo_tarjetas", []):
         # Peinado y filtro van por nombre: PERSONAJES está antes que las funciones.
         tanda = dict(tanda, peinado=globals()[tanda["peinado"]])
         if "filtro" in tanda:
             tanda["filtro"] = globals()[tanda["filtro"]]
         _pelo_tarjetas(cuerpo, **tanda)
+    if "borde_suave" in datos:
+        _borde_suave(bpy.data.objects[cuerpo.name + "." + os.path.splitext(os.path.basename(datos["pelo"]))[0]], cuerpo, datos["borde_suave"])
     _barro_y_polvo(cuerpo)
     print(quien, sorted(o.name for o in bpy.data.objects))
     return cuerpo, ojos
@@ -542,6 +635,7 @@ def exportar(quien):
     bpy.ops.export_scene.gltf(
         filepath=SALIDA + quien + ".gltf", export_format="GLTF_SEPARATE", export_texture_dir="texturas",
         use_selection=True, export_apply=True, export_animations=False, export_skins=True,
+        export_vertex_color="NAME", export_vertex_color_name="borde_pelo",
     )
     _normales_de_vuelta(con_detalle)
     _verificar_exportado(SALIDA + quien + ".gltf")
@@ -680,11 +774,15 @@ def _tapar_debajo_del_pantalon(cuerpo):
         grupo.add(cintura_piel, 1.0, "REPLACE")
 
 
-def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04):
+def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04, pendiente=0.0, alineada=0.5, hundido=0.005):
     """En las poses del juego la piel de los hombros y la espalda atravesaba la
     musculosa (y la camisa): se esconde la piel que la prenda tapa, es decir la
     que queda a menos de "hasta" por debajo de la tela, salvo a menos de
-    "margen" de los bordes (cuello, sisas, ruedo), donde se vería el hueco."""
+    "margen" de los bordes (cuello, sisas, ruedo), donde se vería el hueco y
+    se hunde "hundido" debajo de la tela, más "pendiente" por cada metro que se
+    aleja del borde (con un margen ancho, 5 mm no alcanzaban al moverse).
+    Solo cuenta la piel que mira para el mismo lado que la tela (coseno de más
+    de "alineada")."""
     from mathutils.kdtree import KDTree
     prenda = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and ("tank" in o.name or "shirt" in o.name)), None)
     if prenda is None:
@@ -695,24 +793,28 @@ def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04):
     bm.transform(prenda.matrix_world)
     bm.verts.ensure_lookup_table()
     bordes = [v.co.copy() for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
-    # Profundidad de cada vértice de la tela: lo que hay que caminar sobre ella
-    # hasta el borde más cercano.
-    profundidad = [float("inf")] * len(bm.verts)
-    cola = [(0.0, v.index) for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
-    for _, i in cola:
-        profundidad[i] = 0.0
-    while cola:
-        d, i = heapq.heappop(cola)
-        if d > profundidad[i]:
-            continue
-        for e in bm.verts[i].link_edges:
-            otro = e.other_vert(bm.verts[i])
-            nueva = d + e.calc_length()
-            if nueva < profundidad[otro.index]:
-                profundidad[otro.index] = nueva
-                heapq.heappush(cola, (nueva, otro.index))
-    bm.faces.ensure_lookup_table()
-    hondura = [min(profundidad[v.index] for v in f.verts) for f in bm.faces]
+
+    def profundidades(semillas):
+        """Lo que hay que caminar sobre la tela desde cada vértice hasta la
+        semilla más cercana."""
+        profundidad = [float("inf")] * len(bm.verts)
+        cola = [(0.0, v.index) for v in semillas]
+        for _, i in cola:
+            profundidad[i] = 0.0
+        while cola:
+            d, i = heapq.heappop(cola)
+            if d > profundidad[i]:
+                continue
+            for e in bm.verts[i].link_edges:
+                otro = e.other_vert(bm.verts[i])
+                nueva = d + e.calc_length()
+                if nueva < profundidad[otro.index]:
+                    profundidad[otro.index] = nueva
+                    heapq.heappush(cola, (nueva, otro.index))
+        bm.faces.ensure_lookup_table()
+        return [min(profundidad[v.index] for v in f.verts) for f in bm.faces]
+
+    hondura = profundidades([v for v in bm.verts if any(e.is_boundary for e in v.link_edges)])
     arbol = BVHTree.FromBMesh(bm)
     bm.free()
     # Normales de la piel en su forma real (v.normal es la de la malla base).
@@ -733,17 +835,17 @@ def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04):
         # que ya asoma: entre vértice y vértice de la tela, de pocos polígonos,
         # la piel más curva queda por fuera).
         cerca, normal, cara = arbol.find_nearest(v.co)[:3]
-        if cerca is None or (v.co - cerca).length > hasta or normal.dot(v.normal) < 0.5:
+        if cerca is None or (v.co - cerca).length > hasta or normal.dot(v.normal) < alineada:
             continue
         afuera = (v.co - cerca).dot(normal)
         if not -hasta < afuera < 0.012:
             continue
         if hondura[cara] >= margen:
             tapados.append(i)
-        elif hondura[cara] > 0.002 and afuera > -0.005:
+        elif hondura[cara] > 0.002 and afuera > -(hundido + pendiente * hondura[cara]):
             # Cerca del borde no se puede esconder (se vería el hueco): se hunde
-            # hasta 5 mm por debajo de la tela, que subdividida se achica.
-            hundir[i] = -normal * (afuera + 0.005)
+            # por debajo de la tela, que subdividida se achica.
+            hundir[i] = -normal * (afuera + hundido + pendiente * hondura[cara])
     piel.free()
     # Cerca de la sisa y del cuello la prenda se dobla como la piel de abajo: con
     # sus pesos propios (más del pecho que del brazo) la piel del hombro salía
@@ -832,6 +934,7 @@ def _acortar_mangas(cuerpo, fraccion):
 ## Máscara y pelitos de la barba de cada cuerpo: _poros les da relieve.
 _BARBAS = {}
 _ARRUGAS = {}
+_MUSCULOS = {}
 
 
 def _suave(a, b, x):
@@ -1108,9 +1211,211 @@ def _arrugas(cuerpo, surcos=1.0, cuencas=1.0, parpados=0.0, ancho=0.0007):
     _ARRUGAS[cuerpo.name] = surcos
 
 
-def _poros(cuerpo, pecas=0.0):
-    """Piel menos lisa: un normal map de poros finos y un leve moteado (con
-    pecas si "pecas" > 0) sobre la textura de color, como en la referencia."""
+def _mapa_de_vertices(cuerpo, valores, z_min=-10.0):
+    """Como _mapa_de_posiciones, pero para cualquier valor por vértice
+    (valores: N x k) y todos los canales de una pasada. Devuelve la máscara de
+    píxeles con piel y un arreglo alto x ancho x k."""
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    ancho, alto = nodo.image.size
+    valores = np.asarray(valores, dtype=np.float32)
+    mapa = np.zeros((alto, ancho, valores.shape[1]), dtype=np.float32)
+    hay = np.zeros((alto, ancho), dtype=bool)
+    uv = cuerpo.data.uv_layers.active.data
+    posiciones = _posiciones(cuerpo)
+    for cara in cuerpo.data.polygons:
+        if min(posiciones[i].z for i in cara.vertices) < z_min:
+            continue
+        indices = list(cara.vertices)
+        puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
+        for k in range(1, len(puntos) - 1):
+            a, b, c = puntos[0], puntos[k], puntos[k + 1]
+            x0, x1 = int(max(min(a[0], b[0], c[0]), 0)), int(min(max(a[0], b[0], c[0]) + 1, ancho))
+            y0, y1 = int(max(min(a[1], b[1], c[1]), 0)), int(min(max(a[1], b[1], c[1]) + 1, alto))
+            d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if x1 <= x0 or y1 <= y0 or abs(d) < 1e-9:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+            l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
+            l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+            adentro = (l1 >= -0.02) & (l2 >= -0.02) & (l1 + l2 <= 1.02)
+            v = (l1[..., None] * valores[indices[0]] + l2[..., None] * valores[indices[k]]
+                 + (1 - l1 - l2)[..., None] * valores[indices[k + 1]])
+            mapa[y0:y1, x0:x1][adentro] = v[adentro]
+            hay[y0:y1, x0:x1][adentro] = True
+    return hay, mapa
+
+
+def _bulto(t, phi, t0, ancho_t, phi0, ancho_phi):
+    """Un músculo: bulto suave (0 a 1) en coordenadas del hueso, "t" a lo largo
+    (0 en la cabeza del hueso, 1 en la cola) y "phi" alrededor (grados)."""
+    dphi = (phi - phi0 + 180.0) % 360.0 - 180.0
+    q = 1.0 - ((t - t0) / ancho_t) ** 2 - (dphi / ancho_phi) ** 2
+    return np.clip(q, 0.0, 1.0) ** 1.5
+
+
+def _coordenadas_hueso(Q, huesos, hueso):
+    """Coordenadas de los puntos Q (..., 3) respecto de un hueso: t a lo largo
+    (0 en la cabeza, 1 en la cola), phi alrededor (grados: 0 adelante, 90
+    afuera, 180 atrás, -90 hacia el cuerpo) y la distancia al eje."""
+    cabeza, cola = (np.array(tuple(x), dtype=np.float32) for x in huesos[hueso])
+    eje = cola - cabeza
+    largo = float(np.linalg.norm(eje))
+    eje /= largo
+    frente = np.array([0.0, -1.0, 0.0], dtype=np.float32)
+    frente -= eje * frente.dot(eje)
+    frente /= np.linalg.norm(frente)
+    afuera = np.cross(eje, frente)
+    if afuera[0] < 0:
+        afuera = -afuera
+    r = Q - cabeza
+    t = r @ eje / largo
+    r = r - (r @ eje)[..., None] * eje
+    return t, np.degrees(np.arctan2(r @ afuera, r @ frente)), np.linalg.norm(r, axis=-1)
+
+
+def _relieve_muscular(Q, huesos, abdominales=1.0):
+    """Relieve de los músculos (m) en los puntos Q (..., 3), todos del lado
+    izquierdo (x >= 0; el cuerpo es simétrico): brazos y, por "abdominales",
+    el abdomen. Devuelve también las coordenadas del brazo y del antebrazo,
+    con su máscara."""
+    t, phi, radio = _coordenadas_hueso(Q, huesos, "upperarm_l")
+    brazo = np.clip((0.085 - radio) / 0.02, 0, 1) * (t > -0.35) * (t < 1.1)
+    relieve = brazo * (
+        0.0045 * _bulto(t, phi, 0.1, 0.36, 95.0, 125.0)     # deltoides, la "V" que baja por afuera
+        + 0.0035 * _bulto(t, phi, 0.62, 0.3, -10.0, 55.0)   # bíceps
+        + 0.003 * _bulto(t, phi, 0.42, 0.28, 140.0, 40.0)   # tríceps, cabeza lateral
+        + 0.003 * _bulto(t, phi, 0.38, 0.32, -150.0, 45.0)  # tríceps, cabeza larga
+    )
+    t2, phi2, radio2 = _coordenadas_hueso(Q, huesos, "lowerarm_l")
+    antebrazo = np.clip((0.07 - radio2) / 0.02, 0, 1) * (t2 > -0.1) * (t2 < 1.0)
+    relieve = relieve + antebrazo * (
+        0.003 * _bulto(t2, phi2, 0.22, 0.3, 60.0, 50.0)     # braquiorradial
+        + 0.002 * _bulto(t2, phi2, 0.25, 0.32, 160.0, 60.0)  # extensores
+        + 0.002 * _bulto(t2, phi2, 0.2, 0.3, -60.0, 60.0)    # flexores
+    )
+    if abdominales:
+        relieve = relieve + abdominales * _abdomen(Q, huesos)
+    return relieve, (t, phi, brazo), (t2, phi2, antebrazo)
+
+
+def _abdomen(Q, huesos):
+    """Abdominales como en la referencia corporal: los dos rectos con la línea
+    alba en el medio y tres intersecciones tendinosas (en el ombligo y arriba),
+    la línea semilunar al costado y los oblicuos sobre la cresta ilíaca."""
+    x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]
+    abajo = huesos["pelvis"][0].z + 0.04   # sobre el pubis
+    arriba = huesos["spine_03"][0].z + 0.04  # debajo de las costillas
+    u = (z - abajo) / (arriba - abajo)
+    vertical = np.clip(u / 0.15, 0, 1) * np.clip((1.08 - u) / 0.15, 0, 1)
+    frente = np.clip((-0.06 - y) / 0.03, 0, 1)
+    recto = np.exp(-((x - 0.036) / 0.024) ** 2)
+    alba = np.exp(-(x / 0.006) ** 2)
+    # Las intersecciones solo del ombligo para arriba (u ~0.45).
+    lineas = sum(np.exp(-((u - c) / 0.035) ** 2) for c in (0.45, 0.66, 0.86)) * np.clip((x - 0.004) / 0.01, 0, 1)
+    semilunar = np.exp(-((x - 0.078) / 0.008) ** 2)
+    oblicuo = np.exp(-((x - 0.105) / 0.022) ** 2) * np.exp(-((u - 0.3) / 0.3) ** 2)
+    return frente * vertical * (
+        0.002 * recto - 0.0012 * alba - 0.0009 * lineas * (x < 0.065) - 0.001 * semilunar + 0.0015 * oblicuo)
+
+
+def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
+    """Los mismos músculos que pinta _musculos_y_tono, pero en la forma: una
+    shape key ("Ajuste.musculos") que empuja la piel por su normal, así el
+    contorno del brazo también tiene deltoides, bíceps y tríceps (pintados
+    solos, el perfil del brazo seguía siendo un tubo)."""
+    esqueleto = cuerpo.find_armature()
+    huesos = {b.name: (esqueleto.matrix_world @ b.head_local, esqueleto.matrix_world @ b.tail_local) for b in esqueleto.data.bones}
+    posiciones = _posiciones(cuerpo)
+    bm = bmesh.new()
+    bm.from_mesh(cuerpo.data)
+    bm.verts.ensure_lookup_table()
+    for v, p in zip(bm.verts, posiciones):
+        v.co = cuerpo.matrix_world.inverted() @ p
+    bm.normal_update()
+    normales = np.array([tuple(v.normal) for v in bm.verts], dtype=np.float32)
+    bm.free()
+    P = np.array([tuple(p) for p in posiciones], dtype=np.float32)
+    Q = P.copy()
+    Q[:, 0] = np.abs(Q[:, 0])
+    # (Los abdominales, apenas: si no se marcaban a través de la musculosa.)
+    relieve = _relieve_muscular(Q, huesos, abdominales)[0] * fuerza
+    clave = cuerpo.shape_key_add(name="Ajuste.musculos", from_mix=False)
+    for i in np.nonzero(np.abs(relieve) > 1e-5)[0]:
+        clave.data[i].co += Vector(normales[i] * relieve[i])
+    clave.value = 1.0
+
+
+def _musculos_y_tono(cuerpo, musculos=1.0, sol=1.0, codos=1.0, pecas_hombros=0.0):
+    """Brazos definidos y piel con variación de tono, como en la referencia
+    (lisa y pareja, la piel de MakeHuman se veía de plástico y los brazos como
+    tubos). Los músculos son bultos en coordenadas de cada hueso (deltoides,
+    bíceps, tríceps y antebrazo): su relieve, en metros, va al normal map
+    (_poros) y oscurece apenas los surcos. El tono: más tostado y rojizo
+    donde da el sol (hombros, espalda alta, arriba de los brazos), codos más
+    rojizos, el interior de los brazos más claro y pecas en los hombros."""
+    esqueleto = cuerpo.find_armature()
+    huesos = {b.name: (esqueleto.matrix_world @ b.head_local, esqueleto.matrix_world @ b.tail_local) for b in esqueleto.data.bones}
+    posiciones = _posiciones(cuerpo)
+    bm = bmesh.new()
+    bm.from_mesh(cuerpo.data)
+    bm.verts.ensure_lookup_table()
+    for v, p in zip(bm.verts, posiciones):
+        v.co = cuerpo.matrix_world.inverted() @ p
+    bm.normal_update()
+    normales = np.array([tuple((cuerpo.matrix_world.to_3x3() @ v.normal).normalized()) for v in bm.verts])
+    bm.free()
+    hay, mapa = _mapa_de_vertices(cuerpo, np.column_stack([np.array([tuple(p) for p in posiciones]), normales]))
+    P, N = mapa[..., :3], mapa[..., 3:]
+    alto, ancho = hay.shape
+    # Todo del lado izquierdo (+x): el cuerpo es simétrico.
+    Q = P * np.array([1.0, 1.0, 1.0], dtype=np.float32)
+    Q[..., 0] = np.abs(Q[..., 0])
+    Nq = N.copy()
+    Nq[..., 0] *= np.sign(P[..., 0] + 1e-9)
+
+    relieve, (t, phi, brazo), (t2, phi2, antebrazo) = _relieve_muscular(Q, huesos)
+    relieve *= musculos * hay
+    _MUSCULOS[cuerpo.name] = (relieve, P, hay)
+
+    def suavizar(a, pasos, d=1):
+        for _ in range(pasos):
+            a = (a + np.roll(a, d, 0) + np.roll(a, -d, 0) + np.roll(a, d, 1) + np.roll(a, -d, 1)) / 5
+        return a
+
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    # Surcos un poco más oscuros (el normal map solo, con luz de frente, no se ve).
+    surco = np.clip((suavizar(relieve, 6, 4) - relieve) / 0.002, -1.0, 1.0)
+    px[..., :3] *= (1.0 - 0.07 * surco)[..., None]
+    # Sol: hombros, espalda alta y lo de arriba de los brazos, más tostado y rojizo.
+    arriba = np.clip((N[..., 2] - 0.15) / 0.6, 0, 1) * np.clip((P[..., 2] - 1.05) / 0.15, 0, 1)
+    espalda = np.clip(N[..., 1] / 0.7, 0, 1) * np.clip((P[..., 2] - 1.2) / 0.15, 0, 1)
+    # (Sin la cara: su tono ya está medido contra el recuadro ROSTRO.)
+    cuello = np.clip((1.49 - P[..., 2]) / 0.04, 0, 1)
+    asoleado = suavizar(np.clip(arriba + 0.5 * espalda, 0, 1) * cuello * hay, 4, 3) * sol
+    px[..., :3] *= (1.0 - asoleado[..., None] * np.array([0.06, 0.1, 0.13], dtype=np.float32))
+    # Codos: rojizos y algo más oscuros, atrás de la articulación.
+    codo = np.array(tuple(huesos["lowerarm_l"][0]), dtype=np.float32)
+    cerca = np.exp(-(np.linalg.norm(Q - codo, axis=-1) / 0.03) ** 2) * np.clip((phi2 - 90) / 40, 0, 1) * hay
+    px[..., :3] *= (1.0 - codos * cerca[..., None] * np.array([0.04, 0.12, 0.13], dtype=np.float32))
+    # El interior de los brazos, más claro (le da menos el sol).
+    adentro = (brazo * _bulto(t, phi, 0.5, 0.6, -90.0, 60.0) + antebrazo * _bulto(t2, phi2, 0.5, 0.7, -90.0, 70.0)) * hay
+    px[..., :3] *= (1.0 + 0.06 * suavizar(adentro, 3, 3))[..., None]
+    if pecas_hombros:
+        azar = np.random.default_rng(11)
+        puntos = suavizar((azar.random((alto, ancho)) < 0.004).astype(np.float32), 2)
+        hombros = asoleado * np.clip((P[..., 2] - 1.25) / 0.1, 0, 1)
+        px[..., :3] *= (1.0 - np.clip(puntos * 4.0, 0, 1) * hombros * pecas_hombros * azar.uniform(0.4, 1.0, (alto, ancho)))[..., None]
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+
+
+def _poros(cuerpo, pecas=0.0, relieve_poros=0.22):
+    """Piel menos lisa: un normal map de poros finos ("relieve_poros" es su
+    fuerza) y un leve moteado (con pecas si "pecas" > 0) sobre la textura de
+    color, como en la referencia."""
     material = cuerpo.data.materials[0]
     arbol = material.node_tree
     nodo = next(n for n in arbol.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
@@ -1141,8 +1446,17 @@ def _poros(cuerpo, pecas=0.0):
         relieve += mascara * pelitos * 2.5
     if cuerpo.name in _ARRUGAS:
         relieve -= _ARRUGAS[cuerpo.name] * 3.0  # surcos hundidos (más hondos, el borde brillaba blanco)
-    dx = (np.roll(relieve, -1, 1) - np.roll(relieve, 1, 1)) * 0.22
-    dy = (np.roll(relieve, -1, 0) - np.roll(relieve, 1, 0)) * 0.22
+    dx = (np.roll(relieve, -1, 1) - np.roll(relieve, 1, 1)) * relieve_poros
+    dy = (np.roll(relieve, -1, 0) - np.roll(relieve, 1, 0)) * relieve_poros
+    if cuerpo.name in _MUSCULOS:
+        # El relieve de los músculos está en metros: su pendiente, con la
+        # distancia real entre píxeles vecinos (cero en los bordes de las islas).
+        musculos, P, hay = _MUSCULOS[cuerpo.name]
+        for eje, d in ((1, dx), (0, dy)):
+            sigue, antes = np.roll(musculos, -1, eje), np.roll(musculos, 1, eje)
+            paso = np.linalg.norm(np.roll(P, -1, eje) - np.roll(P, 1, eje), axis=-1)
+            valido = hay & np.roll(hay, -1, eje) & np.roll(hay, 1, eje) & (paso > 1e-5) & (paso < 0.02)
+            d += np.where(valido, (sigue - antes) / np.maximum(paso, 1e-5), 0.0)
     n = np.dstack([-dx, -dy, np.ones_like(relieve)])
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     normal = np.ones((alto, ancho, 4), dtype=np.float32)
@@ -1584,7 +1898,7 @@ def _corte(puntos, z, banda=0.012, lado=0):
     return Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, z)), (max(xs) - min(xs)) / 2, (max(ys) - min(ys)) / 2
 
 
-def _accesorios(cuerpo, cuales):
+def _accesorios(cuerpo, cuales, caida_collar=0.05):
     pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
     pp = [pantalon.matrix_world @ v.co for v in pantalon.data.vertices]
     arriba = max(p.z for p in pp)
@@ -1711,7 +2025,7 @@ def _accesorios(cuerpo, cuales):
         base = esqueleto.matrix_world @ cuello.head_local
         centro, _, _ = _corte(piel, base.z + 0.02, banda=0.01)
         # Cadena fina apoyada en la piel: en la nuca a la altura de la base del
-        # cuello y adelante 5 cm más abajo, sobre el pecho. Cada punto sale de un
+        # cuello y adelante "caida_collar" más abajo, sobre el pecho. Cada punto sale de un
         # rayo desde el eje del cuello (con un anillo elíptico fijo, al cambiar
         # el ancho de hombros los costados se metían en el trapecio). La piel
         # va entera, sin las máscaras de la ropa, que la agujerean.
@@ -1721,7 +2035,7 @@ def _accesorios(cuerpo, cuales):
         puntos = []
         for t in np.linspace(0, 2 * np.pi, 48, endpoint=False):
             adelante = (1 - np.sin(t)) / 2  # 1 adelante (-y), 0 en la nuca
-            z = base.z - 0.005 - 0.05 * adelante ** 2
+            z = base.z - 0.005 - caida_collar * adelante ** 2
             golpe, normal, _, _ = arbol.ray_cast(Vector((centro.x, centro.y, z)), Vector((np.cos(t), np.sin(t), 0)), 0.3)
             puntos.append(golpe + normal * 0.003)
         puntos = [(puntos[k - 1] + puntos[k] * 2 + puntos[(k + 1) % len(puntos)]) / 4 for k in range(len(puntos))]
@@ -1761,6 +2075,147 @@ def _sin_dedos(cuerpo):
     grupo = cuerpo.vertex_groups.get("Delete." + guante.name.split(".", 1)[1])
     if grupo:
         grupo.remove([v.index for v in cuerpo.data.vertices if en_punta(cuerpo, v)])
+
+
+def _escote_redondo(cuerpo, profundidad=0.19, curva=5.0, curva4=600.0, banda=0.12):
+    """Musculosa con el escote redondo y bajo de la referencia: el borde de
+    adelante baja hasta "profundidad" debajo del cuello y sube hacia los
+    breteles como z = fondo + curva * x² + curva4 * x⁴ (en U; con x² solo
+    quedaba en V). En vez de cortar la tela (se perdía
+    el ribete del borde), sus vértices se deslizan hacia abajo sobre la misma
+    superficie, comprimiendo la franja de "banda" metros debajo del escote, y
+    la piel que queda a la vista se destapa."""
+    musculosa = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "tank" in o.name)
+    esqueleto = cuerpo.find_armature()
+    fondo = (esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local).z - profundidad
+    mundo = musculosa.matrix_world
+    bm = bmesh.new()
+    bm.from_mesh(musculosa.data)
+    bm.transform(mundo)
+    arbol = BVHTree.FromBMesh(bm)
+    borde = sorted((v.co.x, v.co.z) for v in bm.verts if v.is_boundary and v.co.y < -0.02 and abs(v.co.x) < 0.115 and v.co.z > fondo)
+    bx, bz = np.array([b[0] for b in borde]), np.array([b[1] for b in borde])
+
+    def alturas(x):
+        """(borde de ahora, borde nuevo) a la altura x."""
+        actual = float(np.interp(x, bx, bz))
+        return actual, min(actual, fondo + curva * x * x + curva4 * x ** 4)
+
+    movidos = []
+    for v in bm.verts:
+        p = v.co
+        if p.y > 0:
+            continue
+        actual, nuevo = alturas(p.x)
+        abajo = nuevo - banda
+        if actual - nuevo < 1e-4 or p.z <= abajo:
+            continue
+        # El borde, justo sobre la curva: el de MakeHuman tiene muescas que,
+        # bajadas al medio del pecho, se veían como dientes.
+        z = nuevo if v.is_boundary else abajo + (p.z - abajo) * (nuevo - abajo) / (actual - abajo)
+        golpe, _, _, _ = arbol.ray_cast(Vector((p.x, -0.5, z)), Vector((0, 1, 0)))
+        movidos.append((v.index, Vector((p.x, golpe.y if golpe else p.y, z))))
+    bm.free()
+    inversa = mundo.inverted()
+    for i, p in movidos:
+        musculosa.data.vertices[i].co = inversa @ p
+    musculosa.data.update()
+    # Los vértices que bajaron se doblan como la piel de donde quedaron (con
+    # los pesos del cuello, el escote se iba para arriba al mover los brazos).
+    antes = {g.name for g in musculosa.vertex_groups}
+    huesos = {h.name for h in esqueleto.data.bones}
+    grupo = musculosa.vertex_groups.new(name="escote_movido")
+    grupo.add([i for i, _ in movidos], 1.0, "REPLACE")
+    transferir = musculosa.modifiers.new("Pesos", "DATA_TRANSFER")
+    transferir.object = cuerpo
+    transferir.use_vert_data = True
+    transferir.data_types_verts = {"VGROUP_WEIGHTS"}
+    transferir.vert_mapping = "POLYINTERP_NEAREST"
+    transferir.vertex_group = grupo.name
+    with bpy.context.temp_override(object=musculosa, active_object=musculosa):
+        bpy.ops.object.datalayout_transfer(modifier=transferir.name)
+        bpy.ops.object.modifier_move_to_index(modifier=transferir.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=transferir.name)
+    # Se pasan todos los grupos del cuerpo; quedan solo los de los huesos.
+    for g in list(musculosa.vertex_groups):
+        if g.name not in antes and g.name not in huesos or g.name == "escote_movido":
+            musculosa.vertex_groups.remove(g)
+    # La piel del escote, a la vista: se saca de la máscara de MakeHuman, un
+    # poco más ancha (junto a los breteles quedaban huecos con la forma del
+    # borde viejo) y en el medio hasta 3 cm por debajo del borde (ahí la tela
+    # pasa lejos de la piel, de pecho a pecho, y justo en el borde quedaba una
+    # ranura oscura). A los costados, apenas debajo del borde: más abajo la
+    # piel atravesaba la tela al trotar.
+    destapar = []
+    for i, p in enumerate(_posiciones(cuerpo)):
+        if p.y < 0 and abs(p.x) < 0.15:
+            actual, nuevo = alturas(p.x)
+            debajo = 0.03 if abs(p.x) < 0.025 else 0.005
+            if nuevo - debajo < p.z < actual + 0.05:
+                destapar.append(i)
+    tapada = cuerpo.vertex_groups.get("Delete." + musculosa.name.split(".", 1)[1])
+    if tapada:
+        tapada.remove(destapar)
+    return len(movidos)
+
+
+def _mascara_lejos_del_borde(cuerpo, clave, distancia):
+    """La máscara de MakeHuman de la prenda corta la piel por los polígonos del
+    cuerpo, en zigzag: junto a los bordes (a menos de "distancia") se saca, y
+    ahí decide _tapar_debajo_del_torso, que hunde la piel debajo de la tela con
+    un borde parejo. Más adentro queda (sin ella, la piel del interior de los
+    pechos, torcida respecto de la tela, la atravesaba al trotar)."""
+    from mathutils.kdtree import KDTree
+    prenda = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave in o.name)
+    grupo = cuerpo.vertex_groups["Delete." + prenda.name.split(".", 1)[1]]
+    bm = bmesh.new()
+    bm.from_mesh(prenda.data)
+    bm.transform(prenda.matrix_world)
+    bordes = [v.co.copy() for v in bm.verts if v.is_boundary]
+    tela = BVHTree.FromBMesh(bm)
+    bm.free()
+    arbol = KDTree(len(bordes))
+    for i, p in enumerate(bordes):
+        arbol.insert(p, i)
+    arbol.balance()
+    # Solo la piel que _tapar_debajo_del_torso puede hundir: la que mira para
+    # el mismo lado que la tela (la del interior de los pechos, de costado,
+    # la saltea y quedaba a la vista).
+    piel = bmesh.new()
+    vertices = [piel.verts.new(p) for p in _posiciones(cuerpo)]
+    for cara in cuerpo.data.polygons:
+        piel.faces.new([vertices[i] for i in cara.vertices])
+    piel.normal_update()
+    sacar = []
+    for i, v in enumerate(vertices):
+        if arbol.find(v.co)[2] < distancia:
+            normal = tela.find_nearest(v.co)[1]
+            if normal is not None and normal.dot(v.normal) >= 0.5:
+                sacar.append(i)
+    piel.free()
+    grupo.remove(sacar)
+
+
+def _alisar_bordes(cuerpo, clave="tank", pasadas=6):
+    """Bordes de la prenda sin muescas: la musculosa de MakeHuman tiene el
+    cuello y las sisas dentados (rasgados), que con el brazo levantado se veían
+    como dientes y huecos en el hombro. Cada vértice del borde se acerca al
+    promedio de sus dos vecinos sobre el borde, varias pasadas."""
+    prenda = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave in o.name)
+    bm = bmesh.new()
+    bm.from_mesh(prenda.data)
+    vecinos = {}
+    for e in bm.edges:
+        if e.is_boundary:
+            a, b = e.verts
+            vecinos.setdefault(a, []).append(b)
+            vecinos.setdefault(b, []).append(a)
+    for _ in range(pasadas):
+        nuevas = {v: v.co * 0.5 + (w[0].co + w[1].co) * 0.25 for v, w in vecinos.items() if len(w) == 2}
+        for v, co in nuevas.items():
+            v.co = co
+    bm.to_mesh(prenda.data)
+    bm.free()
 
 
 def _escote_abierto(cuerpo, profundidad=0.13, ancho=0.6):
@@ -2113,6 +2568,28 @@ def _peinado_copete(raiz, centro):
     return Vector((lado * 0.25, 1.0, -0.25)), 0.3
 
 
+def _peinado_atras(raiz, centro):
+    """De la frente y la coronilla hacia el atado de la cola, abriéndose desde
+    la raya (apenas a su izquierda) y con algo de volumen arriba, hasta el
+    atado y no más (las cortas hacia atrás dejaban las puntas paradas)."""
+    atado = centro + Vector((0.0, 0.1, 0.0))
+    lado = 1.0 if raiz.x + 0.006 * np.sin(raiz.y * 300) > 0.012 else -1.0
+    adelante = min(1.0, max(0.0, (centro.y + 0.02 - raiz.y) / 0.08))
+    direccion = (atado - raiz).normalized() + Vector((lado * 0.35 * adelante, 0.0, 0.0))
+    return direccion, 0.05, 0.6, min(1.0, max((atado - raiz).length - 0.015, 0.03) / 0.2)
+
+
+def _raices_raya(raiz, centro):
+    """Adelante, a los dos lados de la raya (apenas a su izquierda)."""
+    return raiz.y < centro.y - 0.04 and raiz.z > centro.z + 0.03 and 0.0 < abs(raiz.x - 0.012) < 0.045
+
+
+def _peinado_cortina(raiz, centro):
+    """Desde la raya hacia el costado y abajo, sobre la sien."""
+    lado = 1.0 if raiz.x > 0.012 else -1.0
+    return Vector((lado * 0.9, -0.15, -0.45)), 0.85
+
+
 def _peinado_mechones(raiz, centro):
     """Caen junto a la cara, hacia afuera (hacia adelante cruzaban la cara)."""
     return Vector((0.4 if raiz.x > 0 else -0.4, 0.05, -1.0)), 0.95
@@ -2131,15 +2608,231 @@ def _peinado_recogido(raiz, centro):
     return (atado - raiz).normalized(), 0.05, 1.0, min(1.0, max((atado - raiz).length - 0.015, 0.02) / 0.12)
 
 
+def _raices_nuca(raiz, centro):
+    """La nuca, debajo del atado y detrás de las orejas."""
+    return raiz.y > centro.y + 0.01 and raiz.z < centro.z - 0.06
+
+
+def _borde_suave(base, cuerpo, ancho):
+    """Desvanece el borde de abajo del pelo base atrás (nuca y detrás de las
+    orejas) en "ancho" metros, con el alpha del color por vértice "borde_pelo"
+    (Godot lo multiplica por el de la textura)."""
+    esqueleto = cuerpo.find_armature()
+    centro = np.array(esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0.01, 0.09)))
+    p = np.array([tuple(base.matrix_world @ v.co) for v in base.data.vertices]) - centro
+    angulo = np.degrees(np.arctan2(p[:, 0], p[:, 1]))  # 0 atrás, ±90 las orejas
+    # El borde: la altura más baja del pelo en cada dirección, suavizada.
+    bordes = np.arange(-180, 181, 10)
+    borde = np.array([p[np.abs(angulo - a) < 10, 2].min() if (np.abs(angulo - a) < 10).any() else 0.0 for a in bordes])
+    borde = np.convolve(np.pad(borde, 1, mode="edge"), [0.25, 0.5, 0.25], mode="valid")
+    altura = p[:, 2] - np.interp(angulo, bordes, borde)
+    # Solo atrás: adelante el borde es la frente, que ya era suave.
+    atras = np.clip((120 - np.abs(angulo)) / 20, 0.0, 1.0)
+    t = np.clip(altura / ancho, 0.0, 1.0)
+    alfa = 1 - atras * (1 - t * t * (3 - 2 * t))
+    colores = base.data.color_attributes.new("borde_pelo", "FLOAT_COLOR", "POINT")
+    colores.data.foreach_set("color", np.column_stack([np.ones((len(alfa), 3)), alfa]).ravel().astype(np.float32))
+
+
 def _raices_cola(raiz, centro):
     """La cola de caballo: lo que cuelga detrás del atado (la nuca no: sus
     mechones colgaban por el cuello en vez de subir al atado)."""
     return raiz.z < centro.z + 0.04 and (raiz.y > centro.y + 0.105 or (raiz.z < centro.z - 0.15 and abs(raiz.x) < 0.035))
 
 
-def _peinado_cola(raiz, centro):
-    """Hacia abajo por la superficie de la cola (que sale hacia atrás)."""
-    return Vector((0.0, 0.5, -1.0)), 0.5
+def _cola_de_caballo(cuerpo, color, cantidad, largo, ancho, radio, ondas, amplitud, semilla=8, mechones=None, clave_base="ponytail01", nombre="cola"):
+    """La cola de caballo: tarjetas que nacen todas del atado, salen hacia atrás
+    y caen abriéndose en mechones ondulados, como en DETALLE ESPALDA (las que
+    nacían sobre la cola de MakeHuman quedaban pegadas a ella: de atrás, una
+    cinta angosta y plana). Saca la cola de MakeHuman (colgaba junto al
+    cuello, debajo de la nueva) y pone una gomita oscura en el atado. "radio"
+    es cuánto se abre la cola; "largo", (mínimo, máximo) de cada mechón."""
+    base = bpy.data.objects[cuerpo.name + "." + clave_base]
+    esqueleto = cuerpo.find_armature()
+    centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0.01, 0.09))
+    atado = centro + Vector((0.0, 0.1, 0.0))
+    _sacar_cola_base(base, centro)
+    arbol = _bvh_del_cuerpo(cuerpo)
+    material, franjas = _atlas_pelo(cuerpo.name.lower() + "_pelo_tarjetas", color)
+    if mechones:
+        franjas = [franjas[i] for i in mechones]
+    azar = np.random.default_rng(semilla)
+    # Sale hacia atrás y apenas hacia arriba, y la gravedad la dobla hacia abajo.
+    salida = Vector((0.0, 0.85, 0.12)).normalized()
+    abajo = Vector((0.0, 0.0, -1.0))
+    lado = Vector((1.0, 0.0, 0.0))
+    radio_atado = 0.013
+    segmentos = 16
+    # Los mechones: cada uno con su lugar alrededor del eje, su largo y su onda;
+    # las tarjetas de un mechón van juntas (sueltas, la cola era una nube pareja).
+    # Algunos se abren más en las puntas, como en la referencia.
+    cantidad_mechones = max(1, cantidad // 6)
+    grupos = [(azar.uniform(0, 2 * np.pi), np.sqrt(azar.uniform(0.05, 1.0)), azar.uniform(*largo), azar.uniform(0, 2 * np.pi),
+               azar.uniform(0.0, 0.6)) for _ in range(cantidad_mechones)]
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.verify()
+    for i in range(cantidad):
+        angulo0, rho0, largo0, fase, abre = grupos[i % cantidad_mechones]
+        angulo = angulo0 + azar.normal(0, 0.15)
+        rho = float(np.clip(rho0 + azar.normal(0, 0.08), 0.05, 1.0))
+        mi_largo = largo0 * azar.uniform(0.85, 1.05)
+        paso = mi_largo / segmentos
+        eje = atado - salida * 0.004
+        camino, radiales = [], []
+        for k in range(segmentos + 1):
+            t = k / segmentos
+            # Cae más a medida que se aleja del atado.
+            g = min(1.0, (t * mi_largo / 0.09) ** 1.3)
+            d = (salida * (1 - g) + abajo * g).normalized()
+            costado = lado
+            frente = d.cross(costado).normalized()
+            # Se abre rápido después del atado y se angosta un poco en las puntas;
+            # más ancha que gruesa, como de atrás en la referencia.
+            r = radio_atado + (radio - radio_atado) * np.sin(min(1.0, t * 1.8) * np.pi / 2) * (1 - 0.3 * t ** 3 + abre * t ** 2)
+            radial = costado * np.cos(angulo) + frente * np.sin(angulo) * 0.7
+            onda = radial.normalized().cross(d).normalized() * np.sin(fase + t * np.pi * ondas) * amplitud * t
+            camino.append(eje + radial * rho * r + onda)
+            radiales.append(radial.normalized())
+            eje = eje + d * paso
+        camino = _fuera_del_cuerpo(arbol, camino, 0.014)
+        for _ in range(2):
+            camino = [camino[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(camino, camino[1:], camino[2:])] + [camino[-1]]
+        camino = _fuera_del_cuerpo(arbol, camino, 0.012)
+        u0, u1, punta = franjas[azar.integers(len(franjas))]
+        giro = azar.uniform(-0.4, 0.4)
+        filas, anterior = [], None
+        for k, q in enumerate(camino):
+            t = k / segmentos
+            avance = (camino[min(k + 1, segmentos)] - camino[max(k - 1, 0)]).normalized()
+            # El ancho rodea el eje: de atrás y de costado se ve la cara de la tarjeta.
+            ancho_dir = avance.cross(radiales[k])
+            if ancho_dir.length < 1e-4:
+                ancho_dir = anterior if anterior is not None else avance.orthogonal()
+            ancho_dir.normalize()
+            ancho_dir = (ancho_dir * np.cos(giro) + radiales[k] * np.sin(giro)).normalized()
+            if anterior is not None and ancho_dir.dot(anterior) < 0:
+                ancho_dir = -ancho_dir
+            anterior = ancho_dir
+            # Angosta en el atado (todas se juntan ahí) y llena enseguida.
+            mi_ancho = ancho * (0.4 + 0.6 * min(1.0, t * 4))
+            a, b = bm.verts.new(q - ancho_dir * mi_ancho / 2), bm.verts.new(q + ancho_dir * mi_ancho / 2)
+            filas.append((a, b, 0.99 - (0.99 - punta) * t))
+        for (a, b, va), (c, d2, vc) in zip(filas, filas[1:]):
+            cara = bm.faces.new((a, b, d2, c))
+            for bucle, coord in zip(cara.loops, ((u0, va), (u1, va), (u1, vc), (u0, vc))):
+                bucle[uv].uv = coord
+    objeto = _malla_de_la_cabeza(cuerpo, nombre, bm, material)
+    _gomita(cuerpo, atado, salida, radio_atado + 0.003)
+    return objeto
+
+
+def _sacar_cola_base(base, centro):
+    """Borra del pelo de MakeHuman las islas de la cola (todas detrás de la
+    nuca), y deja el casquete."""
+    bm = bmesh.new()
+    bm.from_mesh(base.data)
+    bm.verts.ensure_lookup_table()
+    mundo = base.matrix_world
+    vistos, borrar = set(), []
+    for v in bm.verts:
+        if v.index in vistos:
+            continue
+        isla, pila = [], [v]
+        vistos.add(v.index)
+        while pila:
+            a = pila.pop()
+            isla.append(a)
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b.index not in vistos:
+                    vistos.add(b.index)
+                    pila.append(b)
+        if min((mundo @ a.co).y for a in isla) > centro.y + 0.06:
+            borrar.extend(isla)
+    bmesh.ops.delete(bm, geom=borrar, context="VERTS")
+    bm.to_mesh(base.data)
+    bm.free()
+
+
+def _bvh_del_cuerpo(cuerpo):
+    """El cuerpo entero (sin las máscaras que lo ocultan bajo la ropa) y lo que
+    lleva encima, menos el pelo y la cara: para que la cola no los atraviese."""
+    mascaras = [m for m in cuerpo.modifiers if m.type == "MASK" and m.show_viewport]
+    for m in mascaras:
+        m.show_viewport = False
+    grafo = bpy.context.evaluated_depsgraph_get()
+    bm = bmesh.new()
+    for o in bpy.data.objects:
+        if o.type != "MESH" or not (o == cuerpo or o.name.startswith(cuerpo.name + ".")):
+            continue
+        if any(k in o.name for k in ("ponytail", "short02", "eyebrow", "eyelash", "high-poly", "cola", "copete", "costados", "mechones", "flequillo", "pelo")):
+            continue
+        malla = o.evaluated_get(grafo).to_mesh()
+        malla.transform(o.matrix_world)
+        bm.from_mesh(malla)
+        o.evaluated_get(grafo).to_mesh_clear()
+    for m in mascaras:
+        m.show_viewport = True
+    arbol = BVHTree.FromBMesh(bm)
+    bm.free()
+    return arbol
+
+
+def _fuera_del_cuerpo(arbol, camino, margen):
+    """Empuja hacia afuera los puntos que quedan dentro del cuerpo o a menos de
+    "margen" de él (la raíz queda donde está)."""
+    nuevo = [camino[0]]
+    for p in camino[1:]:
+        cerca, normal, _, distancia = arbol.find_nearest(p)
+        if cerca is not None and distancia < margen + 0.05:
+            encima = (p - cerca).dot(normal)
+            if encima < margen:
+                p = p + normal * (margen - encima)
+        nuevo.append(p)
+    return nuevo
+
+
+def _malla_de_la_cabeza(cuerpo, nombre, bm, material):
+    """Una malla del bmesh, pegada al hueso de la cabeza."""
+    esqueleto = cuerpo.find_armature()
+    malla = bpy.data.meshes.new(nombre)
+    bm.to_mesh(malla)
+    bm.free()
+    objeto = bpy.data.objects.new(cuerpo.name + "." + nombre, malla)
+    bpy.context.scene.collection.objects.link(objeto)
+    malla.materials.append(material)
+    for cara in malla.polygons:
+        cara.use_smooth = True
+    grupo = objeto.vertex_groups.new(name="head")
+    grupo.add(range(len(malla.vertices)), 1.0, "REPLACE")
+    objeto.parent = esqueleto
+    objeto.modifiers.new("Armature", "ARMATURE").object = esqueleto
+    return objeto
+
+
+def _gomita(cuerpo, atado, eje, radio):
+    """La gomita del atado: un anillo oscuro de tela elástica, como en la referencia."""
+    material = bpy.data.materials.get("gomita") or bpy.data.materials.new("gomita")
+    material.use_nodes = True
+    bsdf = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    bsdf.inputs["Base Color"].default_value = (0.025, 0.022, 0.02, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.75
+    eje = eje.normalized()
+    u = eje.cross(Vector((1.0, 0.0, 0.0))).normalized()
+    v = eje.cross(u).normalized()
+    bm = bmesh.new()
+    vueltas, tubo, grueso = 20, 8, 0.0045
+    anillos = []
+    for i in range(vueltas):
+        a = 2 * np.pi * i / vueltas
+        radial = u * np.cos(a) + v * np.sin(a)
+        anillos.append([bm.verts.new(atado + radial * (radio + grueso * np.cos(b)) + eje * (grueso * 1.4 * np.sin(b)))
+                        for b in (2 * np.pi * j / tubo for j in range(tubo))])
+    for i in range(vueltas):
+        for j in range(tubo):
+            a, b = anillos[i], anillos[(i + 1) % vueltas]
+            bm.faces.new((a[j], b[j], b[(j + 1) % tubo], a[(j + 1) % tubo]))
+    return _malla_de_la_cabeza(cuerpo, "gomita", bm, material)
 
 
 def _tela_del_color(prenda, tela, nombre):

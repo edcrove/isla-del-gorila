@@ -1,0 +1,116 @@
+---
+name: character-likeness
+description: Match a realistic MPFB character's body proportions, muscle shape and face to a reference image (concept sheet, body reference, face crop). Use when the user says the character does not look like the reference, asks to fix proportions, body shape, muscles, head size or facial features, or provides a new body or face reference. Covers measuring the reference, choosing MPFB macros and targets, fitting measurements with ajustar_medidas, live shape-key variants, and geometric muscles.
+---
+
+# Body and face likeness
+
+Part of the realistic-character workflow. Read that skill first for the tools and the loop.
+
+## 1. Measure the reference, not your impression of it
+
+- Put the reference figure and a render of ours side by side, **scaled to the
+  same total figure height** (hair top to sole), and compare levels and widths
+  as fractions of that height. Use `hoja_silueta` from
+  `tools/blender_comparar.py`, or `figura`/`fila` for any crop. Draw lines
+  every 5 % of the height.
+- Use the straight views for width (ESPALDA, FRENTE when it is not rotated)
+  and the profile (LADO) for depth: bust projection, belly, glutes, back
+  curve. A 3/4 FRENTE understates widths by cos(angle).
+- Convert a width into a circumference with the ellipse perimeter (Ramanujan),
+  taking a depth from the profile. For example, a waist 0.14 of a 1.78 m
+  figure = 25 cm wide → about 66 cm round.
+- Body parts hidden under clothes come from a body reference if the user has
+  one. On 2026-10-31 the bikini sheet was the source for bust, glutes, thighs,
+  arms and abs, and the clothed sheet for the waist.
+- Concept art is often stylised. The Valentina sheet has a head about 6 % larger
+  relative to height than a realistic one. Ask yourself whether to copy that,
+  and say what you chose.
+- Pixel-level automatic segmentation of a painted sheet does not work: the
+  background is a gradient and neighbouring figures overlap. Measure by eye on
+  zoomed crops with a grid instead.
+
+## 2. Macros set the body type, targets fine-tune it
+
+Macros live in `PERSONAJES[q]["macro"]`. Targets live in `PERSONAJES[q]["detalles"]`
+(file names under `.../mpfb/data/targets/<category>/`, values 0–1).
+
+| Want | Use | Note |
+|---|---|---|
+| Lean and defined ("fibrosa") | lower `weight`, higher `muscle` | Valentina: weight 0.44, muscle 0.85. Weight 0.52 / muscle 0.68 looked solid and wide |
+| High, round bust | `firmness` 1.0, `breast-trans-up` 0.8, `breast-volume-vert-up` 0.4 | firmness 0.5 sags. Do not push `cupsize` against a `measure-bust-circ-decr`, because they fight |
+| Flat belly | `stomach-pregnant-decr` 1.0 | |
+| V-shaped back, narrow waist | `torso-vshape-incr` ≤ 0.4 | 0.8 together with shoulder muscle made a shoulder-pad step when the arms come down |
+| Round glutes | `buttocks-volume-incr` 1.0, `pelvis-tone-incr` 0.6 | |
+| Visible arm muscle | `*-upperarm-fat-decr`/`*-lowerarm-fat-decr` 1.0 + `*-upperarm-muscle-incr` 1.0 | fat-decr is what makes the muscle read. `*-upperarm-shoulder-muscle-incr` ≤ 0.5 |
+| Long, slender neck | `measure-neck-height-incr` 0.5, `neck-scale-horiz-decr` 0.3, `measure-neck-circ-decr` 0.3 | |
+| Bigger or smaller head | `head-scale-vert/horiz/depth-incr` together | vertical alone makes the face long and gaunt |
+| Shorter, wider face | `head-scale-vert` down, `head-scale-horiz` up, `forehead-scale-vert-decr`, `nose-scale-vert-decr`, `chin-width-incr`, `chin-bones-incr` | |
+| Almond eyes, heavy lid | `*-eye-eyefold-down` 0.6, `*-eye-height2-decr` 0.55, `*-eye-scale-incr` ≤ 0.2 | eye-scale 0.5 gives a staring look |
+| Brows | `eyebrows-trans-down`, a small `eyebrows-angle-up` (≤ 0.2) | `angle-down` looks angry; `angle-up` 0.5 with a heavy lid looks worried |
+
+Face targets are subtle: 0.1–0.2 cannot be seen in a 420 px render, and useful
+values are 0.3–0.8. When two variants look the same, make the step bigger
+before you conclude that the target does nothing.
+
+## 3. Fit the measurements with `ajustar_medidas`
+
+`PERSONAJES[q]["medidas"]` holds the target centimetres. `medidas(q)` measures
+the naked rest body: height, biacromial, crotch height, bust, underbust,
+waist, hips, thigh, calf and upper arm.
+
+`ajustar_medidas(q)` (in `blender_control.py`) fits the signed `measure-*`
+targets by damped least squares. It rebuilds the body alone with its rig
+(`_solo_cuerpo`, ~2.5 s) for each probe and needs 30–120 s. It returns the
+`measure-*` values to paste into `detalles`.
+
+- **Always fit after any change** to macros or shape targets. Muscle, vshape
+  and neck targets move the tape measurements, and the shoulder width depends
+  on the bones.
+- **Never fit the underbust.** The detected fold jumps when the bust shape
+  changes, so the measurement is discontinuous and the fit diverges. It is
+  left out of `TARGETS_DE_MEDIDAS`.
+- **Bust, underbust and waist are coupled, and each `-incr`/`-decr` pair is
+  nonlinear at zero.** If the fit oscillates, zero those targets and fit again
+  (the step is damped: it halves until the error drops).
+- **A target saturated at ±1 means the macros disagree with the goal.**
+  Change the macro or soften the other targets instead. A saturated
+  `measure-shoulder-dist-decr` gave a boxy torso.
+- **Fix the height last** with the `height` macro (about +0.015 = +2.2 cm).
+  Longer necks and heads add height.
+- **Live edits (`probar`) do not move the bones.** In a pose, the arms come
+  loose from the shoulders, and biacromial and arm measurements stay stale.
+  Live editing is for looking at shape and comparing variants. Measure after
+  a rebuild.
+
+## 4. Muscles in the geometry, not only in the texture
+
+MPFB bodies are smooth tubes. `_relieve_muscular(Q, huesos)` in
+`blender_mpfb.py` defines muscles as bumps in each bone's (t, phi)
+coordinates (`_bulto`): deltoid, biceps, both triceps heads, forearm groups,
+plus `_abdomen` (rectus columns, linea alba, three tendinous lines above the
+navel, linea semilunaris, obliques). The same field feeds three places:
+
+- `_musculos_en_la_malla` → shape key `Ajuste.musculos`, which pushes along the
+  normal. It runs right after the rig and before clothes, so garments fit over
+  it. Its strength is `PERSONAJES[q]["musculos_geometria"]` (3.0 for
+  Valentina, about 6–13 mm at the peaks). Abs get only 0.35 of that, because
+  more printed through the tank top.
+- `_musculos_y_tono` → the slope goes into the skin normal map (`_poros`), and
+  the grooves are darkened 7 % in albedo.
+- Add a muscle by adding a `_bulto` term. The coordinates are `t` along the
+  bone (0 head, 1 tail) and `phi` around it (0 front, 90 outside, 180 back).
+  Check it in a close-up (`variantes`/`primer_plano`) with the shape key at 0
+  and at 1.
+
+## 5. Face checks
+
+- Compare against the reference's face crop in the same view. The ROSTRO crop
+  is a 3/4 with the face turned to image right, which is `VISTAS_ROSTRO["tres_cuartos"]`.
+- `variantes_cara` re-fits eyes, brows, lashes and the base hair after each
+  shape change (`ClothesService.fit_clothes_to_human`). Without it, the eyes
+  float.
+- Expression matters as much as shape: brow angle and eyelid height change
+  the read (angry, worried, surprised) more than jaw width does.
+- Godot (`.medir/rostro.tscn` or `tools/comparar_personaje.tscn`) is the final
+  check: the Blender eye and skin materials differ.

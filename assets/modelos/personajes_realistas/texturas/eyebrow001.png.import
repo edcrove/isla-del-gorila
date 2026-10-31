@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfku05hfi4vdl"
-path="res://.godot/imported/eyebrow002.png-7a956d48bb496079fd301e86c0ed364d.ctex"
+uid="uid://2pofh1nkem20"
+path="res://.godot/imported/eyebrow001.png-165f350dfb7bc8b0901a382be5f82718.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/modelos/personajes_realistas/texturas/eyebrow002.png"
-dest_files=["res://.godot/imported/eyebrow002.png-7a956d48bb496079fd301e86c0ed364d.ctex"]
+source_file="res://assets/modelos/personajes_realistas/texturas/eyebrow001.png"
+dest_files=["res://.godot/imported/eyebrow001.png-165f350dfb7bc8b0901a382be5f82718.ctex"]
 
 [params]
 

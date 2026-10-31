@@ -298,7 +298,8 @@ def medidas(quien, mostrar=True):
     # Entrepierna: la altura más alta a la que las piernas ya están separadas.
     z = c.hueso("pelvis")[0][2]
     while z > 0.4:
-        anillos = [a for a in c.corte(np.array((0, 0, z))) if len(a) > 20]
+        # (Sin las manos: en reposo quedan a la altura de la pelvis.)
+        anillos = [a for a in c.corte(np.array((0, 0, z))) if len(a) > 20 and np.abs(a[:, 0]).max() < 0.3]
         if any(a[:, 0].min() > 0 for a in anillos) and any(a[:, 0].max() < 0 for a in anillos):
             break
         z -= 0.002
@@ -324,8 +325,8 @@ def medidas(quien, mostrar=True):
     cintura = alturas[int(np.argmin(contornos))]
     r["cintura"] = min(contornos)
     r["cadera"] = max(_cinta(c.tronco(h), vertical) for h in np.arange(entrepierna + 0.02, cintura - 0.05, 0.005))
-    r["muslo"] = max(_cinta(c.pierna(entrepierna - dz), vertical) for dz in (0.02, 0.03, 0.04))
-    r["pantorrilla"] = max(_cinta(c.pierna(h), vertical) for h in np.arange(0.25, 0.45, 0.01))
+    r["muslo"] = max(_cinta(a, vertical) for a in (c.pierna(entrepierna - dz) for dz in (0.02, 0.03, 0.04)) if a is not None)
+    r["pantorrilla"] = max(_cinta(a, vertical) for a in (c.pierna(h) for h in np.arange(0.25, 0.45, 0.01)) if a is not None)
     # Brazo relajado: a mitad del húmero, perpendicular al hueso.
     a, b = c.hueso("upperarm_l")
     anillo = min(c.corte((a + b) / 2, b - a), key=lambda anillo: np.linalg.norm(anillo.mean(0) - (a + b) / 2))
@@ -336,3 +337,94 @@ def medidas(quien, mostrar=True):
         for k, v in r.items():
             print(f"{k:20s} {v:6.1f}" + (f"  (objetivo {objetivo[k]}, {v - objetivo[k]:+.1f})" if k in objetivo else ""))
     return r
+
+
+## Medida -> target de MPFB que la mueve (con signo: el valor positivo carga
+## el "-incr" y el negativo el "-decr").
+TARGETS_DE_MEDIDAS = {
+    # (Sin "bajo_busto": su medida salta cuando cambia el pliegue del busto.)
+    "busto": "measure-bust-circ", "cintura": "measure-waist-circ",
+    "cadera": "measure-hips-circ", "hombros_biacromial": "measure-shoulder-dist", "brazo": "measure-upperarm-circ",
+    "muslo": "measure-thigh-circ", "pantorrilla": "measure-calf-circ", "entrepierna": "measure-upperleg-height",
+}
+
+
+def _poner_medida(cuerpo, base, valor):
+    """Carga (o cambia) el par -incr/-decr de un target de medida."""
+    claves = cuerpo.data.shape_keys.key_blocks
+    for sufijo, v in (("-incr", max(valor, 0.0)), ("-decr", max(-valor, 0.0))):
+        nombre = base + sufijo
+        if nombre in claves:
+            claves[nombre].value = v
+        elif v:
+            TargetService.load_target(cuerpo, TargetService.target_full_path(nombre), weight=v, name=nombre)
+
+
+def _solo_cuerpo(quien, detalles):
+    """Arma solo el cuerpo con su esqueleto (sin ropa ni pelo, unos segundos):
+    los huesos se calculan con la forma, y el biacromial y el brazo dependen
+    de ellos, así que esas medidas no se pueden ajustar cambiando los
+    targets en vivo. Borra el personaje completo (después hay que crearlo)."""
+    datos = PERSONAJES[quien]
+    _limpiar()
+    cuerpo = HumanService.create_human(macro_detail_dict=datos["macro"])
+    cuerpo.name = quien.capitalize()
+    for target, valor in detalles.items():
+        if valor:
+            TargetService.load_target(cuerpo, TargetService.target_full_path(target), weight=valor, name=target)
+    HumanService.add_builtin_rig(cuerpo, "game_engine")
+    if "musculos_geometria" in datos:
+        _musculos_en_la_malla(cuerpo, datos["musculos_geometria"])
+    for o in bpy.data.objects:
+        if o.name == "Icosphere":
+            bpy.data.objects.remove(o)
+    return cuerpo
+
+
+def ajustar_medidas(quien, objetivo=None, vueltas=3, paso=0.15):
+    """Lleva el cuerpo a las medidas de PERSONAJES[quien]["medidas"] moviendo los
+    measure-* de MPFB por mínimos cuadrados (son casi lineales: con dos o tres
+    vueltas alcanza). Rearma el cuerpo solo (_solo_cuerpo) en cada prueba.
+    Devuelve los "detalles" nuevos para copiar a PERSONAJES."""
+    objetivo = objetivo or PERSONAJES[quien]["medidas"]
+    nombres = [k for k in TARGETS_DE_MEDIDAS if k in objetivo]
+    detalles = dict(PERSONAJES[quien]["detalles"])
+
+    def con(x):
+        d = {k: v for k, v in detalles.items() if not any(k.startswith(TARGETS_DE_MEDIDAS[n] + "-") for n in nombres)}
+        for n, v in zip(nombres, x):
+            d[TARGETS_DE_MEDIDAS[n] + ("-incr" if v >= 0 else "-decr")] = round(abs(float(v)), 3)
+        return d
+
+    def medir(x):
+        _solo_cuerpo(quien, con(x))
+        return medidas(quien, mostrar=False)
+    x = np.array([detalles.get(TARGETS_DE_MEDIDAS[k] + "-incr", 0.0) - detalles.get(TARGETS_DE_MEDIDAS[k] + "-decr", 0.0) for k in nombres])
+
+    def errores(m):
+        return np.array([objetivo[k] - m[k] for k in nombres])
+    m0 = medir(x)
+    for _ in range(vueltas):
+        error = errores(m0)
+        print("error", dict(zip(nombres, np.round(error, 1))))
+        if np.abs(error).max() < 0.3:
+            break
+        J = np.zeros((len(nombres), len(nombres)))
+        for j in range(len(nombres)):
+            m1 = medir(x + paso * np.eye(len(nombres))[j])
+            J[:, j] = [(m1[n] - m0[n]) / paso for n in nombres]
+        delta = np.linalg.lstsq(J, error, rcond=None)[0]
+        # Amortiguado: los pares -incr/-decr no son lineales al cruzar el cero
+        # (busto, bajo busto y cintura se acoplan y el paso entero divergía).
+        for _ in range(4):
+            nuevo = np.clip(x + delta, -1.0, 1.0)
+            m1 = medir(nuevo)
+            if np.linalg.norm(errores(m1)) < np.linalg.norm(error):
+                x, m0 = nuevo, m1
+                break
+            delta /= 2
+        else:
+            break
+    medir(x)
+    medidas(quien)
+    return {k: v for k, v in con(x).items() if k.startswith("measure-")}
