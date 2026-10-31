@@ -217,6 +217,11 @@ PERSONAJES = {
         # Escote redondo y bajo de la musculosa, como en DETALLE SUPERIOR (la de
         # MakeHuman llega casi al cuello).
         "escote_redondo": {"profundidad": 0.19, "curva": 5.0, "curva4": 600.0},
+        # Como en la referencia: musculosa corta (se ve la panza) y el pantalón
+        # de tiro alto con el cinturón a la altura del ombligo (en metros sobre
+        # el ombligo). Con el cargo de tiro bajo, el torso se veía largo.
+        "musculosa_corta": 0.06,
+        "tiro_alto": 0.0,
         # Sin las muescas de rasgado del cuello y las sisas de la musculosa.
         "alisar_bordes": "tank",
         # La máscara de MakeHuman de la musculosa, solo lejos de los bordes:
@@ -380,10 +385,15 @@ def crear(quien):
         _alisar_bordes(cuerpo, datos["alisar_bordes"])
     if "escote_redondo" in datos:
         _escote_redondo(cuerpo, **datos["escote_redondo"])
+    if "musculosa_corta" in datos:
+        _acortar_musculosa(cuerpo, datos["musculosa_corta"])
+    if "tiro_alto" in datos:
+        _subir_pantalon(cuerpo, datos["tiro_alto"])
     _ajustar_canas(cuerpo)
     _meter_en_las_botas(cuerpo)
     _cordones(cuerpo)
-    _tapar_debajo_del_pantalon(cuerpo)
+    # (Con la musculosa corta, su ruedo queda afuera: no se estira hasta el pantalón.)
+    _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa="musculosa_corta" not in datos)
     if "mascara_lejos_del_borde" in datos:
         _mascara_lejos_del_borde(cuerpo, *datos["mascara_lejos_del_borde"])
     _tapar_debajo_del_torso(cuerpo, **datos.get("tapar_torso", {}))
@@ -705,7 +715,7 @@ def _verificar_exportado(ruta):
 
 
 
-def _tapar_debajo_del_pantalon(cuerpo):
+def _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa=True):
     """La ropa de MakeHuman es de pocos polígonos: al doblar las rodillas la piel
     atraviesa el pantalón y el borde de la musculosa asoma sobre la cintura.
     Se esconde la piel de las piernas debajo del pantalón (con una máscara, como
@@ -714,11 +724,26 @@ def _tapar_debajo_del_pantalon(cuerpo):
     alto = [(pantalon.matrix_world @ v.co).z for v in pantalon.data.vertices]
     arriba, abajo = max(alto), min(alto)
     piernas = {cuerpo.vertex_groups[h].index for h in ("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r") if h in cuerpo.vertex_groups}
+    # El borde de arriba en cada sector (adelante está más abajo que atrás).
+    tela = [pantalon.matrix_world @ v.co for v in pantalon.data.vertices]
+    tela = [p for p in tela if p.z > arriba - 0.12]
+    eje = sum(tela, start=Vector()) / len(tela)
+
+    def borde_pantalon(p):
+        k = int((np.arctan2(p.y - eje.y, p.x - eje.x) % (2 * np.pi)) / (2 * np.pi) * 24) % 24
+        return bordes_pantalon[k]
+    bordes_pantalon = _bordes_por_sector(tela, eje, 24, suavizado=2)
     grupo = cuerpo.vertex_groups.new(name="Delete.pantalon")
     escondidos = []
     for v, p in zip(cuerpo.data.vertices, _posiciones(cuerpo)):
         z = p.z
-        if abajo + 0.02 < z < arriba - 0.04 and sum(g.weight for g in v.groups if g.group in piernas) > 0.5:
+        if abajo + 0.02 < z < min(arriba - 0.04, borde_pantalon(p) - 0.035) and sum(g.weight for g in v.groups if g.group in piernas) > 0.5:
+            escondidos.append(v.index)
+        # La cintura debajo del borde (con tiro alto, la tela sube sobre la
+        # piel del abdomen, que no pesa en la pelvis). Por sector: cortando a
+        # la altura del borde de atrás, adelante quedaba un hueco oscuro sobre
+        # el cinturón.
+        elif arriba - 0.2 < z < borde_pantalon(p) - 0.035 and abs(p.x) < 0.25:
             escondidos.append(v.index)
     grupo.add(escondidos, 1.0, "REPLACE")
     mascara = cuerpo.modifiers.new("Delete.pantalon", "MASK")
@@ -748,7 +773,7 @@ def _tapar_debajo_del_pantalon(cuerpo):
         for v, p in zip(musculosa.data.vertices, puntos):
             borde = bordes[sector(p)]
             falta = borde - (cintura[sector(p)] - 0.035)
-            if falta > 0 and p.z < borde + 0.07:
+            if estirar_musculosa and falta > 0 and p.z < borde + 0.07:
                 p.z -= falta * (1 - (p.z - borde) / 0.07)
                 v.co = inversa @ p
         # Se mete hacia adentro solo lo que ya tapa el pantalón: arriba de su
@@ -770,7 +795,10 @@ def _tapar_debajo_del_pantalon(cuerpo):
         bm.free()
         # La piel de la cintura, tapada entre la musculosa y el pantalón, también
         # se esconde: la tela va pegada y, subdividida, la piel la atravesaba
-        # (una franja dentada de piel justo arriba del pantalón).
+        # (una franja dentada de piel justo arriba del pantalón). Con la
+        # musculosa corta esa piel es la panza, a la vista.
+        if not estirar_musculosa:
+            return
         tronco = {cuerpo.vertex_groups[h].index for h in ("pelvis", "spine_01", "spine_02") if h in cuerpo.vertex_groups}
         puntos = [mundo @ v.co for v in musculosa.data.vertices]
         bordes = _suavizar([min((p.z for p in puntos if sector(p) == k), default=0.0) for k in range(sectores)], 2)
@@ -2155,24 +2183,7 @@ def _escote_redondo(cuerpo, profundidad=0.19, curva=5.0, curva4=600.0, banda=0.1
     musculosa.data.update()
     # Los vértices que bajaron se doblan como la piel de donde quedaron (con
     # los pesos del cuello, el escote se iba para arriba al mover los brazos).
-    antes = {g.name for g in musculosa.vertex_groups}
-    huesos = {h.name for h in esqueleto.data.bones}
-    grupo = musculosa.vertex_groups.new(name="escote_movido")
-    grupo.add([i for i, _ in movidos], 1.0, "REPLACE")
-    transferir = musculosa.modifiers.new("Pesos", "DATA_TRANSFER")
-    transferir.object = cuerpo
-    transferir.use_vert_data = True
-    transferir.data_types_verts = {"VGROUP_WEIGHTS"}
-    transferir.vert_mapping = "POLYINTERP_NEAREST"
-    transferir.vertex_group = grupo.name
-    with bpy.context.temp_override(object=musculosa, active_object=musculosa):
-        bpy.ops.object.datalayout_transfer(modifier=transferir.name)
-        bpy.ops.object.modifier_move_to_index(modifier=transferir.name, index=0)
-        bpy.ops.object.modifier_apply(modifier=transferir.name)
-    # Se pasan todos los grupos del cuerpo; quedan solo los de los huesos.
-    for g in list(musculosa.vertex_groups):
-        if g.name not in antes and g.name not in huesos or g.name == "escote_movido":
-            musculosa.vertex_groups.remove(g)
+    _pesos_del_cuerpo(musculosa, [i for i, _ in movidos], cuerpo)
     # La piel del escote, a la vista: se saca de la máscara de MakeHuman, un
     # poco más ancha (junto a los breteles quedaban huecos con la forma del
     # borde viejo) y en el medio hasta 3 cm por debajo del borde (ahí la tela
@@ -2189,6 +2200,150 @@ def _escote_redondo(cuerpo, profundidad=0.19, curva=5.0, curva4=600.0, banda=0.1
     tapada = cuerpo.vertex_groups.get("Delete." + musculosa.name.split(".", 1)[1])
     if tapada:
         tapada.remove(destapar)
+    return len(movidos)
+
+
+def _pesos_del_cuerpo(prenda, indices, cuerpo):
+    """Los vértices "indices" de la prenda toman los pesos de la piel que tienen
+    debajo (para los que se movieron lejos de donde los dejó MakeHuman)."""
+    antes = {g.name for g in prenda.vertex_groups}
+    huesos = {h.name for h in cuerpo.find_armature().data.bones}
+    grupo = prenda.vertex_groups.new(name="pesos_movidos")
+    grupo.add(list(indices), 1.0, "REPLACE")
+    transferir = prenda.modifiers.new("Pesos", "DATA_TRANSFER")
+    transferir.object = cuerpo
+    transferir.use_vert_data = True
+    transferir.data_types_verts = {"VGROUP_WEIGHTS"}
+    transferir.vert_mapping = "POLYINTERP_NEAREST"
+    transferir.vertex_group = grupo.name
+    with bpy.context.temp_override(object=prenda, active_object=prenda):
+        bpy.ops.object.datalayout_transfer(modifier=transferir.name)
+        bpy.ops.object.modifier_move_to_index(modifier=transferir.name, index=0)
+        bpy.ops.object.modifier_apply(modifier=transferir.name)
+    # Se pasan todos los grupos del cuerpo; quedan solo los de los huesos.
+    for g in list(prenda.vertex_groups):
+        if g.name not in antes and g.name not in huesos or g.name == grupo.name:
+            prenda.vertex_groups.remove(g)
+
+
+def _arbol_de_la_piel(cuerpo):
+    """BVH de la piel entera en su forma real (sin las máscaras de la ropa)."""
+    grupo = cuerpo.vertex_groups["body"].index
+    en_cuerpo = [any(g.group == grupo and g.weight > 0.5 for g in v.groups) for v in cuerpo.data.vertices]
+    return BVHTree.FromPolygons(_posiciones(cuerpo), [tuple(p.vertices) for p in cuerpo.data.polygons if all(en_cuerpo[i] for i in p.vertices)])
+
+
+def _bordes_por_sector(puntos, centro, sectores, maximo=True, suavizado=3):
+    """El borde de arriba (maximo) o de abajo de una prenda en cada sector
+    angular alrededor de "centro". Los sectores sin vértices (la malla de
+    MakeHuman es rala) se interpolan de los vecinos: con un valor fijo, el
+    sector de adelante tomaba la altura de atrás."""
+    valores = [[] for _ in range(sectores)]
+    for p in puntos:
+        valores[int((np.arctan2(p.y - centro.y, p.x - centro.x) % (2 * np.pi)) / (2 * np.pi) * sectores) % sectores].append(p.z)
+    llenos = [k for k in range(sectores) if valores[k]]
+    medidos = [max(valores[k]) if maximo else min(valores[k]) for k in llenos]
+    todos = np.interp(np.arange(sectores), llenos, medidos, period=sectores)
+    return _suavizar([float(v) for v in todos], suavizado)
+
+
+def _ombligo(cuerpo):
+    """Altura del ombligo: la cabeza de spine_02 en el esqueleto game_engine."""
+    esqueleto = cuerpo.find_armature()
+    return (esqueleto.matrix_world @ esqueleto.data.bones["spine_02"].head_local).z
+
+
+def _subir_pantalon(cuerpo, sobre_ombligo=0.0, banda=0.1, sectores=48):
+    """Pantalón de tiro alto, como en la referencia (el cargo de MakeHuman es
+    de tiro bajo: con el cinturón sobre la cadera el torso se veía largo). La
+    franja de "banda" metros de arriba se estira hacia arriba hasta que el
+    borde de adelante queda "sobre_ombligo" por encima del ombligo, y cada
+    vértice conserva su distancia a la piel, medida con un rayo desde el eje
+    del cuerpo (así la tela abraza la cintura más fina). El cinturón sigue el
+    borde nuevo solo (_accesorios)."""
+    pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
+    mundo, inversa = pantalon.matrix_world, pantalon.matrix_world.inverted()
+    puntos = [mundo @ v.co for v in pantalon.data.vertices]
+    arriba = max(p.z for p in puntos)
+    cintura = [p for p in puntos if p.z > arriba - 0.12]
+    centro = sum(cintura, start=Vector()) / len(cintura)
+
+    def angulo(p):
+        return float(np.arctan2(p.y - centro.y, p.x - centro.x) % (2 * np.pi))
+
+    def sector(p):
+        return int(angulo(p) / (2 * np.pi) * sectores) % sectores
+    bordes = _bordes_por_sector(cintura, centro, sectores)
+    subida = _ombligo(cuerpo) + sobre_ombligo - bordes[int(0.75 * sectores)]  # adelante: -y, 270°
+    if subida <= 0:
+        return 0
+    piel = _arbol_de_la_piel(cuerpo)
+
+    def radio_piel(t, z):
+        golpe, _, _, _ = piel.ray_cast(Vector((centro.x, centro.y, z)), Vector((np.cos(t), np.sin(t), 0.0)), 0.4)
+        return (golpe - Vector((centro.x, centro.y, z))).length if golpe else None
+    movidos = []
+    for i, p in enumerate(puntos):
+        borde = bordes[sector(p)]
+        abajo = borde - banda
+        if p.z <= abajo:
+            continue
+        t = angulo(p)
+        z = abajo + (p.z - abajo) * (borde + subida - abajo) / (borde - abajo)
+        antes, despues = radio_piel(t, p.z), radio_piel(t, z)
+        if antes is None or despues is None:
+            continue
+        r = (Vector((p.x, p.y, 0.0)) - Vector((centro.x, centro.y, 0.0))).length
+        nuevo = despues + max(r - antes, 0.006)
+        movidos.append((i, Vector((centro.x + np.cos(t) * nuevo, centro.y + np.sin(t) * nuevo, z))))
+    for i, p in movidos:
+        pantalon.data.vertices[i].co = inversa @ p
+    pantalon.data.update()
+    _pesos_del_cuerpo(pantalon, [i for i, _ in movidos], cuerpo)
+    return len(movidos)
+
+
+def _acortar_musculosa(cuerpo, sobre_ombligo=0.045, banda=0.08, sectores=48):
+    """Musculosa corta, como en la referencia (se ve la panza entre el ruedo y
+    el cinturón): el ruedo sube hasta "sobre_ombligo" por encima del ombligo
+    deslizando los vértices sobre la misma tela (se comprime la franja de
+    "banda" metros de arriba y el ribete del ruedo se conserva), y la piel
+    que queda a la vista se saca de la máscara de MakeHuman."""
+    musculosa = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "tank" in o.name)
+    mundo, inversa = musculosa.matrix_world, musculosa.matrix_world.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(musculosa.data)
+    bm.transform(mundo)
+    arbol = BVHTree.FromBMesh(bm)
+    puntos = [v.co.copy() for v in bm.verts]
+    bm.free()
+    centro = sum(puntos, start=Vector()) / len(puntos)
+
+    def sector(p):
+        return int((np.arctan2(p.y - centro.y, p.x - centro.x) % (2 * np.pi)) / (2 * np.pi) * sectores) % sectores
+    ruedos = _bordes_por_sector(puntos, centro, sectores, maximo=False)
+    nuevo = _ombligo(cuerpo) + sobre_ombligo
+    movidos = []
+    for i, p in enumerate(puntos):
+        ruedo = ruedos[sector(p)]
+        arriba = nuevo + banda
+        if ruedo >= nuevo or p.z >= arriba:
+            continue
+        z = arriba - (arriba - p.z) * (arriba - nuevo) / (arriba - ruedo)
+        # Sobre la misma tela: un rayo horizontal desde afuera hacia el eje.
+        direccion = Vector((p.x - centro.x, p.y - centro.y, 0.0)).normalized()
+        origen = Vector((centro.x, centro.y, z)) + direccion * 0.5
+        golpe, _, _, _ = arbol.ray_cast(origen, -direccion, 0.6)
+        movidos.append((i, golpe if golpe else Vector((p.x, p.y, z))))
+    for i, p in movidos:
+        musculosa.data.vertices[i].co = inversa @ p
+    musculosa.data.update()
+    _pesos_del_cuerpo(musculosa, [i for i, _ in movidos], cuerpo)
+    # La panza, a la vista: fuera de la máscara de la prenda (hasta apenas
+    # debajo del ruedo nuevo; el borde lo resuelve _tapar_debajo_del_torso).
+    tapada = cuerpo.vertex_groups.get("Delete." + musculosa.name.split(".", 1)[1])
+    if tapada:
+        tapada.remove([i for i, p in enumerate(_posiciones(cuerpo)) if p.z < nuevo - 0.01 and abs(p.x) < 0.25])
     return len(movidos)
 
 

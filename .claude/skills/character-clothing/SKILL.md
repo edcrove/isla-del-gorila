@@ -32,6 +32,22 @@ Part of the realistic-character workflow.
   casts from the calf bone axis, and the pants are tucked to the shaft radius
   for each angle. Averaging boot vertices for the shin centre lands off-axis,
   and nearest-vertex sampling left rings.
+- Garment rise and length shape how long the torso reads. A low-rise cargo
+  with a hip belt made the torso look long next to the reference, where the
+  belt sits at the navel and a cropped top shows the midriff.
+  `_subir_pantalon` (`tiro_alto`) stretches the top band upward and keeps each
+  vertex's offset from the skin, using a ray from the body axis.
+  `_acortar_musculosa` (`musculosa_corta`) slides the hem up over the same
+  fabric and unmasks the belly skin.
+- Per-angle edges: always use `_bordes_por_sector`. MakeHuman meshes are
+  sparse, so some angular sectors are empty and must be interpolated. A
+  default value (the max, or 0) put the front edge at the back's height. Mask
+  skin against the edge of each sector, never against one global height: the
+  front edge is lower than the back.
+- When a garment edge moves, look for older passes that assumed the old
+  layout. `_tapar_debajo_del_pantalon` used to hide the waist skin between the
+  tank and the pants; with a cropped top that was the visible belly, and it
+  left a dark band.
 - Garments fit when they are added. Anything that changes the body's shape
   (targets, `Ajuste.musculos`) must happen **before** the clothes in `crear()`.
 
