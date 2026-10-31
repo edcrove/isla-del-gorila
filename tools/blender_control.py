@@ -372,6 +372,8 @@ def _solo_cuerpo(quien, detalles):
     for target, valor in detalles.items():
         if valor:
             TargetService.load_target(cuerpo, TargetService.target_full_path(target), weight=valor, name=target)
+    if "escala_cabeza" in datos:
+        _escalar_cabeza(cuerpo, datos["escala_cabeza"])
     HumanService.add_builtin_rig(cuerpo, "game_engine")
     if "musculos_geometria" in datos:
         _musculos_en_la_malla(cuerpo, datos["musculos_geometria"])

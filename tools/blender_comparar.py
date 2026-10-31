@@ -252,3 +252,33 @@ def variantes_cara(quien, ruta, lista, recorte_rostro, vistas=("tres_cuartos", "
     probar(quien, previos)
     reajustar(quien)
     escribir(columna(filas), ruta)
+
+
+def _render_godot(ruta):
+    """Un render de tools/comparar_personaje.tscn, recortado al centro si la
+    ventana salió de 3600x2196 en vez de 600x1000."""
+    px = leer(ruta)
+    alto, ancho = px.shape[:2]
+    if ancho > alto:
+        px = px[:, ancho // 2 - int(alto * 0.3):ancho // 2 + int(alto * 0.3)]
+    return px
+
+
+def hoja_godot(quien, carpeta, etiquetas, alto=760, vistas=("frente", "lado", "espalda"), grilla=True):
+    """referencia | render de Godot de cada etiqueta (antes, después...), por
+    vista, todos a la misma altura de figura. Lee <carpeta>/<nena|varon>_<etiqueta>_<vista>.png."""
+    datos = REFERENCIAS[quien]
+    hoja = leer(datos["hoja"])
+    clave = {"valentina": "nena", "nicolas": "varon"}[quien]
+    imagenes = []
+    for vista in vistas:
+        imagenes.append(figura(hoja, datos[vista], alto))
+        for etiqueta in etiquetas:
+            imagenes.append(figura(_render_godot(os.path.join(carpeta, f"{clave}_{etiqueta}_{vista}.png")), None, alto))
+    salida = fila(imagenes, alto)
+    if grilla:
+        for k in range(1, 40):
+            salida[int(k * alto / 40), ::3] = (1, 1, 0, 1) if k % 4 == 0 else (0, 0.8, 0.8, 1)
+    ruta = os.path.join(carpeta, f"godot_{'_'.join(etiquetas)}.png")
+    escribir(salida, ruta)
+    return ruta

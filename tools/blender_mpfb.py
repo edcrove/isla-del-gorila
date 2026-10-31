@@ -50,8 +50,8 @@ PERSONAJES = {
         # brazos de la referencia corporal (en bikini): curvas grandes y
         # músculo marcado sobre poca grasa.
         "medidas": {
-            "altura": 173, "hombros_biacromial": 38.5, "busto": 100, "bajo_busto": 75, "cintura": 66,
-            "cadera": 104, "brazo": 29.5, "muslo": 59, "pantorrilla": 37, "entrepierna": 80.5,
+            "altura": 173, "hombros_biacromial": 37.5, "busto": 100, "bajo_busto": 75, "cintura": 66,
+            "cadera": 104, "brazo": 28, "muslo": 59, "pantorrilla": 37, "entrepierna": 80.5,
         },
         # Como en la referencia: espalda en V hacia una cintura fina, vientre
         # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
@@ -61,12 +61,12 @@ PERSONAJES = {
             # (ajustar_medidas, por mínimos cuadrados sobre la malla real).
             # (El bajo busto no se ajusta: el pliegue cambia con la forma del
             # busto, la medida salta y el ajuste divergía; queda en ~75.)
-            "measure-bust-circ-decr": 0.195, "measure-waist-circ-incr": 0.143, "measure-hips-circ-incr": 0.269,
-            "measure-shoulder-dist-incr": 0.05, "measure-upperarm-circ-decr": 0.118,
-            "measure-thigh-circ-decr": 0.211, "measure-calf-circ-decr": 0.255,
-            "measure-upperleg-height-incr": 0.126,
-            "breast-trans-up": 0.8, "breast-volume-vert-up": 0.4,
-            "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.4,
+            "measure-bust-circ-decr": 0.168, "measure-waist-circ-incr": 0.068, "measure-hips-circ-incr": 0.241,
+            "measure-shoulder-dist-decr": 0.057, "measure-upperarm-circ-decr": 0.2,
+            "measure-thigh-circ-decr": 0.209, "measure-calf-circ-decr": 0.275,
+            "measure-upperleg-height-incr": 0.046,
+            "breast-trans-up": 1.0, "breast-volume-vert-up": 0.4,
+            "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.25,
             "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
             "l-upperleg-muscle-incr": 0.7, "r-upperleg-muscle-incr": 0.7,
             "l-lowerleg-muscle-incr": 0.6, "r-lowerleg-muscle-incr": 0.6,
@@ -75,7 +75,9 @@ PERSONAJES = {
             "l-upperarm-muscle-incr": 1.0, "r-upperarm-muscle-incr": 1.0,
             # (Con el músculo del hombro en 1 y la V en 0.8, al bajar los brazos
             # el deltoides se plegaba en un escalón, como una hombrera.)
-            "l-upperarm-shoulder-muscle-incr": 0.5, "r-upperarm-shoulder-muscle-incr": 0.5,
+            # (Con 0.5, más los músculos de la geometría, los deltoides abrían los
+            # hombros un 20 % más que en la referencia: espalda de fisicoculturista.)
+            "l-upperarm-shoulder-muscle-incr": 0.15, "r-upperarm-shoulder-muscle-incr": 0.15,
             # Cuello largo y fino, como en la referencia.
             "measure-neck-height-incr": 0.5, "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.3,
             "l-lowerarm-muscle-incr": 0.6, "r-lowerarm-muscle-incr": 0.6, "torso-muscle-dorsi-incr": 0.5, "torso-muscle-pectoral-incr": 0.3,
@@ -132,7 +134,10 @@ PERSONAJES = {
         # los hombros, como en la referencia.
         "musculos_y_tono": {"musculos": 1.7, "sol": 1.0, "codos": 1.0, "pecas_hombros": 0.5},
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
-        "musculos_geometria": 3.0,
+        "musculos_geometria": 2.5,
+        # La cabeza de la referencia mide 1/7 de la altura (estilizada); la de
+        # MakeHuman, 1/8: un punto medio.
+        "escala_cabeza": 1.07,
         # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
         # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
         "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
@@ -356,6 +361,9 @@ def crear(quien):
     cuerpo.name = quien.capitalize()
     for target, valor in datos.get("detalles", {}).items():
         TargetService.load_target(cuerpo, TargetService.target_full_path(target), weight=valor, name=target)
+    if "escala_cabeza" in datos:
+        # Antes del esqueleto: los huesos de la cabeza se ubican con la forma.
+        _escalar_cabeza(cuerpo, datos["escala_cabeza"])
     HumanService.add_builtin_rig(cuerpo, "game_engine")
     if "musculos_geometria" in datos:
         # Antes que la ropa: las prendas se ajustan sobre los músculos.
@@ -1317,6 +1325,31 @@ def _abdomen(Q, huesos):
     oblicuo = np.exp(-((x - 0.105) / 0.022) ** 2) * np.exp(-((u - 0.3) / 0.3) ** 2)
     return frente * vertical * (
         0.002 * recto - 0.0012 * alba - 0.0009 * lineas * (x < 0.065) - 0.001 * semilunar + 0.0015 * oblicuo)
+
+
+def _escalar_cabeza(cuerpo, factor):
+    """Agranda la cabeza entera por igual (shape key "Ajuste.cabeza") desde la
+    articulación de la cabeza, con una transición suave a lo largo del cuello
+    (entre las articulaciones auxiliares joint-neck y joint-head de la malla
+    base: corre antes del esqueleto). Los targets head-scale-* no alcanzan, y
+    el vertical solo alarga la cara: la cabeza de la hoja de referencia mide
+    1/7 de la altura y la de MakeHuman, 1/8."""
+    posiciones = _posiciones(cuerpo)
+
+    def centro(nombre):
+        grupo = cuerpo.vertex_groups[nombre].index
+        puntos = [posiciones[v.index] for v in cuerpo.data.vertices if any(g.group == grupo for g in v.groups)]
+        return sum(puntos, Vector()) / len(puntos)
+    cabeza, cuello = centro("joint-head"), centro("joint-neck")
+    inversa = cuerpo.matrix_world.inverted().to_3x3()
+    clave = cuerpo.shape_key_add(name="Ajuste.cabeza", from_mix=False)
+    for i, p in enumerate(posiciones):
+        if abs(p.x) > 0.15 or p.z <= cuello.z:
+            continue
+        t = min((p.z - cuello.z) / (cabeza.z - cuello.z), 1.0)
+        peso = t * t * (3 - 2 * t)
+        clave.data[i].co += inversa @ ((p - cabeza) * (factor - 1.0) * peso)
+    clave.value = 1.0
 
 
 def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
