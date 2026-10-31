@@ -100,39 +100,49 @@ PERSONAJES = {
             # mentón más anchos, nariz más corta con la punta más llena.
             # (Con head-scale-horiz-incr 0.3 la cara se veía ancha y plana de
             # frente: la de la referencia es un óvalo angosto.)
-            "head-oval": 0.45, "head-scale-horiz-decr": 0.25, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
+            # La forma de la cara, de la nariz para abajo, está ajustada con
+            # ajustar_perfil (blender_comparar.py) contra el perfil de la vista
+            # LADO y los puntos y el contorno del recuadro ROSTRO.
+            "head-oval": 0.45, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
+            # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
+            # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
+            # adelante. Con 1.0 ya miraba hacia abajo de frente.
+            "head-angle-in": 0.5,
             # Pómulos marcados y sin cachetes (con head-fat-decr 0.15 y
             # cheek-volume 0.4 la cara se veía redonda y aniñada).
-            "head-fat-decr": 0.8, "forehead-scale-vert-decr": 0.5,
+            "head-fat-decr": 1.0, "forehead-scale-vert-decr": 0.5,
             # Cejas rectas, apenas bajas en el medio: mirada decidida, como en el
             # recuadro ROSTRO. (Con eyebrows-angle-up la expresión era de
             # preocupación; angle-down se veía enojada antes de bajar el párpado.)
             "eyebrows-trans-down": 0.6, "eyebrows-trans-forward": 0.3, "eyebrows-angle-down": 0.3,
             # Ojos almendrados con la comisura de afuera levantada y el párpado
-            # pesado (con eye-scale 0.5 la mirada quedaba fija; con 0.2 y el
-            # párpado en 0.6, los ojos se veían chicos y caídos, tristes).
-            "l-eye-eyefold-down": 0.45, "r-eye-eyefold-down": 0.45, "l-eye-scale-incr": 0.35, "r-eye-scale-incr": 0.35,
+            # algo pesado (con eye-scale 0.5 la mirada quedaba fija; con 0.2 y el
+            # párpado en 0.6, los ojos se veían chicos y caídos, tristes; con el
+            # párpado en 0.45 y 0.55, más chicos y cerrados que en el ROSTRO).
+            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, "l-eye-scale-incr": 0.45, "r-eye-scale-incr": 0.45,
             "l-eye-corner1-up": 0.6, "r-eye-corner1-up": 0.6,
             # El párpado de arriba tapa el borde del iris (sin esto se veía
             # blanco arriba: mirada de sorpresa).
-            "l-eye-height2-decr": 0.55, "r-eye-height2-decr": 0.55,
+            "l-eye-height2-decr": 0.35, "r-eye-height2-decr": 0.35,
             # Nariz recta y fina (más ancha en la base, se veía tosca).
             "nose-point-width-decr": 0.6, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
             "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3, "nose-scale-horiz-decr": 0.2,
-            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6,
+            "l-cheek-bones-incr": 0.7, "r-cheek-bones-incr": 0.7,
             # Algo de mejilla junto a la boca: con la cara angosta y sin grasa,
             # sin ella se veía huesuda y masculina.
-            "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25,
+            "l-cheek-volume-incr": 0.15, "r-cheek-volume-incr": 0.15,
             # Labios llenos pero definidos (con 0.7/0.8 se veían hinchados).
-            "mouth-upperlip-volume-incr": 0.45, "mouth-lowerlip-volume-incr": 0.45, "mouth-cupidsbow-incr": 0.5,
-            "mouth-scale-horiz-incr": 0.25,
-            # Mandíbula larga y marcada, con el mentón adelante, debajo del
-            # labio de abajo, como en el perfil de la vista LADO (con el mentón
-            # de MakeHuman la mandíbula subía en diagonal hacia la oreja y el
-            # mentón quedaba atrás de los labios). (Con chin-height-incr 0.3 y
-            # jaw-drop 0.8 la cara se veía larga y masculina.)
-            "chin-prominent-incr": 1.0, "chin-prognathism-incr": 1.0, "chin-jaw-drop-incr": 0.6,
-            "chin-width-incr": 0.15, "chin-bones-incr": 0.9, "chin-height-incr": 0.1, "mouth-trans-backward": 0.6,
+            # Boca más angosta: alineada por los ojos con el ROSTRO, las
+            # comisuras quedaban afuera.
+            "mouth-upperlip-volume-incr": 0.3, "mouth-lowerlip-volume-incr": 0.45, "mouth-cupidsbow-incr": 0.5,
+            "mouth-scale-horiz-decr": 0.4,
+            # Mandíbula en V hacia un mentón corto, detrás del labio de abajo
+            # como en el perfil de la vista LADO. (Con prognathism y prominent
+            # en 1.0, chin-bones 0.9 y chin-height-incr 0.1 el mentón
+            # sobresalía 2 cm, la mandíbula era cuadrada y la cara, larga:
+            # alineada por los ojos, el mentón caía 9 mm más abajo.)
+            "chin-prominent-incr": 0.7, "chin-prognathism-decr": 0.2, "chin-jaw-drop-incr": 0.6,
+            "chin-width-decr": 0.3, "chin-height-decr": 0.4, "mouth-trans-backward": 0.2,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).

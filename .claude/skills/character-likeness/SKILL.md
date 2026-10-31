@@ -50,7 +50,8 @@ Macros live in `PERSONAJES[q]["macro"]`. Targets live in `PERSONAJES[q]["detalle
 | Brows | `eyebrows-trans-down` 0.6, `eyebrows-angle-down` 0.3 once the lid is heavy | `angle-up` reads worried; `angle-down` read angry only while the eyes were wide open |
 | Defined, adult face | `head-fat-decr` 0.45–0.8, `chin-bones-incr` 0.6–0.9, lips ≤ 0.45 volume | fat cheeks and lips at 0.7–0.8 looked childish and swollen. With a narrow, lean face, `cheek-volume` 0.25 keeps it from looking bony and masculine |
 | Narrower face | `head-scale-horiz-decr` 0.25, `cheek-bones` ≤ 0.6, `nose-scale-horiz-decr` 0.2, `mouth-scale-horiz` ≤ 0.25 | `head-scale-horiz-incr` read wide and flat from the front |
-| Jaw and chin forward (profile) | `chin-prognathism-incr` 1.0, `chin-prominent-incr` 1.0, `chin-jaw-drop-incr` 0.6, `mouth-trans-backward` 0.6 | Without them the MakeHuman jaw climbs diagonally to the ear and the chin sits behind the lips. `chin-height-incr` 0.3 plus jaw-drop 0.8 made the face long and masculine; keep chin height ≤ 0.1 |
+| Head pitch | `head-angle-in` 0.5 | The MakeHuman head looks about 9° higher than the sheet (ear–nasion line), so the face slants: forehead back, chin forward. At 1.0 she looked down from the front |
+| Lower face (fitted) | `chin-prominent-incr` 0.7, `chin-prognathism-decr` 0.2, `chin-height-decr` 0.4, `chin-width-decr` 0.3, `mouth-scale-horiz-decr` 0.4, `mouth-trans-backward` 0.2, `head-fat-decr` 1.0 | Fitted with `ajustar_perfil`. Prognathism and prominent at 1.0 (chosen by eye to "bring the jaw forward") pushed the chin 2 cm past the reference and made the jaw square |
 
 Face targets are subtle: 0.1–0.2 cannot be seen in a 420 px render, and useful
 values are 0.3–0.8. When two variants look the same, make the step bigger
@@ -115,7 +116,36 @@ reads as wide shoulders and thin arms. `scripts/brazos_al_costado.gd`
 `quieto`. Measure hand distance to the body against the sheet first: the hands
 were already right, so the forearms are left alone.
 
-## 6. Face checks
+## 6. Fit the face to landmarks, not by eye
+
+Judging a face by eye went wrong twice: "jaw forward" overshot by 2 cm, and
+the face still read long. Measure instead (`tools/blender_comparar.py`):
+
+- `perfil_cara(q)` ray-casts the midline profile of the rest mesh.
+  `comparar_perfil(q, inclinacion_max)` compares it with hand-read points of
+  the sheet's LADO head (`REFERENCIAS[q]["perfil"]`), scaled to the same
+  nasion–chin height. With a free tilt it tells head pitch apart from shape.
+- `comparar_rostro(q)` projects the eyes, nose tip, mouth corners, chin and the
+  far-side jaw contour into the ROSTRO crop, aligned on the eyes, searching
+  the camera yaw and height. `superponer_rostro` renders the same alignment as
+  a 50 % overlay with our hairless outline drawn in cyan: the fastest way to
+  see what is off.
+- `ajustar_perfil(q, pares, inicio)` fits signed target pairs to both by
+  damped least squares, live, in 1–3 min. Fix the camera during the fit (a
+  grid-searched camera makes the error jump and the fit stall), and use
+  `_posiciones_np` and cached vertex groups, or one try takes 5 s instead of 1.
+- Read the reference points zoomed with a grid (3–6×), and expect ±2 mm of
+  reading noise on a 135 px head. Do not chase residuals below that, and
+  drop points the fit cannot reach without wrecking others (the subnasal
+  point stayed at +7 mm in every fit).
+- Pitch and shape are confounded in a 3/4 view: a shorter lower face and a
+  head tilted down project alike. Pin pitch from the profile (ear–nasion
+  line) and check the front view for a downward gaze.
+- Fits push targets to extremes (upper-lip volume 1.0, mouth width −0.93).
+  Look at every fitted variant, cap targets known to look bad, and prefer a
+  moderate variant with slightly more error.
+
+## 7. Face checks
 
 - Compare against the reference's face crop in the same view. The ROSTRO crop
   is a 3/4 with the face turned to image right, which is `VISTAS_ROSTRO["tres_cuartos"]`.

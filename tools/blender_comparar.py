@@ -24,11 +24,34 @@ REFERENCIAS = {
     "valentina": {
         "hoja": RAIZ + "arte-concepto/referencia-personajes.png",
         "frente": (85, 870, 768, 1013), "lado": (82, 868, 990, 1153), "espalda": (82, 861, 1133, 1348),
+        # Perfil de la cara en la vista LADO (píxeles de la hoja, x hacia la
+        # cara, y hacia abajo), leído a mano con zoom: nasion, punta de la
+        # nariz, subnasal, labio de arriba, labio de abajo, surco del mentón,
+        # mentón (pogonion) y su borde de abajo (menton). Ver perfil_cara.
+        "perfil": {
+            "nasion": (1122.5, 138.3), "nariz": (1130.0, 156.7), "subnasal": (1118.3, 162.0),
+            "labio_sup": (1121.7, 166.7), "labio_inf": (1119.5, 173.3), "surco": (1115.8, 177.8),
+            "menton_frente": (1116.2, 182.5), "menton_abajo": (1113.3, 187.5),
+        },
+        # El recuadro ROSTRO (scratchpad: ref_valentina_rostro.png, 485 x 600)
+        # y sus puntos en píxeles, leídos a mano con zoom: centros de los ojos,
+        # punta de la nariz, comisuras y borde del mentón.
+        # La cara está girada unos 12° hacia su derecha. Ver rostro_en_referencia.
+        "rostro": {
+            "ojo_d": (261.7, 231.7), "ojo_i": (373.3, 240.0), "nariz": (350.0, 313.0),
+            "comisura_d": (273.3, 371.7), "comisura_i": (360.0, 371.7),
+            "menton": (326.7, 446.7),
+        },
+        # El contorno de la mejilla y la mandíbula del lado lejano en el
+        # recuadro ROSTRO: (fila, x del borde), de los pómulos al mentón.
+        "contorno": ((340, 393), (360, 380), (380, 372), (400, 362), (420, 350)),
     },
 }
 ## Cámara de cada vista (dirección en planta desde el personaje, que mira a -Y).
 ## LADO mira a la derecha de la imagen: se le ve el costado derecho.
 CAMARAS = {"frente": (0, -1), "lado": (-1, 0), "espalda": (0, 1)}
+## Las mallas de pelo (base, cola y tandas de tarjetas).
+PELO = ("ponytail01", "cola", "gomita", "mechones", "flequillo", "costados", "copete", "nuca")
 ## Lo que queda visible en los renders "desnuda" (cuerpo, ojos, cejas, pelo base).
 SIN_ROPA = ("", ".high-poly", ".eyebrow001", ".eyebrow002", ".eyelashes01", ".eyelashes02", ".ponytail01", ".cola", ".gomita")
 
@@ -252,6 +275,301 @@ def variantes_cara(quien, ruta, lista, recorte_rostro, vistas=("tres_cuartos", "
     probar(quien, previos)
     reajustar(quien)
     escribir(columna(filas), ruta)
+
+
+_GRUPOS = {}
+
+
+def _grupo(cuerpo, nombre, minimo=0.5):
+    """Máscara de los vértices del grupo (con peso > minimo), guardada: recorrer
+    los grupos en Python tarda y los ajustes la piden en cada prueba."""
+    clave = (cuerpo.name, len(cuerpo.data.vertices), nombre, minimo)
+    if clave not in _GRUPOS:
+        i = cuerpo.vertex_groups[nombre].index
+        _GRUPOS[clave] = np.array([any(g.group == i and g.weight > minimo for g in v.groups) for v in cuerpo.data.vertices])
+    return _GRUPOS[clave]
+
+
+PUNTOS_PERFIL = ("nasion", "nariz", "subnasal", "labio_sup", "labio_inf", "surco", "menton_frente", "menton_abajo")
+
+
+def perfil_cara(quien):
+    """El perfil de la cara sobre la línea media, medido con rayos de frente
+    contra la piel en reposo cada 0,5 mm de altura. Devuelve (alturas debajo
+    del nasion, cuánto adelante del nasion, puntos) en metros; puntos tiene el
+    nasion, la punta de la nariz, el mentón (lo más adelantado de 9 a 13,5 cm
+    debajo del nasion) y su borde de abajo."""
+    cuerpo = bpy.data.objects[quien.capitalize()]
+    P = _posiciones_np(cuerpo).astype(float)
+    piel = _grupo(cuerpo, "body")
+    # La altura de los ojos, del cuerpo (la malla de los ojos no sigue en vivo a probar()).
+    z_ojo = P[_grupo(cuerpo, "joint-r-eye", 0.0), 2].mean()
+    caras = [p.vertices for p in cuerpo.data.polygons if all(piel[i] for i in p.vertices)]
+    arbol = BVHTree.FromPolygons([Vector(p) for p in P], caras)
+    zs = np.arange(z_ojo - 0.17, z_ojo + 0.035, 0.0005)
+    adelante = np.full(len(zs), np.nan)
+    for k, z in enumerate(zs):
+        golpe = arbol.ray_cast(Vector((0.0, -0.5, z)), Vector((0.0, 1.0, 0.0)), 0.5)[0]
+        if golpe is not None:
+            adelante[k] = -golpe.y
+
+    def extremo(z0, z1, mayor):
+        en = (zs >= min(z0, z1)) & (zs <= max(z0, z1)) & np.isfinite(adelante)
+        i = np.nonzero(en)[0][(np.nanargmax if mayor else np.nanargmin)(adelante[en])]
+        return zs[i], adelante[i]
+
+    puntos = {"nasion": extremo(z_ojo - 0.005, z_ojo + 0.025, False)}
+    z_n, f_n = puntos["nasion"]
+    puntos["nariz"] = extremo(z_ojo - 0.07, z_ojo - 0.01, True)
+    puntos["menton_frente"] = extremo(z_n - 0.135, z_n - 0.09, True)
+    # El borde de abajo (como se leyó en la hoja): donde el perfil, bajando, ya
+    # quedó 7 mm detrás del mentón (de ahí sigue casi horizontal hacia el cuello).
+    z_m, f_m = puntos["menton_frente"]
+    debajo = (zs < z_m) & np.isfinite(adelante) & (adelante > f_m - 0.007)
+    z_abajo = zs[debajo].min()
+    puntos["menton_abajo"] = (z_abajo, adelante[np.argmin(np.abs(zs - z_abajo))])
+    puntos = {k: (z_n - z, f - f_n) for k, (z, f) in puntos.items()}
+    puntos["origen"] = (z_n, f_n)
+    return z_n - zs, adelante - f_n, puntos
+
+
+def comparar_perfil(quien, inclinacion_max=10.0):
+    """Cuánto sobresale (mm, + de más) nuestro perfil a la altura de cada punto
+    del perfil de la hoja, con la referencia escalada a la misma altura
+    nasion–mentón y girada (dentro de ±inclinacion_max grados) para descontar
+    la inclinación de la cabeza de la figura. Devuelve (grados, {punto: mm},
+    error medio)."""
+    alturas, adelante, puntos = perfil_cara(quien)
+    orden = np.argsort(alturas)
+    alturas, adelante = alturas[orden], adelante[orden]
+    validos = np.isfinite(adelante)
+    ref = REFERENCIAS[quien]["perfil"]
+    x0, y0 = ref["nasion"]
+    crudo = {k: (y - y0, x - x0) for k, (x, y) in ref.items()}
+    escala = puntos["menton_abajo"][0] / crudo["menton_abajo"][0]
+    mejor = None
+    for grados in np.arange(-inclinacion_max, inclinacion_max + 0.01, 0.5):
+        a = math.radians(grados)
+        dif = {}
+        for k in PUNTOS_PERFIL[1:]:
+            h, f = crudo[k]
+            h, f = (h * math.cos(a) - f * math.sin(a)) * escala, (h * math.sin(a) + f * math.cos(a)) * escala
+            dif[k] = (float(np.interp(h, alturas[validos], adelante[validos])) - f) * 1000
+        error = float(np.sqrt(np.mean([d * d for d in dif.values()])))
+        if mejor is None or error < mejor[2]:
+            mejor = (float(grados), dif, error)
+    return mejor
+
+
+def _poner_pares(quien, pares, valores):
+    """Cada par (incr, decr) de targets como un solo valor con signo. Un lado
+    del par puede ser una tupla de nombres (los dos lados de la cara)."""
+    targets = {}
+    for par, v in zip(pares, valores):
+        for i, nombres in enumerate(par):
+            for n in (nombres,) if isinstance(nombres, str) else nombres:
+                targets[n] = max(v, 0.0) if i == 0 else max(-v, 0.0)
+    probar(quien, targets)
+
+
+def ajustar_perfil(quien, pares, inicio, vueltas=8, rigidez=1.5, paso=0.15, rostro=True):
+    """Ajusta pares de targets con signo (en vivo, con probar) para que el
+    perfil de la cara coincida con el de la hoja (comparar_perfil sin girar la
+    referencia: la inclinación de la cabeza también se ajusta, con
+    head-angle) y, con "rostro", que los puntos de la cara caigan donde en el
+    recuadro ROSTRO (comparar_rostro, pasado a mm). Mínimos cuadrados
+    amortiguados; "rigidez" (mm por unidad) frena los cambios grandes.
+    Devuelve los valores y deja puestos los mejores."""
+    x = np.array(inicio, dtype=float)
+    # La cámara del ROSTRO queda fija durante el ajuste (elegida de una grilla,
+    # el error cambia a saltos y el ajuste se trababa).
+    _poner_pares(quien, pares, x)
+    camara = comparar_rostro(quien)[:2]
+
+    def residuos(v):
+        _poner_pares(quien, pares, v)
+        dif = list(comparar_perfil(quien, 0.0)[1].values())
+        if rostro:
+            dif += [d * 0.545 for xy in comparar_rostro(quien, (camara[0],), (camara[1],))[2].values() for d in xy]
+        return np.concatenate([np.array(dif), rigidez * (v - np.array(inicio))])
+
+    r = residuos(x)
+    amortiguar = 1.0
+    for vuelta in range(vueltas):
+        J = np.zeros((len(r), len(x)))
+        for j in range(len(x)):
+            d = np.zeros(len(x))
+            d[j] = paso if x[j] + paso <= 1.0 else -paso
+            J[:, j] = (residuos(x + d) - r) / d[j]
+        while True:
+            nuevo = np.clip(x - np.linalg.solve(J.T @ J + amortiguar * np.eye(len(x)), J.T @ r), -1.0, 1.0)
+            r_nuevo = residuos(nuevo)
+            if r_nuevo @ r_nuevo < r @ r:
+                x, r, amortiguar = nuevo, r_nuevo, amortiguar / 3
+                break
+            amortiguar *= 4
+            if amortiguar > 1e4:
+                break
+        print("vuelta", vuelta, "error", round(float(np.sqrt(np.mean(r[:-len(x)] ** 2))), 2), np.round(x, 3))
+        if amortiguar > 1e4:
+            break
+    _poner_pares(quien, pares, x)
+    return x
+
+
+def _camara_rostro(quien, angulo, elevacion, distancia):
+    """Cámara de retrato (85 mm) mirando la cabeza desde "angulo" grados hacia
+    su derecha (0 de frente) y "elevacion" grados hacia arriba."""
+    camara = _estudio()
+    camara.data.type = "PERSP"
+    camara.data.lens = 85
+    esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
+    centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0, 0.03))
+    a, e = math.radians(angulo), math.radians(elevacion)
+    direccion = Vector((-math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+    camara.location = centro + direccion * distancia
+    camara.rotation_euler = (-direccion).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.view_layer.update()
+    return camara
+
+
+def puntos_rostro(quien):
+    """Centros de los ojos (derecho, izquierdo), punta de la nariz, borde de
+    abajo del mentón y comisuras, en el mundo (en reposo; siguen a probar())."""
+    cuerpo = bpy.data.objects[quien.capitalize()]
+    P = _posiciones_np(cuerpo).astype(float)
+
+    def centro(nombre):
+        return P[_grupo(cuerpo, nombre, 0.0)].mean(axis=0)
+
+    _, _, puntos = perfil_cara(quien)
+    z_n, f_n = puntos["origen"]
+
+    def absoluto(nombre):
+        h, f = puntos[nombre]
+        return np.array([0.0, -(f_n + f), z_n - h])
+
+    labios = P[_grupo(cuerpo, "lips", 0.0)]
+    return {"ojo_d": centro("joint-r-eye"), "ojo_i": centro("joint-l-eye"),
+            "nariz": absoluto("nariz"), "menton": absoluto("menton_abajo"),
+            "comisura_d": labios[labios[:, 0].argmin()], "comisura_i": labios[labios[:, 0].argmax()]}
+
+
+def rostro_en_referencia(quien, angulo=12.0, elevacion=0.0, distancia=0.8, puntos=None):
+    """Dónde caen nuestros puntos de la cara (los de REFERENCIAS[quien]["rostro"],
+    o "puntos": {nombre: punto o arreglo N x 3}) en el recuadro ROSTRO, vistos
+    con la cámara de retrato y alineados por los ojos. Sin renderizar: sirve
+    para ajustar. Devuelve números complejos (x + y·i, en píxeles)."""
+    camara = _camara_rostro(quien, angulo, elevacion, distancia)
+    proyeccion = np.array(camara.calc_matrix_camera(bpy.context.evaluated_depsgraph_get(), x=100, y=100))
+    matriz = proyeccion @ np.array(camara.matrix_world.inverted())
+    puntos = puntos or puntos_rostro(quien)
+
+    def proyectar(p):
+        p = np.atleast_2d(np.asarray(p, dtype=float))
+        h = np.column_stack([p, np.ones(len(p))]) @ matriz.T
+        return (h[:, 0] / h[:, 3] + 1) / 2 + 1j * (1 - (h[:, 1] / h[:, 3] + 1) / 2)
+
+    en_imagen = {n: proyectar(p) for n, p in puntos.items()}
+    ref = {k: complex(*v) for k, v in REFERENCIAS[quien]["rostro"].items()}
+    k = (ref["ojo_i"] - ref["ojo_d"]) / (en_imagen["ojo_i"][0] - en_imagen["ojo_d"][0])
+    return {n: (z - en_imagen["ojo_d"][0]) * k + ref["ojo_d"] for n, z in en_imagen.items()}
+
+
+def comparar_rostro(quien, angulos=(12, 16, 20, 24, 28, 32), elevaciones=(-8, -4, 0, 4)):
+    """Distancia (px del recuadro ROSTRO; entre los ojos hay ~112 px, unos
+    61 mm) de cada punto nuestro al de la referencia, y del contorno de la
+    mandíbula del lado lejano ("contorno_<fila>": (dx, 0)), con el giro y la
+    altura de la cámara que mejor coinciden. Devuelve (giro, elevación,
+    {punto: (dx, dy)}, error medio)."""
+    puntos = puntos_rostro(quien)
+    ref = REFERENCIAS[quien]["rostro"]
+    cuerpo = bpy.data.objects[quien.capitalize()]
+    P = _posiciones_np(cuerpo).astype(float)
+    piel = _grupo(cuerpo, "body")
+    # Vértices y puntos a 1/3 y 2/3 de cada arista: con los vértices solos, el
+    # borde salía dentado (filas sin ningún punto cerca del contorno).
+    aristas = np.array([tuple(e.vertices) for e in cuerpo.data.edges])
+    aristas = aristas[piel[aristas[:, 0]] & piel[aristas[:, 1]]]
+    a, b = P[aristas[:, 0]], P[aristas[:, 1]]
+    P = np.concatenate([P[piel], a + (b - a) / 3, a + 2 * (b - a) / 3])
+    ojo = puntos["ojo_d"][2]
+    cara = P[(P[:, 2] > puntos["menton"][2] - 0.005) & (P[:, 2] < ojo) & (P[:, 1] < puntos["ojo_d"][1] + 0.06)]
+    mejor = None
+    for angulo in angulos:
+        for elevacion in elevaciones:
+            nuestro = rostro_en_referencia(quien, angulo, elevacion, puntos=dict(puntos, cara=cara))
+            dif = {k: ((nuestro[k][0] - complex(*ref[k])).real, (nuestro[k][0] - complex(*ref[k])).imag)
+                   for k in ref if not k.startswith("ojo")}
+            borde = nuestro["cara"]
+            for fila, x in REFERENCIAS[quien]["contorno"]:
+                cerca = borde[np.abs(borde.imag - fila) < 3]
+                dif[f"contorno_{fila}"] = ((cerca.real.max() if len(cerca) else x + 30) - x, 0.0)
+            error = float(np.sqrt(np.mean([x * x + y * y for x, y in dif.values()])))
+            if mejor is None or error < mejor[3]:
+                mejor = (angulo, elevacion, dif, error)
+    return mejor
+
+
+def superponer_rostro(quien, ruta, recorte, ojos_ref, angulo=33.0, elevacion=0.0, distancia=0.8, tamano=600):
+    """Nuestra cara (sin los mechones sueltos) superpuesta al 50 % sobre el
+    recorte de la referencia ("recorte": ruta), alineada por los centros de
+    los ojos ("ojos_ref": ((x, y) del derecho, (x, y) del izquierdo) en píxeles
+    del recorte). Así se ve qué queda corrido: mentón, boca, nariz, contorno.
+    Devuelve dónde caen nuestros puntos en el recorte."""
+    from bpy_extras.object_utils import world_to_camera_view
+    escena = bpy.context.scene
+    camara = _camara_rostro(quien, angulo, elevacion, distancia)
+    escena.render.resolution_x = escena.render.resolution_y = tamano
+    sueltos = [o for o in bpy.data.objects if o.name.split(".")[-1] in ("mechones", "flequillo")]
+    pelo = [o for o in bpy.data.objects if o.name.split(".")[-1] in PELO]
+    try:
+        for o in sueltos:
+            o.hide_render = True
+        escena.render.filepath = ruta.replace(".png", "_nuestro.png")
+        bpy.ops.render.render(write_still=True)
+        # Sin nada de pelo, para el contorno de la cabeza y la cara.
+        for o in pelo:
+            o.hide_render = True
+        escena.render.filepath = ruta.replace(".png", "_pelada.png")
+        bpy.ops.render.render(write_still=True)
+    finally:
+        for o in sueltos + pelo:
+            o.hide_render = False
+    nuestro = leer(ruta.replace(".png", "_nuestro.png"))
+    pelada = leer(escena.render.filepath)
+    fondo = pelada[2, 2, :3]
+    silueta = np.abs(pelada[..., :3] - fondo).max(axis=-1) > 0.03
+    puntos = puntos_rostro(quien)
+    en_imagen = {}
+    for nombre, p in puntos.items():
+        u = world_to_camera_view(escena, camara, Vector(p))
+        en_imagen[nombre] = np.array([u.x * tamano, (1 - u.y) * tamano])
+    # Semejanza (escala, giro, traslado) que lleva nuestros ojos a los de la referencia.
+    a0, a1 = en_imagen["ojo_d"], en_imagen["ojo_i"]
+    b0, b1 = (np.array(o, dtype=float) for o in ojos_ref)
+    za, zb = complex(*(a1 - a0)), complex(*(b1 - b0))
+    k = zb / za
+
+    def llevar(p):
+        z = (complex(*(p - a0))) * k + complex(*b0)
+        return np.array([z.real, z.imag])
+
+    ref = leer(recorte)
+    alto, ancho = ref.shape[:2]
+    ys, xs = np.mgrid[0:alto, 0:ancho]
+    z = ((xs - b0[0]) + 1j * (ys - b0[1])) / k + complex(*a0)
+    u = np.clip(np.round(z.real).astype(int), 0, tamano - 1)
+    v = np.clip(np.round(z.imag).astype(int), 0, tamano - 1)
+    mezcla = ref.copy()
+    mezcla[..., :3] = 0.5 * ref[..., :3] + 0.5 * nuestro[v, u, :3]
+    # Nuestro contorno (sin pelo), en celeste sobre la referencia.
+    adentro = silueta[v, u]
+    borde = adentro & ~(np.roll(adentro, 1, 0) & np.roll(adentro, -1, 0) & np.roll(adentro, 1, 1) & np.roll(adentro, -1, 1))
+    contorno = ref.copy()
+    contorno[borde, :3] = (0.2, 1.0, 1.0)
+    escribir(fila([contorno, mezcla, nuestro[v, u]]), ruta)
+    return {n: llevar(p).round(1) for n, p in en_imagen.items()}
 
 
 def _render_godot(ruta):
