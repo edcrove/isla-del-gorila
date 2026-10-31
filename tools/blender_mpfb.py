@@ -184,8 +184,10 @@ PERSONAJES = {
                 "filtro": "_raices_costados", "nombre": "costados", "semilla": 6, "pegado": 0.12,
             },
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 200, "largo": (0.18, 0.24),
-                "ancho": 0.02, "volumen": 0.12, "ondas": 1.0, "peinado": "_peinado_atras",
+                # Arriba, pelo denso y con algo de volumen, como en la referencia
+                # (con 200 tarjetas se veía el casquete claro en la frente).
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 340, "largo": (0.18, 0.24),
+                "ancho": 0.02, "volumen": 0.16, "ondas": 1.0, "peinado": "_peinado_atras",
                 "filtro": "_raices_copete", "nombre": "copete", "semilla": 4, "pegado": 0.12,
             },
             {
