@@ -51,7 +51,7 @@ PERSONAJES = {
         # músculo marcado sobre poca grasa.
         "medidas": {
             "altura": 173, "hombros_biacromial": 37.5, "busto": 100, "bajo_busto": 75, "cintura": 66,
-            "cadera": 104, "brazo": 26.5, "muslo": 58, "pantorrilla": 34.5, "entrepierna": 80.5,
+            "cadera": 104, "brazo": 27.5, "muslo": 58, "pantorrilla": 34.5, "entrepierna": 80.5,
         },
         # Como en la referencia: espalda en V hacia una cintura fina, vientre
         # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
@@ -61,9 +61,9 @@ PERSONAJES = {
             # (ajustar_medidas, por mínimos cuadrados sobre la malla real).
             # (El bajo busto no se ajusta: el pliegue cambia con la forma del
             # busto, la medida salta y el ajuste divergía; queda en ~75.)
-            "measure-bust-circ-decr": 0.17, "measure-waist-circ-incr": 0.078, "measure-hips-circ-incr": 0.256,
-            "measure-shoulder-dist-decr": 0.082, "measure-upperarm-circ-decr": 0.405,
-            "measure-thigh-circ-decr": 0.627, "measure-calf-circ-decr": 0.525,
+            "measure-bust-circ-decr": 0.17, "measure-waist-circ-incr": 0.078, "measure-hips-circ-incr": 0.262,
+            "measure-shoulder-dist-decr": 0.082, "measure-upperarm-circ-decr": 0.269,
+            "measure-thigh-circ-decr": 0.644, "measure-calf-circ-decr": 0.525,
             "measure-upperleg-height-incr": 0.055,
             "breast-trans-up": 1.0, "breast-volume-vert-up": 0.4,
             "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.25,
@@ -81,10 +81,11 @@ PERSONAJES = {
             # Cuello largo y fino, como en la referencia.
             "measure-neck-height-incr": 0.5, "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.3,
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
-            # gruesos que en la referencia (vista ESPALDA).
-            "l-lowerarm-muscle-incr": 0.15, "r-lowerarm-muscle-incr": 0.15,
-            "l-lowerarm-scale-horiz-decr": 0.25, "r-lowerarm-scale-horiz-decr": 0.25,
-            "l-lowerarm-scale-depth-decr": 0.15, "r-lowerarm-scale-depth-decr": 0.15,
+            # gruesos que en la referencia (vista ESPALDA). (Con scale-horiz-decr
+            # 0.25, brazo 26,5 y depth-decr 0.15 se pasaron: se veían flacos.)
+            "l-lowerarm-muscle-incr": 0.25, "r-lowerarm-muscle-incr": 0.25,
+            "l-lowerarm-scale-horiz-decr": 0.1, "r-lowerarm-scale-horiz-decr": 0.1,
+            "l-lowerarm-scale-depth-decr": 0.05, "r-lowerarm-scale-depth-decr": 0.05,
             "torso-muscle-dorsi-incr": 0.5, "torso-muscle-pectoral-incr": 0.3,
             # La cara del recuadro ROSTRO: ovalada y algo larga, pómulos altos y
             # marcados, mandíbula que se angosta hacia un mentón definido, ojos
@@ -97,10 +98,12 @@ PERSONAJES = {
             # Cara más corta y ancha que la primera versión (se veía larga y
             # angosta junto al recuadro ROSTRO): frente más baja, mandíbula y
             # mentón más anchos, nariz más corta con la punta más llena.
-            "head-oval": 0.45, "head-scale-horiz-incr": 0.3, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
+            # (Con head-scale-horiz-incr 0.3 la cara se veía ancha y plana de
+            # frente: la de la referencia es un óvalo angosto.)
+            "head-oval": 0.45, "head-scale-horiz-decr": 0.25, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
             # Pómulos marcados y sin cachetes (con head-fat-decr 0.15 y
             # cheek-volume 0.4 la cara se veía redonda y aniñada).
-            "head-fat-decr": 0.45, "forehead-scale-vert-decr": 0.5,
+            "head-fat-decr": 0.8, "forehead-scale-vert-decr": 0.5,
             # Cejas rectas, apenas bajas en el medio: mirada decidida, como en el
             # recuadro ROSTRO. (Con eyebrows-angle-up la expresión era de
             # preocupación; angle-down se veía enojada antes de bajar el párpado.)
@@ -116,11 +119,16 @@ PERSONAJES = {
             # Nariz recta y fina (más ancha en la base, se veía tosca).
             "nose-point-width-decr": 0.6, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
             "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3,
-            "l-cheek-bones-incr": 0.85, "r-cheek-bones-incr": 0.85, "l-cheek-volume-incr": 0.1, "r-cheek-volume-incr": 0.1,
+            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-incr": 0.1, "r-cheek-volume-incr": 0.1,
             # Labios llenos pero definidos (con 0.7/0.8 se veían hinchados).
             "mouth-upperlip-volume-incr": 0.45, "mouth-lowerlip-volume-incr": 0.45, "mouth-cupidsbow-incr": 0.5,
             "mouth-scale-horiz-incr": 0.45,
-            "chin-prominent-incr": 0.25, "chin-width-incr": 0.15, "chin-bones-incr": 0.6, "chin-height-decr": 0.2,
+            # Mandíbula larga y marcada, con el mentón adelante, debajo del
+            # labio de abajo, como en el perfil de la vista LADO (con el mentón
+            # de MakeHuman la mandíbula subía en diagonal hacia la oreja y el
+            # mentón quedaba atrás de los labios).
+            "chin-prominent-incr": 1.0, "chin-prognathism-incr": 1.0, "chin-jaw-drop-incr": 0.8,
+            "chin-width-incr": 0.15, "chin-bones-incr": 0.9, "chin-height-incr": 0.3, "mouth-trans-backward": 0.6,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).

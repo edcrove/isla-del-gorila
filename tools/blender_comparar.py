@@ -222,7 +222,7 @@ def reajustar(quien):
             ClothesService.fit_clothes_to_human(objeto, cuerpo)
 
 
-def variantes_cara(quien, ruta, lista, recorte_rostro, vistas=("tres_cuartos", "frente"), tamano=420, distancia=0.7):
+def variantes_cara(quien, ruta, lista, recorte_rostro, vistas=("tres_cuartos", "frente"), tamano=420, distancia=0.7, alto=0.06):
     """Una fila por variante: el recuadro ROSTRO de la referencia ("recorte_rostro":
     ruta de la imagen) y la cara en "vistas" (las de VISTAS_ROSTRO). lista: [targets].
     Los cambios de cara útiles son de 0.3 a 0.8: con 0.1–0.2 no se distinguen."""
@@ -233,7 +233,7 @@ def variantes_cara(quien, ruta, lista, recorte_rostro, vistas=("tres_cuartos", "
     camara.data.type = "PERSP"
     camara.data.lens = 85
     esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
-    centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0, 0.06))
+    centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0, alto))
     escena.render.resolution_x = escena.render.resolution_y = tamano
     filas = []
     for i, targets in enumerate(lista):
