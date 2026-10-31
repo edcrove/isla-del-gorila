@@ -33,9 +33,11 @@ REFERENCIAS = {
             "labio_sup": (1121.7, 166.7), "labio_inf": (1119.5, 173.3), "surco": (1115.8, 177.8),
             "menton_frente": (1116.2, 182.5), "menton_abajo": (1113.3, 187.5),
         },
-        # El recuadro ROSTRO (scratchpad: ref_valentina_rostro.png, 485 x 600)
-        # y sus puntos en píxeles, leídos a mano con zoom: centros de los ojos,
-        # punta de la nariz, comisuras y borde del mentón.
+        # El recuadro ROSTRO de la hoja (y0, y1, x0, x1), que recorte_rostro()
+        # lleva a 485 x 600, y sus puntos en píxeles de ese recorte, leídos a
+        # mano con zoom: centros de los ojos, punta de la nariz, comisuras y
+        # borde del mentón.
+        "recuadro_rostro": (25, 245, 1347, 1525),
         # La cara está girada unos 12° hacia su derecha. Ver rostro_en_referencia.
         "rostro": {
             "ojo_d": (261.7, 231.7), "ojo_i": (373.3, 240.0), "nariz": (350.0, 313.0),
@@ -453,6 +455,14 @@ def puntos_rostro(quien):
     return {"ojo_d": centro("joint-r-eye"), "ojo_i": centro("joint-l-eye"),
             "nariz": absoluto("nariz"), "menton": absoluto("menton_abajo"),
             "comisura_d": labios[labios[:, 0].argmin()], "comisura_i": labios[labios[:, 0].argmax()]}
+
+
+def recorte_rostro(quien, ruta):
+    """Escribe en "ruta" el recuadro ROSTRO de la hoja, a 600 px de alto: el
+    recorte en el que están los puntos de REFERENCIAS[quien]["rostro"]."""
+    y0, y1, x0, x1 = REFERENCIAS[quien]["recuadro_rostro"]
+    escribir(escalar(leer(REFERENCIAS[quien]["hoja"])[y0:y1, x0:x1], 600), ruta)
+    return ruta
 
 
 def rostro_en_referencia(quien, angulo=12.0, elevacion=0.0, distancia=0.8, puntos=None):

@@ -50,6 +50,7 @@ Macros live in `PERSONAJES[q]["macro"]`. Targets live in `PERSONAJES[q]["detalle
 | Brows | `eyebrows-trans-down` 0.6, `eyebrows-angle-down` 0.3 once the lid is heavy | `angle-up` reads worried; `angle-down` read angry only while the eyes were wide open |
 | Defined, adult face | `head-fat-decr` 0.45–0.8, `chin-bones-incr` 0.6–0.9, lips ≤ 0.45 volume | fat cheeks and lips at 0.7–0.8 looked childish and swollen. With a narrow, lean face, `cheek-volume` 0.25 keeps it from looking bony and masculine |
 | Narrower face | `head-scale-horiz-decr` 0.25, `cheek-bones` ≤ 0.6, `nose-scale-horiz-decr` 0.2, `mouth-scale-horiz` ≤ 0.25 | `head-scale-horiz-incr` read wide and flat from the front |
+| Face (current Valentina) | see the commented block in `PERSONAJES["valentina"]["detalles"]` | Chosen from a parallel search (§7): `head-age-decr` 0.7 and `head-invertedtriangular` 0.3 for the shape, no `cheek-bones`, larger and more open eyes, thin upper lip with a marked bow |
 | Head pitch | `head-angle-in` 0.5 | The MakeHuman head looks about 9° higher than the sheet (ear–nasion line), so the face slants: forehead back, chin forward. At 1.0 she looked down from the front |
 | Lower face (fitted) | `chin-prominent-incr` 0.7, `chin-prognathism-decr` 0.2, `chin-height-decr` 0.4, `chin-width-decr` 0.3, `mouth-scale-horiz-decr` 0.4, `mouth-trans-backward` 0.2, `head-fat-decr` 1.0 | Fitted with `ajustar_perfil`. Prognathism and prominent at 1.0 (chosen by eye to "bring the jaw forward") pushed the chin 2 cm past the reference and made the jaw square |
 
@@ -145,7 +146,28 @@ the face still read long. Measure instead (`tools/blender_comparar.py`):
   Look at every fitted variant, cap targets known to look bad, and prefer a
   moderate variant with slightly more error.
 
-## 7. Face checks
+## 7. Parallel search with agents
+
+When the user asks to try several approaches at once, give each agent its
+own headless Blender and its own project root, and judge them all the same
+way:
+
+- `ISLA_RAIZ=<root> blender -b --python tools/blender_juez.py -- cambios.json out/`
+  builds with target changes and writes `puntaje.json` (profile and ROSTRO
+  error combined in mm), `hoja.png` and `superpuesta.png`. Headless Blender
+  does not enable MPFB by itself; the judge does it without saving prefs.
+- `crear()` writes textures under `ISLA_RAIZ`. Give each agent a root with a
+  copy of `assets/modelos/personajes_realistas` and symlinks to
+  `arte-concepto` and `assets/texturas`. Never let agents use the live
+  Blender (MCP) or Godot, or edit the repo.
+- 3 agents fit in 16 GB next to the live Blender. Give them distinct
+  strategies; on 2026-10-31 these were head shape (4.08 mm), features and
+  expression (4.17 mm) and broad numeric fitting (4.56 mm, the worst), from
+  4.77 mm. Shape and features touch different targets, so combining the two
+  best gave 3.83 mm and looked better than either. Always look at the
+  results: one agent's eyes scored well but looked doll-like.
+
+## 8. Face checks
 
 - Compare against the reference's face crop in the same view. The ROSTRO crop
   is a 3/4 with the face turned to image right, which is `VISTAS_ROSTRO["tres_cuartos"]`.
