@@ -118,17 +118,21 @@ PERSONAJES = {
             "l-eye-height2-decr": 0.55, "r-eye-height2-decr": 0.55,
             # Nariz recta y fina (más ancha en la base, se veía tosca).
             "nose-point-width-decr": 0.6, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
-            "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3,
-            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-incr": 0.1, "r-cheek-volume-incr": 0.1,
+            "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3, "nose-scale-horiz-decr": 0.2,
+            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6,
+            # Algo de mejilla junto a la boca: con la cara angosta y sin grasa,
+            # sin ella se veía huesuda y masculina.
+            "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25,
             # Labios llenos pero definidos (con 0.7/0.8 se veían hinchados).
             "mouth-upperlip-volume-incr": 0.45, "mouth-lowerlip-volume-incr": 0.45, "mouth-cupidsbow-incr": 0.5,
-            "mouth-scale-horiz-incr": 0.45,
+            "mouth-scale-horiz-incr": 0.25,
             # Mandíbula larga y marcada, con el mentón adelante, debajo del
             # labio de abajo, como en el perfil de la vista LADO (con el mentón
             # de MakeHuman la mandíbula subía en diagonal hacia la oreja y el
-            # mentón quedaba atrás de los labios).
-            "chin-prominent-incr": 1.0, "chin-prognathism-incr": 1.0, "chin-jaw-drop-incr": 0.8,
-            "chin-width-incr": 0.15, "chin-bones-incr": 0.9, "chin-height-incr": 0.3, "mouth-trans-backward": 0.6,
+            # mentón quedaba atrás de los labios). (Con chin-height-incr 0.3 y
+            # jaw-drop 0.8 la cara se veía larga y masculina.)
+            "chin-prominent-incr": 1.0, "chin-prognathism-incr": 1.0, "chin-jaw-drop-incr": 0.6,
+            "chin-width-incr": 0.15, "chin-bones-incr": 0.9, "chin-height-incr": 0.1, "mouth-trans-backward": 0.6,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
@@ -152,6 +156,12 @@ PERSONAJES = {
         # tostados, codos rojizos, interior de los brazos más claro y pecas en
         # los hombros, como en la referencia.
         "musculos_y_tono": {"musculos": 1.7, "sol": 1.0, "codos": 1.0, "pecas_hombros": 0.5},
+        # Luces y sombras de la cara pintadas según su forma (lo que sobresale,
+        # más claro), como en el recuadro ROSTRO: pareja, se veía plana.
+        "modelado_cara": 1.5,
+        # Tierra en manchas (más en antebrazos, codos y hombros) y raspones
+        # finos en los brazos, como en la referencia.
+        "tierra": {"tierra": 1.0, "raspones": 12},
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
         "musculos_geometria": 2.5,
         # La cabeza de la referencia mide 1/7 de la altura (estilizada); la de
@@ -436,6 +446,10 @@ def crear(quien):
         _ceja_pintada(cuerpo, **datos["ceja_pintada"])
     if "musculos_y_tono" in datos:
         _musculos_y_tono(cuerpo, **datos["musculos_y_tono"])
+    if "modelado_cara" in datos:
+        _modelado_cara(cuerpo, datos["modelado_cara"])
+    if "tierra" in datos:
+        _tierra_y_raspones(cuerpo, **datos["tierra"])
     _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22))
     _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55))
     if datos.get("escote_abierto"):
@@ -1497,6 +1511,135 @@ def _musculos_y_tono(cuerpo, musculos=1.0, sol=1.0, codos=1.0, pecas_hombros=0.0
         puntos = suavizar((azar.random((alto, ancho)) < 0.004).astype(np.float32), 2)
         hombros = asoleado * np.clip((P[..., 2] - 1.25) / 0.1, 0, 1)
         px[..., :3] *= (1.0 - np.clip(puntos * 4.0, 0, 1) * hombros * pecas_hombros * azar.uniform(0.4, 1.0, (alto, ancho)))[..., None]
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+
+
+def _normales_y_pliegues(cuerpo, pasos=40):
+    """Por vértice (en reposo): posición, normal y cuánto sobresale (+) o se
+    hunde (-) respecto de la superficie suavizada "pasos" veces (m): los
+    pómulos, el puente de la nariz y el mentón salen; las cuencas, los costados
+    de la nariz y debajo de los pómulos se hunden."""
+    posiciones = np.array([tuple(p) for p in _posiciones(cuerpo)], dtype=np.float32)
+    bm = bmesh.new()
+    bm.from_mesh(cuerpo.data)
+    bm.verts.ensure_lookup_table()
+    inversa = cuerpo.matrix_world.inverted()
+    for v, p in zip(bm.verts, posiciones):
+        v.co = inversa @ Vector(p)
+    bm.normal_update()
+    normales = np.array([tuple((cuerpo.matrix_world.to_3x3() @ v.normal).normalized()) for v in bm.verts], dtype=np.float32)
+    bm.free()
+    aristas = np.array([tuple(e.vertices) for e in cuerpo.data.edges])
+    grado = np.bincount(aristas.ravel(), minlength=len(posiciones)).astype(np.float32)[:, None]
+    suave = posiciones.copy()
+    for _ in range(pasos):
+        suma = np.zeros_like(suave)
+        np.add.at(suma, aristas[:, 0], suave[aristas[:, 1]])
+        np.add.at(suma, aristas[:, 1], suave[aristas[:, 0]])
+        suave = np.where(grado > 0, suma / np.maximum(grado, 1), suave)
+    return posiciones, normales, np.einsum("ij,ij->i", posiciones - suave, normales)
+
+
+def _modelado_cara(cuerpo, fuerza=1.0, z_cuello=1.49):
+    """Luces y sombras de la cara en la textura, como en el recuadro ROSTRO:
+    con la piel pareja de MakeHuman la cara se veía plana, de muñeca. Lo que
+    sobresale (pómulos, puente de la nariz, frente, mentón) se aclara; lo
+    hundido (debajo de los pómulos, costados de la nariz, sienes, debajo del
+    labio) y lo que mira hacia abajo (debajo de la mandíbula y de la nariz) se
+    oscurece. Más suave en el cuello y nada debajo de "z_cuello" - 0.1."""
+    posiciones, normales, pliegue = _normales_y_pliegues(cuerpo)
+    hay, mapa = _mapa_de_vertices(cuerpo, np.column_stack([posiciones, normales, pliegue]), z_cuello - 0.12)
+    P, N, H = mapa[..., :3], mapa[..., 3:6], mapa[..., 6]
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    alto, ancho = hay.shape
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    # 1 en la cabeza, 0.5 en el cuello, nada en el pecho.
+    zona = (0.5 * np.clip((P[..., 2] - z_cuello + 0.1) / 0.05, 0, 1) + 0.5 * np.clip((P[..., 2] - z_cuello) / 0.05, 0, 1)) * hay
+    forma = np.clip(H / 0.004, -1.0, 1.0)
+    luz = np.where(forma > 0, 0.06 * forma, 0.13 * forma)
+    abajo = np.clip((-N[..., 2] - 0.25) / 0.5, 0, 1)
+    luz -= 0.08 * abajo
+    px[..., :3] *= (1.0 + fuerza * luz * zona)[..., None]
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+
+
+def _ruido_3d(P, longitudes, semilla):
+    """Ruido parejo en el espacio (sin costuras entre las islas de la textura):
+    valores al azar en una grilla de cada una de las "longitudes" (m),
+    interpolados suave. Media 0, desvío 1. (Con sumas de ondas salían rayas.)"""
+    azar = np.random.default_rng(semilla)
+    total = np.zeros(P.shape[:-1], dtype=np.float32)
+    minimo = P.reshape(-1, 3).min(axis=0) - 0.01
+    for largo in longitudes:
+        g = (P - minimo) / largo + azar.uniform(0, 1, 3).astype(np.float32)
+        i0 = np.floor(g).astype(np.int32)
+        f = g - i0
+        f = f * f * (3 - 2 * f)
+        grilla = azar.random(tuple(i0.reshape(-1, 3).max(axis=0) + 2)).astype(np.float32)
+        capa = np.zeros_like(total)
+        for dx in (0, 1):
+            for dy in (0, 1):
+                for dz in (0, 1):
+                    peso = ((f[..., 0] if dx else 1 - f[..., 0]) * (f[..., 1] if dy else 1 - f[..., 1])
+                            * (f[..., 2] if dz else 1 - f[..., 2]))
+                    capa += peso * grilla[i0[..., 0] + dx, i0[..., 1] + dy, i0[..., 2] + dz]
+        total += capa * largo ** 0.5
+    return (total - total.mean()) / (total.std() + 1e-6)
+
+
+def _tierra_y_raspones(cuerpo, tierra=1.0, raspones=12, semilla=21, z_cuello=1.49):
+    """Como en la referencia: piel con tierra y polvo en manchas (más en los
+    antebrazos, los codos y los hombros; apenas en la cara) y raspones finos
+    en los brazos. Todo en 3D: las manchas no se cortan en las costuras."""
+    esqueleto = cuerpo.find_armature()
+    huesos = {b.name: (esqueleto.matrix_world @ b.head_local, esqueleto.matrix_world @ b.tail_local) for b in esqueleto.data.bones}
+    posiciones = np.array([tuple(p) for p in _posiciones(cuerpo)], dtype=np.float32)
+    hay, P = _mapa_de_vertices(cuerpo, posiciones)
+    Q = P.copy()
+    Q[..., 0] = np.abs(Q[..., 0])
+    _, (t, phi, brazo), (t2, phi2, antebrazo) = _relieve_muscular(Q, huesos)
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    alto, ancho = hay.shape
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    cara = np.clip((P[..., 2] - z_cuello) / 0.03, 0, 1)
+    donde = 0.4 + 0.4 * brazo + 0.9 * antebrazo - 0.2 * cara
+    codo = np.array(tuple(huesos["lowerarm_l"][0]), dtype=np.float32)
+    donde += 0.5 * np.exp(-(np.linalg.norm(Q - codo, axis=-1) / 0.05) ** 2)
+    # Manchas sueltas (un cuarto de la piel): pareja, la tierra se veía como bronceado.
+    manchas = np.clip((_ruido_3d(P, (0.02, 0.05, 0.12), semilla) - 0.6) / 0.7, 0, 1)
+    polvo = np.clip(_ruido_3d(P, (0.01, 0.025), semilla + 1) * 0.5 + 0.5, 0, 1)
+    cantidad = np.clip(tierra * np.minimum(donde, 1.2) * (0.55 * manchas + 0.08 * polvo), 0, 0.6) * hay
+    color = np.array((0.36, 0.27, 0.19), dtype=np.float32)
+    # Multiplica (oscurece y lleva al marrón), sin tapar la piel.
+    px[..., :3] *= (1.0 - cantidad[..., None] * (1.0 - color / 0.62))
+    # Raspones: rayas finas rojizas en los brazos, con algo de largo y curva.
+    azar = np.random.default_rng(semilla + 2)
+    granos = 0.6 + 0.4 * np.clip(_ruido_3d(P, (0.004,), semilla + 3) * 0.5 + 0.5, 0, 1)
+    for _ in range(raspones):
+        hueso = azar.choice(["upperarm_l", "lowerarm_l", "upperarm_r", "lowerarm_r"])
+        cabeza, cola = (np.array(tuple(x), dtype=np.float32) for x in huesos[hueso])
+        lado = 1.0 if hueso.endswith("_l") else -1.0
+        tt, ff, rr = _coordenadas_hueso(Q, huesos, hueso.replace("_r", "_l"))
+        # Solo sobre ese brazo (lejos del eje, el ángulo alrededor no tiene sentido).
+        mios = hay & (P[..., 0] * lado > 0.05) & (rr < 0.07) & (tt > 0.05) & (tt < 0.95)
+        t0, f0 = azar.uniform(0.25, 0.85), azar.uniform(20, 200)
+        largo, angulo = azar.uniform(0.015, 0.045), np.radians(azar.uniform(-50, 50))
+        # En el plano (a lo largo del hueso, alrededor), en metros.
+        largo_hueso = float(np.linalg.norm(cola - cabeza))
+        u = (tt - t0) * largo_hueso
+        v = np.radians((ff - f0 + 180) % 360 - 180) * np.maximum(rr, 0.02)
+        a = u * np.cos(angulo) + v * np.sin(angulo)
+        b = -u * np.sin(angulo) + v * np.cos(angulo) + 2.0 * (a / largo) ** 2 * 0.004
+        ancho_raya = azar.uniform(0.0008, 0.0016)
+        raya = np.exp(-(b / ancho_raya) ** 2) * np.clip(1 - (2 * a / largo) ** 2, 0, 1) * mios
+        raya *= granos
+        halo = np.exp(-(b / (ancho_raya * 4)) ** 2) * np.clip(1 - (2 * a / largo) ** 2, 0, 1) * mios
+        px[..., :3] *= (1.0 - 0.1 * halo[..., None] * np.array((0.2, 0.6, 0.6), dtype=np.float32))
+        px[..., :3] = px[..., :3] * (1 - 0.7 * raya[..., None]) + np.array((0.36, 0.13, 0.1), dtype=np.float32) * 0.7 * raya[..., None]
     nodo.image.pixels = np.clip(px, 0, 1).ravel()
     nodo.image.save()
 
