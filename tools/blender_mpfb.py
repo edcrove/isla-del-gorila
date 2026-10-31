@@ -97,24 +97,30 @@ PERSONAJES = {
             # Cara más corta y ancha que la primera versión (se veía larga y
             # angosta junto al recuadro ROSTRO): frente más baja, mandíbula y
             # mentón más anchos, nariz más corta con la punta más llena.
-            "head-oval": 0.45, "head-scale-horiz-incr": 0.45, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
-            "head-fat-decr": 0.15, "forehead-scale-vert-decr": 0.5,
-            # (Con eyebrows-angle-up 0.5 y el párpado pesado, la expresión era de
-            # preocupación: el ángulo queda apenas levantado.)
-            "eyebrows-trans-down": 0.6, "eyebrows-trans-forward": 0.3, "eyebrows-angle-up": 0.2,
-            # Ojos almendrados con el párpado pesado (con eye-scale 0.5 la
-            # mirada quedaba fija, de ojos muy abiertos).
-            "l-eye-eyefold-down": 0.6, "r-eye-eyefold-down": 0.6, "l-eye-scale-incr": 0.2, "r-eye-scale-incr": 0.2,
+            "head-oval": 0.45, "head-scale-horiz-incr": 0.3, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
+            # Pómulos marcados y sin cachetes (con head-fat-decr 0.15 y
+            # cheek-volume 0.4 la cara se veía redonda y aniñada).
+            "head-fat-decr": 0.45, "forehead-scale-vert-decr": 0.5,
+            # Cejas rectas, apenas bajas en el medio: mirada decidida, como en el
+            # recuadro ROSTRO. (Con eyebrows-angle-up la expresión era de
+            # preocupación; angle-down se veía enojada antes de bajar el párpado.)
+            "eyebrows-trans-down": 0.6, "eyebrows-trans-forward": 0.3, "eyebrows-angle-down": 0.3,
+            # Ojos almendrados con la comisura de afuera levantada y el párpado
+            # pesado (con eye-scale 0.5 la mirada quedaba fija; con 0.2 y el
+            # párpado en 0.6, los ojos se veían chicos y caídos, tristes).
+            "l-eye-eyefold-down": 0.45, "r-eye-eyefold-down": 0.45, "l-eye-scale-incr": 0.35, "r-eye-scale-incr": 0.35,
+            "l-eye-corner1-up": 0.6, "r-eye-corner1-up": 0.6,
             # El párpado de arriba tapa el borde del iris (sin esto se veía
             # blanco arriba: mirada de sorpresa).
             "l-eye-height2-decr": 0.55, "r-eye-height2-decr": 0.55,
-            "nose-point-width-decr": 0.3, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
+            # Nariz recta y fina (más ancha en la base, se veía tosca).
+            "nose-point-width-decr": 0.6, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
             "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3,
-            "nose-scale-horiz-incr": 0.2, "nose-volume-incr": 0.2,
-            "l-cheek-bones-incr": 0.85, "r-cheek-bones-incr": 0.85, "l-cheek-volume-incr": 0.4, "r-cheek-volume-incr": 0.4,
-            "mouth-upperlip-volume-incr": 0.7, "mouth-lowerlip-volume-incr": 0.8, "mouth-cupidsbow-incr": 0.5,
-            "mouth-scale-horiz-incr": 0.3,
-            "chin-prominent-incr": 0.25, "chin-width-incr": 0.4, "chin-bones-incr": 0.4, "chin-height-decr": 0.2,
+            "l-cheek-bones-incr": 0.85, "r-cheek-bones-incr": 0.85, "l-cheek-volume-incr": 0.1, "r-cheek-volume-incr": 0.1,
+            # Labios llenos pero definidos (con 0.7/0.8 se veían hinchados).
+            "mouth-upperlip-volume-incr": 0.45, "mouth-lowerlip-volume-incr": 0.45, "mouth-cupidsbow-incr": 0.5,
+            "mouth-scale-horiz-incr": 0.45,
+            "chin-prominent-incr": 0.25, "chin-width-incr": 0.15, "chin-bones-incr": 0.6, "chin-height-decr": 0.2,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
@@ -148,7 +154,9 @@ PERSONAJES = {
         "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
         # Cejas castaño oscuro llenas y casi rectas, como en el recuadro ROSTRO.
         # (Con opacidad 0.75 y arco se veían pesadas, con el ceño fruncido.)
-        "ceja_pintada": {"color": (0.13, 0.088, 0.064), "grosor": (0.0052, 0.0019), "opacidad": 0.68, "arco": 0.1},
+        # ("arco" va en metros: con 0.1 la ceja se estiraba hasta el nacimiento
+        # del pelo, dos líneas finas cruzando la frente.)
+        "ceja_pintada": {"color": (0.13, 0.088, 0.064), "grosor": (0.0052, 0.0019), "opacidad": 0.68, "arco": 0.003},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -2832,9 +2840,10 @@ def _raices_raya(raiz, centro):
 
 
 def _peinado_cortina(raiz, centro):
-    """Desde la raya hacia el costado y abajo, sobre la sien."""
+    """Desde la raya hacia el costado y atrás, sobre la sien. (Hacia abajo,
+    los mechones finos cruzaban la frente como dos líneas.)"""
     lado = 1.0 if raiz.x > 0.012 else -1.0
-    return Vector((lado * 0.9, -0.15, -0.45)), 0.85
+    return Vector((lado * 1.0, 0.25, -0.3)), 0.85
 
 
 def _peinado_mechones(raiz, centro):

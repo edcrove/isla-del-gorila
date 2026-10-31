@@ -38,7 +38,7 @@ slope) → `_rugosidad_piel`. Each pass reads the texture the previous one left.
 | Muscles (`musculos_y_tono`) | `musculos` 1.7, plus `musculos_geometria` for the shape | The normal map alone is invisible under frontal light: grooves are also darkened 7 %. See character-likeness §4 |
 | Sun / tone | sun on shoulders, upper back and arm tops; reddish elbows; inner arm +6 %; shoulder freckles | Limit body passes below the neck (z < 1.49 for Valentina), or they repaint the calibrated face |
 | Wrinkles (`arrugas`) | grooves 0 for young characters; eye sockets 0.6; eyelid desaturation 0.8 | The female skin ships orange eyeshadow and a painted copper brow: neutralise both. Strong groove relief gives white specular lines in Godot |
-| Brows (`ceja_pintada`) | full dark brow painted under the sparse brow mesh, opacity about 0.68, small arch | Opacity 0.75 plus an arch looked heavy and frowning |
+| Brows (`ceja_pintada`) | full dark brow painted under the sparse brow mesh, opacity about 0.68, `arco` 0.003 | `arco` is in **metres**: 0.1 stretched the brow up to the hairline as two thin lines across the forehead. Opacity 0.75 plus an arch looked heavy and frowning |
 | Beard (`barba`) | per-vertex signed distance to the beard edge, strand noise smeared along the face, strand relief in the normal map | No beard asset exists: it is painted |
 | Roughness (`rugosidad_piel`) | base 0.64 (woman), 0.55 (man) | 0.55 on her forehead looked like plastic under studio light |
 
@@ -53,6 +53,12 @@ slope) → `_rugosidad_piel`. Each pass reads the texture the previous one left.
   others, or they shimmer. Normal maps also need `normal_map=1`.
 - A full reimport of every texture takes about 25 min. Never `git stash`
   `.import` changes casually: it invalidates the cache.
+
+Units: every `PERSONAJES` option for a skin pass is in metres or 0–1, and the
+comment next to it says which. When an artefact appears after a parameter
+change, rebuild with the old value in memory (`PERSONAJES[q][...] = ...`)
+before suspecting the geometry, and diff against the texture from an earlier
+commit (`git show <rev>:<path>`).
 
 ## Checking
 

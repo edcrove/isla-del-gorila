@@ -46,8 +46,9 @@ Macros live in `PERSONAJES[q]["macro"]`. Targets live in `PERSONAJES[q]["detalle
 | Long, slender neck | `measure-neck-height-incr` 0.5, `neck-scale-horiz-decr` 0.3, `measure-neck-circ-decr` 0.3 | |
 | Bigger or smaller head | `head-scale-vert/horiz/depth-incr` together | vertical alone makes the face long and gaunt |
 | Shorter, wider face | `head-scale-vert` down, `head-scale-horiz` up, `forehead-scale-vert-decr`, `nose-scale-vert-decr`, `chin-width-incr`, `chin-bones-incr` | |
-| Almond eyes, heavy lid | `*-eye-eyefold-down` 0.6, `*-eye-height2-decr` 0.55, `*-eye-scale-incr` ≤ 0.2 | eye-scale 0.5 gives a staring look |
-| Brows | `eyebrows-trans-down`, a small `eyebrows-angle-up` (≤ 0.2) | `angle-down` looks angry; `angle-up` 0.5 with a heavy lid looks worried |
+| Almond eyes, heavy lid | `*-eye-eyefold-down` 0.45, `*-eye-height2-decr` 0.55, `*-eye-scale-incr` 0.35, `*-eye-corner1-up` 0.6 (outer corner up) | eye-scale 0.5 gives a staring look; 0.2 plus eyefold 0.6 made small, droopy, sad eyes |
+| Brows | `eyebrows-trans-down` 0.6, `eyebrows-angle-down` 0.3 once the lid is heavy | `angle-up` reads worried; `angle-down` read angry only while the eyes were wide open |
+| Defined, adult face | `head-fat-decr` 0.45, `cheek-volume` ≤ 0.1, `chin-bones-incr` 0.6, lips ≤ 0.45 volume | fat cheeks and lips at 0.7–0.8 looked childish and swollen |
 
 Face targets are subtle: 0.1–0.2 cannot be seen in a 420 px render, and useful
 values are 0.3–0.8. When two variants look the same, make the step bigger
@@ -107,6 +108,8 @@ navel, linea semilunaris, obliques). The same field feeds three places:
 
 - Compare against the reference's face crop in the same view. The ROSTRO crop
   is a 3/4 with the face turned to image right, which is `VISTAS_ROSTRO["tres_cuartos"]`.
+- Frame faces large enough to judge: `variantes_cara(..., distancia=0.7)`
+  fills the frame. At the old 0.9 m, four variants looked the same.
 - `variantes_cara` re-fits eyes, brows, lashes and the base hair after each
   shape change (`ClothesService.fit_clothes_to_human`). Without it, the eyes
   float.
