@@ -166,6 +166,20 @@ way:
   4.77 mm. Shape and features touch different targets, so combining the two
   best gave 3.83 mm and looked better than either. Always look at the
   results: one agent's eyes scored well but looked doll-like.
+- Check the landmarks before a second round. On 2026-11-01 one agent found
+  profile points read off the hair or shadow instead of the skin edge; once
+  they were re-read on the skin edge, the ranking flipped. The skull-shape
+  winner (3.76 mm with the old points) fell to 3.43, and the local numeric
+  fit won (3.02 from 3.25). Re-judge every candidate after fixing points.
+- Options that are not targets (the painted brow, head scale) go in the
+  changes file as `"@<option>"` keys; the judge sets them on the character.
+- Take each part of a combination on its own. The painted brows helped, but
+  the same agent's eyelid and brow-angle targets moved the nasion and cost
+  0.17 mm in profile. Final: local fit + painted brows + cheek-bones-decr
+  0.15, 3.01 mm.
+- Three headless Blenders plus the live one pushed the load to 250 on 10
+  cores. Two judges at a time are enough. An agent that dies from a network
+  error (ENOTFOUND) keeps its context: resume it with SendMessage.
 
 ## 8. Face checks
 

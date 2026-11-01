@@ -93,18 +93,20 @@ PERSONAJES = {
             # arco marcado. Elegida entre tres búsquedas en paralelo (forma de
             # la cabeza, rasgos, ajuste numérico) con el mismo puntaje
             # (comparar_perfil y comparar_rostro de blender_comparar.py): la
-            # forma de una y los rasgos de otra, 4,8 -> 3,8 mm.
+            # forma de una y los rasgos de otra, 4,8 -> 3,8 mm. Una segunda
+            # ronda, con los puntos de la referencia releídos en el borde de la
+            # piel, la afinó con un ajuste numérico local: 3,25 -> 3,0 mm.
             # La cabeza de la referencia es ~6 % más grande respecto de la
             # altura: escala pareja en los tres ejes (solo vertical la alargaba).
             # (Con head-scale-horiz-incr 0.3 la cara se veía ancha y plana de
             # frente; con head-scale-vert 0.15–0.25, nariz 0.4 y mentón angosto
             # 0.35, demacrada y alargada.)
-            "head-oval": 0.45, "head-scale-vert-incr": 0.15, "head-scale-depth-incr": 0.35,
+            "head-oval": 0.45, "head-scale-vert-incr": 0.219, "head-scale-depth-incr": 0.249,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
             # el mentón en punta.)
-            "head-age-decr": 0.7, "head-invertedtriangular": 0.3,
+            "head-age-decr": 0.641, "head-invertedtriangular": 0.289,
             # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
             # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
             # adelante. Con 1.0 ya miraba hacia abajo de frente.
@@ -119,28 +121,30 @@ PERSONAJES = {
             # Ojos almendrados grandes y abiertos, apenas más separados, como en
             # el ROSTRO. (Con eye-scale 0.5 y el párpado caído la mirada quedaba
             # fija o chica y cerrada; con trans-out 0.45 y scale 0.6, de muñeca.)
-            "l-eye-scale-incr": 0.5, "r-eye-scale-incr": 0.5, "l-eye-trans-out": 0.3, "r-eye-trans-out": 0.3,
+            "l-eye-scale-incr": 0.5, "r-eye-scale-incr": 0.5, "l-eye-trans-out": 0.387, "r-eye-trans-out": 0.387,
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
-            "nose-point-width-decr": 0.2, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
-            "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.2, "nose-flaring-decr": 0.3, "nose-scale-horiz-decr": 0.1,
+            "nose-point-width-decr": 0.2, "nose-trans-forward": 0.181, "nose-width1-decr": 0.15,
+            "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.061, "nose-flaring-decr": 0.3, "nose-scale-horiz-decr": 0.1,
             # Sin el pómulo saliente del lado lejano (con cheek-bones 0.7 el
             # contorno salía 8–15 px afuera del ROSTRO) y con el hueco de abajo
-            # relleno: la cara se veía demacrada y masculina.
-            "l-cheek-inner-incr": 0.5, "r-cheek-inner-incr": 0.5,
+            # relleno: la cara se veía demacrada y masculina. El pómulo, apenas
+            # más adentro (el contorno a la altura de los ojos todavía sale ~7 px).
+            "l-cheek-inner-incr": 0.479, "r-cheek-inner-incr": 0.479,
+            "l-cheek-bones-decr": 0.15, "r-cheek-bones-decr": 0.15,
             "l-cheek-volume-incr": 0.15, "r-cheek-volume-incr": 0.15,
             # Labio de arriba fino con el arco marcado y el de abajo lleno, sin
             # sobresalir. (Con 0.7/0.8 de volumen se veían hinchados.) Boca más
             # angosta: alineada por los ojos con el ROSTRO, las comisuras
             # quedaban afuera.
             "mouth-upperlip-volume-incr": 0.1, "mouth-lowerlip-volume-incr": 0.5, "mouth-cupidsbow-incr": 0.8,
-            "mouth-scale-horiz-decr": 0.4, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5,
+            "mouth-scale-horiz-decr": 0.283, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5, "mouth-trans-down": 0.016,
             # El mentón detrás del labio de abajo, como en el perfil de la vista
             # LADO, y la mandíbula no tan en punta de frente (chin-bones).
             # (Con prognathism y prominent en 1.0 el mentón sobresalía 2 cm y la
             # mandíbula era cuadrada.)
-            "chin-prominent-incr": 0.4, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.6,
-            "chin-width-decr": 0.5, "chin-bones-incr": 0.5,
+            "chin-prominent-incr": 0.354, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.6,
+            "chin-width-decr": 0.495, "chin-bones-incr": 0.5, "chin-height-decr": 0.046,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
@@ -181,8 +185,9 @@ PERSONAJES = {
         # Cejas castaño oscuro llenas y casi rectas, como en el recuadro ROSTRO.
         # (Con opacidad 0.75 y arco se veían pesadas, con el ceño fruncido.)
         # ("arco" va en metros: con 0.1 la ceja se estiraba hasta el nacimiento
-        # del pelo, dos líneas finas cruzando la frente.)
-        "ceja_pintada": {"color": (0.13, 0.088, 0.064), "grosor": (0.0052, 0.0019), "opacidad": 0.68, "arco": 0.003},
+        # del pelo, dos líneas finas cruzando la frente.) Más ancha abajo y
+        # sin arco: con grosor (0.0052, 0.0019) quedaba fina y en V.
+        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0055, 0.0032), "opacidad": 0.74, "arco": 0.0},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño

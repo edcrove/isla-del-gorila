@@ -25,28 +25,35 @@ REFERENCIAS = {
         "hoja": RAIZ + "arte-concepto/referencia-personajes.png",
         "frente": (85, 870, 768, 1013), "lado": (82, 868, 990, 1153), "espalda": (82, 861, 1133, 1348),
         # Perfil de la cara en la vista LADO (píxeles de la hoja, x hacia la
-        # cara, y hacia abajo), leído a mano con zoom: nasion, punta de la
-        # nariz, subnasal, labio de arriba, labio de abajo, surco del mentón,
-        # mentón (pogonion) y su borde de abajo (menton). Ver perfil_cara.
+        # cara, y hacia abajo), en el borde de la piel contra el fondo (donde
+        # la luminancia cruza el medio entre piel y fondo, a 12x): nasion,
+        # punta de la nariz, subnasal, labio de arriba, labio de abajo, surco
+        # del mentón, mentón (pogonion) y su borde de abajo (menton). Ver
+        # perfil_cara. (Leído a ojo, el subnasal caía 3 px adentro de la
+        # piel, sobre la sombra del surco nasolabial: +9 mm de error fijo.)
         "perfil": {
-            "nasion": (1122.5, 138.3), "nariz": (1130.0, 156.7), "subnasal": (1118.3, 162.0),
-            "labio_sup": (1121.7, 166.7), "labio_inf": (1119.5, 173.3), "surco": (1115.8, 177.8),
-            "menton_frente": (1116.2, 182.5), "menton_abajo": (1113.3, 187.5),
+            "nasion": (1121.7, 139.5), "nariz": (1129.5, 157.0), "subnasal": (1121.7, 162.5),
+            "labio_sup": (1121.8, 167.5), "labio_inf": (1119.5, 174.0), "surco": (1115.35, 179.5),
+            "menton_frente": (1115.6, 182.5), "menton_abajo": (1112.6, 187.6),
         },
         # El recuadro ROSTRO de la hoja (y0, y1, x0, x1), que recorte_rostro()
         # lleva a 485 x 600, y sus puntos en píxeles de ese recorte, leídos a
         # mano con zoom: centros de los ojos, punta de la nariz, comisuras y
         # borde del mentón.
         "recuadro_rostro": (25, 245, 1347, 1525),
-        # La cara está girada unos 12° hacia su derecha. Ver rostro_en_referencia.
+        # La cara está girada unos 25–30° hacia su derecha. La punta de la
+        # nariz y el mentón son los menos seguros (±8 px: nada marca la línea
+        # media). Ver rostro_en_referencia.
         "rostro": {
             "ojo_d": (261.7, 231.7), "ojo_i": (373.3, 240.0), "nariz": (350.0, 313.0),
             "comisura_d": (273.3, 371.7), "comisura_i": (360.0, 371.7),
             "menton": (326.7, 446.7),
         },
         # El contorno de la mejilla y la mandíbula del lado lejano en el
-        # recuadro ROSTRO: (fila, x del borde), de los pómulos al mentón.
-        "contorno": ((340, 393), (360, 380), (380, 372), (400, 362), (420, 350)),
+        # recuadro ROSTRO: (fila, x del borde de la piel contra el pelo
+        # oscuro), de los pómulos al mentón. (Leídos a ojo quedaban 6–11 px
+        # adentro de la cara, y los ajustes angostaban la mandíbula de más.)
+        "contorno": ((340, 391.5), (360, 386.5), (380, 380.5), (400, 372.5), (420, 359.5)),
     },
 }
 ## Cámara de cada vista (dirección en planta desde el personaje, que mira a -Y).

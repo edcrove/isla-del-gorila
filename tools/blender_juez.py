@@ -5,7 +5,8 @@ búsquedas en paralelo (varios agentes, cada uno con su Blender y su raíz):
     ISLA_RAIZ=/copia/del/proyecto blender -b --python tools/blender_juez.py -- cambios.json salida/
 
 "cambios.json": {target: valor} sobre PERSONAJES["valentina"]["detalles"]
-(0 lo saca; "-" sin cambios). Escribe salida/puntaje.json, hoja.png (ROSTRO |
+(0 lo saca; "-" sin cambios; "@opcion": valor cambia otra opción, como
+"@escala_cabeza"). Escribe salida/puntaje.json, hoja.png (ROSTRO |
 3/4 | frente | perfil) y superpuesta.png (alineada por los ojos). crear()
 escribe texturas en ISLA_RAIZ: con varias búsquedas a la vez, cada una
 necesita su copia de assets/modelos/personajes_realistas (y enlaces a
@@ -31,9 +32,13 @@ exec(open("/Users/crove/dev/personal/isla-del-gorila/tools/blender_comparar.py")
 
 
 def aplicar_cambios(cambios, quien="valentina"):
+    """Targets sobre "detalles"; una clave con "@" adelante cambia otra opción
+    del personaje (por ejemplo "@escala_cabeza" o "@ceja_pintada")."""
     detalles = PERSONAJES[quien]["detalles"]
     for target, valor in cambios.items():
-        if valor == 0:
+        if target.startswith("@"):
+            PERSONAJES[quien][target[1:]] = valor
+        elif valor == 0:
             detalles.pop(target, None)
         else:
             detalles[target] = valor
