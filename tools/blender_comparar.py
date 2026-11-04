@@ -55,12 +55,43 @@ REFERENCIAS = {
         # adentro de la cara, y los ajustes angostaban la mandíbula de más.)
         "contorno": ((340, 391.5), (360, 386.5), (380, 380.5), (400, 372.5), (420, 359.5)),
     },
+    "nicolas": {
+        "hoja": RAIZ + "arte-concepto/referencia-personajes.png",
+        "frente": (45, 850, 0, 258), "lado": (55, 840, 228, 372), "espalda": (60, 835, 360, 580),
+        # Como los de Valentina, en el borde de la piel (cruce de la luminancia
+        # por fila). La barba de la hoja es corta pero tapa el borde: el bigote,
+        # el surco y el mentón van 1,5 px (~3,5 mm) más adentro que el borde de
+        # la barba, porque la nuestra está pintada y la malla es la piel. Sin
+        # subnasal: entre la nariz y el bigote el borde cae en la sombra de la
+        # fosa nasal (13 mm detrás del nasion).
+        "perfil": {
+            "nasion": (360.4, 119.5), "nariz": (366.4, 136.3),
+            "labio_sup": (357.2, 145.0), "labio_inf": (355.6, 151.5), "surco": (350.8, 157.0),
+            "menton_frente": (351.4, 162.5), "menton_abajo": (348.5, 166.8),
+        },
+        # Su cara es más larga: entre 9 y 13,5 cm debajo del nasion, lo más
+        # adelantado era el labio de abajo y no el mentón.
+        "ventana_menton": (0.105, 0.14),
+        "recuadro_rostro": (36, 258, 574, 755),
+        # Girada como la de Valentina. La punta de la nariz va en el brillo de
+        # la punta; el mentón, 4 px arriba del borde de abajo de la barba
+        # (±8 px los dos). Las comisuras quedan bajo el bigote (±4 px).
+        "rostro": {
+            "ojo_d": (274.3, 240.0), "ojo_i": (378.3, 243.3), "nariz": (356.0, 313.0),
+            "comisura_d": (293.0, 381.0), "comisura_i": (377.0, 379.0),
+            "menton": (338.0, 478.0),
+        },
+        # Del pómulo a la mandíbula; desde la fila 380, 3 px adentro del borde
+        # de la barba (contra el fondo; arriba de 300 lo tapa el pelo).
+        "contorno": ((320, 406.5), (340, 398.5), (360, 392.5), (380, 393.0), (400, 388.0), (420, 374.0)),
+    },
 }
 ## Cámara de cada vista (dirección en planta desde el personaje, que mira a -Y).
 ## LADO mira a la derecha de la imagen: se le ve el costado derecho.
 CAMARAS = {"frente": (0, -1), "lado": (-1, 0), "espalda": (0, 1)}
 ## Las mallas de pelo (base, cola y tandas de tarjetas).
-PELO = ("ponytail01", "cola", "gomita", "mechones", "flequillo", "costados", "copete", "nuca")
+## (short02 y pelo_tarjetas son los de Nicolás.)
+PELO = ("ponytail01", "cola", "gomita", "mechones", "flequillo", "costados", "copete", "nuca", "short02", "pelo_tarjetas")
 ## Lo que queda visible en los renders "desnuda" (cuerpo, ojos, cejas, pelo base).
 SIN_ROPA = ("", ".high-poly", ".eyebrow001", ".eyebrow002", ".eyelashes01", ".eyelashes02", ".ponytail01", ".cola", ".gomita")
 
@@ -307,7 +338,8 @@ def perfil_cara(quien):
     contra la piel en reposo cada 0,5 mm de altura. Devuelve (alturas debajo
     del nasion, cuánto adelante del nasion, puntos) en metros; puntos tiene el
     nasion, la punta de la nariz, el mentón (lo más adelantado de 9 a 13,5 cm
-    debajo del nasion) y su borde de abajo."""
+    debajo del nasion, o en REFERENCIAS[quien]["ventana_menton"]) y su borde
+    de abajo."""
     cuerpo = bpy.data.objects[quien.capitalize()]
     P = _posiciones_np(cuerpo).astype(float)
     piel = _grupo(cuerpo, "body")
@@ -330,7 +362,8 @@ def perfil_cara(quien):
     puntos = {"nasion": extremo(z_ojo - 0.005, z_ojo + 0.025, False)}
     z_n, f_n = puntos["nasion"]
     puntos["nariz"] = extremo(z_ojo - 0.07, z_ojo - 0.01, True)
-    puntos["menton_frente"] = extremo(z_n - 0.135, z_n - 0.09, True)
+    arriba, abajo = REFERENCIAS[quien].get("ventana_menton", (0.09, 0.135))
+    puntos["menton_frente"] = extremo(z_n - abajo, z_n - arriba, True)
     # El borde de abajo (como se leyó en la hoja): donde el perfil, bajando, ya
     # quedó 7 mm detrás del mentón (de ahí sigue casi horizontal hacia el cuello).
     z_m, f_m = puntos["menton_frente"]
@@ -360,7 +393,7 @@ def comparar_perfil(quien, inclinacion_max=10.0):
     for grados in np.arange(-inclinacion_max, inclinacion_max + 0.01, 0.5):
         a = math.radians(grados)
         dif = {}
-        for k in PUNTOS_PERFIL[1:]:
+        for k in [k for k in PUNTOS_PERFIL[1:] if k in ref]:
             h, f = crudo[k]
             h, f = (h * math.cos(a) - f * math.sin(a)) * escala, (h * math.sin(a) + f * math.cos(a)) * escala
             dif[k] = (float(np.interp(h, alturas[validos], adelante[validos])) - f) * 1000

@@ -1,10 +1,10 @@
-"""Juez de la cara: arma a Valentina con cambios de targets y le pone un
+"""Juez de la cara: arma a Valentina (o a Nicolás) con cambios de targets y le pone un
 puntaje contra la hoja, en un Blender sin ventana. Sirve para comparar
 búsquedas en paralelo (varios agentes, cada uno con su Blender y su raíz):
 
-    ISLA_RAIZ=/copia/del/proyecto blender -b --python tools/blender_juez.py -- cambios.json salida/
+    ISLA_RAIZ=/copia/del/proyecto blender -b --python tools/blender_juez.py -- cambios.json salida/ [nicolas]
 
-"cambios.json": {target: valor} sobre PERSONAJES["valentina"]["detalles"]
+"cambios.json": {target: valor} sobre PERSONAJES[quien]["detalles"]
 (0 lo saca; "-" sin cambios; "@opcion": valor cambia otra opción, como
 "@escala_cabeza"). Escribe salida/puntaje.json, hoja.png (ROSTRO |
 3/4 | frente | perfil) y superpuesta.png (alineada por los ojos). crear()
@@ -74,14 +74,16 @@ def hoja(ruta, variantes, recorte, quien="valentina", tamano=360):
 
 
 if "--" in sys.argv:
-    entrada, salida = sys.argv[sys.argv.index("--") + 1:][:2]
+    argumentos = sys.argv[sys.argv.index("--") + 1:]
+    entrada, salida = argumentos[:2]
+    quien = argumentos[2] if len(argumentos) > 2 else "valentina"
     os.makedirs(salida, exist_ok=True)
     cambios = json.load(open(entrada)) if entrada != "-" else {}
-    construir(cambios)
-    resultado = dict(puntaje(), cambios=cambios)
+    construir(cambios, quien)
+    resultado = dict(puntaje(quien), cambios=cambios)
     json.dump(resultado, open(os.path.join(salida, "puntaje.json"), "w"), indent=1)
-    recorte = recorte_rostro("valentina", os.path.join(salida, "rostro.png"))
-    hoja(os.path.join(salida, "hoja.png"), [{}], recorte)
-    ojos = (REFERENCIAS["valentina"]["rostro"]["ojo_d"], REFERENCIAS["valentina"]["rostro"]["ojo_i"])
-    superponer_rostro("valentina", os.path.join(salida, "superpuesta.png"), recorte, ojos, *resultado["camara_rostro"])
+    recorte = recorte_rostro(quien, os.path.join(salida, "rostro.png"))
+    hoja(os.path.join(salida, "hoja.png"), [{}], recorte, quien)
+    ojos = (REFERENCIAS[quien]["rostro"]["ojo_d"], REFERENCIAS[quien]["rostro"]["ojo_i"])
+    superponer_rostro(quien, os.path.join(salida, "superpuesta.png"), recorte, ojos, *resultado["camara_rostro"])
     print("PUNTAJE", json.dumps({k: resultado[k] for k in ("total_mm", "perfil_mm", "rostro_px")}))
