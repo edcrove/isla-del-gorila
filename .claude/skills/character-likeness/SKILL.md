@@ -142,6 +142,31 @@ the face still read long. Measure instead (`tools/blender_comparar.py`):
 - Pitch and shape are confounded in a 3/4 view: a shorter lower face and a
   head tilted down project alike. Pin pitch from the profile (ear–nasion
   line) and check the front view for a downward gaze.
+- Our points must be the same feature as the reference points. Reference eyes
+  are visible iris centres, so ours are the cornea apex: the front of the
+  body's `helper-*-eye` group, which follows targets live. The `joint-*-eye`
+  centroid sits 16.5 mm behind it, and in a 3/4 view that moved the eyes
+  10–15 px, scaling everything below by 4.5 %. Mouth corners are base-mesh
+  vertex 527 and its mirror; the edge of the `lips` group is a skin ring
+  4 mm outside. Both biases were found on 2026-11-04. Earlier fits (both
+  Valentina rounds) compensated them, for example with eye-trans-out.
+- Read the reference edges by computing them, not by eye: per row, find where
+  the colour crosses midway between skin and background. Under a beard, move
+  the points inward by the beard thickness (~3.5 mm) when ours is painted.
+  Drop a point that lands in a shadow (Nicolás' subnasal fell in the nostril
+  shadow, 13 mm deep).
+- Check the measuring code on each new character: Nicolás' longer face made
+  the 9–13.5 cm chin window catch the lower lip
+  (`REFERENCIAS[q]["ventana_menton"]`).
+- Pitch first, and decide whether it is pose or shape. Nicolás started at
+  15 mm, mostly because his head in the LADO view is pitched ~11° down: the
+  ear sits 2 cm higher relative to the nasion than ours, so the whole head is
+  tilted, which is pose. `head-angle-in` rotates only the face (the ears
+  stay). At 0.9 the profile matched, but in Godot he looked at the floor;
+  levelling the eyeballs did not help, because the whole face pointed down.
+  When it is pose, give the profile a free tilt
+  (`REFERENCIAS[q]["inclinacion_perfil"]`) and fit only the shape: without
+  head-angle he scored 3.0 mm, better than 3.4 with it.
 - Fits push targets to extremes (upper-lip volume 1.0, mouth width −0.93).
   Look at every fitted variant, cap targets known to look bad, and prefer a
   moderate variant with slightly more error.
@@ -177,6 +202,15 @@ way:
   the same agent's eyelid and brow-angle targets moved the nasion and cost
   0.17 mm in profile. Final: local fit + painted brows + cheek-bones-decr
   0.15, 3.01 mm.
+- Nicolás (2026-11-04): two agents, one for pitch, skull and jaw and one for
+  features, plus a local fit, took him from 14.6 to 3.4 mm. Ask agents to
+  report measurement doubts with evidence: that is how the two biases above
+  surfaced. To moderate a fit, average it with the previous values. A
+  target the earlier set did not list still had its value in `detalles`,
+  so average against that value, not against the fit.
+- Under a real beard the reference silhouette includes it, but a painted
+  beard has no volume. Keep the chin a little fuller than the skin points ask
+  for.
 - Three headless Blenders plus the live one pushed the load to 250 on 10
   cores. Two judges at a time are enough. An agent that dies from a network
   error (ENOTFOUND) keeps its context: resume it with SendMessage.

@@ -300,24 +300,35 @@ PERSONAJES = {
             "l-upperarm-muscle-incr": 0.85, "r-upperarm-muscle-incr": 0.85, "measure-upperarm-circ-incr": 0.3,
             "l-upperarm-shoulder-muscle-incr": 0.55, "r-upperarm-shoulder-muscle-incr": 0.55,
             "l-lowerarm-muscle-incr": 0.7, "r-lowerarm-muscle-incr": 0.7,
-            "neck-scale-horiz-incr": 0.3, "chin-width-incr": 0.4, "chin-prominent-incr": 0.25,
-            "chin-bones-incr": 0.35,
+            # Mandíbula cuadrada y ancha de frente, con el mentón detrás del
+            # labio de abajo como en el perfil de la vista LADO (con
+            # chin-prominent-decr 1.0 el mentón quedaba débil y en punta).
+            "neck-scale-horiz-incr": 0.3, "chin-width-incr": 0.7, "chin-prominent-decr": 0.67,
+            "chin-prognathism-decr": 0.08, "chin-bones-incr": 0.35,
             # La cara del recuadro ROSTRO: larga y rectangular, cejas bajas y
-            # adelantadas (ceño), ojos entrecerrados y hundidos, nariz larga y
-            # recta con algo de caballete, pómulos altos, mejillas chupadas y
-            # labios finos.
-            "head-rectangular": 0.5, "head-oval": 0.3, "head-scale-vert-incr": 0.2, "head-scale-horiz-decr": 0.15,
+            # adelantadas (ceño), ojos entrecerrados y hundidos, nariz recta,
+            # pómulos altos, mejillas chupadas y labios finos. Ajustada a los
+            # puntos de la hoja (comparar_perfil y comparar_rostro) con dos
+            # búsquedas en paralelo (forma y rasgos): 14,6 -> 3,0 mm.
+            "head-rectangular": 0.5, "head-oval": 0.3, "head-scale-vert-incr": 0.2,
             "forehead-nubian-incr": 0.3,
-            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.45, "eyebrows-angle-down": 0.3,
-            "l-eye-height2-decr": 0.75, "r-eye-height2-decr": 0.75, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
+            # Ceño marcado; ojos entrecerrados pero no rendijas (con
+            # height2-decr 0.75 medían 6 px de alto contra 9–10 en el ROSTRO).
+            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.45, "eyebrows-angle-down": 0.6,
+            "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
             "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-eyefold-down": 0.8, "r-eye-eyefold-down": 0.8,
             "l-eye-height1-decr": 0.4, "r-eye-height1-decr": 0.4, "l-eye-height3-decr": 0.4, "r-eye-height3-decr": 0.4,
-            "nose-scale-vert-incr": 0.45, "nose-scale-depth-incr": 0.5, "nose-hump-incr": 0.2,
-            "nose-point-width-decr": 0.25, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
-            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-volume-decr": 0.7, "r-cheek-volume-decr": 0.7,
+            # Nariz más corta y de punta ancha: del ojo a la punta medía 48 mm
+            # contra 35–40 en el ROSTRO (con nose-scale-vert-incr 0.45).
+            "nose-scale-vert-decr": 0.2, "nose-trans-up": 0.5, "nose-point-up": 0.3, "nose-greek-incr": 0.4,
+            "nose-scale-depth-incr": 0.38, "nose-hump-incr": 0.2, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
+            "l-cheek-bones-incr": 0.49, "r-cheek-bones-incr": 0.49, "l-cheek-volume-decr": 0.7, "r-cheek-volume-decr": 0.7,
             "l-cheek-inner-decr": 0.4, "r-cheek-inner-decr": 0.4,
-            "mouth-upperlip-volume-decr": 0.4, "mouth-lowerlip-volume-decr": 0.45, "mouth-scale-horiz-incr": 0.15,
-            "chin-height-incr": 0.3, "chin-jaw-drop-incr": 0.2,
+            # Boca más arriba y atrás, con el labio de arriba fino bajo el bigote
+            # y las comisuras apenas caídas (con angles-down 0.3, puchero).
+            "mouth-upperlip-volume-decr": 0.8, "mouth-lowerlip-volume-decr": 0.2, "mouth-scale-horiz-incr": 0.38,
+            "mouth-trans-up": 0.41, "mouth-trans-backward": 0.3, "mouth-angles-down": 0.15,
+            "chin-height-incr": 0.52, "chin-jaw-drop-incr": 0.2,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
         # la anterior quedaba naranja; el naranja venía del color, no del SSS).
@@ -342,6 +353,9 @@ PERSONAJES = {
         # Bigote y mentón tupidos y oscuros, la parte alta de la mejilla rala,
         # como en el recuadro ROSTRO.
         "barba": {"color": (0.075, 0.056, 0.045), "mejilla_rala": 0.45, "bajar_linea": 0.008},
+        # Cejas tupidas pintadas debajo de las de MakeHuman (finas y claras).
+        # (Con opacidad 0.85 y casi negras parecían de marcador.)
+        "ceja_pintada": {"color": (0.13, 0.09, 0.065), "grosor": (0.0068, 0.0036), "opacidad": 0.6, "arco": 0.0},
         "escote_abierto": True,
         "accesorios": ("cinturon", "funda", "reloj", "collar", "correas_mochila"),
         # En la referencia las correas de la mochila de Nicolás son de cuero.

@@ -69,21 +69,28 @@ REFERENCIAS = {
             "labio_sup": (357.2, 145.0), "labio_inf": (355.6, 151.5), "surco": (350.8, 157.0),
             "menton_frente": (351.4, 162.5), "menton_abajo": (348.5, 166.8),
         },
+        # En la vista LADO toda la cabeza está inclinada ~11° hacia abajo (la
+        # oreja queda 2 cm más arriba respecto del nasion que en la nuestra):
+        # es pose, no forma. Con head-angle-in 0.9 el perfil coincidía, pero
+        # gira solo la cara y en el juego miraba al piso.
+        "inclinacion_perfil": 15.0,
         # Su cara es más larga: entre 9 y 13,5 cm debajo del nasion, lo más
         # adelantado era el labio de abajo y no el mentón.
         "ventana_menton": (0.105, 0.14),
         "recuadro_rostro": (36, 258, 574, 755),
         # Girada como la de Valentina. La punta de la nariz va en el brillo de
         # la punta; el mentón, 4 px arriba del borde de abajo de la barba
-        # (±8 px los dos). Las comisuras quedan bajo el bigote (±4 px).
+        # (±8 px los dos). Las comisuras quedan bajo el bigote (±4 px): la
+        # cercana, donde termina la línea de los labios (en 293 caía adentro
+        # de la boca).
         "rostro": {
             "ojo_d": (274.3, 240.0), "ojo_i": (378.3, 243.3), "nariz": (356.0, 313.0),
-            "comisura_d": (293.0, 381.0), "comisura_i": (377.0, 379.0),
+            "comisura_d": (281.0, 382.0), "comisura_i": (377.0, 379.0),
             "menton": (338.0, 478.0),
         },
         # Del pómulo a la mandíbula; desde la fila 380, 3 px adentro del borde
         # de la barba (contra el fondo; arriba de 300 lo tapa el pelo).
-        "contorno": ((320, 406.5), (340, 398.5), (360, 392.5), (380, 393.0), (400, 388.0), (420, 374.0)),
+        "contorno": ((320, 406.5), (340, 398.5), (360, 392.5), (380, 393.0), (400, 388.0), (420, 378.0)),
     },
 }
 ## Cámara de cada vista (dirección en planta desde el personaje, que mira a -Y).
@@ -375,6 +382,13 @@ def perfil_cara(quien):
     return z_n - zs, adelante - f_n, puntos
 
 
+def inclinacion_libre(quien):
+    """Cuánto (grados) puede girar el perfil de la hoja al compararlo: 0 si la
+    inclinación de la cabeza se ajusta con la forma (head-angle), o la
+    REFERENCIAS[quien]["inclinacion_perfil"] si en la hoja es pose."""
+    return REFERENCIAS[quien].get("inclinacion_perfil", 0.0)
+
+
 def comparar_perfil(quien, inclinacion_max=10.0):
     """Cuánto sobresale (mm, + de más) nuestro perfil a la altura de cada punto
     del perfil de la hoja, con la referencia escalada a la misma altura
@@ -430,7 +444,7 @@ def ajustar_perfil(quien, pares, inicio, vueltas=8, rigidez=1.5, paso=0.15, rost
 
     def residuos(v):
         _poner_pares(quien, pares, v)
-        dif = list(comparar_perfil(quien, 0.0)[1].values())
+        dif = list(comparar_perfil(quien, inclinacion_libre(quien))[1].values())
         if rostro:
             dif += [d * 0.545 for xy in comparar_rostro(quien, (camara[0],), (camara[1],))[2].values() for d in xy]
         return np.concatenate([np.array(dif), rigidez * (v - np.array(inicio))])
@@ -475,14 +489,36 @@ def _camara_rostro(quien, angulo, elevacion, distancia):
     return camara
 
 
+## Comisura derecha de la boca (el vértice del fondo de la ranura) en la malla
+## base de MakeHuman; la izquierda es su espejo. El extremo del grupo "lips" es
+## un anillo de piel 4 mm por fuera: la boca se medía ~14 px más ancha.
+COMISURA = 527
+_ESPEJOS = {}
+
+
+def _espejo(cuerpo, i):
+    """El vértice simétrico (x -> -x) de "i" en la malla base."""
+    clave = (cuerpo.name, len(cuerpo.data.vertices), i)
+    if clave not in _ESPEJOS:
+        base = np.array([v.co[:] for v in cuerpo.data.vertices])
+        _ESPEJOS[clave] = int(np.argmin(((base - base[i] * np.array([-1, 1, 1])) ** 2).sum(axis=1)))
+    return _ESPEJOS[clave]
+
+
 def puntos_rostro(quien):
-    """Centros de los ojos (derecho, izquierdo), punta de la nariz, borde de
-    abajo del mentón y comisuras, en el mundo (en reposo; siguen a probar())."""
+    """Centros del iris (derecho, izquierdo), punta de la nariz, borde de abajo
+    del mentón y comisuras, en el mundo (en reposo; siguen a probar())."""
     cuerpo = bpy.data.objects[quien.capitalize()]
     P = _posiciones_np(cuerpo).astype(float)
 
-    def centro(nombre):
-        return P[_grupo(cuerpo, nombre, 0.0)].mean(axis=0)
+    def cornea(nombre):
+        # Lo más adelantado del ojo de ayuda del cuerpo (sigue a los targets, la
+        # malla de los ojos no): la córnea, a 1–1,5 mm de la de los ojos. Los
+        # puntos de la hoja son centros del iris visible; el joint-*-eye está
+        # 16,5 mm más atrás y en 3/4 corría los ojos 10–15 px (todo lo de
+        # abajo quedaba escalado un 4,5 % y corrido ~12 px).
+        ojo = P[_grupo(cuerpo, nombre, 0.0)]
+        return ojo[ojo[:, 1] < ojo[:, 1].min() + 0.0007].mean(axis=0)
 
     _, _, puntos = perfil_cara(quien)
     z_n, f_n = puntos["origen"]
@@ -491,10 +527,9 @@ def puntos_rostro(quien):
         h, f = puntos[nombre]
         return np.array([0.0, -(f_n + f), z_n - h])
 
-    labios = P[_grupo(cuerpo, "lips", 0.0)]
-    return {"ojo_d": centro("joint-r-eye"), "ojo_i": centro("joint-l-eye"),
+    return {"ojo_d": cornea("helper-r-eye"), "ojo_i": cornea("helper-l-eye"),
             "nariz": absoluto("nariz"), "menton": absoluto("menton_abajo"),
-            "comisura_d": labios[labios[:, 0].argmin()], "comisura_i": labios[labios[:, 0].argmax()]}
+            "comisura_d": P[COMISURA], "comisura_i": P[_espejo(cuerpo, COMISURA)]}
 
 
 def recorte_rostro(quien, ruta):
@@ -526,7 +561,7 @@ def rostro_en_referencia(quien, angulo=12.0, elevacion=0.0, distancia=0.8, punto
     return {n: (z - en_imagen["ojo_d"][0]) * k + ref["ojo_d"] for n, z in en_imagen.items()}
 
 
-def comparar_rostro(quien, angulos=(12, 16, 20, 24, 28, 32), elevaciones=(-8, -4, 0, 4)):
+def comparar_rostro(quien, angulos=(12, 16, 20, 24, 28, 32), elevaciones=(-12, -8, -4, 0, 4)):
     """Distancia (px del recuadro ROSTRO; entre los ojos hay ~112 px, unos
     61 mm) de cada punto nuestro al de la referencia, y del contorno de la
     mandíbula del lado lejano ("contorno_<fila>": (dx, 0)), con el giro y la
@@ -544,7 +579,8 @@ def comparar_rostro(quien, angulos=(12, 16, 20, 24, 28, 32), elevaciones=(-8, -4
     a, b = P[aristas[:, 0]], P[aristas[:, 1]]
     P = np.concatenate([P[piel], a + (b - a) / 3, a + 2 * (b - a) / 3])
     ojo = puntos["ojo_d"][2]
-    cara = P[(P[:, 2] > puntos["menton"][2] - 0.005) & (P[:, 2] < ojo) & (P[:, 1] < puntos["ojo_d"][1] + 0.06)]
+    # Hasta 7,5 cm detrás de la córnea (6 desde el centro del ojo): sin la oreja.
+    cara = P[(P[:, 2] > puntos["menton"][2] - 0.005) & (P[:, 2] < ojo) & (P[:, 1] < puntos["ojo_d"][1] + 0.075)]
     mejor = None
     for angulo in angulos:
         for elevacion in elevaciones:

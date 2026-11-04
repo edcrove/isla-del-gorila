@@ -55,9 +55,9 @@ def construir(cambios=None, quien="valentina"):
 
 def puntaje(quien="valentina"):
     """Puntaje común (mm, menos es mejor): promedio cuadrático del error del
-    perfil (comparar_perfil, sin girar) y del ROSTRO (comparar_rostro, a
+    perfil (comparar_perfil, girando solo lo de inclinacion_libre) y del ROSTRO (comparar_rostro, a
     0,545 mm por píxel)."""
-    _, perfil, error_perfil = comparar_perfil(quien, 0.0)
+    _, perfil, error_perfil = comparar_perfil(quien, inclinacion_libre(quien))
     giro, elevacion, rostro, error_rostro = comparar_rostro(quien)
     return {
         "total_mm": round(((error_perfil ** 2 + (error_rostro * 0.545) ** 2) / 2) ** 0.5, 3),
