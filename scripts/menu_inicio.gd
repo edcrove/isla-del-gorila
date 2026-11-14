@@ -21,6 +21,7 @@ func _ready() -> void:
 	caja.add_child(_records)
 	Sonido.musica("menu")
 	Sonido.ambiente("")
+	ModeloHumano.precalentar(self)
 
 
 func _mostrar_records() -> void:

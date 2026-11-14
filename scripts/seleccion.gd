@@ -37,6 +37,7 @@ func _ready() -> void:
 	caja.add_child(Pantallas.boton("¡A la isla!", _empezar))
 	caja.add_child(Pantallas.boton("Volver", Partida.ir_a.bind(Partida.ESCENA_MENU)))
 	_nombre.grab_focus()
+	ModeloHumano.soltar_reserva()
 
 
 func _empezar() -> void:

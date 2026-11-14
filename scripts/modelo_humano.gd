@@ -123,6 +123,64 @@ func armar(quien: String) -> void:
 		visible.layers |= CAPA_VISUAL
 
 
+## Carga y dibuja una vez a los dos personajes fuera de pantalla, como en la
+## selección, mientras se ve `donde` (el menú). Así la selección aparece sin
+## esperar: las mallas y texturas ya están en memoria y la placa de video ya
+## compiló los materiales (el primer dibujo costaba hasta 0,6 s).
+static func precalentar(donde: Node) -> void:
+	# Sin pantalla (las pruebas) no se dibuja nada: no hay nada que calentar.
+	if Partida.personajes_precalentados or DisplayServer.get_name() == "headless":
+		return
+	Partida.personajes_precalentados = true
+	var rutas: Array[String] = [ANIMACIONES]
+	for archivo: String in MODELOS.values():
+		rutas.append(CARPETA + archivo)
+	# Leer los archivos en otro hilo: el menú sigue respondiendo.
+	for ruta in rutas:
+		ResourceLoader.load_threaded_request(ruta)
+	for ruta in rutas:
+		while ResourceLoader.load_threaded_get_status(ruta) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await donde.get_tree().process_frame
+			if not is_instance_valid(donde) or not donde.is_inside_tree():
+				return
+		ResourceLoader.load_threaded_get(ruta)
+	# Un SubViewport igual al de la selección (transparente, MSAA 4x), chiquito
+	# y sin textura en pantalla: dibuja pero no se ve.
+	var vista := SubViewport.new()
+	vista.own_world_3d = true
+	vista.transparent_bg = true
+	vista.msaa_3d = Viewport.MSAA_4X
+	vista.size = Vector2i(64, 96)
+	vista.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	donde.add_child(vista)
+	luces_de_estudio(vista)
+	var camara := Camera3D.new()
+	camara.fov = 30.0
+	vista.add_child(camara)
+	camara.look_at_from_position(Vector3(0.0, 1.1, -4.2), Vector3(0.0, 0.9, 0.0))
+	for quien: String in MODELOS:
+		var modelo := ModeloHumano.new()
+		modelo.armar(quien)
+		vista.add_child(modelo)
+		Partida.reserva_personajes.append(modelo)
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	if not is_instance_valid(vista):
+		return
+	# Los modelos quedan guardados (fuera del árbol) hasta soltar_reserva().
+	for modelo in Partida.reserva_personajes:
+		vista.remove_child(modelo)
+	vista.queue_free()
+
+
+## La selección ya armó sus personajes: los de reserva no hacen falta.
+static func soltar_reserva() -> void:
+	for modelo in Partida.reserva_personajes:
+		if is_instance_valid(modelo):
+			modelo.free()
+	Partida.reserva_personajes.clear()
+
+
 ## Luces para mostrar al personaje solo (la pantalla de selección), mirando
 ## hacia -Z: una principal cálida con sombras suaves, un relleno frío del otro
 ## lado y un contraluz que recorta la silueta; el cielo da el ambiente y los

@@ -9,6 +9,11 @@ const ESCENA_ISLA := "res://escenas/isla.tscn"
 
 var personaje := Personaje.NENA
 var nombre := "Explorador"
+## Personajes que el menú armó y dibujó de antemano (ModeloHumano.precalentar):
+## se guardan hasta que la selección arma los suyos, para que sus mallas y
+## texturas sigan cargadas al cambiar de escena.
+var reserva_personajes: Array = []
+var personajes_precalentados := false
 
 
 func ir_a(escena: String) -> void:
