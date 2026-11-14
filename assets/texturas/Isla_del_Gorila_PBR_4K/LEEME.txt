@@ -1,0 +1,46 @@
+LA ISLA DEL GORILA — PACK DE TEXTURAS PBR 4K
+============================================
+50 texturas PNG separadas, 4096x4096 pixels cada una.
+Originales visuales generados proceduralmente para el videojuego; NO son materiales escaneados ni garantizan fotorealismo fisico.
+
+Mapas:
+  _diff    Albedo RGB en sRGB. No incluye iluminacion direccional.
+  _height  Escala de grises: blanco elevado, negro hundido. Usar Bump o desplazamiento bajo.
+  _rough   Escala de grises: blanco mate, negro brillante. No aplicar gamma.
+  _metal   Escala de grises: blanco metal, negro oxido/suciedad/no metal.
+  _mask    Escala de grises: blanco suciedad presente, negro ausente.
+  pelo_castano_diff = textura con canal alfa; _alpha = mascara independiente; _height = relieve.
+
+Usar Non-Color (Blender) para todos los mapas menos _diff.
+Todas las 47 texturas que no son pelo pueden repetirse sobre U/V. Sus bordes opuestos se igualaron pixel a pixel.
+El atlas de pelo no se repite y dispone de transparencia real.
+
+Escala de cada tile:
+  musculosa_bordo        20x20 cm   algodon bordó de nervaduras
+  camisa_oliva           25x25 cm   poplin oliva
+  cargo_sarga            30x30 cm   sarga caqui
+  cuero_botas            30x30 cm   cuero marron envejecido
+  suela_goma             20x20 cm   suela negra con tacos
+  cuero_cinturon         20x20 cm   cuero engrasado
+  cuero_guantes          10x10 cm   cuero granulado
+  lona_mochila           30x30 cm   lona militar
+  cinta_nylon            20x20 cm   nylon tejido vertical
+  metal_gastado          10x10 cm   acero gunmetal gastado
+  barro_seco             50x50 cm   overlay con mascara
+  polvo                  50x50 cm   overlay con mascara
+  manchas_suciedad       40x40 cm   overlay con mascara
+  malla_guante           10x10 cm   malla transpirable (extra)
+  acero_hoja             20x20 cm   acero pulido (extra)
+  cuero_reloj            10x10 cm   cuero negro (extra)
+
+BLENDER
+- UV Unwrap de objetos primero.
+- Para crear 17 materiales de forma automatica, ejecutar crear_materiales_blender.py desde el Editor de texto de Blender.
+- El script crea materiales y nodos, pero no asigna automaticamente materiales a objetos.
+- Los mapas _height conectan a Bump. Ajustar 'Strength' y 'Distance' segun la escala real de los objetos.
+- Para las 3 capas de suciedad, mezclar mediante las mascaras _mask sobre el color de la superficie base.
+- Para la cabellera, usar planos de hair cards con alpha blending/dither, no tiles.
+- Las mallas UV y geometria de costuras/pliegues deben crearse en Blender; no estan incluidas en estas texturas.
+
+Importante: los mapas RGB/grayscale estan alineados dentro de cada material.
+Los relieves fueron sintetizados a partir de patrones, no fueron horneados desde un mesh de alta resolucion.
