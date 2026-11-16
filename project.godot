@@ -13,6 +13,7 @@ run/main_scene="res://escenas/menu_inicio.tscn"
 Controles="*res://scripts/controles.gd"
 Partida="*res://scripts/partida.gd"
 Sonido="*res://scripts/sonido.gd"
+Depuracion="*res://scripts/depuracion.gd"
 
 [display]
 

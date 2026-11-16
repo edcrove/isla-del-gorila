@@ -3,7 +3,7 @@ extends Node
 ## Flechas y WASD hacen lo mismo. Shift (izquierdo o derecho) corre;
 ## C o Enter agachan, así cada esquema tiene su tecla cerca.
 ## F pone o saca la pantalla completa en cualquier pantalla (F11 en Mac
-## muestra el escritorio, por eso no se usa).
+## muestra el escritorio, por eso no se usa). I muestra los datos de depuración.
 
 const TECLAS := {
 	"adelante": [KEY_W, KEY_UP],
@@ -16,6 +16,7 @@ const TECLAS := {
 	"cambiar_arma": [KEY_Q],
 	"pausa": [KEY_ESCAPE, KEY_P],
 	"pantalla_completa": [KEY_F],
+	"depurar": [KEY_I],
 }
 
 const BOTONES_MOUSE := {
