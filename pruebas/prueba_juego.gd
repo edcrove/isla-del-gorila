@@ -11,7 +11,10 @@ var _fallas := 0
 func _ready() -> void:
 	Records.ruta = "user://records_prueba.json"
 	Records.borrar()
+	Ajustes.ruta = "user://ajustes_prueba.cfg"
+	Ajustes.borrar()
 	await _probar_pantallas()
+	await _probar_cantidad_animales()
 	await _probar_partida_ganada()
 	await _probar_cocos()
 	await _probar_rio()
@@ -30,6 +33,25 @@ func _probar_pantallas() -> void:
 		_revisar(pantalla.get_child_count() > 0, "se arma %s" % ruta)
 		pantalla.queue_free()
 	await _cuadros(1)
+
+
+func _probar_cantidad_animales() -> void:
+	print("\n-- Cantidad de animales")
+	Ajustes.guardar_animales({"serpiente": 3, "pantera": 1, "cocodrilo": 0})
+	var isla := await _nueva_isla()
+	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	var especies := animales.map(func(a): return a.especie)
+	_revisar(
+		especies.count("serpiente") == 3 and especies.count("pantera") == 1 and especies.count("cocodrilo") == 0,
+		"respeta las cantidades elegidas (hay %s)" % [especies]
+	)
+	var en_ruinas := animales.filter(
+		func(a): return a.global_position.distance_to(isla.POSICION_RUINAS) < 6.0)
+	_revisar(en_ruinas.size() == 1, "la única pantera cuida las ruinas")
+	Ajustes.restaurar_animales()
+	_revisar(Ajustes.animales() == Ajustes.ANIMALES_POR_DEFECTO, "restaurar vuelve a los valores de siempre")
+	isla.queue_free()
+	await _cuadros(2)
 
 
 func _probar_partida_ganada() -> void:

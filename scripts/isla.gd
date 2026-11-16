@@ -108,7 +108,7 @@ func _ready() -> void:
 	_crear_rio()
 	_crear_ruinas()
 	_crear_zona_gorila()
-	_crear_animales()
+	_crear_animales(Ajustes.animales())
 	_crear_balas()
 	_crear_corazones()
 	_crear_selva()
@@ -382,30 +382,90 @@ func _objeto_en_zona(tipo: Recolectable.Tipo) -> void:
 	objeto.add_to_group("balas_zona" if tipo == Recolectable.Tipo.BALA else "corazones_zona")
 
 
-func _crear_animales() -> void:
+## "cantidades": cuántos animales de cada especie (ver Ajustes).
+func _crear_animales(cantidades: Dictionary) -> void:
+	# Los lugares de siempre se calculan igual aunque no se usen: así el azar
+	# queda donde estaba y el resto de la isla (balas, corazones, plantas) no
+	# cambia. Con otras cantidades, los animales usan un azar aparte.
+	var lugares := _lugares_animales(Ajustes.ANIMALES_POR_DEFECTO, _azar)
+	if cantidades != Ajustes.ANIMALES_POR_DEFECTO:
+		var azar_aparte := RandomNumberGenerator.new()
+		azar_aparte.seed = semilla + 3000
+		lugares = _lugares_animales(cantidades, azar_aparte)
+	for lugar: Array in lugares:
+		_poner_animal(lugar[0], lugar[1], lugar[2])
+
+
+## Dónde va cada animal: [especie, posición, giro]. Primero se cubren los del
+## río y las ruinas; el resto va al sendero.
+func _lugares_animales(cantidades: Dictionary, azar: RandomNumberGenerator) -> Array:
+	var quedan := cantidades.duplicate()
+	var rio := MANADA_RIO.filter(func(especie): return _tomar(quedan, especie))
+	var ruinas := MANADA_RUINAS.filter(func(especie): return _tomar(quedan, especie))
+	var especies := _orden_sendero(quedan)
+	var lugares: Array = []
+
 	# Se reparten parejo, de a uno, entre los tramos lejos del río.
 	var tramos: Array[int] = []
 	for i in _sendero.size():
 		if absf(_sendero[i].z - Z_RIO) >= 10.0:
 			tramos.append(i)
+	for i in especies.size():
+		var avance := 0.08 + 0.86 * i / float(maxi(especies.size() - 1, 1))
+		var indice := tramos[int(avance * (tramos.size() - 1))]
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		var punto := _sendero[indice] + _perpendicular(indice) * lado * azar.randf_range(6.0, 9.0)
+		lugares.append(_lugar_animal(especies[i], punto, azar))
+	for i in rio.size():
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		var punto := Vector3(_rio.x_puente + lado * 7.0, 0.0, Z_RIO + Rio.ANCHO * 0.5 + 3.0)
+		lugares.append(_lugar_animal(rio[i], punto, azar))
+	for i in ruinas.size():
+		var angulo := PI * 0.5 + PI * i
+		var punto := POSICION_RUINAS + Vector3(cos(angulo), 0.0, sin(angulo)) * 4.0
+		lugares.append(_lugar_animal(ruinas[i], punto, azar))
+	return lugares
+
+
+## Descuenta un animal de esa especie si queda alguno.
+func _tomar(quedan: Dictionary, especie: String) -> bool:
+	if quedan[especie] <= 0:
+		return false
+	quedan[especie] -= 1
+	return true
+
+
+## Qué especie va en cada lugar del sendero. Con las cantidades de siempre,
+## el orden de MANADAS; si no, cada especie repartida parejo a lo largo del
+## camino (a igual lugar, primero la más fácil).
+func _orden_sendero(cantidades: Dictionary) -> Array:
+	var de_siempre := {"serpiente": 0, "pantera": 0, "cocodrilo": 0}
 	var especies: Array = []
 	for manada in MANADAS:
 		especies.append_array(manada)
-	for i in especies.size():
-		var avance := 0.08 + 0.86 * i / float(especies.size() - 1)
-		var indice := tramos[int(avance * (tramos.size() - 1))]
-		var lado := 1.0 if i % 2 == 0 else -1.0
-		var punto := _sendero[indice] + _perpendicular(indice) * lado * _azar.randf_range(6.0, 9.0)
-		_poner_animal(especies[i], punto)
-	for i in MANADA_RIO.size():
-		var lado := 1.0 if i % 2 == 0 else -1.0
-		_poner_animal(MANADA_RIO[i], Vector3(_rio.x_puente + lado * 7.0, 0.0, Z_RIO + Rio.ANCHO * 0.5 + 3.0))
-	for i in MANADA_RUINAS.size():
-		var angulo := PI * 0.5 + PI * i
-		_poner_animal(MANADA_RUINAS[i], POSICION_RUINAS + Vector3(cos(angulo), 0.0, sin(angulo)) * 4.0)
+		for especie: String in manada:
+			de_siempre[especie] += 1
+	if de_siempre == cantidades:
+		return especies
+	var dificultad := ["serpiente", "cocodrilo", "pantera"]
+	var lugares: Array = []
+	for especie: String in cantidades:
+		var cuantos: int = cantidades[especie]
+		for k in cuantos:
+			lugares.append([(k + 0.5) / cuantos, dificultad.find(especie), especie])
+	lugares.sort()
+	return lugares.map(func(lugar): return lugar[2])
 
 
-func _poner_animal(especie: String, punto: Vector3) -> void:
+## Corre un poco el punto al azar y lo saca del agua si cayó en el río.
+func _lugar_animal(especie: String, punto: Vector3, azar: RandomNumberGenerator) -> Array:
+	var lugar := punto + Vector3(azar.randf_range(-1.0, 1.0), 0.1, azar.randf_range(-1.0, 1.0))
+	if _rio.distancia(lugar) < 1.5:
+		lugar.z += signf(lugar.z - _rio.z_en(lugar.x)) * (1.5 - _rio.distancia(lugar))
+	return [especie, lugar, azar.randf() * TAU]
+
+
+func _poner_animal(especie: String, lugar: Vector3, giro: float) -> void:
 	var animal := Animal.new()
 	animal.especie = especie
 	animal.objetivo = _jugador
@@ -413,11 +473,8 @@ func _poner_animal(especie: String, punto: Vector3) -> void:
 	animal.limite_radio = LIMITE_JUGADOR
 	animal.rio = _rio
 	add_child(animal)
-	var lugar := punto + Vector3(_azar.randf_range(-1.0, 1.0), 0.1, _azar.randf_range(-1.0, 1.0))
-	if _rio.distancia(lugar) < 1.5:
-		lugar.z += signf(lugar.z - _rio.z_en(lugar.x)) * (1.5 - _rio.distancia(lugar))
 	animal.global_position = lugar
-	animal.rotation.y = _azar.randf() * TAU
+	animal.rotation.y = giro
 	_ocupados.append(lugar)
 
 
