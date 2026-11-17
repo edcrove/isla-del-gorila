@@ -5,6 +5,8 @@ extends RefCounted
 
 const DANIO_TIRO := 2
 const DANIO_MACHETE := 1
+## Segundos que un tiro que no mata atrasa la próxima mordida del animal.
+const ATRASO_POR_TIRO := 0.5
 
 const VIDA_SERPIENTE := 1
 const VIDA_PANTERA := 4

@@ -78,6 +78,8 @@ var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _desvio := 0.0
 var _lado_desvio := 1.0
 var _modelo: ModeloAnimal
+## Segundos de más antes de la próxima mordida (por tiros que no lo mataron).
+var _atraso := 0.0
 
 
 func _ready() -> void:
@@ -115,6 +117,17 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 		_morir()
 	elif _estado == Estado.QUIETO:
 		alertar()
+
+
+## Atrasa la próxima mordida: si ya se estaba preparando, tarda más en morder;
+## si no, la espera se suma cuando se prepare.
+func atrasar_ataque(segundos: float) -> void:
+	if not esta_vivo():
+		return
+	if _estado == Estado.PREPARANDO:
+		_temporizador += segundos
+	else:
+		_atraso += segundos
 
 
 func alertar() -> void:
@@ -180,10 +193,12 @@ func _physics_process(delta: float) -> void:
 		Estado.PERSIGUIENDO:
 			if not objetivo.vivo or distancia > RANGO_OLVIDO:
 				_estado = Estado.QUIETO
+				_atraso = 0.0
 				_soltar_turno()
 			elif distancia <= _rango_ataque and _a_la_vista():
 				_estado = Estado.PREPARANDO
-				_temporizador = _tiempo_preparacion
+				_temporizador = _tiempo_preparacion + _atraso
+				_atraso = 0.0
 				_modelo.preparar(true)
 			else:
 				var camino := _por_donde_ir() - global_position

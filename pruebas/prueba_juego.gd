@@ -20,6 +20,7 @@ func _ready() -> void:
 	await _probar_cocos()
 	await _probar_rio()
 	await _probar_de_a_uno()
+	await _probar_atraso_por_tiro()
 	await _probar_partida_perdida()
 	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
 	get_tree().quit(0 if _fallas == 0 else 1)
@@ -288,6 +289,33 @@ func _probar_de_a_uno() -> void:
 	tercero.recibir_danio(100, jugador.global_position)
 	await _segundos(0.3)
 	_revisar(segundo._estado != Animal.Estado.QUIETO, "cuando ese muere, ataca el otro")
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_atraso_por_tiro() -> void:
+	print("\n-- Un tiro atrasa la mordida")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	var cocodrilo := _primero(animales, "cocodrilo")
+	_poner_jugador_frente_a(jugador, cocodrilo, 1.5)
+	cocodrilo.alertar()
+	for i in 120:
+		if cocodrilo._estado == Animal.Estado.PREPARANDO:
+			break
+		await _cuadros(1)
+	var preparacion: float = Animal.ESPECIES["cocodrilo"]["tiempo_preparacion"]
+	var antes := Time.get_ticks_msec()
+	await _apretar("disparar")
+	_revisar(cocodrilo.esta_vivo(), "un tiro no mata al cocodrilo")
+	while jugador.corazones == 3 and Time.get_ticks_msec() - antes < 3000:
+		await _cuadros(1)
+	var tardo := (Time.get_ticks_msec() - antes) / 1000.0
+	_revisar(
+		jugador.corazones == 2 and tardo >= preparacion + Reglas.ATRASO_POR_TIRO - 0.1,
+		"muerde medio segundo más tarde (a los %.2f s; sin el tiro, antes de %.1f s)" % [tardo, preparacion]
+	)
 	isla.queue_free()
 	await _cuadros(2)
 

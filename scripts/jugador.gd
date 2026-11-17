@@ -245,6 +245,8 @@ func _disparar() -> void:
 	if objetivo:
 		fin = objetivo.centro()
 		objetivo.recibir_danio(Reglas.DANIO_TIRO, global_position)
+		if objetivo is Animal:
+			objetivo.atrasar_ataque(Reglas.ATRASO_POR_TIRO)
 		Efectos.impacto(get_parent(), fin)
 	else:
 		var choque := _rayo(origen, fin, Reglas.CAPA_MUNDO)
