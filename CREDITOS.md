@@ -45,3 +45,4 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Velero de escape: "Yacht" (texturas achicadas a 2048/1024 px) | MesXwi (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/yacht-ae42c1609c25412cbfe40baf9728d987 | `assets/modelos/velero/` |
 | Bote de remos (botes rotos de la playa): "Rowboat" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/dt1yhb5AYXD | `assets/modelos/playa/bote.glb` |
 | Coco: "Coconut" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/fY5jzVAVuCl | `assets/modelos/playa/coco.glb` |
+| Fondo del menú, carteles de ganar y perder, ícono del juego e íconos del HUD | Generados con ChatGPT (generador de imágenes de OpenAI) para este proyecto | Propios | - | `assets/graficos/` |

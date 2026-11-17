@@ -4,23 +4,29 @@ extends RefCounted
 
 const COLOR_TEXTO := Color(0.95, 0.92, 0.8)
 const COLOR_TITULO := Color(1.0, 0.8, 0.3)
+const FONDO_MENU := preload("res://assets/graficos/fondo_menu.jpg")
 
 
 static func fondo_selva(padre: Control) -> void:
 	padre.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	padre.add_child(imagen_de_fondo(FONDO_MENU, 0.35))
+
+
+## Una imagen que cubre toda la pantalla, oscurecida para que se lea el texto
+## de encima.
+static func imagen_de_fondo(textura: Texture2D, oscuridad: float) -> Control:
 	var fondo := TextureRect.new()
-	var degradado := Gradient.new()
-	degradado.set_color(0, Color(0.02, 0.05, 0.03))
-	degradado.set_color(1, Color(0.06, 0.16, 0.08))
-	var textura := GradientTexture2D.new()
-	textura.gradient = degradado
-	textura.fill_from = Vector2(0.5, 0.0)
-	textura.fill_to = Vector2(0.5, 1.0)
 	fondo.texture = textura
-	fondo.stretch_mode = TextureRect.STRETCH_SCALE
+	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	padre.add_child(fondo)
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sombra := ColorRect.new()
+	sombra.color = Color(0.0, 0.0, 0.0, oscuridad)
+	sombra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sombra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fondo.add_child(sombra)
+	return fondo
 
 
 static func caja_centrada(padre: Control) -> VBoxContainer:

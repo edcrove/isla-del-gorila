@@ -8,6 +8,12 @@ signal jugar_de_nuevo
 signal ir_al_menu
 
 const COLOR_TEXTO := Color(0.95, 0.92, 0.8)
+const IMAGEN_GANASTE := preload("res://assets/graficos/final_ganaste.jpg")
+const IMAGEN_PERDISTE := preload("res://assets/graficos/final_perdiste.jpg")
+const ICONO_CORAZON := preload("res://assets/graficos/hud_corazon.png")
+const ICONO_CARTUCHO := preload("res://assets/graficos/hud_cartucho.png")
+const ICONO_ESCOPETA := preload("res://assets/graficos/hud_escopeta.png")
+const ICONO_MACHETE := preload("res://assets/graficos/hud_machete.png")
 
 var _jugador: Jugador
 var _corazones: Corazones
@@ -21,6 +27,7 @@ var _puntos_ganados: Label
 var _puntos_final: Label
 var _tabla_final: Control
 var _arma: Label
+var _icono_arma: TextureRect
 var _oro: Label
 var _aguante: ProgressBar
 var _aviso: Label
@@ -28,6 +35,7 @@ var _barra_gorila: ProgressBar
 var _caja_gorila: VBoxContainer
 var _pausa: Control
 var _final: Control
+var _imagen_final: TextureRect
 var _titulo_final: Label
 var _boton_final: Button
 var _tiempo_aviso := 0.0
@@ -149,6 +157,7 @@ func mostrar_final(gano: bool, puntos: int, puesto: int) -> void:
 	for hijo in _tabla_final.get_children():
 		hijo.queue_free()
 	_tabla_final.add_child(Pantallas.tabla_records(Records.lista(), puesto))
+	_imagen_final.texture = IMAGEN_GANASTE if gano else IMAGEN_PERDISTE
 	if gano:
 		_mostrar_final("¡Ganaste!", Color(1.0, 0.85, 0.3))
 	else:
@@ -175,7 +184,8 @@ func _actualizar() -> void:
 	_balas.text = "%d / %d" % [_jugador.balas, Reglas.BALAS_MAX]
 	_balas.modulate = Color(1.0, 0.45, 0.35) if _jugador.balas == 0 else Color.WHITE
 	var es_escopeta := _jugador.arma == Jugador.Arma.ESCOPETA
-	_arma.text = "Arma: %s   (Q cambia)" % ("Escopeta" if es_escopeta else "Machete")
+	_arma.text = "%s   (Q cambia)" % ("Escopeta" if es_escopeta else "Machete")
+	_icono_arma.texture = ICONO_ESCOPETA if es_escopeta else ICONO_MACHETE
 	_oro.visible = _jugador.tiene_oro
 
 
@@ -243,8 +253,17 @@ func _armar_panel() -> void:
 	_balas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fila_balas.add_child(_balas)
 	panel.add_child(fila_balas)
+	var fila_arma := HBoxContainer.new()
+	fila_arma.add_theme_constant_override("separation", 10)
+	_icono_arma = TextureRect.new()
+	_icono_arma.custom_minimum_size = Vector2(84, 30)
+	_icono_arma.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icono_arma.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fila_arma.add_child(_icono_arma)
 	_arma = _etiqueta(20)
-	panel.add_child(_arma)
+	_arma.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fila_arma.add_child(_arma)
+	panel.add_child(fila_arma)
 	var fila := HBoxContainer.new()
 	fila.add_child(_etiqueta(18, "Aguante"))
 	_aguante = _barra(Color(0.35, 0.75, 0.3))
@@ -312,6 +331,10 @@ func _armar_pausa() -> void:
 
 func _armar_final() -> void:
 	_final = _pantalla_oscura()
+	(_final as ColorRect).color.a = 1.0
+	var imagen := Pantallas.imagen_de_fondo(null, 0.45)
+	_imagen_final = imagen as TextureRect
+	_final.add_child(imagen)
 	var caja := _caja_centrada(_final)
 	_titulo_final = _titulo("", COLOR_TEXTO)
 	caja.add_child(_titulo_final)
@@ -408,55 +431,28 @@ class Corazones:
 	var cantidad := 3
 
 	func _draw() -> void:
+		var alto := 36.0
+		var ancho := alto * ICONO_CORAZON.get_width() / ICONO_CORAZON.get_height()
 		for i in Reglas.CORAZONES_MAX:
-			var lleno := i < cantidad
-			var color := Color(0.9, 0.1, 0.15) if lleno else Color(0.25, 0.25, 0.25)
-			_corazon(Vector2(22 + i * 46, 22), 16.0, color)
-
-	func _corazon(centro: Vector2, r: float, color: Color) -> void:
-		draw_circle(centro + Vector2(-r * 0.5, -r * 0.25), r * 0.55, color)
-		draw_circle(centro + Vector2(r * 0.5, -r * 0.25), r * 0.55, color)
-		var punta := PackedVector2Array(
-			[
-				centro + Vector2(-r * 1.02, -r * 0.05),
-				centro + Vector2(r * 1.02, -r * 0.05),
-				centro + Vector2(0.0, r * 1.0),
-			]
-		)
-		draw_colored_polygon(punta, color)
+			# Los que faltan, apagados y en gris.
+			var color := Color.WHITE if i < cantidad else Color(0.2, 0.2, 0.2, 0.7)
+			draw_texture_rect(ICONO_CORAZON, Rect2(Vector2(4 + i * 46, 3), Vector2(ancho, alto)), false, color)
 
 
-## Cartuchos de escopeta: tubo rojo con estrías y culote de bronce.
+## Un cartucho de escopeta por bala; los que faltan, apagados.
 class Cartuchos:
 	extends Control
 
 	const PASO := 19.0
-	const ANCHO := 13.0
 	const ALTO := 36.0
 
 	var cantidad := 0
 
 	func _draw() -> void:
+		var ancho := ALTO * ICONO_CARTUCHO.get_width() / ICONO_CARTUCHO.get_height()
 		for i in Reglas.BALAS_MAX:
-			_cartucho(Vector2(2.0 + i * PASO, 2.0), i < cantidad)
-
-	func _cartucho(esquina: Vector2, lleno: bool) -> void:
-		var alto_culote := ALTO * 0.3
-		var tubo := Rect2(esquina, Vector2(ANCHO, ALTO - alto_culote))
-		var culote := Rect2(esquina + Vector2(-1.0, ALTO - alto_culote), Vector2(ANCHO + 2.0, alto_culote))
-		if not lleno:
-			draw_rect(tubo, Color(1, 1, 1, 0.25), false, 1.0)
-			draw_rect(culote, Color(1, 1, 1, 0.25), false, 1.0)
-			return
-		draw_rect(tubo, Color(0.75, 0.1, 0.08))
-		# Brillo a lo largo y estrías del plástico.
-		draw_rect(Rect2(esquina + Vector2(2.0, 1.0), Vector2(2.0, tubo.size.y - 2.0)), Color(1.0, 0.45, 0.4, 0.6))
-		for k in 3:
-			var y := esquina.y + 5.0 + k * 6.0
-			draw_line(Vector2(esquina.x, y), Vector2(esquina.x + ANCHO, y), Color(0.45, 0.05, 0.04), 1.0)
-		draw_rect(culote, Color(0.85, 0.65, 0.25))
-		draw_rect(Rect2(culote.position, Vector2(culote.size.x, 2.0)), Color(0.6, 0.42, 0.12))
-		draw_rect(Rect2(culote.position + Vector2(2.0, 3.0), Vector2(2.0, alto_culote - 4.0)), Color(1.0, 0.9, 0.6, 0.7))
+			var color := Color.WHITE if i < cantidad else Color(0.2, 0.2, 0.2, 0.6)
+			draw_texture_rect(ICONO_CARTUCHO, Rect2(Vector2(1.0 + i * PASO, 2.0), Vector2(ancho, ALTO)), false, color)
 
 
 ## Mira en cruz: cuatro rayitas con un punto en el medio y borde oscuro para

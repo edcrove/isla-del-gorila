@@ -6,6 +6,7 @@ config_version=5
 [application]
 
 config/name="La Isla del Gorila"
+config/icon="res://assets/graficos/icono.png"
 run/main_scene="res://escenas/menu_inicio.tscn"
 
 [autoload]
