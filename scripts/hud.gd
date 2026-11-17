@@ -305,6 +305,7 @@ func _armar_pausa() -> void:
 	seguir.name = "Seguir"
 	caja.add_child(seguir)
 	caja.add_child(_boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
+	caja.add_child(_boton("Sonido sí/no (M)", Sonido.alternar_silencio))
 	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
 	caja.add_child(_etiqueta(18, _texto_controles()))
 
@@ -394,6 +395,7 @@ static func _texto_controles() -> String:
 				"Correr: Shift      Agacharse: Enter o C",
 				"Disparar: Espacio o clic      Apuntar: mouse",
 				"Cambiar arma: Q      Pausa: Esc",
+				"Sonido sí/no: M      Datos de depuración: I",
 			]
 		)
 	)

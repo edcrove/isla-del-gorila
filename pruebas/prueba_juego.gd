@@ -15,6 +15,7 @@ func _ready() -> void:
 	Ajustes.borrar()
 	await _probar_pantallas()
 	await _probar_cantidad_animales()
+	await _probar_silencio()
 	await _probar_partida_ganada()
 	await _probar_cocos()
 	await _probar_rio()
@@ -52,6 +53,25 @@ func _probar_cantidad_animales() -> void:
 	_revisar(Ajustes.animales() == Ajustes.ANIMALES_POR_DEFECTO, "restaurar vuelve a los valores de siempre")
 	isla.queue_free()
 	await _cuadros(2)
+
+
+func _probar_silencio() -> void:
+	print("\n-- Silencio")
+	await _tocar_tecla(KEY_M)
+	_revisar(Sonido.esta_silenciado(), "la M apaga el sonido")
+	await _tocar_tecla(KEY_M)
+	_revisar(not Sonido.esta_silenciado(), "otra M lo vuelve a prender")
+
+
+func _tocar_tecla(tecla: Key) -> void:
+	for apretada in [true, false]:
+		var evento := InputEventKey.new()
+		evento.physical_keycode = tecla
+		evento.pressed = apretada
+		Input.parse_input_event(evento)
+		# Los eventos se reparten en el cuadro de dibujo, no en el de física.
+		await get_tree().process_frame
+		await get_tree().process_frame
 
 
 func _probar_partida_ganada() -> void:

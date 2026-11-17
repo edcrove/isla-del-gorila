@@ -30,6 +30,7 @@ func _ready() -> void:
 	botones.add_child(Pantallas.boton("Récords", _mostrar_records))
 	botones.add_child(Pantallas.boton("Animales", _mostrar_animales))
 	botones.add_child(Pantallas.boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
+	botones.add_child(Pantallas.boton("Sonido sí/no (M)", Sonido.alternar_silencio))
 	botones.add_child(Pantallas.boton("Salir", get_tree().quit))
 	jugar.grab_focus()
 	_records = Pantallas.tabla_records(Records.lista())

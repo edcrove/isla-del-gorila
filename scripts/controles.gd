@@ -4,6 +4,7 @@ extends Node
 ## C o Enter agachan, así cada esquema tiene su tecla cerca.
 ## F pone o saca la pantalla completa en cualquier pantalla (F11 en Mac
 ## muestra el escritorio, por eso no se usa). I muestra los datos de depuración.
+## M apaga o prende el sonido.
 
 const TECLAS := {
 	"adelante": [KEY_W, KEY_UP],
@@ -17,6 +18,7 @@ const TECLAS := {
 	"pausa": [KEY_ESCAPE, KEY_P],
 	"pantalla_completa": [KEY_F],
 	"depurar": [KEY_I],
+	"silenciar": [KEY_M],
 }
 
 const BOTONES_MOUSE := {

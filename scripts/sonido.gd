@@ -31,6 +31,21 @@ func _ready() -> void:
 	add_child(_ambiente)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("silenciar"):
+		alternar_silencio()
+		get_viewport().set_input_as_handled()
+
+
+## Apaga o prende todo el sonido del juego (tecla M).
+func alternar_silencio() -> void:
+	AudioServer.set_bus_mute(0, not esta_silenciado())
+
+
+func esta_silenciado() -> bool:
+	return AudioServer.is_bus_mute(0)
+
+
 func efecto(nombre: String, volumen_db := 0.0, tono := 1.0) -> void:
 	if not _efectos.has(nombre):
 		return
