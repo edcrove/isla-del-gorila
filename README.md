@@ -2,7 +2,7 @@
 
 Juego de aventura 3D con cámara alta detrás del personaje: cruzar la selva, sobrevivir a los animales, vencer al gorila gigante y escapar en barco con el tesoro. Idea de Nicolás y Valentina.
 
-Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
+Requerimientos y seguimiento: nota "La Isla del Gorila — Juego" del vault de Obsidian (carpeta Familia), con una nota por tarea. En este repo: `PLAN_JUEGO.md` (plan y decisiones), `REVISION_JUEGO.md` (revisión del 18/11/2026) e `INFORME_PLAN.md` (qué se hizo y qué falta).
 
 **Estado:** jugable de principio a fin, con arte 3D: personajes animados, animales realistas, selva tropical con texturas reales, música y sonidos grabados. Todos los assets son gratis y su licencia está en `CREDITOS.md`.
 
@@ -72,9 +72,9 @@ godot --headless --fixed-fps 60 res://pruebas/bot.tscn     # un bot juega la par
 godot res://pruebas/capturas.tscn                          # regenera las capturas (necesita pantalla)
 ```
 
-- `prueba_juego` revisa las reglas: tiros y machetazos por animal, ataques, cocos, máximo de balas y corazones, gorila, cofre, barco, victoria y derrota. Termina con `TODO OK`.
+- `prueba_juego` revisa las reglas y los menús (120 comprobaciones): tiros y machetazos por animal, empuje de los golpes, turnos de ataque, inicio seguro, cámara con teclado, cocos, gorila, cofre, barco, ajustes, pausa, créditos, victoria y derrota. Termina con `TODO OK`. Usa sus propios archivos de récords y ajustes, así que se pueden correr varias a la vez.
 - `prueba_juego` también revisa que el río no se pueda cruzar nadando y que el puente sí.
-- `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo. Referencia actual (Mac, Godot 4.7.2): gana 10 de 10, en unos 2 minutos y 10 segundos de juego, terminando con 1 o 2 corazones. Una persona tarda más y recibe más golpes.
+- `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo, siempre con los ajustes por defecto. Referencia actual (Mac, Godot 4.7.2): gana en 116 segundos de juego, terminando con 3 corazones. Una persona tarda más y recibe más golpes.
 - Si una prueba se queda colgada sin terminar, suele ser un error de script: Godot frena esperando al depurador. Conviene correrlas con un límite de tiempo, por ejemplo `perl -e 'alarm 300; exec @ARGV' godot --headless ...`.
 
 ## Estructura
@@ -105,9 +105,16 @@ arte-concepto/  ilustraciones de referencia
 
 Los animales vienen de Sketchfab, que pide una cuenta gratis para descargar. Para volver a bajarlos hace falta el token de la cuenta en un archivo `.env` en la raíz del repo (`SKETCHFAB_TOKEN=...`). Ese archivo está en `.gitignore`: **nunca** se sube al repo.
 
-## Exportar (Windows, Mac, Linux)
+## Exportar (Mac y Linux)
 
-En Godot: **Editor → Manage Export Templates → Download**, después **Project → Export**, agregar las plataformas y exportar.
+Con las plantillas de exportación instaladas (**Editor → Manage Export Templates → Download**):
+
+```
+godot --headless --export-release "macOS" "build/La Isla del Gorila.app"
+godot --headless --export-release "Linux" "build/linux/la-isla-del-gorila.x86_64"
+```
+
+La carpeta `build/` no se sube al repo. No hay preset de Windows.
 
 ## Convenciones
 

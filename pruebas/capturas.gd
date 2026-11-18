@@ -9,6 +9,10 @@ const ESCENA_ISLA := preload("res://escenas/isla.tscn")
 
 func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SALIDA))
+	# La ventana pierde el foco mientras saca las fotos: que no se pause sola.
+	Hud.pausar_sin_foco = false
+	Ajustes.ruta = "user://ajustes_capturas.cfg"
+	Ajustes.borrar()
 	Records.ruta = "user://records_capturas.json"
 	Records.borrar()
 	Records.agregar("Nicolás", 58, true)

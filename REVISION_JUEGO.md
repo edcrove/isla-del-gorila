@@ -2,6 +2,8 @@
 
 Fecha: 18 de noviembre de 2026. Estado del repo: rama `claude/gallant-turing-tgx43m` con los cambios locales de ropa, mochila y botas sin commitear.
 
+> **Estado al 18/11/2026, 20:10.** Esta revisión describe el juego como estaba a las 14:00. De los 9 hallazgos del resumen se arreglaron los 1, 2, 3, 4, 5, 7 y 9; el 6 se resolvió con decisiones (ver `PLAN_JUEGO.md`) y el 8 quedó a medias (pantera nueva, serpiente más gruesa). Qué se hizo y qué falta: `INFORME_PLAN.md`.
+
 ## Resumen: lo más importante primero
 
 | # | Hallazgo | Tipo | Verificado |
