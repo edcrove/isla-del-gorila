@@ -8,6 +8,14 @@ signal jugar_de_nuevo
 signal ir_al_menu
 
 const COLOR_TEXTO := Color(0.95, 0.92, 0.8)
+## Bronce envejecido: el color de las líneas del panel y de la brújula.
+const COLOR_BRONCE := Color(0.8, 0.65, 0.38)
+## Dibuja solo la silueta del icono, de un color (para el arma, en bronce).
+const SILUETA := "shader_type canvas_item;
+uniform vec4 color : source_color = vec4(1.0);
+void fragment() {
+	COLOR = vec4(color.rgb, texture(TEXTURE, UV).a * color.a);
+}"
 const IMAGEN_GANASTE := preload("res://assets/graficos/final_ganaste.jpg")
 const IMAGEN_PERDISTE := preload("res://assets/graficos/final_perdiste.jpg")
 const ICONO_CORAZON := preload("res://assets/graficos/hud_corazon.png")
@@ -18,7 +26,6 @@ const ICONO_MACHETE := preload("res://assets/graficos/hud_machete.png")
 var _jugador: Jugador
 var _corazones: Corazones
 var _nombre: Label
-var _balas: Label
 var _cartuchos: Cartuchos
 var _mira: Mira
 var _radar: Radar
@@ -26,7 +33,6 @@ var _puntos: Label
 var _puntos_ganados: Label
 var _puntos_final: Label
 var _tabla_final: Control
-var _arma: Label
 var _icono_arma: TextureRect
 var _oro: Label
 var _aguante: ProgressBar
@@ -40,6 +46,18 @@ var _titulo_final: Label
 var _boton_final: Button
 var _tiempo_aviso := 0.0
 var _rojo: ColorRect
+
+static var _fuente: SystemFont
+
+
+## Letra con remates para el panel de juego (la del sistema: Georgia en Mac).
+static func fuente() -> Font:
+	if _fuente == null:
+		_fuente = SystemFont.new()
+		_fuente.font_names = PackedStringArray([
+			"Georgia", "Baskerville", "Times New Roman", "DejaVu Serif", "Liberation Serif", "serif",
+		])
+	return _fuente
 
 
 func _ready() -> void:
@@ -178,13 +196,10 @@ func mostrar_puntos_ganados(cantidad: int) -> void:
 func _actualizar() -> void:
 	_corazones.cantidad = _jugador.corazones
 	_corazones.queue_redraw()
-	_puntos.text = "Puntos: %d" % _jugador.puntos
+	_puntos.text = str(_jugador.puntos)
 	_cartuchos.cantidad = _jugador.balas
 	_cartuchos.queue_redraw()
-	_balas.text = "%d / %d" % [_jugador.balas, Reglas.BALAS_MAX]
-	_balas.modulate = Color(1.0, 0.45, 0.35) if _jugador.balas == 0 else Color.WHITE
 	var es_escopeta := _jugador.arma == Jugador.Arma.ESCOPETA
-	_arma.text = "%s   (Q cambia)" % ("Escopeta" if es_escopeta else "Machete")
 	_icono_arma.texture = ICONO_ESCOPETA if es_escopeta else ICONO_MACHETE
 	_oro.visible = _jugador.tiene_oro
 
@@ -223,55 +238,54 @@ func _armar_destello() -> void:
 	add_child(_rojo)
 
 
+## Panel de arriba a la izquierda, sin marcos: nombre y puntos, corazones,
+## una fila de cartuchos, y el arma con la línea de aguante. (Antes tenía
+## rótulos — "Puntos:", "Escopeta (Q cambia)", "Aguante", "5 / 15" — e iconos
+## grandes: ocupaba un cuarto de la pantalla y tapaba la selva.)
 func _armar_panel() -> void:
 	var panel := VBoxContainer.new()
-	panel.position = Vector2(24, 18)
+	panel.position = Vector2(22, 14)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_constant_override("separation", 6)
+	panel.add_theme_constant_override("separation", 7)
 	add_child(panel)
-	_nombre = _etiqueta(26)
-	panel.add_child(_nombre)
-	var fila_puntos := HBoxContainer.new()
-	fila_puntos.add_theme_constant_override("separation", 12)
-	_puntos = _etiqueta(22)
-	fila_puntos.add_child(_puntos)
-	_puntos_ganados = _etiqueta(22)
+	var fila_nombre := HBoxContainer.new()
+	fila_nombre.add_theme_constant_override("separation", 14)
+	_nombre = _etiqueta_fina(18)
+	fila_nombre.add_child(_nombre)
+	_puntos = _etiqueta_fina(18)
+	_puntos.add_theme_color_override("font_color", COLOR_BRONCE)
+	fila_nombre.add_child(_puntos)
+	_puntos_ganados = _etiqueta_fina(18)
 	_puntos_ganados.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_puntos_ganados.modulate.a = 0.0
-	fila_puntos.add_child(_puntos_ganados)
-	panel.add_child(fila_puntos)
+	fila_nombre.add_child(_puntos_ganados)
+	panel.add_child(fila_nombre)
 	_corazones = Corazones.new()
-	_corazones.custom_minimum_size = Vector2(150, 42)
+	_corazones.custom_minimum_size = Vector2(Reglas.CORAZONES_MAX * Corazones.PASO, Corazones.ALTO + 2.0)
 	panel.add_child(_corazones)
-	# Un cartucho de escopeta por cada bala (los que faltan, apagados).
-	var fila_balas := HBoxContainer.new()
-	fila_balas.add_theme_constant_override("separation", 10)
+	# Un cartucho de escopeta por cada bala (los que faltan, solo el contorno).
 	_cartuchos = Cartuchos.new()
-	_cartuchos.custom_minimum_size = Vector2(Reglas.BALAS_MAX * Cartuchos.PASO, Cartuchos.ALTO + 4.0)
-	fila_balas.add_child(_cartuchos)
-	_balas = _etiqueta(20)
-	_balas.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fila_balas.add_child(_balas)
-	panel.add_child(fila_balas)
+	_cartuchos.custom_minimum_size = Vector2(Reglas.BALAS_MAX * Cartuchos.PASO, Cartuchos.ALTO + 2.0)
+	panel.add_child(_cartuchos)
 	var fila_arma := HBoxContainer.new()
-	fila_arma.add_theme_constant_override("separation", 10)
+	fila_arma.add_theme_constant_override("separation", 12)
 	_icono_arma = TextureRect.new()
-	_icono_arma.custom_minimum_size = Vector2(84, 30)
+	_icono_arma.custom_minimum_size = Vector2(70, 22)
 	_icono_arma.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icono_arma.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var silueta := Shader.new()
+	silueta.code = SILUETA
+	var material := ShaderMaterial.new()
+	material.shader = silueta
+	material.set_shader_parameter("color", COLOR_BRONCE)
+	_icono_arma.material = material
 	fila_arma.add_child(_icono_arma)
-	_arma = _etiqueta(20)
-	_arma.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fila_arma.add_child(_arma)
-	panel.add_child(fila_arma)
-	var fila := HBoxContainer.new()
-	fila.add_child(_etiqueta(18, "Aguante"))
-	_aguante = _barra(Color(0.35, 0.75, 0.3))
-	_aguante.custom_minimum_size = Vector2(150, 16)
+	_aguante = _barra(Color(0.36, 0.66, 0.27), COLOR_BRONCE)
+	_aguante.custom_minimum_size = Vector2(112, 6)
 	_aguante.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	fila.add_child(_aguante)
-	panel.add_child(fila)
-	_oro = _etiqueta(22, "¡Tenés el oro! Subí al barco")
+	fila_arma.add_child(_aguante)
+	panel.add_child(fila_arma)
+	_oro = _etiqueta_fina(18, "¡Tenés el oro! Subí al barco")
 	_oro.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_oro.visible = false
 	panel.add_child(_oro)
@@ -282,15 +296,15 @@ func _armar_radar() -> void:
 	_radar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lado := Radar.TAMANO + Radar.MARGEN * 2.0
 	_radar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_radar.offset_left = -lado - 12.0
-	_radar.offset_right = -12.0
-	_radar.offset_top = 8.0
-	_radar.offset_bottom = 8.0 + lado
+	_radar.offset_left = -lado - 10.0
+	_radar.offset_right = -10.0
+	_radar.offset_top = 6.0
+	_radar.offset_bottom = 6.0 + lado
 	add_child(_radar)
 
 
 func _armar_aviso() -> void:
-	_aviso = _etiqueta(28)
+	_aviso = _etiqueta_fina(24)
 	_aviso.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_aviso.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -306,11 +320,12 @@ func _armar_gorila() -> void:
 	_caja_gorila.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_caja_gorila.offset_top = 18
 	_caja_gorila.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var titulo := _etiqueta(22, "Gorila gigante")
+	_caja_gorila.add_theme_constant_override("separation", 5)
+	var titulo := _etiqueta_fina(18, "Gorila gigante")
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caja_gorila.add_child(titulo)
-	_barra_gorila = _barra(Color(0.85, 0.2, 0.15))
-	_barra_gorila.custom_minimum_size = Vector2(420, 22)
+	_barra_gorila = _barra(Color(0.7, 0.14, 0.1), COLOR_BRONCE)
+	_barra_gorila.custom_minimum_size = Vector2(360, 10)
 	_caja_gorila.add_child(_barra_gorila)
 	_caja_gorila.visible = false
 	add_child(_caja_gorila)
@@ -348,16 +363,21 @@ func _armar_final() -> void:
 	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
 
 
-func _barra(color: Color) -> ProgressBar:
+## Barra fina con un filo de 1 px del color del borde.
+func _barra(color: Color, borde: Color) -> ProgressBar:
 	var barra := ProgressBar.new()
 	barra.show_percentage = false
 	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-	fondo.set_corner_radius_all(4)
+	fondo.bg_color = Color(0.0, 0.0, 0.0, 0.45)
+	fondo.set_corner_radius_all(3)
+	fondo.set_border_width_all(1)
+	fondo.border_color = Color(borde, 0.75)
 	var relleno := StyleBoxFlat.new()
 	relleno.bg_color = color
-	relleno.set_corner_radius_all(4)
+	relleno.set_corner_radius_all(3)
+	relleno.set_border_width_all(1)
+	relleno.border_color = Color(0.0, 0.0, 0.0, 0.0)
 	barra.add_theme_stylebox_override("background", fondo)
 	barra.add_theme_stylebox_override("fill", relleno)
 	return barra
@@ -409,6 +429,14 @@ func _etiqueta(tamano: int, texto := "") -> Label:
 	return etiqueta
 
 
+## Texto del panel de juego: letra con remates, más chica y con borde fino.
+func _etiqueta_fina(tamano: int, texto := "") -> Label:
+	var etiqueta := _etiqueta(tamano, texto)
+	etiqueta.add_theme_font_override("font", fuente())
+	etiqueta.add_theme_constant_override("outline_size", 4)
+	return etiqueta
+
+
 static func _texto_controles() -> String:
 	return (
 		"\n"
@@ -428,31 +456,40 @@ static func _texto_controles() -> String:
 class Corazones:
 	extends Control
 
+	const ALTO := 22.0
+	const PASO := 30.0
+
 	var cantidad := 3
 
 	func _draw() -> void:
-		var alto := 36.0
-		var ancho := alto * ICONO_CORAZON.get_width() / ICONO_CORAZON.get_height()
+		var ancho := ALTO * ICONO_CORAZON.get_width() / ICONO_CORAZON.get_height()
 		for i in Reglas.CORAZONES_MAX:
-			# Los que faltan, apagados y en gris.
-			var color := Color.WHITE if i < cantidad else Color(0.2, 0.2, 0.2, 0.7)
-			draw_texture_rect(ICONO_CORAZON, Rect2(Vector2(4 + i * 46, 3), Vector2(ancho, alto)), false, color)
+			# Los que faltan, apagados y en gris. Los llenos, un rojo más
+			# profundo que el del icono (de gema, no de caramelo).
+			var color := Color(0.86, 0.78, 0.78) if i < cantidad else Color(0.2, 0.2, 0.2, 0.6)
+			draw_texture_rect(ICONO_CORAZON, Rect2(Vector2(1 + i * PASO, 1), Vector2(ancho, ALTO)), false, color)
 
 
-## Un cartucho de escopeta por bala; los que faltan, apagados.
+## Un cartucho de escopeta por bala; de los que faltan queda el contorno.
 class Cartuchos:
 	extends Control
 
-	const PASO := 19.0
-	const ALTO := 36.0
+	const PASO := 13.0
+	const ALTO := 22.0
 
 	var cantidad := 0
 
 	func _draw() -> void:
 		var ancho := ALTO * ICONO_CARTUCHO.get_width() / ICONO_CARTUCHO.get_height()
 		for i in Reglas.BALAS_MAX:
-			var color := Color.WHITE if i < cantidad else Color(0.2, 0.2, 0.2, 0.6)
-			draw_texture_rect(ICONO_CARTUCHO, Rect2(Vector2(1.0 + i * PASO, 2.0), Vector2(ancho, ALTO)), false, color)
+			var lugar := Rect2(Vector2(1.0 + i * PASO, 1.0), Vector2(ancho, ALTO))
+			if i < cantidad:
+				draw_texture_rect(ICONO_CARTUCHO, lugar, false, Color(0.92, 0.86, 0.84))
+			else:
+				# Sin balas, los contornos van en rojo (antes avisaba el "0 / 15").
+				var borde := Color(1.0, 0.35, 0.25, 0.8) if cantidad == 0 else Color(COLOR_BRONCE, 0.45)
+				draw_rect(lugar.grow(-1.0), Color(0.0, 0.0, 0.0, 0.25))
+				draw_rect(lugar.grow(-1.0), borde, false, 1.0)
 
 
 ## Mira en cruz: cuatro rayitas con un punto en el medio y borde oscuro para
@@ -481,7 +518,7 @@ class Mira:
 class Radar:
 	extends Control
 
-	const TAMANO := 150.0
+	const TAMANO := 108.0
 	## Lugar alrededor del círculo para la flecha, que asoma por fuera.
 	const MARGEN := 14.0
 	## Metros que entran del centro al borde.
@@ -504,9 +541,11 @@ class Radar:
 	func _draw() -> void:
 		var centro := size * 0.5
 		var radio := TAMANO * 0.5
-		draw_circle(centro, radio, Color(0.0, 0.0, 0.0, 0.5))
-		draw_arc(centro, radio * 0.5, 0.0, TAU, 48, Color(1, 1, 1, 0.12), 1.0, true)
-		draw_arc(centro, radio, 0.0, TAU, 64, Color(1, 1, 1, 0.6), 2.0, true)
+		# Un aro fino de bronce y un fondo apenas oscuro: los puntos se leen
+		# sin que el disco tape la selva.
+		draw_circle(centro, radio, Color(0.0, 0.0, 0.0, 0.3))
+		draw_arc(centro, radio * 0.5, 0.0, TAU, 48, Color(COLOR_BRONCE, 0.2), 1.0, true)
+		draw_arc(centro, radio, 0.0, TAU, 64, Color(COLOR_BRONCE, 0.9), 1.5, true)
 		if jugador == null:
 			return
 		_orientar()
@@ -515,8 +554,8 @@ class Radar:
 			if enemigo.esta_vivo():
 				_punto(centro, radio, enemigo)
 		draw_colored_polygon(
-			PackedVector2Array([centro + Vector2(0, -7), centro + Vector2(-5, 5), centro + Vector2(5, 5)]),
-			Color.WHITE
+			PackedVector2Array([centro + Vector2(0, -6), centro + Vector2(-4, 4), centro + Vector2(4, 4)]),
+			COLOR_TEXTO
 		)
 		_flecha(centro, radio)
 
@@ -533,24 +572,28 @@ class Radar:
 	func _en_radar(desplazamiento: Vector3) -> Vector2:
 		return Vector2(desplazamiento.dot(_derecha), -desplazamiento.dot(_adelante))
 
+	## La N, en bronce; los otros tres rumbos, una rayita en el aro.
 	func _letras(centro: Vector2, radio: float) -> void:
-		var fuente := ThemeDB.fallback_font
+		var fuente := Hud.fuente()
 		var tamano := 13
 		for letra in PUNTOS_CARDINALES:
-			var lugar := centro + _en_radar(PUNTOS_CARDINALES[letra]) * (radio - 11.0)
+			var rumbo := _en_radar(PUNTOS_CARDINALES[letra])
+			if letra != "N":
+				draw_line(centro + rumbo * (radio - 6.0), centro + rumbo * radio, Color(COLOR_BRONCE, 0.9), 1.5, true)
+				continue
+			var lugar := centro + rumbo * (radio - 10.0)
 			var medida := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano)
 			var base := lugar + Vector2(-medida.x * 0.5, (fuente.get_ascent(tamano) - fuente.get_descent(tamano)) * 0.5)
-			var color := Color(1.0, 0.4, 0.3) if letra == "N" else Color(1, 1, 1, 0.8)
 			draw_string_outline(fuente, base, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, 4, SOMBRA)
-			draw_string(fuente, base, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, color)
+			draw_string(fuente, base, letra, HORIZONTAL_ALIGNMENT_LEFT, -1, tamano, COLOR_BRONCE)
 
 	func _punto(centro: Vector2, radio: float, enemigo: Enemigo) -> void:
 		var hasta := (enemigo.global_position - jugador.global_position) * Vector3(1, 0, 1)
 		if hasta.length() > ALCANCE:
 			return
 		var lugar := centro + _en_radar(hasta) / ALCANCE * (radio - 4.0)
-		var tamano := 7.0 if enemigo is Gorila else 3.5
-		draw_circle(lugar, tamano + 1.5, SOMBRA)
+		var tamano := 5.5 if enemigo is Gorila else 2.8
+		draw_circle(lugar, tamano + 1.2, SOMBRA)
 		draw_circle(lugar, tamano, AZUL)
 
 	func _flecha(centro: Vector2, radio: float) -> void:
@@ -562,17 +605,17 @@ class Radar:
 		var direccion := _en_radar(hasta).normalized()
 		var costado := Vector2(-direccion.y, direccion.x)
 		# Punta de flecha con muesca atrás, asomando por fuera del círculo.
-		var base := centro + direccion * (radio - 8.0)
-		var muesca := centro + direccion * (radio - 2.0)
-		var punta := centro + direccion * (radio + MARGEN - 2.0)
+		var base := centro + direccion * (radio - 6.0)
+		var muesca := centro + direccion * (radio - 1.5)
+		var punta := centro + direccion * (radio + MARGEN - 3.0)
 		for borde in [true, false]:
 			var extra := 2.0 if borde else 0.0
 			var flecha := PackedVector2Array(
 				[
 					punta + direccion * extra,
-					base + costado * (7.0 + extra) - direccion * extra,
+					base + costado * (5.5 + extra) - direccion * extra,
 					muesca - direccion * extra,
-					base - costado * (7.0 + extra) - direccion * extra,
+					base - costado * (5.5 + extra) - direccion * extra,
 				]
 			)
 			draw_colored_polygon(flecha, SOMBRA if borde else ORO)
