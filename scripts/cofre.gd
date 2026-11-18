@@ -33,7 +33,12 @@ func _ready() -> void:
 	solido.collision_layer = Reglas.CAPA_MUNDO
 	solido.add_child(Fabrica.colision_caja(Vector3(1.45, 1.0, 1.0), Vector3.UP * 0.5))
 	add_child(solido)
-	var modelo: Node3D = load(MODELO).instantiate()
+	var recurso: PackedScene = (
+		ResourceLoader.load_threaded_get(MODELO)
+		if ResourceLoader.load_threaded_get_status(MODELO) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+		else load(MODELO)
+	)
+	var modelo: Node3D = recurso.instantiate()
 	modelo.scale = Vector3.ONE * ESCALA
 	add_child(modelo)
 	# La tapa gira sobre su bisagra (atrás); la cerradura se levanta con ella.

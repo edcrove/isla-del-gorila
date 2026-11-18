@@ -42,7 +42,7 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Serpiente: "CC0 シマヘビ Striped Snake, Elaphe quadrivirgata" | ffish.asia / floraZia.com (Sketchfab) | CC0 | https://sketchfab.com/3d-models/cc0-striped-snake-elaphe-quadrivirgata-0f4f583d5e3842eca1152c0bb021ec32 | `assets/modelos/animales/serpiente/` |
 | Texturas de las ruinas y el puente: Mossy Stone Wall, Weathered Planks | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/mossy_stone_wall/`, `assets/texturas/weathered_planks/` |
 | Cofre del tesoro: "Treasure Chest" | Poly Haven | CC0 | https://polyhaven.com/a/treasure_chest | `assets/modelos/tesoro/` |
-| Velero de escape: "Yacht" (texturas achicadas a 2048/1024 px) | MesXwi (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/yacht-ae42c1609c25412cbfe40baf9728d987 | `assets/modelos/velero/` |
+| Barco de escape: "Gislinge Viking Boat" | OpusPoly (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/gislinge-viking-boat-01098ad7973647a9b558f41d2ebc5193 | `assets/modelos/barco/` |
 | Bote de remos (botes rotos de la playa): "Rowboat" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/dt1yhb5AYXD | `assets/modelos/playa/bote.glb` |
 | Coco: "Coconut" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/fY5jzVAVuCl | `assets/modelos/playa/coco.glb` |
 | Fondo del menú, carteles de ganar y perder, ícono del juego e íconos del HUD | Generados con ChatGPT (generador de imágenes de OpenAI) para este proyecto | Propios | - | `assets/graficos/` |

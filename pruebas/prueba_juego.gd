@@ -188,6 +188,7 @@ func _probar_partida_ganada() -> void:
 	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
 	await _segundos(0.5)
 	_revisar(not jugador.controlable, "con el oro se sube al barco")
+	_revisar(not hud._panel.visible and not hud._radar.visible, "navegando, el panel y la brújula se ocultan")
 	await _segundos(8.0)
 	_revisar(
 		hud._final.visible and hud._titulo_final.text == "¡Ganaste!", "aparece el cartel ¡Ganaste!"

@@ -2,29 +2,34 @@ class_name Barco
 extends Node3D
 ## Barco de escape: aparece en la orilla al vencer al gorila.
 ## Se sube solo si el jugador ya tiene el oro.
-## Es un velero de un mástil con cubierta de madera ("Yacht" de MesXwi, CC-BY)
-## anclado de costado a la playa, con una pasarela de tablas desde la arena
-## hasta la cubierta. La proa mira hacia +X.
+## Es un bote de madera de un mástil con vela cuadrada ("Gislinge Viking Boat"
+## de OpusPoly, CC-BY), anclado de costado a la playa, con una pasarela de
+## tablas desde la arena hasta la borda. La proa mira hacia +X.
+## (Antes era un velero moderno con salvavidas, que no pegaba con el cofre
+## pirata ni con la imagen de victoria.)
 
 signal abordado(jugador: Jugador)
 signal falta_oro
 
-const MODELO := "res://assets/modelos/velero/scene.gltf"
-## El original mide 6,3 m de largo: a 1,6 queda de 10 m, con el mástil de 12 m.
-const ESCALA := 1.6
-## Centro del casco y línea de flotación en el archivo original.
-const CENTRO_ORIGINAL := Vector3(0.13, 0.15, 0.8)
+const MODELO := "res://assets/modelos/barco/bote.glb"
+## El archivo está en centímetros y mide 7,7 m de largo: a 0,013 queda de 10 m,
+## con el mástil de 6 m.
+const ESCALA := 0.013
+## Centro del casco y línea de flotación en el archivo original (la proa del
+## archivo mira hacia +Z).
+const CENTRO_ORIGINAL := Vector3(0.0, 45.0, -27.0)
 ## Dónde queda el barco respecto de este nodo (que está en la orilla): mar
 ## adentro, con el costado a unos 2 m de la arena.
 const POSICION_MODELO := Vector3(0.0, -0.3, -3.0)
-## Cubierta: 0,59 m en el original, sobre la línea de flotación.
-const ALTO_CUBIERTA := (0.59 - 0.15) * ESCALA - 0.3
+## Piso del bote (30 cm en el original) y borda (111 cm), sobre la flotación.
+const ALTO_CUBIERTA := (30.0 - 45.0) * ESCALA - 0.3
+const ALTO_BORDA := (111.0 - 45.0) * ESCALA - 0.3
 ## Pasarela: de la arena (+Z) hasta la borda.
 const PASARELA_DESDE := Vector3(0.0, 0.05, 3.6)
-const PASARELA_HASTA := Vector3(0.0, ALTO_CUBIERTA + 0.1, -1.6)
+const PASARELA_HASTA := Vector3(0.0, ALTO_BORDA + 0.05, -1.8)
 
-## Dónde van los faroles (respecto del casco), sobre la borda.
-const FAROLES := [Vector3(-4.6, 1.2, 0.0), Vector3(0.6, 2.4, 0.3), Vector3(5.0, 1.2, 0.0)]
+## Dónde van los faroles (respecto del casco): popa, mástil y proa.
+const FAROLES := [Vector3(-4.7, 1.3, 0.0), Vector3(0.4, 2.3, 0.0), Vector3(4.7, 1.3, 0.0)]
 
 var asiento: Node3D
 var _casco: Node3D
@@ -37,10 +42,20 @@ func _ready() -> void:
 	_casco = Node3D.new()
 	_casco.position = POSICION_MODELO
 	add_child(_casco)
-	var modelo: Node3D = load(MODELO).instantiate()
+	# Si la isla ya lo cargó de fondo (al empezar la pelea), esto no espera.
+	var recurso: PackedScene = (
+		ResourceLoader.load_threaded_get(MODELO)
+		if ResourceLoader.load_threaded_get_status(MODELO) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+		else load(MODELO)
+	)
+	var modelo: Node3D = recurso.instantiate()
 	modelo.scale = Vector3.ONE * ESCALA
 	modelo.position = -CENTRO_ORIGINAL * ESCALA
-	_casco.add_child(modelo)
+	# Un cuarto de vuelta: la proa del archivo (+Z) pasa a mirar hacia +X.
+	var giro := Node3D.new()
+	giro.rotation.y = PI / 2.0
+	giro.add_child(modelo)
+	_casco.add_child(giro)
 	_pasarela()
 
 	# Faroles en la popa, en el medio y en la proa: de noche se ve desde lejos.
@@ -48,7 +63,7 @@ func _ready() -> void:
 		_farol(lugar)
 
 	asiento = Node3D.new()
-	asiento.position = Vector3(-2.0, ALTO_CUBIERTA + 0.3, 0.0)
+	asiento.position = Vector3(-1.8, ALTO_CUBIERTA, 0.0)
 	_casco.add_child(asiento)
 
 	var subida := Area3D.new()

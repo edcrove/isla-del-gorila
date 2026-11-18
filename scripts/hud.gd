@@ -51,6 +51,7 @@ var _boton_final: Button
 var _boton_menu_final: Button
 var _tiempo_aviso := 0.0
 var _rojo: ColorRect
+var _panel: Control
 
 static var _fuente: SystemFont
 ## Pausa sola si la ventana pierde el foco. Las capturas automáticas abren
@@ -176,6 +177,13 @@ func apuntar_a(objetivo: Node3D) -> void:
 	_radar.objetivo = objetivo
 
 
+## Para la escena del barco: se va todo lo de la partida y queda solo la imagen.
+func ocultar_para_el_final() -> void:
+	_panel.visible = false
+	_radar.visible = false
+	_aviso.visible = false
+
+
 func mostrar_gorila(visible_ahora: bool) -> void:
 	_caja_gorila.visible = visible_ahora
 
@@ -289,6 +297,7 @@ func _armar_destello() -> void:
 ## grandes: ocupaba un cuarto de la pantalla y tapaba la selva.)
 func _armar_panel() -> void:
 	var panel := VBoxContainer.new()
+	_panel = panel
 	panel.position = Vector2(22, 14)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_constant_override("separation", 7)

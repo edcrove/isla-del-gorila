@@ -209,6 +209,7 @@ func _al_morir_gorila(_enemigo: Enemigo) -> void:
 
 func _victoria(jugador: Jugador, barco: Barco) -> void:
 	jugador.subir_al_barco(barco.asiento)
+	_hud.ocultar_para_el_final()
 	_camara.seguir_posicion = false
 	_camara.objetivo = barco
 	Sonido.parar_musica()

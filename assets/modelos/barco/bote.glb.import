@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b81k8fl88pv16"
-path="res://.godot/imported/scene.gltf-6f6b4e82106fa558fea4590c6bc10c0c.scn"
+uid="uid://csisphltvp8c"
+path="res://.godot/imported/bote.glb-2ec754c069baa233fb7718106d4575dd.scn"
 
 [deps]
 
-source_file="res://assets/modelos/velero/scene.gltf"
-dest_files=["res://.godot/imported/scene.gltf-6f6b4e82106fa558fea4590c6bc10c0c.scn"]
+source_file="res://assets/modelos/barco/bote.glb"
+dest_files=["res://.godot/imported/bote.glb-2ec754c069baa233fb7718106d4575dd.scn"]
 
 [params]
 
