@@ -30,3 +30,8 @@ func radio() -> float:
 
 func recibir_danio(_cantidad: int, _desde: Vector3) -> void:
 	pass
+
+
+## Un golpe que le pegó lo corre "metros" hacia "direccion" (en el piso).
+func empujar(_direccion: Vector3, _metros: float) -> void:
+	pass

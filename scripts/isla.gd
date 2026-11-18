@@ -46,9 +46,11 @@ const CORAZONES_ZONA_INICIALES := 2
 const ESPERA_REPONER_BALAS := 5.0
 const BALAS_POR_REPOSICION := 3
 const ESPERA_REPONER_CORAZON := 15.0
-## Corazones a lo largo del sendero, repartidos parejo entre el inicio y el
-## claro del gorila (sin azar: así no cambia dónde queda lo demás).
-const CORAZONES_SENDERO := 4
+## Los corazones del sendero (cuántos: ver Ajustes) se reparten parejo entre
+## el inicio y el claro del gorila (sin azar: así no cambia dónde queda lo demás).
+## Ningún animal arranca más cerca que esto del punto de partida: ven al
+## jugador a 13 m, y con uno a 10 m lo mataban parado antes de tocar una tecla.
+const DISTANCIA_INICIO_SEGURO := 20.0
 
 ## Plantas decorativas: cuántas, a qué distancia mínima del sendero y de qué tamaño.
 const PLANTAS := [
@@ -108,6 +110,7 @@ func _ready() -> void:
 	_crear_rio()
 	_crear_ruinas()
 	_crear_zona_gorila()
+	Animal.a_la_vez = Ajustes.numero("atacan_a_la_vez")
 	_crear_animales(Ajustes.animales())
 	_crear_balas()
 	_crear_corazones()
@@ -146,6 +149,13 @@ func _al_despertar_gorila() -> void:
 	_hud.mostrar_gorila(true)
 	_hud.actualizar_gorila(_gorila.vida, _gorila.vida_max)
 	_hud.mostrar_aviso("¡El gorila gigante! Agachate (C o Enter) para esquivar los cocos", 5.0)
+
+
+## El jugador se fue lejos: se corta la pelea hasta que vuelva.
+func _al_dormirse_gorila() -> void:
+	_pelea_activa = false
+	Sonido.musica("selva")
+	_hud.mostrar_gorila(false)
 
 
 ## Para que nunca falten balas: con 15 como máximo no alcanza para los 20 tiros.
@@ -366,6 +376,7 @@ func _crear_zona_gorila() -> void:
 	add_child(_gorila)
 	_gorila.global_position = CENTRO_ZONA_GORILA + Vector3.UP * 0.1
 	_gorila.desperto.connect(_al_despertar_gorila)
+	_gorila.se_durmio.connect(_al_dormirse_gorila)
 	_gorila.vida_cambiada.connect(_hud.actualizar_gorila)
 	_gorila.murio.connect(_al_morir_gorila)
 	for i in BALAS_ZONA_INICIALES:
@@ -412,9 +423,17 @@ func _lugares_animales(cantidades: Dictionary, azar: RandomNumberGenerator) -> A
 			tramos.append(i)
 	for i in especies.size():
 		var avance := 0.08 + 0.86 * i / float(maxi(especies.size() - 1, 1))
-		var indice := tramos[int(avance * (tramos.size() - 1))]
+		var en_tramos := int(avance * (tramos.size() - 1))
 		var lado := 1.0 if i % 2 == 0 else -1.0
-		var punto := _sendero[indice] + _perpendicular(indice) * lado * azar.randf_range(6.0, 9.0)
+		var al_costado := lado * azar.randf_range(6.0, 9.0)
+		var indice := tramos[en_tramos]
+		var punto := _sendero[indice] + _perpendicular(indice) * al_costado
+		# Los primeros se corren hacia adelante por el sendero hasta quedar
+		# lejos del punto de partida (sin gastar azar: lo demás no se mueve).
+		while punto.distance_to(INICIO) < DISTANCIA_INICIO_SEGURO + 1.5 and en_tramos < tramos.size() - 1:
+			en_tramos += 1
+			indice = tramos[en_tramos]
+			punto = _sendero[indice] + _perpendicular(indice) * al_costado
 		lugares.append(_lugar_animal(especies[i], punto, azar))
 	for i in rio.size():
 		var lado := 1.0 if i % 2 == 0 else -1.0
@@ -502,8 +521,9 @@ func _crear_balas() -> void:
 
 
 func _crear_corazones() -> void:
-	for i in CORAZONES_SENDERO:
-		var indice := int((i + 1.0) / (CORAZONES_SENDERO + 1) * (_sendero.size() - 1))
+	var cuantos := Ajustes.numero("corazones_camino")
+	for i in cuantos:
+		var indice := int((i + 1.0) / (cuantos + 1) * (_sendero.size() - 1))
 		var lado := 1.0 if i % 2 == 0 else -1.0
 		# Si cae en el río, se corre un poco más adelante por el sendero.
 		while _rio.distancia(_sendero[indice]) < 2.0:

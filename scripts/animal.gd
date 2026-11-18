@@ -2,10 +2,11 @@ class_name Animal
 extends Enemigo
 ## Serpiente, pantera o cocodrilo. Ciclo de ataque:
 ## persigue -> se prepara (ojos rojos) -> ataca -> retrocede unos pasos -> espera -> vuelve.
-## Atacan de a uno: mientras uno persigue al jugador, los demás esperan quietos
-## aunque lo vean, hasta que ese muera o lo pierda. Si el jugador se le escapa
-## (le saca unos metros más allá de donde lo ve), deja de perseguirlo y toma el
-## turno el que esté más cerca de los que lo ven.
+## Atacan de a uno (o de a los que diga "a_la_vez"): mientras uno persigue al
+## jugador, los demás esperan quietos aunque lo vean, hasta que ese muera o lo
+## pierda. Si el jugador se le escapa (le saca unos metros más allá de donde lo
+## ve), deja de perseguirlo y toma el turno el que esté más cerca de los que
+## lo ven. Uno que recibe un golpe toma el turno aunque no le tocara.
 
 enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO }
 
@@ -59,8 +60,13 @@ const TOLERANCIA_ATAQUE := 0.5
 
 @export var especie := "serpiente"
 
-## El animal que está persiguiendo al jugador ahora (uno solo a la vez).
-static var _cazando: Animal = null
+## Rapidez a la que un golpe lo corre (m/s): el empuje dura un instante.
+const VELOCIDAD_EMPUJE := 10.0
+
+## Cuántos pueden perseguir al jugador a la vez (ver Ajustes).
+static var a_la_vez := 1
+## Los que lo están persiguiendo ahora, del más viejo al más nuevo.
+static var _cazadores: Array[Animal] = []
 
 var objetivo: Jugador
 var limite_radio := INF
@@ -78,8 +84,11 @@ var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _desvio := 0.0
 var _lado_desvio := 1.0
 var _modelo: ModeloAnimal
-## Segundos de más antes de la próxima mordida (por tiros que no lo mataron).
-var _atraso := 0.0
+## Lo que le falta recorrer de un empujón (un tiro o un machetazo).
+var _empuje := Vector3.ZERO
+## Si un empujón lo sacó mientras se preparaba para morder, lo que le faltaba
+## de esa preparación: al volver a llegar muerde con ese resto, no de cero.
+var _preparacion_pendiente := -1.0
 
 
 func _ready() -> void:
@@ -109,42 +118,62 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 	vida -= cantidad
 	Sonido.efecto("golpe", -3.0)
 	_modelo.destello()
-	var empuje := global_position - desde
-	empuje.y = 0.0
-	if empuje.length() > 0.01:
-		global_position += empuje.normalized() * 0.3
 	if vida <= 0:
 		_morir()
 	elif _estado == Estado.QUIETO:
+		# Herido, pelea aunque no fuera su turno: el más viejo de los que
+		# perseguían le deja el lugar.
+		_tomar_turno()
 		alertar()
 
 
-## Atrasa la próxima mordida: si ya se estaba preparando, tarda más en morder;
-## si no, la espera se suma cuando se prepare.
-func atrasar_ataque(segundos: float) -> void:
-	if not esta_vivo():
+## El golpe lo corre en la dirección del golpe. Si se estaba preparando para
+## morder, tiene que volver a acercarse: eso es lo que atrasa el ataque.
+func empujar(direccion: Vector3, metros: float) -> void:
+	direccion.y = 0.0
+	if not esta_vivo() or metros <= 0.0 or direccion.length() < 0.01:
 		return
+	_empuje = direccion.normalized() * metros
 	if _estado == Estado.PREPARANDO:
-		_temporizador += segundos
-	else:
-		_atraso += segundos
+		_preparacion_pendiente = maxf(_temporizador, 0.0)
+		_estado = Estado.PERSIGUIENDO
+		_modelo.preparar(false)
 
 
 func alertar() -> void:
 	if _estado != Estado.QUIETO or not esta_vivo() or not _es_mi_turno():
 		return
-	_cazando = self
+	if not _cazadores.has(self):
+		_cazadores.append(self)
 	_estado = Estado.PERSIGUIENDO
 	Sonido.efecto(especie, -6.0, randf_range(0.9, 1.1))
 
 
+## Los que siguen persiguiendo de verdad (saca a los que ya no existen).
+static func _cazadores_vivos() -> Array[Animal]:
+	for i in range(_cazadores.size() - 1, -1, -1):
+		if not is_instance_valid(_cazadores[i]) or not _cazadores[i].is_inside_tree():
+			_cazadores.remove_at(i)
+	return _cazadores
+
+
 func _es_mi_turno() -> bool:
-	return _cazando == null or _cazando == self or not is_instance_valid(_cazando)
+	var cazadores := _cazadores_vivos()
+	return cazadores.has(self) or cazadores.size() < a_la_vez
 
 
 func _soltar_turno() -> void:
-	if _cazando == self:
-		_cazando = null
+	_cazadores.erase(self)
+
+
+## Se mete entre los que persiguen; si no hay lugar, sale el más viejo.
+func _tomar_turno() -> void:
+	var cazadores := _cazadores_vivos()
+	if cazadores.has(self):
+		return
+	while cazadores.size() >= maxi(a_la_vez, 1):
+		cazadores.pop_front()
+	cazadores.append(self)
 
 
 func _distancia_al_objetivo() -> float:
@@ -181,6 +210,12 @@ func _physics_process(delta: float) -> void:
 	var rumbo := hacia if _estado != Estado.QUIETO else -transform.basis.z
 	var rapidez := 0.0
 
+	# Otro herido le sacó el turno: vuelve a esperar.
+	if _estado != Estado.QUIETO and not _cazadores.has(self):
+		_estado = Estado.QUIETO
+		_preparacion_pendiente = -1.0
+		_modelo.preparar(false)
+
 	match _estado:
 		Estado.QUIETO:
 			if (
@@ -193,12 +228,14 @@ func _physics_process(delta: float) -> void:
 		Estado.PERSIGUIENDO:
 			if not objetivo.vivo or distancia > RANGO_OLVIDO:
 				_estado = Estado.QUIETO
-				_atraso = 0.0
+				_preparacion_pendiente = -1.0
 				_soltar_turno()
 			elif distancia <= _rango_ataque and _a_la_vista():
 				_estado = Estado.PREPARANDO
-				_temporizador = _tiempo_preparacion + _atraso
-				_atraso = 0.0
+				_temporizador = _tiempo_preparacion
+				if _preparacion_pendiente >= 0.0:
+					_temporizador = _preparacion_pendiente
+				_preparacion_pendiente = -1.0
 				_modelo.preparar(true)
 			else:
 				var camino := _por_donde_ir() - global_position
@@ -220,6 +257,11 @@ func _physics_process(delta: float) -> void:
 				_estado = Estado.PERSIGUIENDO
 
 	var mover := _girar_hacia(rumbo, delta) * rapidez
+	# El empujón se recorre rápido y no deja avanzar mientras dura.
+	if _empuje != Vector3.ZERO:
+		var paso := minf(VELOCIDAD_EMPUJE * delta, _empuje.length())
+		mover = _empuje.normalized() * (paso / delta)
+		_empuje = _empuje.move_toward(Vector3.ZERO, paso)
 	velocity.x = mover.x
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta

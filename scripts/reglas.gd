@@ -5,8 +5,14 @@ extends RefCounted
 
 const DANIO_TIRO := 2
 const DANIO_MACHETE := 1
-## Segundos que un tiro que no mata atrasa la próxima mordida del animal.
-const ATRASO_POR_TIRO := 0.5
+## Metros que un tiro que le pega empuja a cada animal, en la dirección del
+## tiro: los más chicos salen más lejos. Lo que tarda en volver a acercarse
+## atrasa su ataque, como mucho medio segundo (serpiente 1,6 m a 3,6 m/s =
+## 0,44 s). El machete empuja la mitad.
+## (Antes cada tiro sumaba medio segundo fijo a la mordida, le pegara o no al
+## cuerpo en ese momento: con balas, ningún animal llegaba a morder.)
+const EMPUJE_TIRO := {"serpiente": 1.6, "pantera": 1.2, "cocodrilo": 0.8, "gorila": 0.4}
+const EMPUJE_MACHETE := 0.5
 
 const VIDA_SERPIENTE := 1
 const VIDA_PANTERA := 4

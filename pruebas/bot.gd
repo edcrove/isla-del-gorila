@@ -29,6 +29,9 @@ func _ready() -> void:
 	process_physics_priority = -10
 	Partida.nombre = "Bot"
 	Records.ruta = "user://records_bot.json"
+	# Con los ajustes de siempre, no con los que tenga guardados el jugador.
+	Ajustes.ruta = "user://ajustes_bot.cfg"
+	Ajustes.borrar()
 	_isla = ESCENA_ISLA.instantiate()
 	add_child(_isla)
 	_jugador = _isla.get_node("Jugador")

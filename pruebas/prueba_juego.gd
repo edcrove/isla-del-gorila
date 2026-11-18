@@ -20,7 +20,15 @@ func _ready() -> void:
 	await _probar_cocos()
 	await _probar_rio()
 	await _probar_de_a_uno()
-	await _probar_atraso_por_tiro()
+	await _probar_herido_toma_el_turno()
+	await _probar_empuje()
+	await _probar_inicio_seguro()
+	await _probar_camara_con_teclado()
+	await _probar_gorila_en_el_borde()
+	await _probar_ajustes_de_juego()
+	await _probar_corazon_con_vida_llena()
+	await _probar_morir_agachado()
+	await _probar_pausa()
 	await _probar_partida_perdida()
 	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
 	get_tree().quit(0 if _fallas == 0 else 1)
@@ -139,9 +147,9 @@ func _probar_partida_ganada() -> void:
 		jugador.puntos == 2 + 10 + 5,
 		"serpiente 2 + pantera 10 + cocodrilo 5 = 17 puntos (tiene %d)" % jugador.puntos
 	)
-	jugador.recoger_corazon()
-	jugador.recoger_corazon()
-	_revisar(jugador.corazones == 3, "los corazones no pasan de 3")
+	jugador.corazones = 2
+	_revisar(jugador.recoger_corazon() and jugador.corazones == 3, "un corazón recupera uno")
+	_revisar(not jugador.recoger_corazon() and jugador.corazones == 3, "los corazones no pasan de 3")
 
 	# Pelea con el gorila.
 	var enemigos := get_tree().get_nodes_in_group("enemigos")
@@ -293,35 +301,365 @@ func _probar_de_a_uno() -> void:
 	await _cuadros(2)
 
 
-func _probar_atraso_por_tiro() -> void:
-	print("\n-- Un tiro atrasa la mordida")
+func _probar_herido_toma_el_turno() -> void:
+	print("\n-- Un animal herido toma el turno")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	var primero := _primero(animales, "cocodrilo")
+	var segundo := _primero(animales, "pantera")
+	var lugar := Vector3(30.0, 0.1, 40.0)
+	jugador.global_position = lugar
+	primero.global_position = lugar + Vector3(4.0, 0.0, 0.0)
+	segundo.global_position = lugar + Vector3(-8.0, 0.0, 0.0)
+	await _segundos(0.3)
+	_revisar(
+		primero._estado != Animal.Estado.QUIETO and segundo._estado == Animal.Estado.QUIETO,
+		"persigue el primero y el segundo espera"
+	)
+	segundo.recibir_danio(1, jugador.global_position)
+	await _cuadros(3)
+	_revisar(segundo._estado != Animal.Estado.QUIETO, "el herido pasa a perseguir aunque no era su turno")
+	_revisar(primero._estado == Animal.Estado.QUIETO, "el que perseguía le deja el lugar")
+	isla.queue_free()
+	await _cuadros(2)
+
+	# Con el ajuste en 2, persiguen dos a la vez.
+	Ajustes.guardar_numero("atacan_a_la_vez", 2)
+	isla = await _nueva_isla()
+	jugador = isla.get_node("Jugador")
+	animales = get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	jugador.global_position = lugar
+	for i in 3:
+		animales[i].global_position = lugar + Vector3(-9.0 + 9.0 * i, 0.0, 6.0)
+	await _segundos(0.3)
+	var cazando := animales.filter(func(a): return a._estado != Animal.Estado.QUIETO)
+	_revisar(cazando.size() == 2, "con el ajuste en 2, atacan dos a la vez (atacan %d)" % cazando.size())
+	Ajustes.restaurar_juego()
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_empuje() -> void:
+	print("\n-- El golpe empuja al animal")
+	var empujes: Dictionary = Reglas.EMPUJE_TIRO
+	_revisar(
+		empujes["serpiente"] > empujes["pantera"] and empujes["pantera"] > empujes["cocodrilo"]
+		and empujes["cocodrilo"] > empujes["gorila"],
+		"cuanto más chico el animal, más lejos lo empuja el tiro"
+	)
+	for especie: String in ["serpiente", "pantera", "cocodrilo"]:
+		var vuelve: float = empujes[especie] / Animal.ESPECIES[especie]["velocidad"]
+		_revisar(vuelve <= 0.5, "%s: volver a acercarse le lleva %.2f s (a lo sumo medio segundo)" % [especie, vuelve])
+
 	var isla := await _nueva_isla()
 	var jugador: Jugador = isla.get_node("Jugador")
 	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
 	var cocodrilo := _primero(animales, "cocodrilo")
-	_poner_jugador_frente_a(jugador, cocodrilo, 1.5)
-	cocodrilo.alertar()
-	for i in 120:
-		if cocodrilo._estado == Animal.Estado.PREPARANDO:
-			break
-		await _cuadros(1)
-	var preparacion: float = Animal.ESPECIES["cocodrilo"]["tiempo_preparacion"]
-	var antes := Time.get_ticks_msec()
+	await _esperar_que_se_prepare(jugador, cocodrilo)
+
+	# Un tiro que no le pega (apuntando para otro lado) no lo mueve.
+	var antes := cocodrilo.global_position
+	jugador.direccion_mirada = Vector3.BACK
+	await _apretar("disparar")
+	_revisar(
+		cocodrilo.vida == Reglas.VIDA_COCODRILO and cocodrilo.global_position.distance_to(antes) < 0.05,
+		"un tiro que no le pega no lo empuja"
+	)
+	await _segundos(1.6)
+	jugador.corazones = 3
+	jugador.balas = 5
+
+	# El tiro que le pega lo corre en la dirección del tiro y la mordida llega más tarde.
+	await _esperar_que_se_prepare(jugador, cocodrilo)
+	antes = cocodrilo.global_position
+	var separacion := jugador.global_position.distance_to(antes)
 	await _apretar("disparar")
 	_revisar(cocodrilo.esta_vivo(), "un tiro no mata al cocodrilo")
-	while jugador.corazones == 3 and Time.get_ticks_msec() - antes < 3000:
-		await _cuadros(1)
-	var tardo := (Time.get_ticks_msec() - antes) / 1000.0
+	await _cuadros(6)
+	var corrido := jugador.global_position.distance_to(cocodrilo.global_position) - separacion
 	_revisar(
-		jugador.corazones == 2 and tardo >= preparacion + Reglas.ATRASO_POR_TIRO - 0.1,
-		"muerde medio segundo más tarde (a los %.2f s; sin el tiro, antes de %.1f s)" % [tardo, preparacion]
+		corrido > 0.5 and corrido < 1.0,
+		"el tiro corre al cocodrilo %.1f m para atrás (se corrió %.2f m)" % [empujes["cocodrilo"], corrido]
 	)
+	var cuadros := 9
+	while jugador.corazones == 3 and cuadros < 60 * 3:
+		await _cuadros(1)
+		cuadros += 1
+	var tardo := cuadros / 60.0
+	_revisar(
+		jugador.corazones == 2 and tardo > 0.3 and tardo < 1.3,
+		"vuelve a acercarse y muerde, a los %.2f s del tiro" % tardo
+	)
+	cocodrilo.recibir_danio(10, jugador.global_position)
+
+	# El machete empuja la mitad.
+	await _segundos(1.5)
+	jugador.corazones = 3
+	var otro := _primero(animales, "cocodrilo")
+	await _apretar("cambiar_arma")
+	await _esperar_que_se_prepare(jugador, otro)
+	separacion = jugador.global_position.distance_to(otro.global_position)
+	await _apretar("disparar")
+	await _cuadros(4)
+	corrido = jugador.global_position.distance_to(otro.global_position) - separacion
+	_revisar(
+		otro.vida == Reglas.VIDA_COCODRILO - Reglas.DANIO_MACHETE and corrido > 0.25 and corrido < 0.55,
+		"el machetazo lo corre la mitad (se corrió %.2f m)" % corrido
+	)
+	await _apretar("cambiar_arma")
+
+	# El gorila también retrocede.
+	var gorila: Gorila = get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Gorila)[0]
+	jugador._empujar(gorila, 1.0)
+	_revisar(is_equal_approx(gorila._empuje.length(), empujes["gorila"]), "el tiro hace retroceder al gorila")
+	isla.queue_free()
+	await _cuadros(2)
+
+
+## Pone al jugador frente al animal y espera a que esté por morder (quieto).
+func _esperar_que_se_prepare(jugador: Jugador, animal: Animal) -> void:
+	_poner_jugador_frente_a(jugador, animal, 1.5)
+	animal.alertar()
+	for i in 240:
+		if animal._estado == Animal.Estado.PREPARANDO:
+			return
+		await _cuadros(1)
+
+
+func _probar_inicio_seguro() -> void:
+	print("\n-- Inicio seguro")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+	var mas_cerca := INF
+	for animal: Animal in animales:
+		mas_cerca = minf(mas_cerca, animal.global_position.distance_to(isla.INICIO))
+	_revisar(
+		mas_cerca >= isla.DISTANCIA_INICIO_SEGURO,
+		"ningún animal arranca a menos de %d m del inicio (el más cercano, a %.1f m)"
+		% [isla.DISTANCIA_INICIO_SEGURO, mas_cerca]
+	)
+	await _segundos(3.0)
+	var despiertos := animales.filter(func(a): return a._estado != Animal.Estado.QUIETO)
+	_revisar(
+		despiertos.is_empty() and jugador.corazones == 3,
+		"quieto en el inicio, nadie lo ataca (lo persiguen %d)" % despiertos.size()
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+	# Con muchos animales, tampoco.
+	Ajustes.guardar_animales({"serpiente": 30, "pantera": 30, "cocodrilo": 30})
+	isla = await _nueva_isla()
+	mas_cerca = INF
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		mas_cerca = minf(mas_cerca, animal.global_position.distance_to(isla.INICIO))
+	_revisar(
+		mas_cerca >= isla.DISTANCIA_INICIO_SEGURO,
+		"con 30 de cada especie, el más cercano queda a %.1f m" % mas_cerca
+	)
+	Ajustes.restaurar_juego()
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_camara_con_teclado() -> void:
+	print("\n-- Cámara con el teclado")
+	var isla := await _nueva_isla()
+	var camara: CamaraSeguimiento = isla.get_node("Camara")
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		animal.queue_free()
+	Input.action_press("camara_derecha")
+	await _cuadros(30)
+	Input.action_release("camara_derecha")
+	_revisar(camara.giro == 0.0, "sin jugar (mouse suelto), las teclas no mueven la cámara")
+	camara.girar_sin_mouse_atrapado = true
+	Input.action_press("camara_derecha")
+	await _cuadros(30)
+	Input.action_release("camara_derecha")
+	_revisar(
+		is_equal_approx(camara.giro, -CamaraSeguimiento.GIRO_TECLAS * 0.5),
+		"X o punto la giran a la derecha (giró %.2f rad en medio segundo)" % -camara.giro
+	)
+	Input.action_press("camara_izquierda")
+	await _cuadros(60)
+	Input.action_release("camara_izquierda")
+	_revisar(camara.giro > 0.0, "Z o coma la giran a la izquierda")
+	# Caminando de costado con el mouse quieto, la cámara acompaña.
+	var giro := camara.giro
+	await _caminar("derecha", 1.0)
+	_revisar(camara.giro < giro - 0.5, "caminar a la derecha la va girando hacia ahí")
+	# Si el mouse se movió hace poco, no acompaña.
+	camara._mouse_quieto = 0.0
+	giro = camara.giro
+	await _caminar("derecha", 1.0)
+	_revisar(is_equal_approx(camara.giro, giro), "con el mouse en uso, no gira sola")
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_gorila_en_el_borde() -> void:
+	print("\n-- Gorila en el borde de su zona")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var hud: Hud = isla.get_node("Hud")
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		animal.queue_free()
+	var gorila: Gorila = get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Gorila)[0]
+	gorila.recibir_danio(4, jugador.global_position)
+	# El jugador justo afuera de las antorchas; el gorila, en el borde, a 3,4 m:
+	# muy lejos para golpear y muy cerca para tirar cocos.
+	gorila.global_position = isla.CENTRO_ZONA_GORILA + Vector3(0, 0.1, isla.RADIO_ZONA_GORILA - 0.1)
+	_mover_jugador(jugador, isla.CENTRO_ZONA_GORILA + Vector3(0, 0, isla.RADIO_ZONA_GORILA + 4.5))
+	var tiro_coco := false
+	for i in 60 * 5:
+		await _cuadros(1)
+		if _buscar(isla, Coco) != null:
+			tiro_coco = true
+			break
+	_revisar(tiro_coco, "desde el borde, le tira cocos al que se queda justo afuera")
+
+	# Si el jugador se va lejos, se duerme y conserva la vida.
+	_mover_jugador(jugador, isla.INICIO)
+	await _cuadros(4)
+	_revisar(
+		gorila._estado == Gorila.Estado.DORMIDO and gorila.vida == Reglas.VIDA_GORILA - 4,
+		"si el jugador se va lejos, se vuelve a dormir con la vida que tenía"
+	)
+	_revisar(not hud._caja_gorila.visible, "se va la barra de vida del gorila")
+	_mover_jugador(jugador, isla.CENTRO_ZONA_GORILA + Vector3(0, 0, 12))
+	await _segundos(0.3)
+	_revisar(
+		gorila._estado != Gorila.Estado.DORMIDO and hud._caja_gorila.visible, "al volver, se despierta de nuevo"
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_ajustes_de_juego() -> void:
+	print("\n-- Ajustes de juego")
+	var isla := await _nueva_isla()
+	_revisar(_corazones_del_camino(isla) == 4, "por defecto hay 4 corazones en el camino")
+	isla.queue_free()
+	await _cuadros(2)
+
+	var pantalla := PantallaAjustes.new()
+	add_child(pantalla)
+	await _cuadros(2)
+	pantalla._numeros["corazones_camino"].value = 0
+	pantalla._animales["serpiente"].value = 2
+	_revisar(
+		Ajustes.numero("corazones_camino") == 0 and Ajustes.animales()["serpiente"] == 2,
+		"la pantalla Ajustes guarda cada cambio"
+	)
+	isla = await _nueva_isla()
+	_revisar(_corazones_del_camino(isla) == 0, "con el ajuste en 0, no hay corazones en el camino")
+	isla.queue_free()
+	await _cuadros(2)
+	pantalla._restaurar_juego()
+	_revisar(
+		Ajustes.numero("corazones_camino") == 4 and Ajustes.animales() == Ajustes.ANIMALES_POR_DEFECTO
+		and Ajustes.numero("atacan_a_la_vez") == 1,
+		"restaurar vuelve todo a los valores de siempre"
+	)
+	pantalla.queue_free()
+	await _cuadros(2)
+
+
+func _corazones_del_camino(isla: Node3D) -> int:
+	var cuantos := 0
+	for hijo in isla.get_children():
+		var objeto := hijo as Recolectable
+		if objeto and objeto.tipo == Recolectable.Tipo.CORAZON and not objeto.is_in_group("corazones_zona"):
+			cuantos += 1
+	return cuantos
+
+
+func _probar_corazon_con_vida_llena() -> void:
+	print("\n-- Corazón con la vida llena")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		animal.queue_free()
+	# Con la vida llena, el corazón queda en el piso; con un corazón menos, lo agarra.
+	var corazon := Recolectable.new()
+	corazon.tipo = Recolectable.Tipo.CORAZON
+	isla.add_child(corazon)
+	corazon.global_position = jugador.global_position
+	await _cuadros(6)
+	_revisar(
+		is_instance_valid(corazon) and jugador.corazones == 3,
+		"con 3 corazones no gasta el del piso (tiene %d)" % jugador.corazones
+	)
+	jugador.corazones = 2
+	await _cuadros(6)
+	_revisar(
+		not is_instance_valid(corazon) and jugador.corazones == 3, "con 2 corazones lo agarra y vuelve a 3"
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_morir_agachado() -> void:
+	print("\n-- Morir agachado")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	Input.action_press("agacharse")
+	await _cuadros(3)
+	_revisar(
+		is_equal_approx((jugador._colision.shape as CapsuleShape3D).height, Jugador.ALTURA_AGACHADO),
+		"agachado, la cápsula mide 1 m"
+	)
+	jugador.corazones = 1
+	jugador.recibir_danio(1, Vector3.ZERO)
+	_revisar(not jugador.vivo, "muere agachado")
+	Input.action_release("agacharse")
+	isla.queue_free()
+	await _cuadros(2)
+	isla = await _nueva_isla()
+	jugador = isla.get_node("Jugador")
+	_revisar(
+		is_equal_approx((jugador._colision.shape as CapsuleShape3D).height, Jugador.ALTURA_PARADO)
+		and not jugador.agachado,
+		"la partida siguiente arranca parado, con la cápsula entera"
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_pausa() -> void:
+	print("\n-- Pausa")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var hud: Hud = isla.get_node("Hud")
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		animal.queue_free()
+	await _tocar_tecla(KEY_P)
+	_revisar(get_tree().paused and hud._pausa.visible, "P pausa")
+	hud._mostrar_ajustes()
+	_revisar(hud._ajustes.visible and not hud._caja_pausa.visible, "desde la pausa se abren los Ajustes")
+	hud._ajustes.cerrar()
+	_revisar(hud._caja_pausa.visible, "Volver regresa a la pausa")
+	await _tocar_tecla(KEY_P)
+	_revisar(not get_tree().paused, "otra P sigue la partida")
+	hud.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_revisar(get_tree().paused, "al perder el foco la ventana, se pausa sola")
+	hud._alternar_pausa()
+	jugador.corazones = 1
+	jugador.recibir_danio(1, Vector3.ZERO)
+	await _tocar_tecla(KEY_P)
+	_revisar(not get_tree().paused, "muerto, no se puede pausar")
+	hud.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_revisar(not get_tree().paused, "muerto, tampoco se pausa al perder el foco")
+	get_tree().paused = false
 	isla.queue_free()
 	await _cuadros(2)
 
 
 func _probar_partida_perdida() -> void:
 	print("\n-- Partida perdida")
+	Records.borrar()
 	var isla := await _nueva_isla()
 	var jugador: Jugador = isla.get_node("Jugador")
 	var hud: Hud = isla.get_node("Hud")
@@ -337,6 +675,10 @@ func _probar_partida_perdida() -> void:
 		hud._final.visible and hud._titulo_final.text == "Inténtalo de nuevo",
 		"aparece el cartel Inténtalo de nuevo"
 	)
+	_revisar(not "récord" in hud._puntos_final.text, "con 0 puntos no dice Nuevo récord (dice: %s)" % hud._puntos_final.text)
+	_revisar(hud._boton_final.disabled, "los botones del cartel arrancan apagados (no se saltea con Espacio)")
+	await _segundos(Hud.ESPERA_BOTONES_FINAL + 0.2)
+	_revisar(not hud._boton_final.disabled and not hud._boton_menu_final.disabled, "un segundo después se pueden apretar")
 	isla.queue_free()
 	await _cuadros(2)
 

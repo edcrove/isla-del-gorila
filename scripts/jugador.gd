@@ -81,6 +81,11 @@ var _modelo: ModeloHumano
 func _ready() -> void:
 	add_to_group("jugador")
 	aguante = aguante_max
+	# La cápsula es un recurso de la escena, compartido entre partidas: si moría
+	# agachado, la partida siguiente arrancaba con la cápsula de 1 m.
+	_colision.shape = _colision.shape.duplicate()
+	(_colision.shape as CapsuleShape3D).height = ALTURA_PARADO
+	_colision.position.y = ALTURA_PARADO / 2.0
 	_armar_apariencia()
 	_mostrar_arma()
 
@@ -161,9 +166,12 @@ func recoger_balas(cantidad: int) -> bool:
 	return true
 
 
-## Siempre se agarra; si ya tiene 3 corazones queda en 3.
+## Con los 3 corazones no lo agarra: queda en el piso para después, como las
+## balas. (Antes se gastaba igual.)
 func recoger_corazon() -> bool:
-	corazones = mini(corazones + 1, Reglas.CORAZONES_MAX)
+	if corazones >= Reglas.CORAZONES_MAX:
+		return false
+	corazones += 1
 	Sonido.efecto("corazon")
 	estado_cambiado.emit()
 	return true
@@ -245,8 +253,7 @@ func _disparar() -> void:
 	if objetivo:
 		fin = objetivo.centro()
 		objetivo.recibir_danio(Reglas.DANIO_TIRO, global_position)
-		if objetivo is Animal:
-			objetivo.atrasar_ataque(Reglas.ATRASO_POR_TIRO)
+		_empujar(objetivo, 1.0)
 		Efectos.impacto(get_parent(), fin)
 	else:
 		var choque := _rayo(origen, fin, Reglas.CAPA_MUNDO)
@@ -275,7 +282,14 @@ func _machetazo() -> void:
 		if distancia > 0.3 and rad_to_deg(direccion_mirada.angle_to(hacia)) > ANGULO_MACHETE:
 			continue
 		enemigo.recibir_danio(Reglas.DANIO_MACHETE, global_position)
+		_empujar(enemigo, Reglas.EMPUJE_MACHETE)
 		Efectos.impacto(get_parent(), enemigo.centro(), Efectos.IMPACTO, 8)
+
+
+## El golpe que le pegó corre al enemigo en la dirección del golpe.
+func _empujar(enemigo: Enemigo, factor: float) -> void:
+	var especie: String = (enemigo as Animal).especie if enemigo is Animal else "gorila"
+	enemigo.empujar(enemigo.global_position - global_position, Reglas.EMPUJE_TIRO[especie] * factor)
 
 
 ## Adónde va el tiro: el enemigo que tomaría la ayuda para apuntar (si hay)

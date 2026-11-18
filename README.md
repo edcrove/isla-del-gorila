@@ -21,17 +21,18 @@ Requerimientos y diseño: página de Notion "La Isla del Gorila — Juego".
 | Agacharse (esquiva cocos) | Enter | C |
 | Disparar | Espacio o clic izquierdo | Espacio o clic izquierdo |
 | Girar la cámara (y apuntar) | mouse | mouse |
+| Girar la cámara sin mouse | , y . | Z y X |
 | Cambiar arma | Q | Q |
 | Pausa | Esc | Esc |
 | Pantalla completa | F | F |
 
-La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el ángulo); el personaje camina relativo a la cámara y al disparar se da vuelta hacia donde ella mira. Mientras se juega, el mouse queda atrapado en la ventana; en la pausa se suelta. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira.
+La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el ángulo); el personaje camina relativo a la cámara y al disparar se da vuelta hacia donde ella mira. Mientras se juega, el mouse queda atrapado en la ventana; en la pausa se suelta. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira. Sin mouse también se puede jugar: las teclas de la tabla giran la cámara y, si el mouse lleva un rato quieto, caminar de costado la va girando hacia ese lado.
 
 ## Cómo es una partida
 
 1. Pantalla de inicio → elegir hombre o mujer (mismas habilidades, los dos adultos) → escribir el nombre.
 2. Arranca en el sur de la isla con 3 corazones y 5 balas. Hay un sendero hacia el norte.
-3. Por el camino hay serpientes, panteras y cocodrilos, cada uno por su lado, balas tiradas y algunos corazones. Atacan de a uno: si hay otro cerca, espera a que el primero muera o te pierda.
+3. Por el camino hay serpientes, panteras y cocodrilos, cada uno por su lado, balas tiradas y algunos corazones. Ninguno arranca a menos de 20 m del punto de partida. Atacan de a uno: si hay otro cerca, espera a que el primero muera o te pierda, salvo que le pegues: el herido pasa a atacar.
 4. A mitad de camino, un río cruza la isla: solo se pasa por el puente, y en la orilla esperan dos cocodrilos.
 5. A un costado del sendero, un caminito con antorchas lleva a unas ruinas de piedra: dos panteras cuidan 6 balas de premio (es un desvío opcional).
 6. Al norte, un claro con antorchas: el gorila gigante. De lejos tira cocos (hay que agacharse) y de cerca golpea. Ahí van apareciendo balas y corazones.
@@ -49,7 +50,10 @@ La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el �
 
 - Puntos: serpiente 2, cocodrilo 5, pantera 10, gorila 100. Al terminar (gane o pierda) la partida entra en el top 10 de récords, que se ve en el cartel final y en el menú (se guarda en la compu, en `user://records.json`).
 - Balas: arranca con 5, máximo 15, cada bala es un tiro.
-- Corazones: 3 como máximo. Cada ataque saca uno; después hay 1,3 s sin recibir daño.
+- Corazones: 3 como máximo. Cada ataque saca uno; después hay 1,3 s sin recibir daño. Con los 3 corazones, el que está en el piso no se gasta.
+- Un tiro que le pega al animal lo empuja en la dirección del tiro (la serpiente 1,6 m, la pantera 1,2 m, el cocodrilo 0,8 m, el gorila 0,4 m); el machete, la mitad. Lo que tarda en volver a acercarse le atrasa el ataque, como mucho medio segundo.
+- Gorila: no sale de su claro. Si te quedás justo afuera, te tira cocos igual; si te vas lejos, se vuelve a dormir con la vida que tenía.
+- Ajustes (en el menú y en la pausa): animales de cada especie, cuántos atacan a la vez (1) y corazones en el camino (4).
 - Animales: persiguen → se preparan (los ojos se ponen rojos) → atacan → retroceden unos pasos → esperan → vuelven. Los tiempos están en `scripts/animal.gd` para ajustar probando.
 
 ## Capturas

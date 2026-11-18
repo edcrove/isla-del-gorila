@@ -10,6 +10,8 @@ signal ir_al_menu
 const COLOR_TEXTO := Color(0.95, 0.92, 0.8)
 ## Bronce envejecido: el color de las líneas del panel y de la brújula.
 const COLOR_BRONCE := Color(0.8, 0.65, 0.38)
+## Segundos que los botones del cartel final tardan en poder apretarse.
+const ESPERA_BOTONES_FINAL := 1.0
 ## Dibuja solo la silueta del icono, de un color (para el arma, en bronce).
 const SILUETA := "shader_type canvas_item;
 uniform vec4 color : source_color = vec4(1.0);
@@ -40,14 +42,20 @@ var _aviso: Label
 var _barra_gorila: ProgressBar
 var _caja_gorila: VBoxContainer
 var _pausa: Control
+var _caja_pausa: Control
+var _ajustes: PantallaAjustes
 var _final: Control
 var _imagen_final: TextureRect
 var _titulo_final: Label
 var _boton_final: Button
+var _boton_menu_final: Button
 var _tiempo_aviso := 0.0
 var _rojo: ColorRect
 
 static var _fuente: SystemFont
+## Pausa sola si la ventana pierde el foco. Las capturas automáticas abren
+## ventanas que lo pierden a cada rato: lo apagan.
+static var pausar_sin_foco := true
 
 
 ## Letra con remates para el panel de juego (la del sistema: Georgia en Mac).
@@ -79,6 +87,20 @@ func _exit_tree() -> void:
 	_capturar_mouse(false)
 
 
+func _notification(que: int) -> void:
+	if (
+		que == NOTIFICATION_APPLICATION_FOCUS_OUT and pausar_sin_foco
+		and _final != null and not get_tree().paused and _puede_pausar()
+	):
+		_alternar_pausa()
+
+
+## Con la partida terminada (muerto, o ya arriba del barco) no hay pausa: el
+## cartel final aparecía encima del menú de pausa.
+func _puede_pausar() -> bool:
+	return not _final.visible and _jugador != null and _jugador.vivo and _jugador.controlable
+
+
 ## Jugando, el mouse queda atrapado en la ventana y gira la cámara; en la pausa
 ## y en el cartel final se suelta para usar los botones.
 func _capturar_mouse(si: bool) -> void:
@@ -108,7 +130,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pausa") and not _final.visible:
+	if event.is_action_pressed("pausa") and (get_tree().paused or _puede_pausar()):
 		_alternar_pausa()
 		get_viewport().set_input_as_handled()
 	# Si el mouse se soltó (por ejemplo al cambiar de ventana), un clic lo
@@ -167,7 +189,7 @@ func actualizar_gorila(vida: int, maxima: int) -> void:
 ## los récords, o -1 si no entró).
 func mostrar_final(gano: bool, puntos: int, puesto: int) -> void:
 	var texto := "Hiciste %d puntos" % puntos
-	if puesto == 0:
+	if puesto == 0 and puntos > 0:
 		texto += " · ¡Nuevo récord!"
 	elif puesto > 0:
 		texto += " · Puesto %d en los récords" % (puesto + 1)
@@ -213,9 +235,21 @@ func _alternar_pausa() -> void:
 	var pausar := not get_tree().paused
 	get_tree().paused = pausar
 	_pausa.visible = pausar
+	_ajustes.visible = false
+	_caja_pausa.visible = true
 	_capturar_mouse(not pausar)
 	if pausar:
 		(_pausa.find_child("Seguir", true, false) as Button).grab_focus()
+
+
+func _mostrar_ajustes() -> void:
+	_caja_pausa.visible = false
+	_ajustes.abrir()
+
+
+func _cerrar_ajustes() -> void:
+	_caja_pausa.visible = true
+	(_pausa.find_child("Seguir", true, false) as Button).grab_focus()
 
 
 func _mostrar_final(texto: String, color: Color) -> void:
@@ -224,6 +258,17 @@ func _mostrar_final(texto: String, color: Color) -> void:
 	_final.visible = true
 	_capturar_mouse(false)
 	_caja_gorila.visible = false
+	# Espacio y Enter son disparar y agacharse, y también aceptan un botón:
+	# quien venía apretándolos salteaba el cartel sin verlo. Los botones se
+	# habilitan un momento después.
+	_boton_final.disabled = true
+	_boton_menu_final.disabled = true
+	get_tree().create_timer(ESPERA_BOTONES_FINAL).timeout.connect(_habilitar_final)
+
+
+func _habilitar_final() -> void:
+	_boton_final.disabled = false
+	_boton_menu_final.disabled = false
 	_boton_final.grab_focus()
 
 
@@ -334,14 +379,24 @@ func _armar_gorila() -> void:
 func _armar_pausa() -> void:
 	_pausa = _pantalla_oscura()
 	var caja := _caja_centrada(_pausa)
+	_caja_pausa = caja
 	caja.add_child(_titulo("Pausa", COLOR_TEXTO))
 	var seguir := _boton("Seguir", _alternar_pausa)
 	seguir.name = "Seguir"
 	caja.add_child(seguir)
+	caja.add_child(_boton("Ajustes", _mostrar_ajustes))
 	caja.add_child(_boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
 	caja.add_child(_boton("Sonido sí/no (M)", Sonido.alternar_silencio))
 	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
 	caja.add_child(_etiqueta(18, _texto_controles()))
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pausa.add_child(centro)
+	_ajustes = PantallaAjustes.new()
+	_ajustes.visible = false
+	_ajustes.cerrada.connect(_cerrar_ajustes)
+	centro.add_child(_ajustes)
 
 
 func _armar_final() -> void:
@@ -360,7 +415,8 @@ func _armar_final() -> void:
 	caja.add_child(_tabla_final)
 	_boton_final = _boton("Jugar de nuevo", jugar_de_nuevo.emit)
 	caja.add_child(_boton_final)
-	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
+	_boton_menu_final = _boton("Volver al menú", ir_al_menu.emit)
+	caja.add_child(_boton_menu_final)
 
 
 ## Barra fina con un filo de 1 px del color del borde.
@@ -445,6 +501,7 @@ static func _texto_controles() -> String:
 				"Moverse: flechas o W A S D",
 				"Correr: Shift      Agacharse: Enter o C",
 				"Disparar: Espacio o clic      Apuntar: mouse",
+				"Girar la cámara sin mouse: Z y X, o coma y punto",
 				"Cambiar arma: Q      Pausa: Esc",
 				"Sonido sí/no: M      Datos de depuración: I",
 			]

@@ -1,0 +1,126 @@
+class_name PantallaAjustes
+extends PanelContainer
+## Ajustes del juego, en pestañas. Se abre desde el menú de inicio y desde la
+## pausa. Cada cambio se guarda al instante (ver Ajustes).
+## Pestaña Juego: animales por especie, cuántos atacan a la vez y corazones en
+## el camino. Valen para la próxima partida: la isla se arma al empezar.
+
+signal cerrada
+
+const NOMBRES_ANIMALES := {"serpiente": "Serpientes", "pantera": "Panteras", "cocodrilo": "Cocodrilos"}
+const NOMBRES_NUMEROS := {
+	"atacan_a_la_vez": "Animales que atacan a la vez",
+	"corazones_camino": "Corazones en el camino",
+}
+
+## Un selector por especie y uno por cada número de Ajustes.NUMEROS.
+var _animales := {}
+var _numeros := {}
+var _pestanas: TabContainer
+var _volver: Button
+
+
+func _ready() -> void:
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(0.03, 0.05, 0.04, 0.88)
+	estilo.border_color = Color(0.8, 0.65, 0.38, 0.7)
+	estilo.set_border_width_all(1)
+	estilo.set_corner_radius_all(6)
+	estilo.set_content_margin_all(22)
+	add_theme_stylebox_override("panel", estilo)
+	size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 14)
+	add_child(caja)
+	caja.add_child(Pantallas.titulo("Ajustes", 40))
+	_pestanas = TabContainer.new()
+	_pestanas.add_theme_font_size_override("font_size", 22)
+	_pestanas.custom_minimum_size = Vector2(560, 0)
+	caja.add_child(_pestanas)
+	agregar_pestana("Juego", _armar_juego())
+	_volver = Pantallas.boton("Volver", cerrar)
+	caja.add_child(_volver)
+
+
+## Suma una pestaña (las de gráficos, sonido y controles se agregan así).
+func agregar_pestana(nombre: String, contenido: Control) -> void:
+	var margen := MarginContainer.new()
+	margen.name = nombre
+	for lado in ["left", "right", "top", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 16)
+	margen.add_child(contenido)
+	_pestanas.add_child(margen)
+
+
+func abrir() -> void:
+	visible = true
+	_volver.grab_focus()
+
+
+func cerrar() -> void:
+	visible = false
+	cerrada.emit()
+
+
+func _armar_juego() -> Control:
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 14)
+	var tabla := GridContainer.new()
+	tabla.columns = 2
+	tabla.add_theme_constant_override("h_separation", 24)
+	tabla.add_theme_constant_override("v_separation", 8)
+	caja.add_child(tabla)
+	var cantidades := Ajustes.animales()
+	for especie: String in NOMBRES_ANIMALES:
+		_animales[especie] = _fila(
+			tabla, NOMBRES_ANIMALES[especie], cantidades[especie], 0, Ajustes.MAXIMO_POR_ESPECIE,
+			_guardar_animales
+		)
+	for clave: String in NOMBRES_NUMEROS:
+		var dato: Dictionary = Ajustes.NUMEROS[clave]
+		_numeros[clave] = _fila(
+			tabla, NOMBRES_NUMEROS[clave], Ajustes.numero(clave), dato["minimo"], dato["maximo"],
+			_guardar_numero.bind(clave)
+		)
+	var nota := Pantallas.texto("Valen para la próxima partida", 18)
+	nota.modulate.a = 0.75
+	caja.add_child(nota)
+	caja.add_child(Pantallas.boton("Restaurar valores por defecto", _restaurar_juego))
+	return caja
+
+
+## Un renglón "nombre: número" de la tabla; devuelve el selector.
+func _fila(tabla: GridContainer, nombre: String, valor: int, minimo: int, maximo: int, al_cambiar: Callable) -> SpinBox:
+	var etiqueta := Pantallas.texto(nombre, 24)
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabla.add_child(etiqueta)
+	var numero := SpinBox.new()
+	numero.min_value = minimo
+	numero.max_value = maximo
+	numero.value = valor
+	numero.custom_minimum_size = Vector2(130, 0)
+	numero.get_line_edit().add_theme_font_size_override("font_size", 24)
+	numero.value_changed.connect(al_cambiar.unbind(1))
+	tabla.add_child(numero)
+	return numero
+
+
+func _guardar_animales() -> void:
+	var cantidades := {}
+	for especie: String in _animales:
+		cantidades[especie] = int(_animales[especie].value)
+	Ajustes.guardar_animales(cantidades)
+
+
+func _guardar_numero(clave: String) -> void:
+	Ajustes.guardar_numero(clave, int(_numeros[clave].value))
+
+
+func _restaurar_juego() -> void:
+	Ajustes.restaurar_juego()
+	for especie: String in _animales:
+		_animales[especie].value = Ajustes.ANIMALES_POR_DEFECTO[especie]
+	for clave: String in _numeros:
+		_numeros[clave].value = Ajustes.NUMEROS[clave]["defecto"]
