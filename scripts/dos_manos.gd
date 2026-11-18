@@ -23,6 +23,15 @@ const CODO := {"Right": Vector3(-0.7, 0.4, -0.5), "Left": Vector3(0.5, -0.6, 0.6
 const VELOCIDAD_MEZCLA := 8.0
 ## Adelante y arriba en el espacio del esqueleto (los modelos miran a +Z).
 const ADELANTE := Vector3(0.0, 0.0, 1.0)
+## Cuánto más se cierra cada falange sobre la escopeta (grados): la derecha
+## en puño sobre la empuñadura, la izquierda abrazando los caños.
+const CIERRE := {
+	"Right": {"Proximal": 70.0, "Intermediate": 80.0, "Distal": 50.0},
+	"Left": {"Proximal": 50.0, "Intermediate": 55.0, "Distal": 35.0},
+}
+const CIERRE_PULGAR := {"Proximal": 20.0, "Distal": 25.0}
+## Eje local de cierre de las falanges de cada mano.
+const EJE_CIERRE := {"Right": Vector3.LEFT, "Left": Vector3.RIGHT}
 
 var arbol: AnimationTree
 var arma: Node3D
@@ -34,6 +43,8 @@ var _adelante: Vector3
 var _arriba_esqueleto := Vector3.UP
 ## Por lado: hombro, codo, muñeca.
 var _brazos := {}
+## Falanges de las dos manos: hueso, cierre (radianes) y eje.
+var _dedos := []
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -60,6 +71,27 @@ func _process_modification_with_delta(delta: float) -> void:
 	esqueleto.set_bone_global_pose(mano, muneca)
 	# La izquierda, al guardamanos de donde haya quedado la escopeta (también al disparar).
 	_alcanzar(esqueleto, "Left", muneca * arma.transform * GUARDAMANOS, ejes, 1.0)
+	_cerrar_dedos(esqueleto)
+
+
+## Los dedos cerrados sobre la escopeta: la animación es de pistola y, con
+## las muñecas giradas para la escopeta, la derecha quedaba abierta al lado de
+## la culata y la izquierda, plana sobre los caños (de espaldas se veía como
+## una garra). Se suma un giro sobre un eje local de cada falange (los huesos
+## apuntan por su +Y): -X en la derecha (con +X se doblaban para atrás).
+func _cerrar_dedos(esqueleto: Skeleton3D) -> void:
+	if _dedos.is_empty():
+		for lado in CIERRE:
+			for dedo in ["Index", "Middle", "Ring", "Little"]:
+				for falange in CIERRE[lado]:
+					_dedos.append([esqueleto.find_bone(lado + dedo + falange), deg_to_rad(CIERRE[lado][falange]), EJE_CIERRE[lado]])
+			for falange in CIERRE_PULGAR:
+				_dedos.append([esqueleto.find_bone(lado + "Thumb" + falange), deg_to_rad(CIERRE_PULGAR[falange]), EJE_CIERRE[lado]])
+	for dedo in _dedos:
+		if dedo[0] < 0:
+			continue
+		var giro := esqueleto.get_bone_pose_rotation(dedo[0])
+		esqueleto.set_bone_pose_rotation(dedo[0], giro * Quaternion(dedo[2], dedo[1]))
 
 
 ## Cinemática inversa de dos huesos: primero se abre o cierra el codo para que
