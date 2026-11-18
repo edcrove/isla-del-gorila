@@ -392,7 +392,13 @@ func _crear_ruinas() -> void:
 	_ruinas.position = POSICION_RUINAS
 	_ruinas.angulo_entrada = atan2(hacia_sendero.z, hacia_sendero.x)
 	add_child(_ruinas)
-	_ruinas.armar(_adornos, Fabrica.material_textura("piedra", 0.5))
+	# Piedra más oscura y con los bloques más chicos (a 0,5 por metro eran
+	# ladrillos de un metro), con una capa de musgo encima.
+	var piedra := Fabrica.material_textura("piedra", 0.85, Color(0.6, 0.62, 0.58))
+	var musgo := ShaderMaterial.new()
+	musgo.shader = preload("res://shaders/musgo.gdshader")
+	piedra.next_pass = musgo
+	_ruinas.armar(_adornos, piedra)
 	# Caminito desde el sendero hasta la entrada, con dos antorchas.
 	var entrada := POSICION_RUINAS + hacia_sendero * Ruinas.RADIO
 	_camino_ruinas = [junto_al_sendero, entrada]
@@ -404,6 +410,7 @@ func _crear_ruinas() -> void:
 	for lugar in _ruinas.lugares_premio(BALAS_PREMIO_RUINAS):
 		_recolectable(Recolectable.Tipo.BALA, lugar)
 	_ocupados.append(POSICION_RUINAS)
+	_cascotes_de_las_ruinas()
 
 
 func _crear_zona_gorila() -> void:
@@ -791,6 +798,24 @@ func _prop(ruta: String, largo: float) -> Node3D:
 
 
 ## Luciérnagas que acompañan al jugador (las partículas quedan en el mundo).
+## Cascotes alrededor de las ruinas, por fuera de las columnas y lejos de la
+## entrada (se siembran después, cuando ya existe el nodo de las plantas).
+var _cascotes: Array[Transform3D] = []
+
+
+func _cascotes_de_las_ruinas() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla + 5000
+	for i in 26:
+		var angulo := azar.randf() * TAU
+		if absf(wrapf(angulo - _ruinas.angulo_entrada, -PI, PI)) < 0.6:
+			continue
+		var distancia := azar.randf_range(Ruinas.RADIO_COLUMNAS + 0.8, Ruinas.RADIO + 2.5)
+		var punto := POSICION_RUINAS + Vector3(cos(angulo), 0.0, sin(angulo)) * distancia
+		var base := Basis(Vector3.UP, azar.randf() * TAU).scaled(Vector3.ONE * azar.randf_range(0.3, 0.75))
+		_cascotes.append(Transform3D(base, punto))
+
+
 ## Piedras con musgo en los bordes del sendero: rompen la línea del camino y
 ## le dan relieve al suelo. Con su propio azar, para no mover lo demás.
 func _crear_piedras_del_sendero() -> void:
@@ -808,6 +833,7 @@ func _crear_piedras_del_sendero() -> void:
 			var escala := azar.randf_range(0.18, 0.42)
 			var base := Basis(Vector3.UP, azar.randf() * TAU).scaled(Vector3.ONE * escala)
 			lugares.append(Transform3D(base, punto))
+	lugares.append_array(_cascotes)
 	var calidad := Calidad.actual()
 	Vegetacion.sembrar(get_node("Plantas"), "rocas", lugares, azar, false, 1.0, calidad["distancia_plantas"])
 

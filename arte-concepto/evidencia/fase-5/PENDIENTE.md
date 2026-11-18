@@ -22,7 +22,7 @@ Después de la vuelta 4 se corrigieron dos cosas que codex marcó (manchas oscur
 
 ## Falta (plan para una pasada posterior)
 
-1. **Ruinas:** no se tocaron. La piedra sigue estirada en las columnas inclinadas y no hay musgo ni enredaderas. Arreglo: mapear la textura por objeto en lugar de por mundo en las columnas, y sumar un tinte de musgo según la altura.
+1. **Ruinas:** hecho después de las 4 vueltas: piedra con bloques más chicos y más oscura, capa de musgo (`shaders/musgo.gdshader`) y cascotes alrededor. Falta lo que pide la referencia y no se hizo: enredaderas colgando, columnas rotas con el borde irregular en lugar de cilindros, y piedra mojada que refleje las antorchas.
 2. **Relieve del suelo:** sigue siendo plano. La referencia tiene raíces, desniveles y hojas grandes caídas. Arreglo: sembrar raíces y troncos caídos como mallas (hay que conseguir modelos CC0), o dar relieve real al terreno, que obliga a rehacer colisiones.
 3. **Reflejos:** los charcos y el río no reflejan el entorno porque no hay cielo ni sondas de reflexión. Arreglo: probar reflejos en espacio de pantalla solo en calidad alta, midiendo FPS.
 4. **Claro del gorila:** todavía se lee como una explanada. Arreglo: más variación fina (piedras, hojarasca en mallas) y sombras de follaje proyectadas.
