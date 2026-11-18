@@ -93,7 +93,11 @@ void fragment() {
 	float arena = smoothstep(-1.5, 1.5, length(p) - radio_selva + (manchas(p * 0.2 + 40.0) - 0.5) * 6.0);
 
 	vec3 color_h = texture(hojarasca_color, p * escala_hojarasca).rgb * tinte_hojarasca;
-	vec3 color_b = texture(barro_color, p * escala_barro).rgb * tinte_barro;
+	vec3 color_b = texture(barro_color, p * escala_barro).rgb;
+	// La textura de barro trae hojitas verdes: se apagan para que el camino
+	// se lea como tierra oscura y no como pasto.
+	float gris_b = dot(color_b, vec3(0.3, 0.5, 0.2));
+	color_b = mix(color_b, vec3(gris_b) * vec3(1.08, 0.95, 0.85), 0.6) * tinte_barro;
 	vec3 color_a = texture(arena_color, p * escala_arena).rgb * tinte_arena;
 	vec3 relieve_h = texture(hojarasca_relieve, p * escala_hojarasca).rgb;
 	vec3 relieve_b = texture(barro_relieve, p * escala_barro).rgb;
@@ -104,10 +108,17 @@ void fragment() {
 
 	// Manchas grandes más claras y más oscuras, para que no se vea parejo.
 	float variacion = mix(0.7, 1.12, manchas(p * 0.11 + 7.0));
+	// En el barro también: manchas más oscuras (más mojadas) y parches de
+	// hojarasca caída, para que el claro no sea una explanada pareja.
+	float mojado = manchas(p * 0.23 + 55.0);
+	// (Con 0,6 a 1,1 las manchas oscuras del claro parecían sombras duras.)
+	color_b *= mix(0.82, 1.08, mojado);
+	float hojas_caidas = barro * smoothstep(0.62, 0.78, manchas(p * 0.33 + 23.0)) * 0.75;
+	barro -= hojas_caidas;
 	vec3 color = mix(color_h * variacion, color_b, barro);
 	vec3 relieve = mix(relieve_h, relieve_b, barro);
 	// Todo mojado: la hojarasca un poco, el barro bastante.
-	float rugosidad = mix(rugosidad_h * 0.82, rugosidad_b * 0.55, barro);
+	float rugosidad = mix(rugosidad_h * 0.82, rugosidad_b * mix(0.4, 0.7, mojado), barro);
 	color = mix(color, color_a, arena);
 	relieve = mix(relieve, relieve_a, arena);
 	rugosidad = mix(rugosidad, rugosidad_a, arena);

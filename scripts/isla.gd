@@ -258,7 +258,7 @@ func _crear_ambiente() -> void:
 	ambiente.fog_enabled = true
 	# Azul oscuro: más clara o más gris lavaba el fondo con un velo lechoso.
 	ambiente.fog_light_color = Color(0.025, 0.045, 0.085)
-	ambiente.fog_density = 0.02
+	ambiente.fog_density = 0.024
 	# Niebla volumétrica: las antorchas y la luna "se ven" en el aire. Fina en
 	# general; los bancos de niebla del sendero y del río la espesan por zonas.
 	ambiente.volumetric_fog_enabled = true
@@ -355,7 +355,8 @@ func _material_agua(es_rio: bool) -> ShaderMaterial:
 	mat.set_shader_parameter("es_rio", es_rio)
 	if es_rio:
 		# Más azul y más claro que el mar de fondo, para que se lea como agua.
-		mat.set_shader_parameter("color_hondo", Color(0.03, 0.09, 0.17))
+		mat.set_shader_parameter("color_hondo", Color(0.03, 0.08, 0.13))
+		mat.set_shader_parameter("color_destello", Color(0.12, 0.18, 0.26))
 	return mat
 
 
@@ -420,6 +421,16 @@ func _crear_zona_gorila() -> void:
 	claridad.omni_attenuation = 0.6
 	claridad.position = CENTRO_ZONA_GORILA + Vector3.UP * 14.0
 	add_child(claridad)
+	# Y un contraluz azul desde el fondo del claro, que recorta al gorila.
+	var contraluz := SpotLight3D.new()
+	contraluz.light_color = Color(0.45, 0.62, 1.0)
+	contraluz.light_energy = 6.0
+	contraluz.spot_range = RADIO_ZONA_GORILA * 2.6
+	contraluz.spot_angle = 38.0
+	contraluz.light_volumetric_fog_energy = 2.0
+	add_child(contraluz)
+	contraluz.global_position = CENTRO_ZONA_GORILA + Vector3(0.0, 13.0, -RADIO_ZONA_GORILA - 6.0)
+	contraluz.look_at(CENTRO_ZONA_GORILA + Vector3(0.0, 1.0, 4.0))
 	_gorila = Gorila.new()
 	_gorila.objetivo = _jugador
 	_gorila.centro_zona = CENTRO_ZONA_GORILA
@@ -813,7 +824,7 @@ func _crear_bancos_de_niebla() -> void:
 	for i in range(4, _sendero.size(), 8):
 		var lado := 1.0 if (i / 8) % 2 == 0 else -1.0
 		lugares.append(_sendero[i] + _perpendicular(i) * lado * 7.0)
-	for x in [-45.0, -20.0, 20.0, 45.0]:
+	for x in [-50.0, -30.0, -12.0, 12.0, 30.0, 50.0]:
 		lugares.append(Vector3(x, 0.0, _rio.z_en(x)))
 	for lugar in lugares:
 		var banco := FogVolume.new()
@@ -860,8 +871,8 @@ func _antorcha(punto: Vector3) -> Node3D:
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.55, 0.2)
 	# Focos cálidos chicos: con más alcance teñían de rojo todo el claro.
-	luz.light_energy = 1.8
-	luz.omni_range = 5.5
+	luz.light_energy = 2.2
+	luz.omni_range = 4.5
 	luz.position = Vector3.UP * 1.9
 	antorcha.add_child(luz)
 	return antorcha
