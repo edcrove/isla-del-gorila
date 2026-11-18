@@ -3,12 +3,21 @@ extends Camera3D
 ## Cámara detrás del jugador, mirándolo desde arriba (~30 grados).
 ## El mouse la gira alrededor del jugador (y sube o baja el ángulo); el
 ## movimiento del jugador es relativo a hacia dónde mira la cámara.
+## Sin mouse: Z y X (o coma y punto) la giran, y si el mouse lleva un rato
+## quieto, caminar de costado la va girando hacia ese lado.
 ## Los árboles que tapan al jugador se vuelven transparentes.
 
 const ALFA_ARBOL_TRANSPARENTE := 0.25
 const MAX_OBSTACULOS := 64
 const ANCHO_PASILLO := 7.0
 const ALTO_PASILLO := 7.0
+## Radianes por segundo que gira con las teclas.
+const GIRO_TECLAS := 2.2
+## Radianes por segundo que acompaña al caminar de costado, y segundos que el
+## mouse tiene que llevar quieto para que lo haga (si no, le pelearía la
+## puntería a quien juega con mouse).
+const GIRO_ACOMPANAR := 1.1
+const ESPERA_ACOMPANAR := 2.5
 
 @export var objetivo: Node3D
 @export_range(10.0, 80.0) var angulo_grados := 30.0
@@ -25,6 +34,10 @@ const ALTO_PASILLO := 7.0
 
 ## Giro alrededor del jugador (0 = detrás, mirando hacia -Z).
 var giro := 0.0
+## Las pruebas corren sin mouse atrapado: con esto giran igual.
+var girar_sin_mouse_atrapado := false
+
+var _mouse_quieto := INF
 
 var _transparentes := {}
 var _sacudida := 0.0
@@ -41,6 +54,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouseMotion
 	if mouse and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and seguir_posicion:
+		_mouse_quieto = 0.0
 		giro -= mouse.relative.x * sensibilidad
 		angulo_grados = clampf(
 			angulo_grados + rad_to_deg(mouse.relative.y * sensibilidad), angulo_minimo, angulo_maximo
@@ -55,12 +69,29 @@ func adelante() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(objetivo):
 		return
+	_girar_con_el_teclado(delta)
 	if seguir_posicion:
 		var paso := minf(suavizado * delta, 1.0)
 		global_position = global_position.lerp(_posicion_deseada(), paso)
 	look_at(objetivo.global_position + Vector3.UP * altura_mira)
 	_aplicar_sacudida(delta)
 	_aclarar_arboles_que_tapan()
+
+
+## Solo jugando (con el mouse atrapado): en los menús y en las pruebas, que
+## aprietan las mismas acciones, la cámara no se mueve sola.
+func _girar_con_el_teclado(delta: float) -> void:
+	_mouse_quieto += delta
+	var jugador := objetivo as Jugador
+	if not seguir_posicion or jugador == null or not jugador.controlable:
+		return
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not girar_sin_mouse_atrapado:
+		return
+	var teclas := Input.get_axis("camara_izquierda", "camara_derecha")
+	if teclas != 0.0:
+		giro -= teclas * GIRO_TECLAS * delta
+	elif _mouse_quieto > ESPERA_ACOMPANAR:
+		giro -= Input.get_axis("izquierda", "derecha") * GIRO_ACOMPANAR * delta
 
 
 ## Golpes, disparos y el gorila sacuden la imagen un instante.
