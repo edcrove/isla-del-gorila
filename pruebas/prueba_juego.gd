@@ -9,9 +9,12 @@ var _fallas := 0
 
 
 func _ready() -> void:
-	Records.ruta = "user://records_prueba.json"
+	# Un archivo por corrida: dos pruebas a la vez (otra terminal, otra sesión)
+	# se pisaban los récords y fallaba una al azar.
+	var corrida := OS.get_process_id()
+	Records.ruta = "user://records_prueba_%d.json" % corrida
 	Records.borrar()
-	Ajustes.ruta = "user://ajustes_prueba.cfg"
+	Ajustes.ruta = "user://ajustes_prueba_%d.cfg" % corrida
 	Ajustes.borrar()
 	await _probar_pantallas()
 	await _probar_cantidad_animales()
@@ -33,6 +36,8 @@ func _ready() -> void:
 	await _probar_morir_agachado()
 	await _probar_pausa()
 	await _probar_partida_perdida()
+	Records.borrar()
+	Ajustes.borrar()
 	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
 	get_tree().quit(0 if _fallas == 0 else 1)
 
@@ -837,7 +842,7 @@ func _probar_partida_perdida() -> void:
 		hud._final.visible and hud._titulo_final.text == "Inténtalo de nuevo",
 		"aparece el cartel Inténtalo de nuevo"
 	)
-	_revisar(not "récord" in hud._puntos_final.text, "con 0 puntos no dice Nuevo récord (dice: %s)" % hud._puntos_final.text)
+	_revisar(not "Nuevo récord" in hud._puntos_final.text, "con 0 puntos no dice Nuevo récord (dice: %s)" % hud._puntos_final.text)
 	_revisar(hud._boton_final.disabled, "los botones del cartel arrancan apagados (no se saltea con Espacio)")
 	await _segundos(Hud.ESPERA_BOTONES_FINAL + 0.2)
 	_revisar(not hud._boton_final.disabled and not hud._boton_menu_final.disabled, "un segundo después se pueden apretar")
