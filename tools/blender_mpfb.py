@@ -218,9 +218,17 @@ PERSONAJES = {
         # En diagonal: arriba a 10 cm del centro (cerca del cuello, como en la
         # referencia) y abajo a 15,5 cm. (A 15 cm parejo quedaban sobre la punta
         # del hombro.)
-        "correas_mochila": ((0.1, 0.155), 0.34),
+        # (Abajo a 15,5 cm la correa quedaba fuera del torso, que bajo el
+        # busto mide unos 14 cm de medio ancho, y de perfil se veía una pieza
+        # suelta debajo del busto.)
+        "correas_mochila": ((0.1, 0.135), 0.34),
         "suavizar_correas": 14,
-        "holgura_correas": (0.008, 0.02),
+        # (Con 2 cm sobre el hombro la correa se veía suelta de 3/4.)
+        "holgura_correas": (0.008, 0.013),
+        # Cinta de 3 cm, como en la referencia (de 4 cm se doblaba sobre el busto).
+        "ancho_correas": 0.015,
+        "holgura_vuelta": 0.014,
+        "suavizar_normales_correas": 6,
         # La cabeza de la referencia mide 1/7 de la altura (estilizada); la de
         # MakeHuman, 1/8: un punto medio.
         "escala_cabeza": 1.07,
@@ -459,6 +467,11 @@ PERSONAJES = {
         # Borcegos de caña media como en la referencia (el borde a ~29 cm del
         # suelo); los de MakeHuman llegan a 34 cm y parecían botas de lluvia.
         "alto_botas": 0.29,
+        # Mochila más llena y oscura que la de ella, como en la referencia: lona
+        # oliva parda (medida (52, 44, 33) contra (91, 69, 51) del juego), 21 cm
+        # de fondo en vez de 16 (de costado se veía una caja chata pegada a la
+        # espalda), más panza abajo y cintas de 4 cm que se leen de lejos.
+        "mochila": {"fondo": 0.21, "panza": 1.8, "color_lona": (0.15, 0.105, 0.066), "ancho_cinta": 0.04},
         # Hebilla de marco rectangular de 6,5 x 5 cm, como en la referencia.
         "hebilla_marco": (0.065, 0.05),
         # Cadena fina oscura con una medalla chica (la de antes, de bronce y
@@ -4561,6 +4574,11 @@ def _mochila(cuerpo):
     (mochila_pareja.png). Va contra la espalda, del hombro hasta el
     cinturón. La lona se arruga y se subdivide acá mismo."""
     alto, ancho, fondo = TAMANO_MOCHILA
+    # Cambios por personaje (PERSONAJES[...]["mochila"]): fondo, panza (factor
+    # de lo que se llena abajo), color de la lona y ancho de las cintas.
+    propia = PERSONAJES[cuerpo.name.lower()].get("mochila", {})
+    fondo = propia.get("fondo", fondo)
+    panza = propia.get("panza", 1.0)
     esqueleto = cuerpo.find_armature()
     pecho = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
     hombro = esqueleto.matrix_world @ esqueleto.data.bones["upperarm_l"].head_local
@@ -4584,7 +4602,8 @@ def _mochila(cuerpo):
     arriba = hombro.z - 0.02
     escala = min(1.0, (arriba - cintura + 0.12) / alto)
     centro = Vector((0.0, espalda + 0.012 + fondo * escala / 2, arriba - alto * escala / 2))
-    lona = _material_pbr("lona_mochila", tono=COLOR_LONA)
+    lona = (_material_pbr("lona_mochila", tono=propia["color_lona"], como="lona_mochila_" + cuerpo.name.lower())
+            if "color_lona" in propia else _material_pbr("lona_mochila", tono=COLOR_LONA))
     cinta = _material_pbr("cinta_nylon", tono=COLOR_CINTA_MOCHILA, como="cinta_mochila")
     metal = _material_pbr("metal_gastado", metal=True)
     # Manchas suaves: en la foto de los dos la lona es pareja y lo que se ve
@@ -4599,8 +4618,8 @@ def _mochila(cuerpo):
     # en el juego se veía como una franja negra sobre la base de cuero.
     _loft(piezas["lona"], [
         # Abajo, 1 cm más de panza: en la foto de los dos va cargada.
-        (-alto / 2, 0, 0.016, a2 + 0.002, f2 + 0.014), (-alto / 2 + 0.04, 0, 0.018, a2 + 0.006, f2 + 0.02),
-        (-alto / 2 + 0.14, 0, 0.018, a2 + 0.008, f2 + 0.022), (alto / 2 - 0.09, 0, 0.004, a2, f2 + 0.004),
+        (-alto / 2, 0, 0.016 * panza, a2 + 0.002 * panza, f2 + 0.014 * panza), (-alto / 2 + 0.04, 0, 0.018 * panza, a2 + 0.006 * panza, f2 + 0.02 * panza),
+        (-alto / 2 + 0.14, 0, 0.018 * panza, a2 + 0.008 * panza, f2 + 0.022 * panza), (alto / 2 - 0.09, 0, 0.004 * panza, a2, f2 + 0.004 * panza),
         (alto / 2 - 0.03, 0, -0.004, a2 - 0.012, f2 - 0.008), (alto / 2, 0, -0.008, a2 - 0.03, f2 - 0.02),
     ], n=28, redondez=3.0)
     # Tapa: cubre la parte de arriba y baja un tercio por el frente. Separada
@@ -4694,7 +4713,7 @@ def _mochila(cuerpo):
         camino = _camino_tapa(fondo, alto, -alto / 2 - 0.02, 0.08, radio=0.06)
         camino += [Vector((0, f2 - 0.03, -alto / 2 - 0.06)), Vector((0, 0, -alto / 2 - 0.06))]
         camino = [p + Vector((x, 0, 0)) for p in camino]
-        _tira(piezas["cinta"], [pegar(p, 0.005) for p in cada(camino)], 0.03, 0.004)
+        _tira(piezas["cinta"], [pegar(p, 0.005) for p in cada(camino)], propia.get("ancho_cinta", 0.03), 0.004)
         # Tres hebillas por cinta, más grandes: bajo el borde de la tapa y
         # sobre cada bolsillo, como en la foto de los dos (con dos de 38 x 34 mm
         # casi no se veían).
@@ -4919,6 +4938,10 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
     # por encima del hombro. (En Valentina, con 4 mm y 1,2 cm, en la pose Idle
     # la musculosa la atravesaba en dientes y le tapaba el hombro.)
     holgura_tela, holgura_hombro = PERSONAJES[cuerpo.name.lower()].get("holgura_correas", (0.004, 0.012))
+    # Medio ancho de la cinta (metros).
+    medio_ancho = PERSONAJES[cuerpo.name.lower()].get("ancho_correas", 0.02)
+    # Los pares de vértices (borde de un lado, del otro) de cada correa, en orden.
+    pares_por_correa = []
     for lado in (1, -1):
         x0 = sep_arriba * lado
         franja = [p for p in puntos if abs(p.x - x0) < 0.012]
@@ -5002,9 +5025,14 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         # adelantado del pecho, en ella flotaba varios centímetros delante.)
         camino = camino[:2] + _cada_tanto(camino[2:], 0.01)
         normales = [None] * len(camino)
+        # En la vuelta por el costado (antes del pecho), más separada: pegada a
+        # 4 mm, en la pose Idle la musculosa la atravesaba y se veía en pedazos
+        # debajo del busto.
+        k_pecho = min(range(len(camino)), key=lambda k: (camino[k] - comienzo_pecho).length)
+        holgura_vuelta = PERSONAJES[cuerpo.name.lower()].get("holgura_vuelta", 0.004)
         for vuelta_apoyo in range(3):
             for i in range(2, len(camino) - 1):
-                camino[i], normales[i] = apoyar(camino[i])
+                camino[i], normales[i] = apoyar(camino[i], holgura_vuelta if i < k_pecho else 0.004)
             if vuelta_apoyo < 2:
                 camino = camino[:3] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(3, len(camino) - 1)] + [camino[-1]]
         # Normales hacia afuera del torso: las que apuntan claro hacia adentro
@@ -5021,6 +5049,10 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         for i in range(3, len(camino) - 1):
             if normales[i].dot(normales[i - 1]) < 0:
                 normales[i] = -normales[i]
+        # Y suavizadas a lo largo: en la vuelta por el costado saltaban entre la
+        # tela y la piel del brazo, y el ancho de la cinta iba y venía en zigzag.
+        for _ in range(PERSONAJES[cuerpo.name.lower()].get("suavizar_normales_correas", 0)):
+            normales = normales[:3] + [(normales[i - 1] + normales[i] * 2 + normales[i + 1]).normalized() for i in range(3, len(camino) - 2)] + normales[len(camino) - 2:]
         # Por encima de los bolsillos del pecho: lo que sobresalen bajo el
         # centro y los dos bordes de la correa, más 6 mm, y en rampa suave a
         # lo largo (los bolsillos pasaban por delante de la correa).
@@ -5077,10 +5109,11 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
             redondeo = np.sqrt(max(0.06, 1 - ((0.02 - hasta_la_punta[i]) / 0.02) ** 2)) if hasta_la_punta[i] < 0.02 else 1.0
             if inicio and desde_el_inicio[i] < 0.02:
                 redondeo = min(redondeo, np.sqrt(max(0.06, 1 - ((0.02 - desde_el_inicio[i]) / 0.02) ** 2)))
-            ancho = avance.cross(afuera).normalized() * 0.02 * redondeo
+            ancho = avance.cross(afuera).normalized() * medio_ancho * redondeo
             bordes.append((bm.verts.new(p - ancho), bm.verts.new(p + ancho)))
         for (a, b), (c, d) in zip(bordes, bordes[1:]):
             bm.faces.new((a, b, d, c))
+        pares_por_correa.append(bordes)
         # Hebilla a mitad del pecho, de plano sobre la cinta (una caja recta
         # sobresalía con las esquinas al aire donde el pecho se inclina).
         i = min(range(2, len(camino)), key=lambda k: (camino[k] - medio).length)
@@ -5108,10 +5141,30 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         falta = (golpe - p).dot(afuera) + holgura_tela if golpe is not None else 0.0
         return (afuera, falta) if falta > 0 else None
 
-    for v in bm.verts:
-        sale = cuanto_sale(v.co)
-        if sale:
-            v.co = v.co + sale[0] * sale[1]
+    # Por tramo entero (los dos bordes juntos) y en rampa a lo largo: movido
+    # cada vértice por su cuenta, un borde salía más que el otro y la cinta se
+    # veía doblada, de dos tonos y con los bordes rotos.
+    for bordes in pares_por_correa:
+        salidas = []
+        for a, b in bordes:
+            s = [x for x in (cuanto_sale(a.co), cuanto_sale(b.co)) if x]
+            if s:
+                direccion = sum((x[0] for x in s), start=Vector()).normalized()
+                salidas.append((direccion, max(x[1] for x in s)))
+            else:
+                salidas.append((None, 0.0))
+        faltas = [x[1] for x in salidas]
+        faltas = [max(faltas[max(0, i - 2):i + 3]) for i in range(len(faltas))]
+        for _ in range(2):
+            faltas = [sum(faltas[max(0, i - 2):i + 3]) / len(faltas[max(0, i - 2):i + 3]) for i in range(len(faltas))]
+        for i, (a, b) in enumerate(bordes):
+            if faltas[i] <= 0:
+                continue
+            # La dirección del tramo más cercano que la tenga.
+            direccion = next((salidas[j][0] for j in sorted(range(len(salidas)), key=lambda j: abs(j - i)) if salidas[j][0] is not None), None)
+            if direccion is not None:
+                a.co = a.co + direccion * faltas[i]
+                b.co = b.co + direccion * faltas[i]
     # Las hebillas, enteras (por vértice se aplastaban contra la tela).
     hebillas.verts.ensure_lookup_table()
     vistos = set()
