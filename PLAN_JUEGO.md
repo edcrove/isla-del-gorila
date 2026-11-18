@@ -4,7 +4,7 @@ Fecha: 18 de noviembre de 2026. Sale de `REVISION_JUEGO.md`, de las imágenes de
 
 ## Objetivo
 
-Las 9 fases de abajo: el juego sin los bugs encontrados, jugable sin mouse, a 60 FPS en la Mac M2 Pro, con ajuste de calidad para las dos computadoras más lentas (una MacBook Neo y una HP Envy con Linux, i7 de 7ma generación y GTX 1050 Ti), con el aspecto lo más cerca posible de las imágenes de referencia, y con los ajustes que faltan (volumen, sensibilidad, créditos, pantalla de carga).
+Las 10 fases de abajo: el juego sin los bugs encontrados, jugable sin mouse, a 60 FPS en la Mac M2 Pro, con ajuste de calidad para las dos computadoras más lentas (una MacBook Neo y una HP Envy con Linux, i7 de 7ma generación y GTX 1050 Ti), con el aspecto lo más cerca posible de las imágenes de referencia, y con los ajustes que faltan (volumen, sensibilidad, créditos, pantalla de carga).
 
 ## Cómo corre
 
@@ -45,6 +45,8 @@ Las 9 fases de abajo: el juego sin los bugs encontrados, jugable sin mouse, a 60
 | 21 | Ajustes | Una pantalla "Ajustes" con pestañas (Juego, Gráficos, Sonido, Controles), en el menú de inicio y en la pausa. El panel "Animales" se muda ahí |
 | 22 | Récords | Todas las partidas entran en el mismo top 10, con cualquier ajuste |
 | 23 | Cuándo corre | De corrido, también de noche, con la Mac despierta |
+| 24 | Cara, cuello y hombros | Fase nueva (la 9): 4 vueltas por personaje para acercarlos a la referencia, y termina con un plan a futuro |
+| 25 | Exportaciones viejas | Borradas de `build/` el 18/11; quedan solo la app y la carpeta `linux/` del día |
 
 ## Fases
 
@@ -138,11 +140,23 @@ Termina cuando: las capturas con luz de día y en juego se comparan con las refe
 
 Termina cuando: cada pantalla tiene su prueba o su captura revisada.
 
-### Fase 8 — Cierre
+### Fase 9 — Cara, cuello y hombros
+
+Pedida el 18 de noviembre. Va después de la ropa (fase 1) y antes del cierre. La hacen las sesiones de personajes, que ya tienen el contexto de Blender.
+
+1. Valentina: cara (forma del rostro, ojos, nariz, boca, cejas), cuello y hombros iguales a `arte-concepto/referencia-personajes.png` y `referencia-materiales-valentina.webp`.
+2. Nicolás: lo mismo, con `referencia-materiales-nicolas.webp`; incluye barba y línea del pelo.
+3. Plan a futuro: qué sigue distinto de la referencia en cada personaje, por qué, y cómo se atacaría.
+
+Reglas: 4 vueltas por personaje. Cada vuelta deja una hoja referencia | antes | después de frente, 3/4 y perfil, medida a la misma altura de figura. Los cambios van en `PERSONAJES` de `tools/blender_mpfb.py`, nunca a mano en Blender.
+
+Termina cuando: se cumplen las 4 vueltas de cada personaje y el plan a futuro está escrito en `arte-concepto/evidencia/fase-9/PLAN_FUTURO.md`.
+
+### Fase 8 — Cierre (se corre al final, después de la fase 9)
 
 1. Exportar para Mac y Linux, e instalar en esta Mac.
 2. Actualizar `README.md` y `REVISION_JUEGO.md`.
-3. Informe final: qué quedó hecho, qué se salteó, qué falta verificar con codex, y la lista de sonido para revisar.
+3. Informe final: qué quedó hecho, qué se salteó, qué falta verificar con codex, la lista de sonido para revisar, y un plan a futuro con lo que quedó pendiente de cada fase.
 
 ## Seguimiento
 
