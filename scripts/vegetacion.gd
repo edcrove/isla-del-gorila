@@ -82,6 +82,14 @@ static func _preparar_hojas(malla: Mesh) -> void:
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
+## Lado de las celdas en que se reparte cada planta, y desde qué distancia a
+## la cámara deja de dibujarse una celda (la niebla ya la tapa). Con un solo
+## MultiMesh para toda la isla, la cámara quedaba siempre adentro y se
+## dibujaban todas las plantas en cada cuadro, estuvieran donde estuvieran.
+const LADO_CELDA := 20.0
+const DISTANCIA_MAXIMA := 55.0
+
+
 ## Siembra la planta en los lugares dados. Cada lugar usa una versión al azar.
 static func sembrar(
 	padre: Node3D, planta: String, lugares: Array[Transform3D], azar: RandomNumberGenerator,
@@ -90,21 +98,34 @@ static func sembrar(
 	var lista := versiones(planta)
 	var por_version := []
 	for i in lista.size():
-		por_version.append([])
+		por_version.append({})
 	for lugar in lugares:
-		por_version[azar.randi() % lista.size()].append(lugar)
+		var celdas: Dictionary = por_version[azar.randi() % lista.size()]
+		var celda := Vector2i(
+			floori(lugar.origin.x / LADO_CELDA), floori(lugar.origin.z / LADO_CELDA)
+		)
+		if not celdas.has(celda):
+			celdas[celda] = []
+		celdas[celda].append(lugar)
 	for i in lista.size():
-		if por_version[i].is_empty():
-			continue
-		for parte in lista[i]["partes"]:
-			var multi := MultiMesh.new()
-			multi.transform_format = MultiMesh.TRANSFORM_3D
-			multi.mesh = parte["malla"]
-			multi.instance_count = por_version[i].size()
-			for j in por_version[i].size():
-				multi.set_instance_transform(j, por_version[i][j] * parte["base"])
-			var instancia := MultiMeshInstance3D.new()
-			instancia.multimesh = multi
-			if not sombras:
-				instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			padre.add_child(instancia)
+		for celda: Vector2i in por_version[i]:
+			var en_celda: Array = por_version[i][celda]
+			# Cada celda se ubica en su centro: la distancia de dibujo y el
+			# recorte fuera de cámara se calculan por celda.
+			var centro := Vector3((celda.x + 0.5) * LADO_CELDA, 0.0, (celda.y + 0.5) * LADO_CELDA)
+			for parte in lista[i]["partes"]:
+				var multi := MultiMesh.new()
+				multi.transform_format = MultiMesh.TRANSFORM_3D
+				multi.mesh = parte["malla"]
+				multi.instance_count = en_celda.size()
+				for j in en_celda.size():
+					var lugar: Transform3D = en_celda[j] * parte["base"]
+					lugar.origin -= centro
+					multi.set_instance_transform(j, lugar)
+				var instancia := MultiMeshInstance3D.new()
+				instancia.multimesh = multi
+				instancia.position = centro
+				instancia.visibility_range_end = DISTANCIA_MAXIMA
+				if not sombras:
+					instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				padre.add_child(instancia)

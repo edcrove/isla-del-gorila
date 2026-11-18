@@ -355,12 +355,14 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.metallic_specular = 0.2
 		return
 	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or "costados" in nombre or "nuca" in nombre or nombre.ends_with("_cola"):
-		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Con alpha
-		# hash (un tramado que el reescalado temporal suaviza): mezclado, las
-		# capas se ordenaban mal y se veía el rectángulo de cada tarjeta.
-		# Sin oscurecer: el tramado del alpha hash ya lo apaga un poco.
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
-		material.alpha_hash_scale = 1.5
+		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Recortado
+		# (alpha scissor): cada mechón tiene su borde y el FXAA lo suaviza.
+		# (Mezclado, las capas se ordenaban mal y se veía el rectángulo de cada
+		# tarjeta. Con alpha hash hacía falta el reescalado temporal para
+		# alisar el tramado, que costaba 13 FPS; sin él se veía granulado.
+		# Con MSAA y alfa a cobertura quedaba bien pero más lento que antes.)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		material.alpha_scissor_threshold = 0.3
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		material.normal_enabled = false
 		# Banda de brillo a lo largo del mechón (anisotropía) y luz que lo
