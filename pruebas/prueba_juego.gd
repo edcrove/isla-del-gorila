@@ -27,6 +27,8 @@ func _ready() -> void:
 	await _probar_gorila_en_el_borde()
 	await _probar_ajustes_de_juego()
 	await _probar_calidad_grafica()
+	await _probar_sonido_y_controles()
+	await _probar_menus()
 	await _probar_corazon_con_vida_llena()
 	await _probar_morir_agachado()
 	await _probar_pausa()
@@ -616,6 +618,113 @@ func _probar_calidad_grafica() -> void:
 	)
 	_revisar(Ajustes.numero("calidad") == Calidad.ALTA, "y queda guardada")
 	pantalla.queue_free()
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_sonido_y_controles() -> void:
+	print("\n-- Ajustes de sonido y controles")
+	var musica := AudioServer.get_bus_index(Sonido.BUS_MUSICA)
+	var efectos := AudioServer.get_bus_index(Sonido.BUS_EFECTOS)
+	_revisar(musica > 0 and efectos > 0 and musica != efectos, "la música y los efectos tienen cada uno su canal")
+	var isla := await _nueva_isla()
+	var camara: CamaraSeguimiento = isla.get_node("Camara")
+	var pantalla := PantallaAjustes.new()
+	add_child(pantalla)
+	await _cuadros(2)
+	pantalla._numeros["volumen_musica"].value = 5
+	_revisar(
+		Ajustes.numero("volumen_musica") == 5
+		and is_equal_approx(AudioServer.get_bus_volume_db(musica), linear_to_db(0.5))
+		and not AudioServer.is_bus_mute(musica),
+		"la música a 5 queda a la mitad de volumen"
+	)
+	pantalla._numeros["volumen_musica"].value = 0
+	_revisar(
+		AudioServer.is_bus_mute(musica) and not AudioServer.is_bus_mute(efectos),
+		"la música en 0 se apaga y los efectos siguen"
+	)
+	pantalla._numeros["volumen_musica"].value = 8
+	await _tocar_tecla(KEY_M)
+	_revisar(Ajustes.numero("silencio") == 1, "el silencio de la M queda guardado")
+	await _tocar_tecla(KEY_M)
+	_revisar(Ajustes.numero("silencio") == 0 and not Sonido.esta_silenciado(), "y también cuando se vuelve a prender")
+
+	_revisar(is_equal_approx(camara.sensibilidad, CamaraSeguimiento.SENSIBILIDAD_BASE), "sensibilidad 5: la de siempre")
+	pantalla._numeros["sensibilidad"].value = 10
+	_revisar(
+		is_equal_approx(camara.sensibilidad, CamaraSeguimiento.SENSIBILIDAD_BASE * 2.0),
+		"sensibilidad 10: el doble, aplicada en el momento"
+	)
+	pantalla._invertir.button_pressed = true
+	_revisar(
+		camara._sentido_vertical == -1.0 and Ajustes.numero("invertir_vertical") == 1,
+		"invertir el eje vertical se aplica y se guarda"
+	)
+	pantalla._invertir.button_pressed = false
+	pantalla._numeros["sensibilidad"].value = 5
+	pantalla.queue_free()
+	isla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_menus() -> void:
+	print("\n-- Menús")
+	var creditos := PantallaCreditos.leer()
+	var autores := creditos.map(func(c): return c["autor"])
+	_revisar(
+		creditos.size() > 15 and autores.any(func(a): return "Kevin MacLeod" in a)
+		and autores.any(func(a): return "planeta-elefante" in a),
+		"los créditos salen de CREDITOS.md (%d renglones)" % creditos.size()
+	)
+	var menu: Node = load(Partida.ESCENA_MENU).instantiate()
+	add_child(menu)
+	await _cuadros(2)
+	menu._mostrar_creditos()
+	_revisar(menu._creditos.visible and not menu._contenido.visible, "el menú abre los créditos")
+	menu._creditos.cerrar()
+	_revisar(menu._contenido.visible, "y Volver regresa al menú")
+	menu.queue_free()
+	await _cuadros(2)
+
+	# Selección: el foco arranca en una tarjeta y el nombre se recuerda.
+	Ajustes.guardar_nombre("Vale")
+	var seleccion: Node = load(Partida.ESCENA_SELECCION).instantiate()
+	add_child(seleccion)
+	await _cuadros(2)
+	_revisar(seleccion._nombre.text == "Vale", "la selección recuerda el último nombre")
+	var con_foco := get_viewport().gui_get_focus_owner()
+	_revisar(con_foco == seleccion._nena or con_foco == seleccion._varon, "el foco arranca en un personaje")
+	seleccion._varon.grab_focus()
+	await _cuadros(1)
+	_revisar(seleccion._varon.button_pressed, "al llegar con el teclado a una tarjeta, queda elegida")
+	_revisar(
+		seleccion._varon.get_node(seleccion._varon.focus_neighbor_right) == seleccion._nena,
+		"con la flecha derecha se pasa a la otra"
+	)
+	seleccion.queue_free()
+	Ajustes.guardar_nombre("")
+	await _cuadros(2)
+
+	# Pausa: reiniciar, volver al menú y salir piden un segundo toque.
+	var isla := await _nueva_isla()
+	var hud: Hud = isla.get_node("Hud")
+	var reinicios := [0]
+	# La isla conecta esta señal a cambiar de escena: acá reemplazaría a la prueba.
+	for conexion in hud.jugar_de_nuevo.get_connections():
+		hud.jugar_de_nuevo.disconnect(conexion["callable"])
+	hud.jugar_de_nuevo.connect(func() -> void: reinicios[0] += 1)
+	hud._alternar_pausa()
+	var reiniciar: Button = null
+	for boton: Button in hud._caja_pausa.find_children("*", "Button", true, false):
+		if boton.text == "Reiniciar":
+			reiniciar = boton
+	_revisar(reiniciar != null, "la pausa tiene Reiniciar")
+	reiniciar.pressed.emit()
+	_revisar(reinicios[0] == 0 and reiniciar.text != "Reiniciar", "el primer toque solo pregunta")
+	reiniciar.pressed.emit()
+	_revisar(reinicios[0] == 1, "el segundo toque reinicia")
+	get_tree().paused = false
 	isla.queue_free()
 	await _cuadros(2)
 

@@ -5,6 +5,8 @@ extends PanelContainer
 ## Pestaña Juego: animales por especie, cuántos atacan a la vez y corazones en
 ## el camino. Valen para la próxima partida: la isla se arma al empezar.
 ## Pestaña Gráficos: calidad baja, media o alta (ver Calidad).
+## Pestaña Sonido: volumen de la música y de los efectos.
+## Pestaña Controles: sensibilidad del mouse e invertir el eje vertical.
 
 signal cerrada
 
@@ -18,6 +20,7 @@ const NOMBRES_NUMEROS := {
 var _animales := {}
 var _numeros := {}
 var _calidad: OptionButton
+var _invertir: CheckButton
 var _pestanas: TabContainer
 var _volver: Button
 
@@ -42,6 +45,8 @@ func _ready() -> void:
 	caja.add_child(_pestanas)
 	agregar_pestana("Juego", _armar_juego())
 	agregar_pestana("Gráficos", _armar_graficos())
+	agregar_pestana("Sonido", _armar_sonido())
+	agregar_pestana("Controles", _armar_controles())
 	_volver = Pantallas.boton("Volver", cerrar)
 	caja.add_child(_volver)
 
@@ -120,6 +125,68 @@ func _armar_graficos() -> Control:
 	return caja
 
 
+func _armar_sonido() -> Control:
+	var tabla := GridContainer.new()
+	tabla.columns = 2
+	tabla.add_theme_constant_override("h_separation", 24)
+	tabla.add_theme_constant_override("v_separation", 14)
+	_numeros["volumen_musica"] = _deslizador(tabla, "Música", "volumen_musica", Sonido.aplicar_ajustes)
+	_numeros["volumen_efectos"] = _deslizador(tabla, "Efectos", "volumen_efectos", Sonido.aplicar_ajustes)
+	return tabla
+
+
+func _armar_controles() -> Control:
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 14)
+	var tabla := GridContainer.new()
+	tabla.columns = 2
+	tabla.add_theme_constant_override("h_separation", 24)
+	caja.add_child(tabla)
+	_numeros["sensibilidad"] = _deslizador(tabla, "Sensibilidad del mouse", "sensibilidad", _aplicar_controles)
+	_invertir = CheckButton.new()
+	_invertir.text = "Invertir el eje vertical"
+	_invertir.add_theme_font_size_override("font_size", 24)
+	_invertir.button_pressed = Ajustes.numero("invertir_vertical") == 1
+	_invertir.toggled.connect(_guardar_invertir)
+	caja.add_child(_invertir)
+	var nota := Pantallas.texto("Sin mouse: Z y X, o coma y punto, giran la cámara.", 18)
+	nota.modulate.a = 0.75
+	caja.add_child(nota)
+	return caja
+
+
+## Un renglón "nombre: barra de 0 (o 1) a 10" que guarda y aplica al moverla.
+func _deslizador(tabla: GridContainer, nombre: String, clave: String, aplicar: Callable) -> HSlider:
+	var etiqueta := Pantallas.texto(nombre, 24)
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabla.add_child(etiqueta)
+	var dato: Dictionary = Ajustes.NUMEROS[clave]
+	var barra := HSlider.new()
+	barra.min_value = dato["minimo"]
+	barra.max_value = dato["maximo"]
+	barra.step = 1
+	barra.value = Ajustes.numero(clave)
+	barra.custom_minimum_size = Vector2(260, 32)
+	barra.value_changed.connect(
+		func(valor: float) -> void:
+			Ajustes.guardar_numero(clave, int(valor))
+			aplicar.call()
+	)
+	tabla.add_child(barra)
+	return barra
+
+
+func _guardar_invertir(si: bool) -> void:
+	Ajustes.guardar_numero("invertir_vertical", 1 if si else 0)
+	_aplicar_controles()
+
+
+func _aplicar_controles() -> void:
+	for camara in get_tree().get_nodes_in_group("camara_de_juego"):
+		(camara as CamaraSeguimiento).aplicar_ajustes()
+
+
 func _guardar_calidad(elegida: int) -> void:
 	Ajustes.guardar_numero("calidad", elegida)
 	Calidad.aplicar(get_tree())
@@ -157,5 +224,5 @@ func _restaurar_juego() -> void:
 	Ajustes.restaurar_juego()
 	for especie: String in _animales:
 		_animales[especie].value = Ajustes.ANIMALES_POR_DEFECTO[especie]
-	for clave: String in _numeros:
+	for clave: String in Ajustes.NUMEROS_DE_JUEGO:
 		_numeros[clave].value = Ajustes.NUMEROS[clave]["defecto"]

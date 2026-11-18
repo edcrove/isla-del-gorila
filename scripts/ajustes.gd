@@ -16,7 +16,17 @@ const NUMEROS := {
 	"atacan_a_la_vez": {"defecto": 1, "minimo": 1, "maximo": 5},
 	"corazones_camino": {"defecto": 4, "minimo": 0, "maximo": 8},
 	# Calidad gráfica: 0 baja, 1 media, 2 alta (ver Calidad).
-	"calidad": {"defecto": 2, "minimo": 0, "maximo": 2},
+	"calidad": {"defecto": 2, "minimo": 0, "maximo": 2, "seccion": "graficos"},
+	# 1 = pantalla completa, 0 = ventana grande. Se recuerda entre partidas.
+	"pantalla_completa": {"defecto": 0, "minimo": 0, "maximo": 1, "seccion": "graficos"},
+	# Volúmenes de 0 a 10, y si quedó todo apagado con la M.
+	"volumen_musica": {"defecto": 8, "minimo": 0, "maximo": 10, "seccion": "sonido"},
+	"volumen_efectos": {"defecto": 10, "minimo": 0, "maximo": 10, "seccion": "sonido"},
+	"silencio": {"defecto": 0, "minimo": 0, "maximo": 1, "seccion": "sonido"},
+	# Sensibilidad del mouse de 1 a 10 (5 = la de siempre) e invertir el eje
+	# vertical (0 no, 1 sí).
+	"sensibilidad": {"defecto": 5, "minimo": 1, "maximo": 10, "seccion": "controles"},
+	"invertir_vertical": {"defecto": 0, "minimo": 0, "maximo": 1, "seccion": "controles"},
 }
 ## Los que están en la pestaña Juego (los que "Restaurar" vuelve a su valor).
 const NUMEROS_DE_JUEGO := ["atacan_a_la_vez", "corazones_camino"]
@@ -55,7 +65,21 @@ static func numero(clave: String) -> int:
 
 
 static func _seccion(clave: String) -> String:
-	return "juego" if clave in NUMEROS_DE_JUEGO else "graficos"
+	return NUMEROS[clave].get("seccion", "juego")
+
+
+## El último nombre que se escribió en la selección de personaje.
+static func nombre() -> String:
+	var archivo := ConfigFile.new()
+	archivo.load(ruta)
+	return str(archivo.get_value("juego", "nombre", ""))
+
+
+static func guardar_nombre(valor: String) -> void:
+	var archivo := ConfigFile.new()
+	archivo.load(ruta)
+	archivo.set_value("juego", "nombre", valor)
+	archivo.save(ruta)
 
 
 static func guardar_numero(clave: String, valor: int) -> void:

@@ -8,6 +8,9 @@ const CANALES := 12
 const VOLUMEN_MUSICA := -8.0
 const VOLUMEN_AMBIENTE := -10.0
 const FUNDIDO := 1.0
+## Dos canales de mezcla, cada uno con su volumen (pestaña Sonido de Ajustes).
+const BUS_MUSICA := "Musica"
+const BUS_EFECTOS := "Efectos"
 
 var _efectos := {}
 var _canales: Array[AudioStreamPlayer] = []
@@ -18,17 +21,39 @@ var _musica_actual := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for bus: String in [BUS_MUSICA, BUS_EFECTOS]:
+		if AudioServer.get_bus_index(bus) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)
 	_cargar_efectos()
 	for i in CANALES:
 		var canal := AudioStreamPlayer.new()
+		canal.bus = BUS_EFECTOS
 		add_child(canal)
 		_canales.append(canal)
 	_musica = AudioStreamPlayer.new()
 	_musica.volume_db = VOLUMEN_MUSICA
+	_musica.bus = BUS_MUSICA
 	add_child(_musica)
+	# El ambiente de la selva (pájaros, insectos) va con los efectos.
 	_ambiente = AudioStreamPlayer.new()
 	_ambiente.volume_db = VOLUMEN_AMBIENTE
+	_ambiente.bus = BUS_EFECTOS
 	add_child(_ambiente)
+	aplicar_ajustes()
+
+
+## Pone los volúmenes guardados (0 a 10) y el silencio.
+func aplicar_ajustes() -> void:
+	_volumen(BUS_MUSICA, Ajustes.numero("volumen_musica"))
+	_volumen(BUS_EFECTOS, Ajustes.numero("volumen_efectos"))
+	AudioServer.set_bus_mute(0, Ajustes.numero("silencio") == 1)
+
+
+func _volumen(bus: String, valor: int) -> void:
+	var indice := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_mute(indice, valor == 0)
+	AudioServer.set_bus_volume_db(indice, linear_to_db(maxf(valor, 1.0) / 10.0))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -37,9 +62,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Apaga o prende todo el sonido del juego (tecla M).
+## Apaga o prende todo el sonido del juego (tecla M). Queda guardado.
 func alternar_silencio() -> void:
 	AudioServer.set_bus_mute(0, not esta_silenciado())
+	Ajustes.guardar_numero("silencio", 1 if esta_silenciado() else 0)
 
 
 func esta_silenciado() -> bool:

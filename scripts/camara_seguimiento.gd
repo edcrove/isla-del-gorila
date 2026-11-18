@@ -13,6 +13,7 @@ const ANCHO_PASILLO := 7.0
 const ALTO_PASILLO := 7.0
 ## Radianes por segundo que gira con las teclas.
 const GIRO_TECLAS := 2.2
+const SENSIBILIDAD_BASE := 0.004
 ## Radianes por segundo que acompaña al caminar de costado, y segundos que el
 ## mouse tiene que llevar quieto para que lo haga (si no, le pelearía la
 ## puntería a quien juega con mouse).
@@ -38,6 +39,7 @@ var giro := 0.0
 var girar_sin_mouse_atrapado := false
 
 var _mouse_quieto := INF
+var _sentido_vertical := 1.0
 
 var _transparentes := {}
 var _sacudida := 0.0
@@ -46,6 +48,8 @@ var _pasillo := BoxShape3D.new()
 
 
 func _ready() -> void:
+	add_to_group("camara_de_juego")
+	aplicar_ajustes()
 	if objetivo:
 		global_position = _posicion_deseada()
 		look_at(objetivo.global_position + Vector3.UP * altura_mira)
@@ -57,8 +61,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_mouse_quieto = 0.0
 		giro -= mouse.relative.x * sensibilidad
 		angulo_grados = clampf(
-			angulo_grados + rad_to_deg(mouse.relative.y * sensibilidad), angulo_minimo, angulo_maximo
+			angulo_grados + rad_to_deg(mouse.relative.y * sensibilidad) * _sentido_vertical,
+			angulo_minimo, angulo_maximo
 		)
+
+
+## Sensibilidad del mouse (1 a 10; con 5, la de siempre) e inversión del eje
+## vertical, de la pestaña Controles de Ajustes.
+func aplicar_ajustes() -> void:
+	sensibilidad = SENSIBILIDAD_BASE * Ajustes.numero("sensibilidad") / 5.0
+	_sentido_vertical = -1.0 if Ajustes.numero("invertir_vertical") == 1 else 1.0
 
 
 ## Hacia dónde mira la cámara, en el piso (para moverse y apuntar).

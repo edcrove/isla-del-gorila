@@ -53,7 +53,8 @@ La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el �
 - Corazones: 3 como máximo. Cada ataque saca uno; después hay 1,3 s sin recibir daño. Con los 3 corazones, el que está en el piso no se gasta.
 - Un tiro que le pega al animal lo empuja en la dirección del tiro (la serpiente 1,6 m, la pantera 1,2 m, el cocodrilo 0,8 m, el gorila 0,4 m); el machete, la mitad. Lo que tarda en volver a acercarse le atrasa el ataque, como mucho medio segundo.
 - Gorila: no sale de su claro. Si te quedás justo afuera, te tira cocos igual; si te vas lejos, se vuelve a dormir con la vida que tenía.
-- Ajustes (en el menú y en la pausa): animales de cada especie, cuántos atacan a la vez (1) y corazones en el camino (4).
+- Ajustes (en el menú y en la pausa), en cuatro pestañas. Juego: animales de cada especie, cuántos atacan a la vez (1) y corazones en el camino (4). Gráficos: calidad baja, media o alta. Sonido: volumen de música y de efectos. Controles: sensibilidad del mouse e invertir el eje vertical. Se guardan en `user://ajustes.cfg`, junto con el último nombre y si se jugó a pantalla completa.
+- Créditos: en el menú, leídos de `CREDITOS.md`.
 - Animales: persiguen → se preparan (los ojos se ponen rojos) → atacan → retroceden unos pasos → esperan → vuelven. Los tiempos están en `scripts/animal.gd` para ajustar probando.
 
 ## Capturas

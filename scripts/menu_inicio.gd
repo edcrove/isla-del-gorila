@@ -3,6 +3,7 @@ extends Control
 
 var _records: Control
 var _ajustes: PantallaAjustes
+var _creditos: PantallaCreditos
 var _jugar: Button
 ## Título y botones: se ocultan mientras están abiertos los ajustes.
 var _contenido: Control
@@ -22,12 +23,13 @@ func _ready() -> void:
 	fila.add_theme_constant_override("separation", 48)
 	caja.add_child(fila)
 	var botones := VBoxContainer.new()
-	botones.add_theme_constant_override("separation", 18)
+	botones.add_theme_constant_override("separation", 12)
 	fila.add_child(botones)
 	_jugar = Pantallas.boton("Jugar", Partida.ir_a.bind(Partida.ESCENA_SELECCION))
 	botones.add_child(_jugar)
 	botones.add_child(Pantallas.boton("Récords", _mostrar_records))
 	botones.add_child(Pantallas.boton("Ajustes", _mostrar_ajustes))
+	botones.add_child(Pantallas.boton("Créditos", _mostrar_creditos))
 	botones.add_child(Pantallas.boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
 	botones.add_child(Pantallas.boton("Sonido sí/no (M)", Sonido.alternar_silencio))
 	botones.add_child(Pantallas.boton("Salir", get_tree().quit))
@@ -46,6 +48,10 @@ func _ready() -> void:
 	_ajustes.visible = false
 	_ajustes.cerrada.connect(_cerrar_ajustes)
 	centro.add_child(_ajustes)
+	_creditos = PantallaCreditos.new()
+	_creditos.visible = false
+	_creditos.cerrada.connect(_cerrar_ajustes)
+	centro.add_child(_creditos)
 	Sonido.musica("menu")
 	Sonido.ambiente("")
 	ModeloHumano.precalentar(self)
@@ -59,6 +65,12 @@ func _mostrar_ajustes() -> void:
 	_records.visible = false
 	_contenido.visible = false
 	_ajustes.abrir()
+
+
+func _mostrar_creditos() -> void:
+	_records.visible = false
+	_contenido.visible = false
+	_creditos.abrir()
 
 
 func _cerrar_ajustes() -> void:

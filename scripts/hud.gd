@@ -387,9 +387,9 @@ func _armar_pausa() -> void:
 	seguir.name = "Seguir"
 	caja.add_child(seguir)
 	caja.add_child(_boton("Ajustes", _mostrar_ajustes))
-	caja.add_child(_boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
-	caja.add_child(_boton("Sonido sí/no (M)", Sonido.alternar_silencio))
-	caja.add_child(_boton("Volver al menú", ir_al_menu.emit))
+	caja.add_child(_confirmar("Reiniciar", jugar_de_nuevo.emit))
+	caja.add_child(_confirmar("Volver al menú", ir_al_menu.emit))
+	caja.add_child(_confirmar("Salir del juego", get_tree().quit))
 	caja.add_child(_etiqueta(18, _texto_controles()))
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -422,6 +422,22 @@ func _armar_final() -> void:
 
 
 ## Barra fina con un filo de 1 px del color del borde.
+## Botón que pide un segundo toque: estas acciones pierden la partida en curso.
+func _confirmar(texto: String, al_confirmar: Callable) -> Button:
+	var boton := _boton(texto, func() -> void: pass)
+	boton.pressed.connect(
+		func() -> void:
+			if boton.text == texto:
+				boton.text = "¿Seguro? Tocá de nuevo"
+			else:
+				al_confirmar.call()
+	)
+	# Si se va a otro botón, vuelve a su texto.
+	boton.focus_exited.connect(func() -> void: boton.text = texto)
+	boton.visibility_changed.connect(func() -> void: boton.text = texto)
+	return boton
+
+
 func _barra(color: Color, borde: Color) -> ProgressBar:
 	var barra := ProgressBar.new()
 	barra.show_percentage = false
@@ -455,7 +471,7 @@ func _caja_centrada(padre: Control) -> VBoxContainer:
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	padre.add_child(centro)
 	var caja := VBoxContainer.new()
-	caja.add_theme_constant_override("separation", 16)
+	caja.add_theme_constant_override("separation", 12)
 	centro.add_child(caja)
 	return caja
 
@@ -505,7 +521,7 @@ static func _texto_controles() -> String:
 				"Disparar: Espacio o clic      Apuntar: mouse",
 				"Girar la cámara sin mouse: Z y X, o coma y punto",
 				"Cambiar arma: Q      Pausa: Esc",
-				"Sonido sí/no: M      Datos de depuración: I",
+				"Sonido sí/no: M      Pantalla completa: F",
 			]
 		)
 	)

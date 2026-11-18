@@ -43,6 +43,9 @@ func _ready() -> void:
 			var evento := InputEventMouseButton.new()
 			evento.button_index = boton
 			InputMap.action_add_event(accion, evento)
+	# Arranca como quedó la última vez (las pruebas sin pantalla no tocan la ventana).
+	if DisplayServer.get_name() != "headless" and Ajustes.numero("pantalla_completa") == 1:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func _asegurar_accion(accion: String) -> void:
@@ -56,8 +59,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Entre pantalla completa y ventana grande (antes volvía a una ventana chica).
 func alternar_pantalla_completa() -> void:
-	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	else:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	var completa := DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(
+		DisplayServer.WINDOW_MODE_FULLSCREEN if completa else DisplayServer.WINDOW_MODE_MAXIMIZED
+	)
+	Ajustes.guardar_numero("pantalla_completa", 1 if completa else 0)

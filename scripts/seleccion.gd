@@ -34,9 +34,21 @@ func _ready() -> void:
 	_nombre.text_submitted.connect(func(_t: String) -> void: _empezar())
 	caja.add_child(_nombre)
 
-	caja.add_child(Pantallas.boton("¡A la isla!", _empezar))
+	_nombre.text = Ajustes.nombre()
+	var empezar := Pantallas.boton("¡A la isla!", _empezar)
+	caja.add_child(empezar)
 	caja.add_child(Pantallas.boton("Volver", Partida.ir_a.bind(Partida.ESCENA_MENU)))
-	_nombre.grab_focus()
+	# Con el teclado: izquierda y derecha eligen el personaje, abajo va al
+	# nombre y al botón. (Antes el foco arrancaba en el nombre, donde las
+	# flechas mueven el cursor del texto: no se llegaba a las tarjetas.)
+	for tarjeta: Button in [_varon, _nena]:
+		tarjeta.focus_neighbor_bottom = tarjeta.get_path_to(_nombre)
+		tarjeta.focus_entered.connect(func() -> void: tarjeta.button_pressed = true)
+	_varon.focus_neighbor_right = _varon.get_path_to(_nena)
+	_nena.focus_neighbor_left = _nena.get_path_to(_varon)
+	_nombre.focus_neighbor_top = _nombre.get_path_to(_nena if _nena.button_pressed else _varon)
+	_nombre.focus_neighbor_bottom = _nombre.get_path_to(empezar)
+	(_nena if _nena.button_pressed else _varon).grab_focus()
 	ModeloHumano.soltar_reserva()
 
 
@@ -47,6 +59,7 @@ func _empezar() -> void:
 	if nombre.is_empty():
 		nombre = "Exploradora" if es_nena else "Explorador"
 	Partida.nombre = nombre
+	Ajustes.guardar_nombre(_nombre.text.strip_edges())
 	Partida.ir_a(Partida.ESCENA_ISLA)
 
 
