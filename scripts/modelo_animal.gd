@@ -36,8 +36,9 @@ const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
 ## que si fuera a su rapidez real, que se vería frenético.)
 const PASO_CORRER := {"gorila": 3.0, "cocodrilo": 1.3}
 ## La serpiente real es finita: más gruesa (y de tono oliva) parece una
-## anaconda, como en el arte de referencia.
-const GROSOR_SERPIENTE := 2.3
+## anaconda, como en el arte de referencia. (Con 2,3 medía 5 cm de grosor y
+## desde la cámara del juego se veía como una cinta.)
+const GROSOR_SERPIENTE := 3.6
 const COLOR_ANACONDA := Color(0.62, 0.72, 0.42)
 ## Serpiente: zigzag de la cabeza (de lado a lado, en metros; el engrosado lo
 ## achica a la mitad) y cada cuántos
