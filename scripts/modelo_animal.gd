@@ -5,8 +5,10 @@ extends Node3D
 ## se ordena todo: queda mirando hacia -Z, apoyado en el piso y del largo pedido.
 ##   gorila y cocodrilo: animaciones propias (quieto, correr, pisotón, ataque),
 ##              del mismo autor y con los mismos nombres.
-##   pantera:   animaciones propias (quieta, caminar, correr, zarpazo); es un tigre
-##              con el pelaje oscurecido (pantera negra).
+##   pantera:   animaciones propias (quieta, caminar, correr, zarpazo); es un
+##              leopardo con el pelaje oscurecido: las manchas apenas se notan,
+##              como en una pantera negra de verdad. (Antes era un tigre teñido:
+##              se le veían las rayas y tenía las patas como bloques.)
 ##   serpiente: repta por código: su cadena de 98 huesos sigue el camino por
 ##              donde pasó la cabeza, que va zigzagueando.
 
@@ -15,15 +17,18 @@ const CARPETA := "res://assets/modelos/animales/%s/scene.gltf"
 ## del cuerpo) a la cabeza.
 const HUESOS_FRENTE := {
 	"gorila": ["Head", "Pelvis"],
-	"pantera": ["head1_head", "Pelvis"],
+	"pantera": ["Bip01_Head", "Bip01_Pelvis"],
 	"cocodrilo": ["Bip01 Head", "Bip01 Pelvis"],
 	"serpiente": ["head_1", "head.050"],
 }
-## Pantera: color que tiñe el pelaje del tigre y rapidez (m/s) a la que sus
-## animaciones de caminar y correr avanzan sin patinar, ya escalada a 2 m.
+## Pantera: color que tiñe el pelaje del leopardo y rapidez a la que sus
+## animaciones de caminar y correr avanzan sin patinar, en unidades del
+## archivo por segundo (medidas con .medir/pantera_paso.gd); se multiplican por
+## la escala del modelo. La de atacar dura 2,7 s: se acelera a 0,8 s.
 const COLOR_PANTERA := Color(0.11, 0.1, 0.1)
 const PANTERA_PASO_CAMINAR := 0.45
-const PANTERA_PASO_CORRER := 4.7
+const PANTERA_PASO_CORRER := 2.98
+const PANTERA_VELOCIDAD_ATAQUE := 3.3
 ## Gorila y cocodrilo: prefijo de sus animaciones ("gorillarun", "crocodileidle"...)
 ## y rapidez (m/s) a la que la de correr avanza sin patinar.
 const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
@@ -51,7 +56,10 @@ const COLOR_OJOS_ENOJADO := Color(1.0, 0.1, 0.05)
 ## y a ras de la piel (sin el radio fijo serían bolas saltonas).
 const OJOS := {
 	"gorila": {"hueso": "Head", "adelante": 0.16, "arriba": 0.06, "separacion": 0.07},
-	"pantera": {"hueso": "head1_head", "adelante": 0.215, "arriba": 0.07, "separacion": 0.06},
+	"pantera": {
+		"hueso": "Bip01_Head", "adelante": 0.02, "arriba": 0.0, "separacion": 0.05, "radio": 0.016,
+		"huesos_ojos": ["BN_Eye_L", "BN_Eye_R"],
+	},
 	"cocodrilo":
 	{"hueso": "Bip01 Head", "adelante": 0.12, "arriba": 0.165, "separacion": 0.095, "radio": 0.02},
 	"serpiente":
@@ -59,6 +67,8 @@ const OJOS := {
 }
 
 var especie := ""
+## Escala que se le aplicó al archivo original.
+var _escala := 1.0
 var _pivote: Node3D
 var _modelo: Node3D
 var _esqueleto: Skeleton3D
@@ -99,8 +109,6 @@ func armar(nombre: String, largo: float) -> void:
 	_armar_destello()
 	match especie:
 		"pantera":
-			# El tigre pasa a pantera negra: las rayas apenas se notan, como las
-			# manchas de una pantera de verdad.
 			_tenir(COLOR_PANTERA)
 			_repetir(["Idle", "Walk", "Run"])
 		"cocodrilo":
@@ -133,13 +141,14 @@ func mover(rapidez: float) -> void:
 			if _preparando or _animaciones.current_animation == "Attack":
 				return
 			# Camina o corre según la rapidez, y ajusta el paso para no patinar.
-			if rapidez > PANTERA_PASO_CAMINAR * 2.0:
-				_animaciones.play("Run", 0.2, rapidez / PANTERA_PASO_CORRER)
+			var caminar := PANTERA_PASO_CAMINAR * _escala
+			if rapidez > caminar * 2.0:
+				_animaciones.play("Run", 0.2, rapidez / (PANTERA_PASO_CORRER * _escala))
 			elif rapidez > 0.3:
-				_animaciones.play("Walk", 0.2, rapidez / PANTERA_PASO_CAMINAR)
+				_animaciones.play("Walk", 0.2, rapidez / caminar)
 			elif rapidez < -0.3:
 				# Retrocede caminando para atrás (sin pasarse de rápido).
-				_animaciones.play("Walk", 0.2, maxf(rapidez / PANTERA_PASO_CAMINAR, -3.0))
+				_animaciones.play("Walk", 0.2, maxf(rapidez / caminar, -6.0))
 			else:
 				_animaciones.play("Idle", 0.3)
 
@@ -177,7 +186,7 @@ func atacar() -> void:
 		_animaciones.play("crocodileattack", 0.05)
 		_animaciones.queue("crocodileidle")
 	if especie == "pantera":
-		_animaciones.play("Attack", 0.05, 1.6)
+		_animaciones.play("Attack", 0.05, PANTERA_VELOCIDAD_ATAQUE)
 		_animaciones.queue("Idle")
 	var inclinacion := 0.0 if especie == "serpiente" else deg_to_rad(-4.0)
 	var tween := create_tween()
@@ -235,12 +244,12 @@ func _ordenar(largo: float) -> void:
 	var medida := caja.size.y if especie == "gorila" else caja.size.z
 	var escala := largo / maxf(medida, 0.0001)
 	_modelo.scale *= escala
+	_escala = _modelo.scale.x
 	caja = _caja()
 	var centro_x := caja.get_center().x
-	# La pantera tiene huesos auxiliares (pisadas) corridos a un costado: se
-	# centra por la columna.
+	# La pantera se centra por la columna (la cola larga corre el centro).
 	if especie == "pantera":
-		centro_x = _pivote.to_local(_hueso("Pelvis")).x
+		centro_x = _pivote.to_local(_hueso("Bip01_Pelvis")).x
 	_modelo.position += Vector3(-centro_x, -caja.position.y, -caja.get_center().z)
 
 
@@ -289,9 +298,12 @@ func _armar_ojos() -> void:
 		var ojo := Fabrica.esfera(radio, COLOR_OJOS)
 		ojo.material_override = _ojos
 		sujecion.add_child(ojo)
-		ojo.global_transform = Transform3D(
-			Basis.IDENTITY, _pivote.to_global(cabeza + Vector3(separacion * lado, 0.0, 0.0))
-		)
+		var lugar := _pivote.to_global(cabeza + Vector3(separacion * lado, 0.0, 0.0))
+		# Si el archivo trae un hueso para cada ojo, van ahí (un poco hacia
+		# adelante, para que asomen de la cabeza).
+		if datos.has("huesos_ojos"):
+			lugar = _hueso(datos["huesos_ojos"][0 if lado < 0.0 else 1]) - _pivote.global_basis.z * datos["adelante"]
+		ojo.global_transform = Transform3D(Basis.IDENTITY, lugar)
 
 
 func _nombre_hueso(parte: String) -> String:

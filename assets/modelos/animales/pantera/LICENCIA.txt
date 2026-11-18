@@ -1,11 +1,11 @@
 Model Information:
-* title:	Tiger
-* source:	https://sketchfab.com/3d-models/tiger-5566ab23dc004b3b96f3c15c7276e681
-* author:	planeta-elefante (https://sketchfab.com/planeta-elefante)
+* title:	Camouflaged-leopard
+* source:	https://sketchfab.com/3d-models/camouflaged-leopard-89b59872815b4a3295d6dc5b65d979e8
+* author:	eyork4633 (https://sketchfab.com/eyork4633)
 
 Model License:
 * license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 * requirements:	Author must be credited. Commercial use is allowed.
 
 If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
-This work is based on "Tiger" (https://sketchfab.com/3d-models/tiger-5566ab23dc004b3b96f3c15c7276e681) by planeta-elefante (https://sketchfab.com/planeta-elefante) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+This work is based on "Camouflaged-leopard" (https://sketchfab.com/3d-models/camouflaged-leopard-89b59872815b4a3295d6dc5b65d979e8) by eyork4633 (https://sketchfab.com/eyork4633) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -37,7 +37,7 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Escopeta de dos caños: "Double Barrel Shotgun" | J-Toastie (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/Emvvx56omx | `assets/modelos/armas/escopeta.glb` |
 | Machete | Pichuliru (poly.pizza) | CC0 | https://poly.pizza/m/HF3HezwXzT | `assets/modelos/armas/machete.glb` |
 | Gorila: "Gorilla" | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/gorilla-e69585d870ce4ae382fd071e87ae3b0e | `assets/modelos/animales/gorila/` |
-| Pantera: "Tiger" (con el pelaje oscurecido en el juego) | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/tiger-5566ab23dc004b3b96f3c15c7276e681 | `assets/modelos/animales/pantera/` |
+| Pantera: "Camouflaged-leopard" (con el pelaje oscurecido en el juego) | eyork4633 (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/camouflaged-leopard-89b59872815b4a3295d6dc5b65d979e8 | `assets/modelos/animales/pantera/` |
 | Cocodrilo: "Crocodile" | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/crocodile-172fe452ff70488191ba92779e5f4c31 | `assets/modelos/animales/cocodrilo/` |
 | Serpiente: "CC0 シマヘビ Striped Snake, Elaphe quadrivirgata" | ffish.asia / floraZia.com (Sketchfab) | CC0 | https://sketchfab.com/3d-models/cc0-striped-snake-elaphe-quadrivirgata-0f4f583d5e3842eca1152c0bb021ec32 | `assets/modelos/animales/serpiente/` |
 | Texturas de las ruinas y el puente: Mossy Stone Wall, Weathered Planks | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/mossy_stone_wall/`, `assets/texturas/weathered_planks/` |
