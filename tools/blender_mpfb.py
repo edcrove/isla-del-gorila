@@ -219,6 +219,8 @@ PERSONAJES = {
         # referencia) y abajo a 15,5 cm. (A 15 cm parejo quedaban sobre la punta
         # del hombro.)
         "correas_mochila": ((0.1, 0.155), 0.34),
+        "suavizar_correas": 14,
+        "holgura_correas": (0.008, 0.02),
         # La cabeza de la referencia mide 1/7 de la altura (estilizada); la de
         # MakeHuman, 1/8: un punto medio.
         "escala_cabeza": 1.07,
@@ -502,7 +504,9 @@ PERSONAJES = {
             # (81, 66, 46) contra (72, 60, 47) de la hoja: claro y amarillento.
             # Corregido por esa proporción y 5 % más oscuro.)
             "cortu_cargo_pants": (0.245, 0.218, 0.178),
-            "mindfront_shoes_biker_boots_male": (0.2, 0.125, 0.07),
+            # Borcegos casi negros, con apenas el marrón del cuero, como en la
+            # referencia (con (0.2, 0.125, 0.07) se veían marrón chocolate).
+            "mindfront_shoes_biker_boots_male": (0.085, 0.066, 0.05),
             "short02": (0.2, 0.15, 0.115),
         },
     },
@@ -3503,6 +3507,7 @@ def _tela_tensa_bajo_busto(cuerpo, pendiente=0.6):
     # no se toca.
     debajo = [v for v in bm.verts if not v.is_boundary
               and (lambda p: p.y < eje.y - 0.05 and busto - 0.15 < p.z < busto + 0.01 and abs(p.x) < 0.16)(mundo @ v.co)]
+    originales = {v: v.co.copy() for v in debajo}
     for _ in range(30):
         for v in debajo:
             promedio = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
@@ -3522,6 +3527,12 @@ def _tela_tensa_bajo_busto(cuerpo, pendiente=0.6):
             p.y = limite
             v.co = mundo.inverted() @ p
         hechos.append(p)
+    # Hacia los costados vuelve de a poco a donde estaba (entre 10 y 16 cm del
+    # centro): con el corte de golpe en 16 cm, debajo del costado del busto la
+    # tela quedaba en una lengüeta y de perfil se veía la piel.
+    for v, co in originales.items():
+        w = min(1.0, max(0.0, (0.16 - abs((mundo @ co).x)) / 0.06))
+        v.co = co.lerp(v.co, w)
     bm.to_mesh(musculosa.data)
     bm.free()
     musculosa.data.update()
@@ -4904,6 +4915,10 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
     # cerca del cuello hacia el costado del torso (como la de Valentina en la
     # referencia, que pasa por fuera del busto).
     sep_arriba, sep_abajo = separacion if isinstance(separacion, tuple) else (separacion, separacion)
+    # Cuánto pasa la correa sobre la prenda del torso (metros): en el pecho y
+    # por encima del hombro. (En Valentina, con 4 mm y 1,2 cm, en la pose Idle
+    # la musculosa la atravesaba en dientes y le tapaba el hombro.)
+    holgura_tela, holgura_hombro = PERSONAJES[cuerpo.name.lower()].get("holgura_correas", (0.004, 0.012))
     for lado in (1, -1):
         x0 = sep_arriba * lado
         franja = [p for p in puntos if abs(p.x - x0) < 0.012]
@@ -4957,7 +4972,7 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
             if capa:
                 # A 1,2 cm: con 6 mm la musculosa atravesaba la correa en el
                 # hombro y se veían manchas oscuras.
-                hombro.append(Vector((x0, y, max(p.z for p in capa) + 0.012)))
+                hombro.append(Vector((x0, y, max(p.z for p in capa) + holgura_hombro)))
         if len(hombro) > 2:
             curva = np.polyfit([p.y for p in hombro], [p.z for p in hombro], 2)
             for p in hombro:
@@ -4976,7 +4991,10 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         camino += [(camino[-1] + arriba) / 2, arriba]
         # Sin esquinas: donde la cinta pasa del pecho a la vuelta por el costado
         # quedaba un codo en ángulo recto.
-        for _ in range(4):
+        # ("suavizar_correas" pasadas; en Valentina, con la correa en diagonal
+        # por el costado del busto, con 4 la curva era tan cerrada que el borde
+        # de adentro de la cinta se doblaba sobre sí mismo y se veía roto.)
+        for _ in range(PERSONAJES[cuerpo.name.lower()].get("suavizar_correas", 4)):
             camino = [camino[0]] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(1, len(camino) - 1)] + [camino[-1]]
         # Apoyada sobre el cuerpo: un punto cada centímetro, llevado a la tela o
         # a la piel (4 mm afuera) y suavizado, tres veces. Los dos primeros y
@@ -4989,6 +5007,15 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
                 camino[i], normales[i] = apoyar(camino[i])
             if vuelta_apoyo < 2:
                 camino = camino[:3] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(3, len(camino) - 1)] + [camino[-1]]
+        # Normales hacia afuera del torso: las que apuntan claro hacia adentro
+        # (respecto del pecho, spine_03) se dan vuelta. Solo con la regla de
+        # abajo, si la primera quedaba hacia adentro quedaban todas, y en
+        # Valentina una correa entera se apoyó por debajo de la musculosa.
+        torso_centro = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+        for i in range(2, len(camino) - 1):
+            hacia = (camino[i] - torso_centro).normalized()
+            if normales[i] is not None and normales[i].dot(hacia) < -0.3:
+                normales[i] = -normales[i]
         # Normales parejas a lo largo: una sola dada vuelta (en el borde de un
         # pliegue de la camisa) cruzaba la cinta sobre sí misma en una punta.
         for i in range(3, len(camino) - 1):
@@ -5015,7 +5042,7 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
                     # Desde afuera hacia adentro: lo primero es la cara de adelante.
                     golpe = bolsillo.ray_cast(base + normal * 0.05, -normal, 0.06)[0]
                     if golpe is not None:
-                        alzar[i] = max(alzar[i], (golpe - base).dot(normal) + (0.006 if k else 0.004))
+                        alzar[i] = max(alzar[i], (golpe - base).dot(normal) + (0.006 if k else holgura_tela))
         # Rampa de unos 6 cm a cada lado (con 3, al bajar del bolsillo quedaba
         # un pliegue en punta).
         alzar = [max(alzar[max(0, i - 4):i + 5]) for i in range(len(alzar))]
@@ -5065,6 +5092,45 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         # Chica, como en la referencia (de 4,8 x 3 cm parecía un parche).
         _caja(hebillas, Vector(), 0.034, 0.022, 0.004, bisel=0.0015)
         bmesh.ops.transform(hebillas, matrix=Matrix.Translation(camino[i] + normal * 0.006) @ giro, verts=[v for v in hebillas.verts if v not in antes])
+    # Adelante, siempre por fuera de la prenda del torso: un rayo horizontal
+    # desde afuera hacia el eje del cuerpo; si pega en la tela antes que en
+    # la correa, la correa (y su hebilla) sale hasta la tela más la holgura.
+    # (En Valentina, con el busto grande, la correa de su izquierda quedaba
+    # 2 cm por debajo de la musculosa y no se veía.)
+    eje_torso = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+    def cuanto_sale(p):
+        """(dirección hacia afuera, metros que hay que sacar p) o None."""
+        afuera = Vector((p.x - eje_torso.x, p.y - eje_torso.y, 0.0))
+        if p.y > eje_torso.y - 0.03 or afuera.length < 0.02:
+            return None
+        afuera.normalize()
+        golpe = telas[0].ray_cast(p + afuera * 0.08, -afuera, 0.08)[0]
+        falta = (golpe - p).dot(afuera) + holgura_tela if golpe is not None else 0.0
+        return (afuera, falta) if falta > 0 else None
+
+    for v in bm.verts:
+        sale = cuanto_sale(v.co)
+        if sale:
+            v.co = v.co + sale[0] * sale[1]
+    # Las hebillas, enteras (por vértice se aplastaban contra la tela).
+    hebillas.verts.ensure_lookup_table()
+    vistos = set()
+    for v in hebillas.verts:
+        if v.index in vistos:
+            continue
+        isla, pila = [], [v]
+        while pila:
+            w = pila.pop()
+            if w.index in vistos:
+                continue
+            vistos.add(w.index)
+            isla.append(w)
+            pila.extend(e.other_vert(w) for e in w.link_edges)
+        salidas = [s for s in (cuanto_sale(w.co) for w in isla) if s]
+        if salidas:
+            direccion, falta = max(salidas, key=lambda s: s[1])
+            for w in isla:
+                w.co = w.co + direccion * (falta + 0.003)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
     # El peso del brazo pasa a la clavícula solo debajo de la axila (ver _sin_brazos).
