@@ -12,8 +12,11 @@ extends SkeletonModifier3D
 const MANO_DERECHA := Vector3(-0.12, -0.10, 0.24)
 ## Hacia dónde apunta la escopeta en reposo (izquierda, arriba, adelante).
 const DIRECCION := Vector3(0.6, -0.2, 0.75)
-## La muñeca izquierda en el espacio de la escopeta: debajo del guardamanos.
-const GUARDAMANOS := Vector3(0.0, -0.045, -0.13)
+## La muñeca izquierda en el espacio de la escopeta: debajo de los caños.
+## (Con -0.13, casi pegada a la mano derecha, el brazo izquierdo cruzaba todo
+## el pecho y el hombro se hundía: el brazo salía de la axila como un tubo
+## finito. Con -0.35 la mano de Nicolás llegaba a la boca del caño.)
+const GUARDAMANOS := Vector3(0.0, -0.045, -0.25)
 ## Hacia dónde sale el codo (izquierda, arriba, adelante): también decide cómo se dobla el brazo si llega estirado.
 const CODO := {"Right": Vector3(-0.7, 0.4, -0.5), "Left": Vector3(0.5, -0.6, 0.6)}
 ## Qué tan rápido pasa de la pose a la animación de disparo y vuelve (por segundo).

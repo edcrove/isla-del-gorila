@@ -318,6 +318,13 @@ func _mejorar_materiales() -> void:
 			# El pelo pegado al cráneo no da sombra: sus tarjetas se sombreaban
 			# entre sí y la coronilla se veía rayada de vetas negras.
 			malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif "tank" in malla.name or "correas_mochila" in malla.name:
+			# (Las correas: su punta de abajo dejaba una mancha oscura bajo el
+			# busto de Valentina.)
+			# La musculosa tampoco: el busto proyectaba sobre la tela de abajo
+			# una sombra de borde duro con forma de W (no era la geometría: con
+			# la tela lisa y tensa seguía igual) y se veía triangular.
+			malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
@@ -411,7 +418,30 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.albedo_texture = null
 		material.roughness_texture = null
 		material.metallic_texture = null
-		material.albedo_color = Color(0.78, 0.6, 0.32) if "Nicolas" in nombre or "ojalillos" in nombre else Color(0.72, 0.7, 0.66)
+		if "mochila" in nombre:
+			# Las hebillas de la mochila, pavonadas como en la ficha: plateadas
+			# parecían bloques blancos sobre la cinta oscura, y con (0,3, 0,29,
+			# 0,27) o (0,42, 0,4, 0,36) se perdían en la cinta casi negra. En la
+			# foto de los dos son oscuras con brillo: con (0,56, 0,53, 0,48)
+			# se veían gris claro y con (0,34, 0,32, 0,29) se perdían otra vez.
+			# (Con roughness 0.28 brillaban como parches plateados sobre la correa,
+			# y con (0,3, 0,29, 0,27) y 0.6 todavía se veían grises con brillo.)
+			material.albedo_color = Color(0.11, 0.105, 0.1)
+			material.roughness = 0.8
+			material.metallic = 0.35
+			return
+		elif "Nicolas" in nombre and "ojalillos" not in nombre:
+			# Hebilla, reloj y medalla de él: acero pavonado, como en la
+			# referencia (de bronce, la hebilla era un cuadrado dorado que
+			# llamaba la atención). La caja del reloj, negra.
+			# La hebilla del cinturón, de bronce viejo oscuro (pavonada se perdía
+			# sobre el cuero negro).
+			material.albedo_color = Color(0.05, 0.05, 0.055) if nombre.ends_with("reloj") else Color(0.36, 0.27, 0.15) if nombre.ends_with("hebilla") else Color(0.2, 0.2, 0.19)
+			material.metallic = 0.85
+			material.roughness = 0.45
+			return
+		else:
+			material.albedo_color = Color(0.78, 0.6, 0.32) if "ojalillos" in nombre else Color(0.72, 0.7, 0.66)
 		material.metallic = 1.0
 		material.roughness = 0.35
 	else:
@@ -428,6 +458,13 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.rim_enabled = tejido["rim"] > 0.0
 		material.rim = tejido["rim"]
 		material.rim_tint = 0.6
+		if "mochila" in nombre:
+			# Lona encerada y cintas de cuero, como en la foto de los dos de
+			# espaldas: con el relieve entero y la pelusa de la tela, parecía
+			# fieltro.
+			material.normal_scale = 0.4
+			material.rim = minf(material.rim, 0.1)
+			material.roughness = 0.82
 	for parte in DETALLE:
 		if parte in nombre:
 			material.detail_enabled = true

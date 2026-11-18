@@ -42,7 +42,8 @@ PERSONAJES = {
         # y con firmness 0.52 el busto caía en vez de quedar alto y redondo.)
         "macro": {
             "gender": 0.0, "age": 0.5, "muscle": 0.85, "weight": 0.44, "proportions": 0.45,
-            "height": 0.583, "cupsize": 0.75, "firmness": 1.0,
+            # (Con cupsize 0.75 el busto quedaba chico al lado de DETALLE SUPERIOR.)
+            "height": 0.583, "cupsize": 1.0, "firmness": 1.0,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
         # Busto–cintura–cadera 100–66–104: la cintura medida en la hoja (0,14 de
@@ -61,17 +62,34 @@ PERSONAJES = {
             # (ajustar_medidas, por mínimos cuadrados sobre la malla real).
             # (El bajo busto no se ajusta: el pliegue cambia con la forma del
             # busto, la medida salta y el ajuste divergía; queda en ~75.)
-            "measure-bust-circ-decr": 0.17, "measure-waist-circ-incr": 0.078, "measure-hips-circ-incr": 0.262,
-            "measure-shoulder-dist-decr": 0.082, "measure-upperarm-circ-decr": 0.269,
+            # (El busto ya no se achica a 100 cm: con measure-bust-circ-decr
+            # 0.17 se veía chico y cónico al lado de DETALLE SUPERIOR.)
+            "measure-waist-circ-incr": 0.078, "measure-hips-circ-incr": 0.262,
+            # (Con upperarm-circ-decr 0.269 y upperarm-fat-decr 1.0, el brazo
+            # caía de 38 a 26 cm de contorno entre el bíceps y el codo: se veía
+            # una parte finita, antinatural. Con 0.1 y 0.6 queda en 33-30.)
+            "measure-shoulder-dist-decr": 0.082, "measure-upperarm-circ-decr": 0.1,
             "measure-thigh-circ-decr": 0.644, "measure-calf-circ-decr": 0.525,
             "measure-upperleg-height-incr": 0.055,
-            "breast-trans-up": 1.0, "breast-volume-vert-up": 0.4,
+            # Volumen arriba: busto alto y lleno como en la referencia (con 0.4
+            # se veía caído, con el volumen abajo).
+            "breast-trans-up": 1.0, "breast-volume-vert-up": 0.9,
+            # Pechos redondos y más juntos, como en DETALLE SUPERIOR: los de
+            # MakeHuman eran cónicos, separados y apuntaban hacia afuera. (Con
+            # point-decr 0.7 y nipple 0.6 todavía se veían en punta de 3/4.)
+            # (Con dist-decr 0.5 quedaban separados: en la referencia el escote
+            # entre los dos es profundo.)
+            "breast-dist-decr": 1.0, "breast-point-decr": 1.0, "nipple-point-decr": 1.0,
             "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.25,
             "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
             "l-upperleg-muscle-incr": 0.7, "r-upperleg-muscle-incr": 0.7,
             "l-lowerleg-muscle-incr": 0.6, "r-lowerleg-muscle-incr": 0.6,
             # Brazos magros y marcados (sin la grasa, el músculo se ve).
-            "l-upperarm-fat-decr": 1.0, "r-upperarm-fat-decr": 1.0, "l-lowerarm-fat-decr": 1.0, "r-lowerarm-fat-decr": 1.0,
+            "l-upperarm-fat-decr": 0.6, "r-upperarm-fat-decr": 0.6,
+            # (Con lowerarm-fat-decr 1.0, sin measure-wrist y con los antebrazos
+            # angostados, el antebrazo se afinaba de golpe en una "cintura" sobre
+            # la muñeca: 13 cm de contorno en el juego; se veía raro.)
+            "l-lowerarm-fat-decr": 0.2, "r-lowerarm-fat-decr": 0.2, "measure-wrist-circ-incr": 0.6,
             "l-upperarm-muscle-incr": 1.0, "r-upperarm-muscle-incr": 1.0,
             # (Con el músculo del hombro en 1 y la V en 0.8, al bajar los brazos
             # el deltoides se plegaba en un escalón, como una hombrera.)
@@ -83,9 +101,8 @@ PERSONAJES = {
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
             # gruesos que en la referencia (vista ESPALDA). (Con scale-horiz-decr
             # 0.25, brazo 26,5 y depth-decr 0.15 se pasaron: se veían flacos.)
-            "l-lowerarm-muscle-incr": 0.25, "r-lowerarm-muscle-incr": 0.25,
-            "l-lowerarm-scale-horiz-decr": 0.1, "r-lowerarm-scale-horiz-decr": 0.1,
-            "l-lowerarm-scale-depth-decr": 0.05, "r-lowerarm-scale-depth-decr": 0.05,
+            # (Con 0.25 el antebrazo quedaba finito al lado del bíceps.)
+            "l-lowerarm-muscle-incr": 0.5, "r-lowerarm-muscle-incr": 0.5,
             "torso-muscle-dorsi-incr": 0.5, "torso-muscle-pectoral-incr": 0.3,
             # La cara del recuadro ROSTRO: óvalo que se angosta en V hacia un
             # mentón definido, pómulos suaves, ojos almendrados grandes y
@@ -176,6 +193,32 @@ PERSONAJES = {
         "tierra": {"tierra": 1.0, "raspones": 12},
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
         "musculos_geometria": 2.5,
+        # El pliegue de abajo de cada pecho en U, como en la referencia: el de
+        # MakeHuman es una línea horizontal y bajo la musculosa el busto se veía
+        # triangular. (metros que suben las esquinas, medio ancho del pecho)
+        "busto_en_u": (0.05, 0.07),
+        # Busto redondo y lleno como en la referencia (de perfil, un arco desde
+        # la axila): el de MakeHuman es una gota en punta, con la mitad de arriba
+        # recta. (Radio de la esfera en m, fuerza.) (Llevado del todo a la esfera,
+        # sin suavizar, quedaban bordes duros; con un bulto solo arriba de la
+        # punta, un estante chato.)
+        # (Con 8-10 cm el cambio se notaba poco bajo la musculosa; con 20 el
+        # busto llegaba a los brazos y la musculosa era un globo.)
+        "volumen_busto": (0.12, 1.0),
+        # El busto más alto, como en la referencia (vista LADO): la punta, a
+        # 0,725 de la altura y 0,098 por debajo de la base del cuello; estaba a
+        # 0,706 y 0,121 (breast-trans-up ya está al máximo). (metros, radio)
+        # (metros que adelanta: al lado de la referencia se veía chato.)
+        "subir_busto": (0.035, 0.13, 0.015),
+        # Correas de la mochila como en la referencia: por fuera del busto, por
+        # el costado del torso, hasta justo arriba del ruedo de la musculosa, y
+        # ahí la vuelta hacia la mochila (lejos de la axila, el brazo no la
+        # arrastra). (separación del centro y largo en metros.) (Encima del
+        # pecho, a 12,5 cm, y cortas debajo del busto, no tenían sentido.)
+        # En diagonal: arriba a 10 cm del centro (cerca del cuello, como en la
+        # referencia) y abajo a 15,5 cm. (A 15 cm parejo quedaban sobre la punta
+        # del hombro.)
+        "correas_mochila": ((0.1, 0.155), 0.34),
         # La cabeza de la referencia mide 1/7 de la altura (estilizada); la de
         # MakeHuman, 1/8: un punto medio.
         "escala_cabeza": 1.07,
@@ -254,23 +297,45 @@ PERSONAJES = {
         # mismo lugar): musculosa bordó apagada, cargo marrón oliva,
         # borcegos marrón oscuro, guantes de cuero marrón y pelo castaño oscuro.
         "tenir": {
-            "elvs_lara_tank1": (0.25, 0.10, 0.10),
-            "cortu_cargo_pants": (0.19, 0.155, 0.11),
-            "mindfront_shoes_biker_boots_female": (0.13, 0.085, 0.055),
-            "toigo_gloves_short": (0.22, 0.14, 0.10),
+            # Ladrillo desteñido (con (0.25, 0.10, 0.10), bordó parejo; con la
+            # textura de _tela se ve más gastada).
+            "elvs_lara_tank1": (0.28, 0.125, 0.105),
+            # Caqui oliva: _tela suma sombra y suciedad, y cada personaje escribe
+            # su textura. (Con (0.27, 0.215, 0.15) quedaba amarillento; con
+            # (0.19, 0.155, 0.11), más oscuro que el caqui de la hoja; con
+            # (0.27, 0.235, 0.165), muslo en Godot (77, 64, 45) contra (75, 65, 52)
+            # de la hoja: amarillento. Corregido por esa proporción y 5 % más oscuro.)
+            "cortu_cargo_pants": (0.245, 0.218, 0.178),
+            # Marrón gastado (con (0.13, 0.085, 0.055) casi negro).
+            "mindfront_shoes_biker_boots_female": (0.16, 0.11, 0.075),
+            # Guantes negros, como en la referencia (con (0.22, 0.14, 0.10), marrones).
+            "toigo_gloves_short": (0.07, 0.065, 0.06),
             "ponytail01": (0.16, 0.1, 0.065),
         },
         # Escote redondo y bajo de la musculosa, como en DETALLE SUPERIOR (la de
-        # MakeHuman llega casi al cuello).
-        "escote_redondo": {"profundidad": 0.19, "curva": 5.0, "curva4": 600.0},
+        # MakeHuman llega casi al cuello). (Con 0.19 bajaba hasta debajo del
+        # busto: la tela solo tapaba la parte de abajo de los pechos y hacía un
+        # escalón; en la referencia termina a media altura del pecho.)
+        # (Con curva 5 el escote era una U ancha; en la referencia es más cerrado.)
+        "escote_redondo": {"profundidad": 0.15, "curva": 8.0, "curva4": 600.0},
         # Como en la referencia: musculosa corta (se ve la panza) y el pantalón
         # de tiro alto con el cinturón a la altura del ombligo (en metros sobre
         # el ombligo). Con el cargo de tiro bajo, el torso se veía largo.
-        "musculosa_corta": 0.06,
+        # (Con 0.06 quedaban ~9 cm de panza entre el ruedo y el cinturón; en
+        # la referencia, ~3.)
+        # (Con 0.01 llegaba al cinturón; en la referencia se ve una franja de
+        # panza sobre el cinturón.)
+        "musculosa_corta": 0.035,
+        # Musculosa ajustada, pegada al busto y a las costillas como en la
+        # referencia: (holgura sobre la piel en m, fracción del exceso que
+        # queda). La de MakeHuman caía recta desde el busto, como una carpa.
+        "cenir_musculosa": (0.005, 0.2),
         "tiro_alto": 0.0,
-        # Piernas del pantalón ceñidas: (holgura sobre la piel en m, fracción
-        # del exceso que queda).
-        "cenir_pantalon": (0.012, 0.35),
+        # Cargo justo en el muslo y recto de la rodilla para abajo, como en la
+        # referencia: la tela, al menos a estos metros de la piel. (Ceñido con
+        # cenir_pantalon (0.012, 0.35) se pegaba a la rodilla y la pantorrilla,
+        # como una calza.)
+        "holgar_pantalon": 0.025,
         # Sin las muescas de rasgado del cuello y las sisas de la musculosa.
         "alisar_bordes": "tank",
         # La máscara de MakeHuman de la musculosa, solo lejos de los bordes:
@@ -281,9 +346,24 @@ PERSONAJES = {
         # debajo del escote; con 1,5 cm de margen en el escote volvían los dientes).
         "tapar_torso": {"margen": 0.035, "hundido": 0.009, "pendiente": 0.25},
         # El collar baja hasta el escote, como en DETALLE SUPERIOR.
-        "caida_collar": 0.1,
+        # Como en DETALLE SUPERIOR: cordón fino y oscuro en V desde los costados
+        # del cuello hasta una medalla redonda en lo alto del pecho. (Con caída
+        # 0.1 en U, alambre plateado de 3,6 mm y disco de 1,8 cm se veía como
+        # una gargantilla de metal.)
+        # La medalla, a mitad de camino entre la base del cuello y la punta
+        # del busto (medido en la referencia).
+        "caida_collar": 0.09,
+        # (Con forma 5 todavía era una U; con 12 baja en V hacia la medalla.)
+        "collar": {"forma": 12, "grosor": 0.0012, "cordon": (0.05, 0.042, 0.036), "medalla": 0.0105},
         "sin_dedos": True,
         "accesorios": ("cinturon", "funda", "collar", "correas_mochila"),
+        # En la foto de los dos de espaldas, las correas de la mochila de ella
+        # también son de cuero marrón (de nylon gris no se parecían).
+        "correas_cuero": True,
+        # En la referencia, cinturón, funda, correas del muslo y cartucheras
+        # son negros (los de Nicolás, marrones), y los cordones oscuros.
+        "cuero_negro": True,
+        "color_cordones": (0.1, 0.065, 0.04),
     },
     "nicolas": {
         # 1 = varón; unos 35 años, atlético.
@@ -299,7 +379,9 @@ PERSONAJES = {
             "measure-shoulder-dist-incr": 0.35, "measure-waist-circ-decr": 0.35,
             "l-upperarm-muscle-incr": 0.85, "r-upperarm-muscle-incr": 0.85, "measure-upperarm-circ-incr": 0.3,
             "l-upperarm-shoulder-muscle-incr": 0.55, "r-upperarm-shoulder-muscle-incr": 0.55,
-            "l-lowerarm-muscle-incr": 0.7, "r-lowerarm-muscle-incr": 0.7,
+            # (Con lowerarm-muscle 0.7 y sin measure-wrist, la muñeca medía 15 cm
+            # y el antebrazo se afinaba de golpe sobre la mano.)
+            "l-lowerarm-muscle-incr": 0.9, "r-lowerarm-muscle-incr": 0.9, "measure-wrist-circ-incr": 0.8,
             # Mandíbula cuadrada y ancha de frente, con el mentón detrás del
             # labio de abajo como en el perfil de la vista LADO (con
             # chin-prominent-decr 1.0 el mentón quedaba débil y en punta).
@@ -350,6 +432,38 @@ PERSONAJES = {
         # Camisa de manga corta: la manga se corta a esta fracción del brazo
         # (0 = hombro, 1 = codo).
         "manga": 0.45,
+        # Arremangada como en la referencia: el borde de la manga lleva un puño
+        # enrollado (alto a lo largo del brazo y grosor hacia afuera, en metros)
+        # en vez del dobladillo fino.
+        "puno_manga": (0.022, 0.007, 0.75),
+        # Camisa metida en el pantalón, como en la referencia (suelta, el faldón
+        # tapaba el cinturón y su borde se veía dentado).
+        "camisa_metida": True,
+        # Cargo holgado y recto, como en la referencia: la tela queda al menos a
+        # estos metros de la piel (el de MakeHuman se pegaba a los muslos).
+        "holgar_pantalon": 0.045,
+        # Cordones de cuero marrón oscuro (los claros se veían blancos en Godot).
+        "color_cordones": (0.1, 0.065, 0.04),
+        # Cartucheras del cinturón con tapa, como en la referencia (sin tapa,
+        # subdivididas, parecían bollos redondos).
+        "tapas_bolsillos": True,
+        # Como en la referencia: cinturón ancho (5,5 cm) casi negro, con dos
+        # cartucheras a cada lado de la hebilla y dos atrás (con 4 sueltas a 45°
+        # el cinturón se veía vacío), y la funda del muslo negra, alta y
+        # pegada a la pierna (en metros: cuánto se sube y su distancia a la tela).
+        "cuero_negro": True,
+        "ancho_cinturon": 0.055,
+        "cartucheras": (202, 230, 310, 338, 150, 30),
+        # Borcegos de caña media como en la referencia (el borde a ~29 cm del
+        # suelo); los de MakeHuman llegan a 34 cm y parecían botas de lluvia.
+        "alto_botas": 0.29,
+        # Hebilla de marco rectangular de 6,5 x 5 cm, como en la referencia.
+        "hebilla_marco": (0.065, 0.05),
+        # Cadena fina oscura con una medalla chica (la de antes, de bronce y
+        # 3,6 mm de grosor, llamaba la atención en el escote).
+        # (El color es el del cordón de ella: el material se reusa por nombre.)
+        "collar": {"grosor": 0.0011, "cordon": (0.05, 0.042, 0.036), "medalla": 0.0075},
+        "funda": {"subir": 0.04, "separacion": 0.014},
         # Bigote y mentón tupidos y oscuros, la parte alta de la mejilla rala,
         # como en el recuadro ROSTRO.
         "barba": {"color": (0.075, 0.056, 0.045), "mejilla_rala": 0.45, "bajar_linea": 0.008},
@@ -376,10 +490,19 @@ PERSONAJES = {
                 "amplitud": 0.01, "mechones": (5, 7),
             },
         ],
+        # Medidos contra la referencia en Godot: con (0.35, 0.34, 0.27) la camisa
+        # salía caqui claro (el doble de luz que el oliva de la hoja) y con el
+        # cargo de ella, (0.19, 0.155, 0.11), el pantalón salía más oscuro.
         "tenir": {
-            "elvs_male_shirt_untucked_bd1": (0.35, 0.34, 0.27),
-            "cortu_cargo_pants": (0.19, 0.155, 0.11),
-            "mindfront_shoes_biker_boots_male": (0.13, 0.085, 0.055),
+            # (Con (0.22, 0.225, 0.205) la camisa perdía el verde y se veía gris.)
+            # (Con (0.22, 0.23, 0.19), y la textura de _tela, muy verde y saturada.)
+            "elvs_male_shirt_untucked_bd1": (0.205, 0.215, 0.18),
+            # Caqui oliva (con (0.32, 0.265, 0.2) quedaba claro y marrón; con
+            # (0.27, 0.245, 0.18), verde; con (0.29, 0.25, 0.18), muslo en Godot
+            # (81, 66, 46) contra (72, 60, 47) de la hoja: claro y amarillento.
+            # Corregido por esa proporción y 5 % más oscuro.)
+            "cortu_cargo_pants": (0.245, 0.218, 0.178),
+            "mindfront_shoes_biker_boots_male": (0.2, 0.125, 0.07),
             "short02": (0.2, 0.15, 0.115),
         },
     },
@@ -422,6 +545,39 @@ def _limpiar():
     bpy.data.orphans_purge(do_local_ids=True, do_linked_ids=True, do_recursive=True)
 
 
+def _suavizar_codos(cuerpo, ancho=0.05):
+    """Reparte el paso del brazo al antebrazo en ±"ancho" alrededor del codo.
+    Con los pesos de MakeHuman el antebrazo pasaba de 0,46 a 1 en 2 cm justo
+    en la articulación: al doblar el brazo, el codo se plegaba en una esquina
+    finita. Solo toca vértices que dependen nada más que de esos dos huesos."""
+    esqueleto = cuerpo.find_armature()
+    grupos = cuerpo.vertex_groups
+    # MakeHuman también tiene grupos que no son huesos ("body", "Left"...).
+    de_huesos = {g.index for g in grupos if g.name in esqueleto.data.bones}
+    for lado in ("l", "r"):
+        brazo, antebrazo = grupos.get("upperarm_" + lado), grupos.get("lowerarm_" + lado)
+        if brazo is None or antebrazo is None:
+            continue
+        huesos = esqueleto.data.bones
+        mundo = esqueleto.matrix_world
+        codo = mundo @ huesos["lowerarm_" + lado].head_local
+        hacia_mano = (mundo @ huesos["lowerarm_" + lado].tail_local - codo).normalized()
+        hacia_hombro = (mundo @ huesos["upperarm_" + lado].head_local - codo).normalized()
+        for v in cuerpo.data.vertices:
+            r = cuerpo.matrix_world @ v.co - codo
+            s = (r.dot(hacia_mano) - r.dot(hacia_hombro)) / 2
+            if abs(s) > 2 * ancho or (r - hacia_mano * r.dot(hacia_mano)).length > 0.08:
+                continue
+            pesos = {g.group: g.weight for g in v.groups if g.weight > 0.0 and g.group in de_huesos}
+            total = sum(pesos.values())
+            if total <= 0 or pesos.get(brazo.index, 0) + pesos.get(antebrazo.index, 0) < 0.99 * total:
+                continue
+            t = min(max((s + ancho) / (2 * ancho), 0.0), 1.0)
+            t = t * t * (3 - 2 * t)
+            antebrazo.add([v.index], total * t, "REPLACE")
+            brazo.add([v.index], total * (1 - t), "REPLACE")
+
+
 def crear(quien):
     datos = PERSONAJES[quien]
     _limpiar()
@@ -433,9 +589,19 @@ def crear(quien):
         # Antes del esqueleto: los huesos de la cabeza se ubican con la forma.
         _escalar_cabeza(cuerpo, datos["escala_cabeza"])
     HumanService.add_builtin_rig(cuerpo, "game_engine")
+    # Antes que la ropa: las prendas copian los pesos del cuerpo.
+    _suavizar_codos(cuerpo)
     if "musculos_geometria" in datos:
         # Antes que la ropa: las prendas se ajustan sobre los músculos.
         _musculos_en_la_malla(cuerpo, datos["musculos_geometria"])
+    if "subir_busto" in datos:
+        # Antes del pliegue en U (que se mide desde la punta del busto).
+        _subir_busto(cuerpo, *datos["subir_busto"])
+    if "busto_en_u" in datos:
+        # Antes que la ropa: la musculosa se ajusta sobre esta forma.
+        _busto_en_u(cuerpo, *datos["busto_en_u"])
+    if "volumen_busto" in datos:
+        _volumen_busto(cuerpo, *datos["volumen_busto"])
     HumanService.set_character_skin(_ruta(datos["piel"]), cuerpo, skin_type="GAMEENGINE")
     ojos = HumanService.add_mhclo_asset(_ruta("eyes/high-poly/high-poly.mhclo"), cuerpo, asset_type="Eyes", subdiv_levels=0)
     for relativa, tipo in ((datos["cejas"], "Eyebrows"), (datos["pestanas"], "Eyelashes"), (datos["pelo"], "Hair")):
@@ -450,17 +616,26 @@ def crear(quien):
         _escote_redondo(cuerpo, **datos["escote_redondo"])
     if "musculosa_corta" in datos:
         _acortar_musculosa(cuerpo, datos["musculosa_corta"])
+    if "cenir_musculosa" in datos:
+        _cenir_musculosa(cuerpo, *datos["cenir_musculosa"])
     if "tiro_alto" in datos:
         _subir_pantalon(cuerpo, datos["tiro_alto"])
     if "cenir_pantalon" in datos:
         _cenir_pantalon(cuerpo, *datos["cenir_pantalon"])
+    if "holgar_pantalon" in datos:
+        _holgar_pantalon(cuerpo, datos["holgar_pantalon"])
+    if "alto_botas" in datos:
+        _acortar_canas(cuerpo, datos["alto_botas"])
     _ajustar_canas(cuerpo)
     _meter_en_las_botas(cuerpo)
-    _cordones(cuerpo)
+    _cordones(cuerpo, color=datos.get("color_cordones", (0.42, 0.33, 0.2)))
     # (Con la musculosa corta, su ruedo queda afuera: no se estira hasta el pantalón.)
-    _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa="musculosa_corta" not in datos)
+    _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa="musculosa_corta" not in datos, metida=datos.get("camisa_metida", False))
     if "mascara_lejos_del_borde" in datos:
         _mascara_lejos_del_borde(cuerpo, *datos["mascara_lejos_del_borde"])
+    if "escote_redondo" in datos:
+        _tela_sobre_la_piel(cuerpo, "tank")
+        _tela_tensa_bajo_busto(cuerpo)
     _tapar_debajo_del_torso(cuerpo, **datos.get("tapar_torso", {}))
     if datos.get("barba"):
         _barba(cuerpo, bronceado=datos.get("bronceado", (0.95, 0.83, 0.72)), color_labios=datos.get("labios", (0.9, 0.74, 0.72)),
@@ -484,7 +659,7 @@ def crear(quien):
     if datos.get("sin_dedos"):
         _sin_dedos(cuerpo)
     _mochila(cuerpo)  # antes: las correas se anclan a la bolsa
-    _accesorios(cuerpo, datos.get("accesorios", ()), datos.get("caida_collar", 0.05))
+    _accesorios(cuerpo, datos.get("accesorios", ()), datos.get("caida_collar", 0.05), datos.get("cuero_negro", False), datos.get("collar"))
     _uv_detalle(cuerpo)
     for pieza, color in datos.get("tenir", {}).items():
         # La ropa queda opaca (el cargo de MakeHuman trae las rodillas rotas); el
@@ -492,8 +667,17 @@ def crear(quien):
         # de la textura (opaca, el recorte salía como un borde negro dentado).
         _tenir(bpy.data.objects[cuerpo.name + "." + pieza], color, opaco=datos["pelo"].find(pieza) < 0 and "shirt" not in pieza)
     _bolsillos_de_tela(cuerpo)  # después de teñir: toman el color de la prenda
-    _dobladillo_mangas(cuerpo)
+    _dobladillo_mangas(cuerpo, *datos.get("puno_manga", (0.006, 0.006)))
     _pliegues(cuerpo)
+    if "correas_mochila" in datos.get("accesorios", ()):
+        # Después de los bolsillos y los pliegues de la camisa, para apoyarse
+        # sobre ellos (antes, con los demás accesorios, en Nicolás la camisa y
+        # sus bolsillos del pecho atravesaban las correas).
+        # Ella: más hacia los costados (si no, bajan desde el busto y quedan en el
+        # aire). Cortas daban la vuelta a la altura del brazo, que las atravesaba
+        # en la pose de la escopeta: van hasta debajo de la axila, como las de él.
+        es_ella = any("tank" in o.name for o in bpy.data.objects if o.name.startswith(cuerpo.name + "."))
+        _correas_mochila(cuerpo, *datos.get("correas_mochila", (0.125, 0.26) if es_ella else (0.105, 0.27)))
     if "cola_de_caballo" in datos:
         # Antes que las demás tandas: saca la cola de MakeHuman, y sobre ella
         # nacían mechones de los costados que quedaban colgando bajo el atado.
@@ -506,7 +690,9 @@ def crear(quien):
         _pelo_tarjetas(cuerpo, **tanda)
     if "borde_suave" in datos:
         _borde_suave(bpy.data.objects[cuerpo.name + "." + os.path.splitext(os.path.basename(datos["pelo"]))[0]], cuerpo, datos["borde_suave"])
-    _barro_y_polvo(cuerpo)
+    # Al final: la oclusión de la ropa cuenta los accesorios y el pelo. (Antes
+    # iba _barro_y_polvo: un polvo claro parejo que dejaba el cargo amarillento.)
+    _tela(cuerpo)
     print(quien, sorted(o.name for o in bpy.data.objects))
     return cuerpo, ojos
 
@@ -595,6 +781,39 @@ def _islas(malla):
     return isla
 
 
+def _acortar_canas(cuerpo, alto):
+    """Caña más baja: lo que está por encima del tobillo (+4 cm) se comprime
+    hacia abajo hasta que el borde queda a "alto" metros del suelo, siguiendo
+    el eje de la pantorrilla. Va antes de _ajustar_canas, que después ciñe la
+    caña a la pierna a su nueva altura (más angosta)."""
+    botas = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name)
+    esqueleto = cuerpo.find_armature()
+    mundo, inversa = botas.matrix_world, botas.matrix_world.inverted()
+    puntos = np.array([mundo @ v.co for v in botas.data.vertices])
+    nuevos = puntos.copy()
+    for lado in (1, -1):
+        h = esqueleto.data.bones["calf_l" if lado > 0 else "calf_r"]
+        a = np.array(esqueleto.matrix_world @ h.head_local)
+        b = np.array(esqueleto.matrix_world @ h.tail_local)
+
+        def eje(z):
+            t = np.clip((z - a[2]) / (b[2] - a[2]), 0.0, 1.0)
+            return a[:2] + t[:, None] * (b - a)[:2]
+        suyos = np.nonzero(puntos[:, 0] * lado > 0.02)[0]
+        tope = puntos[suyos, 2].max()
+        desde = b[2] + 0.04  # b: la punta del hueso calf, en el tobillo
+        if tope <= alto or alto <= desde:
+            continue
+        p = puntos[suyos]
+        arriba = p[:, 2] > desde
+        z = np.where(arriba, desde + (p[:, 2] - desde) * (alto - desde) / (tope - desde), p[:, 2])
+        nuevos[suyos, :2] = p[:, :2] - eje(p[:, 2]) + eje(z)
+        nuevos[suyos, 2] = z
+    for v, p in zip(botas.data.vertices, nuevos):
+        v.co = inversa @ Vector(p)
+    botas.data.update()
+
+
 def _ajustar_canas(cuerpo, margen=0.009):
     """La caña de los borcegos de MakeHuman es un tubo derecho y ancho: con la
     pierna doblada parecía una bota de lluvia. Se ajusta a la pantorrilla (a
@@ -651,7 +870,9 @@ def _meter_en_las_botas(cuerpo):
     bota = np.array([botas.matrix_world @ v.co for v in botas.data.vertices])
     # Solo la caña (la isla más grande de cada lado), sin las hebillas.
     isla = _islas(botas.data)
-    bota = bota[np.isin(isla, [np.bincount(isla[bota[:, 0] * lado > 0.02]).argmax() for lado in (1, -1)])]
+    principales = [np.bincount(isla[bota[:, 0] * lado > 0.02]).argmax() for lado in (1, -1)]
+    cuero = BVHTree.FromPolygons([Vector(p) for p in bota], [p.vertices for p in botas.data.polygons if isla[p.vertices[0]] in principales])
+    bota = bota[np.isin(isla, principales)]
     mundo = pantalon.matrix_world
     inversa = mundo.inverted()
     puntos = np.array([mundo @ v.co for v in pantalon.data.vertices])
@@ -678,6 +899,22 @@ def _meter_en_las_botas(cuerpo):
         escala = np.where(r > objetivo, objetivo / np.maximum(r, 1e-6), 1.0)
         nuevos[suyos, :2] = p[:, :2] - d * (1.0 - escala)[:, None]
         nuevos[suyos, 2] = z
+        # Lo que queda debajo del borde, por dentro del cuero en su mismo ángulo
+        # (rayo desde afuera hacia el eje): el radio de arriba es el máximo en
+        # ±20°, y atrás, donde la caña se angosta, el bajo asomaba como una punta.
+        for k, i in enumerate(suyos):
+            q = nuevos[i]
+            if q[2] >= borde[k]:
+                continue
+            centro = Vector((q[0] - d[k][0] * escala[k], q[1] - d[k][1] * escala[k], q[2]))
+            hacia = Vector((np.cos(a[k]), np.sin(a[k]), 0.0))
+            golpe = cuero.ray_cast(centro + hacia * 0.3, -hacia, 0.3)[3]
+            if golpe is None:
+                continue
+            r_cuero = 0.3 - golpe - 0.006
+            r_ahora = float(np.hypot(q[0] - centro.x, q[1] - centro.y))
+            if r_ahora > r_cuero > 0.01:
+                nuevos[i, :2] = [centro.x + (q[0] - centro.x) * r_cuero / r_ahora, centro.y + (q[1] - centro.y) * r_cuero / r_ahora]
     for v, p in zip(pantalon.data.vertices, nuevos):
         v.co = inversa @ Vector(p)
 
@@ -686,7 +923,8 @@ SALIDA = RAIZ + "assets/modelos/personajes_realistas/"
 SUBDIVIDIR = ("pants", "tank", "shirt", "boots", "gloves")
 ## Bolsillos y funda: cajas biseladas que con dos subdivisiones quedan como
 ## bolsas de tela o cuero (sin, el bisel de dos segmentos se veía escalonado).
-REDONDEAR = ("bolsillos", "funda", "mochila_lona")
+## (La lona de la mochila ya llega subdividida de _mochila.)
+REDONDEAR = ("bolsillos", "funda")
 
 
 def _subdividir(esqueleto):
@@ -784,7 +1022,7 @@ def _verificar_exportado(ruta):
 
 
 
-def _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa=True):
+def _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa=True, metida=False):
     """La ropa de MakeHuman es de pocos polígonos: al doblar las rodillas la piel
     atraviesa el pantalón y el borde de la musculosa asoma sobre la cintura.
     Se esconde la piel de las piernas debajo del pantalón (con una máscara, como
@@ -847,7 +1085,38 @@ def _tapar_debajo_del_pantalon(cuerpo, estirar_musculosa=True):
                 v.co = inversa @ p
         # Se mete hacia adentro solo lo que ya tapa el pantalón: arriba de su
         # borde, metida, dejaba ver la piel del cuerpo.
+        if metida:
+            # Camisa metida: desde 4 cm sobre el borde del pantalón la tela se
+            # va acercando al pantalón (medido con un rayo desde el eje en cada
+            # punto); lo tapa hasta 2,5 cm debajo del borde (detrás del
+            # cinturón) y de ahí abajo queda por dentro. Solo achicar un 12 %
+            # dejaba el faldón suelto por encima del cinturón; metida desde el
+            # borde, asomaba la cintura dentada del pantalón.
+            tela_pantalon = _superficie(pantalon)
+            for v, p in zip(musculosa.data.vertices, puntos):
+                tope = cintura[sector(p)]
+                t = min(max((tope + 0.04 - p.z) / 0.05, 0.0), 1.0)
+                if t <= 0:
+                    continue
+                hacia = Vector((p.x - centro.x, p.y - centro.y, 0.0))
+                if hacia.length < 1e-4:
+                    continue
+                hacia.normalize()
+                z = min(p.z, tope - 0.015)
+                golpe = tela_pantalon.ray_cast(Vector((centro.x, centro.y, z)), hacia, 0.5)[0]
+                if golpe is None:
+                    continue
+                r_tela = (Vector((golpe.x, golpe.y, 0)) - Vector((centro.x, centro.y, 0))).length
+                r_tela += 0.006 if p.z > tope - 0.025 else -0.004
+                r = (Vector((p.x, p.y, 0)) - Vector((centro.x, centro.y, 0))).length
+                s = t * t * (3 - 2 * t)
+                # Arriba se acerca o se aleja hasta tapar la cintura; abajo solo entra.
+                objetivo = r + ((r_tela if p.z > tope - 0.025 else min(r, r_tela)) - r) * s
+                p.x, p.y = centro.x + hacia.x * objetivo, centro.y + hacia.y * objetivo
+                v.co = inversa @ p
         for v, p in zip(musculosa.data.vertices, puntos):
+            if metida:
+                break
             t = min(max((cintura[sector(p)] - 0.008 - p.z) / 0.04, 0.0), 1.0)
             if t > 0:
                 p.x = centro.x + (p.x - centro.x) * (1 - 0.12 * t)
@@ -917,9 +1186,18 @@ def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04, pendiente=0.0, ali
                     profundidad[otro.index] = nueva
                     heapq.heappush(cola, (nueva, otro.index))
         bm.faces.ensure_lookup_table()
-        return [min(profundidad[v.index] for v in f.verts) for f in bm.faces]
+        return profundidad
 
-    hondura = profundidades([v for v in bm.verts if any(e.is_boundary for e in v.link_edges)])
+    por_vertice = profundidades([v for v in bm.verts if any(e.is_boundary for e in v.link_edges)])
+    caras = [[(v.co.copy(), por_vertice[v.index]) for v in f.verts] for f in bm.faces]
+
+    def hondura_en(cara, punto):
+        """Profundidad en el punto de la cara, ponderada por cercanía a sus
+        vértices. (Con el mínimo de la cara, la primera fila junto al borde, de
+        varios cm en esta malla rala, contaba como borde: esa piel no se hundía
+        y asomaba en dientes a los lados del escote.)"""
+        pesos = [1.0 / max((co - punto).length, 1e-4) ** 2 for co, _ in caras[cara]]
+        return sum(w * h for w, (_, h) in zip(pesos, caras[cara])) / sum(pesos)
     arbol = BVHTree.FromBMesh(bm)
     bm.free()
     # Normales de la piel en su forma real (v.normal es la de la malla base).
@@ -930,6 +1208,7 @@ def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04, pendiente=0.0, ali
     piel.normal_update()
     tapados = []
     hundir = {}
+    hundible = {}
     # La cabeza y el cuello nunca: el cuello de la camisa queda a centímetros de
     # la mandíbula y la escondía (huecos en la cara).
     cabeza = {cuerpo.vertex_groups[h].index for h in ("head", "neck_01") if h in cuerpo.vertex_groups}
@@ -945,13 +1224,36 @@ def _tapar_debajo_del_torso(cuerpo, margen=0.015, hasta=0.04, pendiente=0.0, ali
         afuera = (v.co - cerca).dot(normal)
         if not -hasta < afuera < 0.012:
             continue
-        if hondura[cara] >= margen:
+        # Solo la piel que la tela tapa de verdad: un rayo por su normal, desde
+        # 12 mm adentro (la que ya asoma también cuenta), cruza la tela. Por el
+        # punto más cercano solamente, la piel justo afuera del escote se
+        # escondía y quedaban huecos en dientes. (Con un rayo hacia atrás desde
+        # afuera, chocaba con el ribete del escote y seguían los dientes.)
+        if arbol.ray_cast(v.co - v.normal * 0.012, v.normal, hasta + 0.024)[0] is None:
+            continue
+        hondura = hondura_en(cara, cerca)
+        if hondura >= margen:
             tapados.append(i)
-        elif hondura[cara] > 0.002 and afuera > -(hundido + pendiente * hondura[cara]):
+            hundible[i] = -normal * (afuera + hundido + pendiente * hondura)
+        elif hondura > 0.002 and afuera > -(hundido + pendiente * hondura):
             # Cerca del borde no se puede esconder (se vería el hueco): se hunde
             # por debajo de la tela, que subdividida se achica.
-            hundir[i] = -normal * (afuera + hundido + pendiente * hondura[cara])
+            hundir[i] = -normal * (afuera + hundido + pendiente * hondura)
     piel.free()
+    # Esconder un vértice borra todas sus caras, también las que salen afuera
+    # del borde de la tela: si tiene un vecino a la vista, se hunde en vez de
+    # esconderse. (Junto a los breteles, la piel que asomaba entre los vértices
+    # ralos de la musculosa se escondía y quedaban huecos en dientes.)
+    cubiertos = set(tapados) | set(hundir)
+    vecinos = {}
+    for e in cuerpo.data.edges:
+        a, b = e.vertices
+        vecinos.setdefault(a, []).append(b)
+        vecinos.setdefault(b, []).append(a)
+    al_borde = [i for i in tapados if any(j not in cubiertos for j in vecinos.get(i, ()))]
+    for i in al_borde:
+        hundir[i] = hundible[i]
+    tapados = [i for i in tapados if i not in set(al_borde)]
     # Cerca de la sisa y del cuello la prenda se dobla como la piel de abajo: con
     # sus pesos propios (más del pecho que del brazo) la piel del hombro salía
     # por encima del borde en dientes al mover el brazo.
@@ -1449,6 +1751,87 @@ def _escalar_cabeza(cuerpo, factor):
     clave.value = 1.0
 
 
+def _subir_busto(cuerpo, metros=0.035, radio=0.13, adelante=0.0):
+    """Sube el busto "metros" (shape key "Ajuste.subir_busto"): la piel
+    adelante del pecho, alrededor de la punta de cada lado, sube más cuanto
+    más cerca está de la punta (caída suave hasta "radio"). Con el target
+    breast-trans-up al máximo la punta todavía quedaba unos 3,5 cm más baja
+    que en la referencia y el busto se veía caído."""
+    posiciones = _posiciones(cuerpo)
+    inversa = cuerpo.matrix_world.inverted().to_3x3()
+    clave = cuerpo.shape_key_add(name="Ajuste.subir_busto", from_mix=False)
+    puntas = [min((p for p in posiciones if p.x * lado > 0.02 and abs(p.x) < 0.16 and 1.05 < p.z < 1.35), key=lambda p: p.y) for lado in (1, -1)]
+    for i, p in enumerate(posiciones):
+        # Desde la punta más cercana (sin cortar por lado: en la línea del
+        # medio quedaba un escalón).
+        punta = min(puntas, key=lambda q: (p - q).length)
+        d = (p - punta).length
+        if d >= radio or p.y > punta.y + 0.12:
+            continue
+        t = 1 - d / radio
+        s = t * t * (3 - 2 * t)
+        # Y "adelante" metros hacia adelante (-y), con la misma caída.
+        clave.data[i].co += inversa @ Vector((0, -adelante * s, metros * s))
+    clave.value = 1.0
+
+
+def _volumen_busto(cuerpo, radio=0.08, fuerza=1.0, abajo=0.01, borde=1.9, suavizar=4):
+    """Busto redondo (shape key "Ajuste.volumen_busto"): cada pecho se rellena
+    hacia una esfera de "radio" metros con centro detrás de su punta (y
+    "abajo" más bajo). Solo rellena (la piel que ya sale de la esfera queda),
+    se desvanece hasta "borde" radios y hacia la espalda, y el desplazamiento
+    se suaviza entre vértices vecinos."""
+    posiciones = _posiciones(cuerpo)
+    inversa = cuerpo.matrix_world.inverted().to_3x3()
+    clave = cuerpo.shape_key_add(name="Ajuste.volumen_busto", from_mix=False)
+    puntas = [min((p for p in posiciones if p.x * lado > 0.02 and abs(p.x) < 0.16 and 1.05 < p.z < 1.4), key=lambda p: p.y) for lado in (1, -1)]
+    desplazamiento = [Vector() for _ in posiciones]
+    for i, p in enumerate(posiciones):
+        punta = min(puntas, key=lambda q: (p - q).length)
+        v = p - (punta + Vector((0, radio, -abajo)))
+        d = v.length
+        if d >= radio or d < 1e-5 or v.y > 0.02:
+            continue
+        w = min(1.0, (radio * borde - d) / (radio * (borde - 1)))
+        w = w * w * (3 - 2 * w) * min(1.0, max(0.0, (0.02 - v.y) / 0.04))
+        desplazamiento[i] = v.normalized() * (radio - d) * w * fuerza
+    vecinos = [[] for _ in posiciones]
+    for e in cuerpo.data.edges:
+        a, b = e.vertices
+        vecinos[a].append(b)
+        vecinos[b].append(a)
+    for _ in range(suavizar):
+        desplazamiento = [d * 0.5 + sum((desplazamiento[j] for j in vecinos[i]), Vector()) * (0.5 / len(vecinos[i])) if vecinos[i] else d
+                          for i, d in enumerate(desplazamiento)]
+    for i, d in enumerate(desplazamiento):
+        clave.data[i].co += inversa @ d
+    clave.value = 1.0
+
+
+def _busto_en_u(cuerpo, alto=0.05, ancho=0.07):
+    """Pliegue de abajo de cada pecho en U (shape key "Ajuste.busto"): debajo
+    de la punta del busto, la piel sube más cuanto más lejos queda de la punta
+    hacia los costados (hasta "alto" a "ancho" metros), y se desvanece abajo,
+    en las costillas, y hacia afuera. Con la línea horizontal de MakeHuman el
+    busto se veía triangular, con el borde de abajo chato. (Recortarlo contra
+    una esfera no hacía nada: el busto ya entraba en ella.)"""
+    posiciones = _posiciones(cuerpo)
+    inversa = cuerpo.matrix_world.inverted().to_3x3()
+    clave = cuerpo.shape_key_add(name="Ajuste.busto", from_mix=False)
+    for lado in (1, -1):
+        punta = min((p for p in posiciones if p.x * lado > 0.02 and abs(p.x) < 0.16 and 1.05 < p.z < 1.35), key=lambda p: p.y)
+        for i, p in enumerate(posiciones):
+            if p.x * lado <= 0.0 or p.y > punta.y + 0.1:
+                continue
+            dx, bajo = abs(p.x - punta.x), punta.z - p.z
+            if dx > ancho * 1.3 or not 0 < bajo < 0.12:
+                continue
+            subir = (alto * min(dx / ancho, 1.0) ** 2 * min(bajo / 0.07, 1.0)
+                     * min(max((0.12 - bajo) / 0.03, 0.0), 1.0) * min(max((ancho * 1.3 - dx) / (ancho * 0.3), 0.0), 1.0))
+            clave.data[i].co += inversa @ Vector((0, 0, subir))
+    clave.value = 1.0
+
+
 def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
     """Los mismos músculos que pinta _musculos_y_tono, pero en la forma: una
     shape key ("Ajuste.musculos") que empuja la piel por su normal, así el
@@ -1818,59 +2201,368 @@ def _rellenar_triangulo(mascara, a, b, c, valores=None):
     zona[adentro] = np.maximum(zona[adentro], v[adentro])
 
 
-def _ensuciar(cuerpo, clave, peso, color, fuerza):
-    """Barro o polvo horneado en la textura de una prenda (ya teñida): "peso"
-    da cuánto lleva cada punto (en metros, en reposo) y la máscara de manchas
-    del pack de la isla lo rompe en salpicaduras."""
-    objeto = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave in o.name)
-    material = objeto.data.materials[0]
-    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
-    imagen = nodo.image
-    ancho, alto = imagen.size
-    mundo = objeto.matrix_world
-    pesos = [peso(mundo @ v.co) for v in objeto.data.vertices]
-    mascara = np.zeros((alto, ancho), dtype=np.float32)
-    uv = objeto.data.uv_layers.active.data
-    for cara in objeto.data.polygons:
-        puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
-        vals = [pesos[i] for i in cara.vertices]
-        for k in range(1, len(puntos) - 1):
-            _rellenar_triangulo(mascara, puntos[0], puntos[k], puntos[k + 1], (vals[0], vals[k], vals[k + 1]))
-    for _ in range(3):
-        mascara = (mascara + np.roll(mascara, 4, 0) + np.roll(mascara, -4, 0) + np.roll(mascara, 4, 1) + np.roll(mascara, -4, 1)) / 5
-    manchas = bpy.data.images.load(PBR + "manchas_suciedad_mask.png", check_existing=True)
-    if tuple(manchas.size) != (ancho // 2, alto // 2):
-        manchas.scale(ancho // 2, alto // 2)
-    patron = np.array(manchas.pixels[:], dtype=np.float32).reshape(alto // 2, ancho // 2, 4)[..., 0]
-    patron = np.tile(patron, (2, 2))
-    cantidad = np.clip(mascara * (0.3 + 0.7 * patron) * fuerza, 0.0, 1.0)[..., None]
-    px = np.array(imagen.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
-    px[..., :3] = px[..., :3] * (1 - cantidad) + np.array(color, dtype=np.float32) * cantidad
-    imagen.pixels = px.ravel()
-    imagen.save()
-
-
-def _barro_y_polvo(cuerpo):
-    """Como en la referencia: rodillas y botamangas sucias, y botas embarradas."""
-    esqueleto = cuerpo.find_armature()
-    rodillas = [esqueleto.matrix_world @ esqueleto.data.bones[h].head_local for h in ("calf_l", "calf_r")]
-    z_rodilla = rodillas[0].z
-
-    def pantalon(p):
-        rodilla = max(0.0, 1.0 - min((p - r).length for r in rodillas) / 0.13)
-        abajo = min(max((z_rodilla - 0.22 - p.z) / 0.2, 0.0), 1.0) * 0.6
-        return min(1.0, 0.45 + rodilla + abajo)
-
-    def botas(p):
-        return min(1.0, 0.35 + max((0.13 - p.z) / 0.1, 0.0))
-
-    # Polvo seco claro por todo el pantalón (la máscara de manchas lo rompe) y
-    # barro más oscuro en las botas, como en la hoja de referencia.
-    _ensuciar(cuerpo, "pants", pantalon, (0.42, 0.36, 0.27), 0.55)
-    _ensuciar(cuerpo, "boots", botas, (0.3, 0.24, 0.17), 0.6)
-
-
 PBR = RAIZ + "assets/texturas/Isla_del_Gorila_PBR_4K/"
+
+
+# --- Textura de color de la ropa (trama, pliegues, desgaste y suciedad) --------
+## Cómo se gasta y se ensucia cada prenda (_tela). "escala": la de DETALLE en
+## modelo_humano.gd (veces que se repite la baldosa de DETALLE), para que la
+## trama del color calce con la del relieve. "arrugas": (metros que cubre la
+## baldosa de arrugas_tela.png, fuerza). Los demás valen de 0 a 1.
+TELA = {
+    # (Con arrugas de 0,5 m y "gastado" 0,3 la tela se veía en manchones grandes, de camuflaje.)
+    # "oclusion": cuánto oscurece la sombra horneada (0.65 si no se dice). En la
+    # musculosa, con 0.65 quedaba una sombra oscura bajo el busto.
+    "tank": {"escala": 1.0, "trama": 0.6, "arrugas": (0.28, 0.6), "gastado": 0.12, "sudor": 0.2, "polvo": 0.25, "oclusion": 0.35},
+    "shirt": {"escala": 2.0, "trama": 0.6, "arrugas": (0.35, 0.8), "gastado": 0.1, "sudor": 0.4, "polvo": 0.3},
+    "pants": {"escala": 4.0, "trama": 0.6, "arrugas": (0.4, 0.65), "gastado": 0.12, "rodillas": 1.0, "polvo": 0.55},
+    "boots": {"escala": 1.0, "trama": 0.7, "arrugas": (0.22, 0.5), "gastado": 0.25, "polvo": 0.6, "roce": 0.7},
+    "gloves": {"escala": 1.0, "trama": 0.7, "arrugas": (0.12, 0.4), "gastado": 0.2, "roce": 0.4},
+}
+## Para hornear posiciones y UVs como colores sin valores negativos.
+CORRIDO = 100.0
+
+
+def _px(ruta, tamano=None):
+    """Una imagen del disco como arreglo (alto, ancho, 4), achicada a "tamano"."""
+    imagen = bpy.data.images.load(ruta, check_existing=False)
+    if tamano and tuple(imagen.size) != (tamano, tamano):
+        imagen.scale(tamano, tamano)
+    ancho, alto = imagen.size
+    px = np.empty(ancho * alto * 4, dtype=np.float32)
+    imagen.pixels.foreach_get(px)
+    bpy.data.images.remove(imagen)
+    return px.reshape(alto, ancho, 4)
+
+
+def _mascara_pack(nombre):
+    """Una máscara del pack de la isla en 1024, llevada a 0-1 entre sus
+    percentiles 10 y 95 (cada una usa un rango distinto)."""
+    m = _px(PBR + nombre, 1024)[..., :1]
+    bajo, alto = np.percentile(m, (10, 95))
+    return np.clip((m - bajo) / max(alto - bajo, 1e-3), 0.0, 1.0)
+
+
+def _muestrear(imagen, uv):
+    """Lee "imagen" (alto, ancho, c) en las coordenadas uv (..., 2), repetida
+    como baldosa, con interpolación bilineal."""
+    alto, ancho = imagen.shape[:2]
+    x = (uv[..., 0] % 1.0) * ancho - 0.5
+    y = (uv[..., 1] % 1.0) * alto - 0.5
+    x0, y0 = np.floor(x).astype(np.int32), np.floor(y).astype(np.int32)
+    fx, fy = (x - x0)[..., None], (y - y0)[..., None]
+    x0, y0 = x0 % ancho, y0 % alto
+    x1, y1 = (x0 + 1) % ancho, (y0 + 1) % alto
+    arriba = imagen[y0, x0] * (1 - fx) + imagen[y0, x1] * fx
+    abajo = imagen[y1, x0] * (1 - fx) + imagen[y1, x1] * fx
+    return arriba * (1 - fy) + abajo * fy
+
+
+def _achicar(imagen, veces):
+    """Promedia de a 2x2, "veces" veces: un nivel de mipmap, para leer una trama
+    más fina que el píxel de destino sin moiré."""
+    for _ in range(veces):
+        alto, ancho = imagen.shape[:2]
+        if min(alto, ancho) < 8:
+            break
+        imagen = imagen[: alto // 2 * 2, : ancho // 2 * 2].reshape(alto // 2, 2, ancho // 2, 2, -1).mean(axis=(1, 3))
+    return imagen
+
+
+def _difuminar(imagen, pasos=1):
+    for _ in range(pasos):
+        imagen = (imagen * 2 + np.roll(imagen, 1, 0) + np.roll(imagen, -1, 0) + np.roll(imagen, 1, 1) + np.roll(imagen, -1, 1)) / 6
+    return imagen
+
+
+def _emision(que):
+    """Para _hornear: emite la posición o la normal de la geometría ("Position",
+    "Normal") o una capa de UV (por nombre), corridas en CORRIDO."""
+    def entrada(arbol, color):
+        if que in ("Position", "Normal"):
+            fuente = arbol.nodes.new("ShaderNodeNewGeometry")
+            dato = fuente.outputs[que]
+        else:
+            fuente = arbol.nodes.new("ShaderNodeUVMap")
+            fuente.uv_map = que
+            dato = fuente.outputs["UV"]
+        suma = arbol.nodes.new("ShaderNodeVectorMath")
+        suma.operation = "ADD"
+        suma.inputs[1].default_value = (CORRIDO,) * 3
+        arbol.links.new(dato, suma.inputs[0])
+        arbol.links.new(suma.outputs[0], color)
+        return [fuente, suma]
+    return entrada
+
+
+def _hornear(objeto, ancho, alto, tipo, entrada=None, distancia=0.1, muestras=1, margen=8):
+    """Hornea con Cycles, sobre la primera UV del objeto, la oclusión ("AO") o
+    lo que emita "entrada" ("EMIT"). Devuelve (alto, ancho, 4); el alfa queda
+    en 0 donde no hay prenda (ni margen)."""
+    escena = bpy.context.scene
+    imagen = bpy.data.images.new("_horno", ancho, alto, alpha=True, float_buffer=True)
+    imagen.colorspace_settings.name = "Non-Color"
+    imagen.pixels.foreach_set(np.zeros(ancho * alto * 4, dtype=np.float32))
+    arbol = objeto.data.materials[0].node_tree
+    destino = arbol.nodes.new("ShaderNodeTexImage")
+    destino.image = imagen
+    arbol.nodes.active = destino
+    salida = next(n for n in arbol.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output)
+    previo = salida.inputs["Surface"].links[0].from_socket if salida.inputs["Surface"].is_linked else None
+    nuevos = [destino]
+    if tipo == "EMIT":
+        emision = arbol.nodes.new("ShaderNodeEmission")
+        nuevos += [emision] + entrada(arbol, emision.inputs["Color"])
+        arbol.links.new(emision.outputs[0], salida.inputs["Surface"])
+    escena.cycles.samples = muestras
+    escena.world.light_settings.distance = distancia
+    bpy.ops.object.select_all(action="DESELECT")
+    objeto.select_set(True)
+    bpy.context.view_layer.objects.active = objeto
+    bpy.ops.object.bake(type=tipo, margin=margen, use_clear=False)
+    px = np.empty(ancho * alto * 4, dtype=np.float32)
+    imagen.pixels.foreach_get(px)
+    if previo is not None:
+        arbol.links.new(previo, salida.inputs["Surface"])
+    for n in nuevos:
+        arbol.nodes.remove(n)
+    bpy.data.images.remove(imagen)
+    return px.reshape(alto, ancho, 4)
+
+
+def _uv_solapada(objeto, n=256):
+    """Fracción de lo cubierto por la primera UV que comparten dos o más caras."""
+    capa = objeto.data.uv_layers[0].data
+    veces = np.zeros((n, n), dtype=np.int32)
+    for cara in objeto.data.polygons:
+        puntos = [(capa[l].uv.x * n, capa[l].uv.y * n) for l in cara.loop_indices]
+        una = np.zeros((n, n), dtype=np.float32)
+        for k in range(1, len(puntos) - 1):
+            _rellenar_triangulo(una, puntos[0], puntos[k], puntos[k + 1])
+        veces += una > 0.5
+    return (veces > 1).sum() / max((veces > 0).sum(), 1)
+
+
+def _separar_lados(objeto):
+    """La UV de MakeHuman pone las dos piernas (o los dos pies, o las dos manos)
+    en los mismos píxeles: el lado derecho del personaje (-X) pasa a la mitad
+    derecha de una textura el doble de ancha, el izquierdo a la otra."""
+    capa = objeto.data.uv_layers[0].data
+    mundo = objeto.matrix_world
+    for cara in objeto.data.polygons:
+        corrido = 0.5 if (mundo @ cara.center).x < 0 else 0.0
+        for l in cara.loop_indices:
+            capa[l].uv = (capa[l].uv.x * 0.5 + corrido, capa[l].uv.y)
+
+
+def _metros_por_texel(objeto, ancho, alto):
+    """Lado medio de un píxel de la textura sobre la prenda, en metros."""
+    capa = objeto.data.uv_layers[0].data
+    mundo = objeto.matrix_world
+    area, area_uv = 0.0, 0.0
+    for cara in objeto.data.polygons:
+        area += cara.area * abs(mundo.determinant()) ** (2 / 3)
+        uv = [capa[l].uv for l in cara.loop_indices]
+        area_uv += abs(sum(uv[i].x * uv[i - 1].y - uv[i - 1].x * uv[i].y for i in range(len(uv)))) / 2
+    return float(np.sqrt(area / max(area_uv * ancho * alto, 1e-12)))
+
+
+def _tela(cuerpo):
+    """La textura de color de cada prenda deja de ser el tono liso del atlas de
+    MakeHuman teñido: suma la trama de la tela del pack (por la UV de detalle, a
+    escala real), la sombra de los pliegues y de lo que la tapa (oclusión
+    horneada con Cycles), costuras más oscuras, tela gastada en manchas grandes,
+    y suciedad donde se ensucia: rodillas, botamangas y punteras, polvo abajo y
+    sudor en el torso. Cada personaje escribe la suya (<quien>_<prenda>_tela.png):
+    el atlas teñido lo comparten los dos. Va al final de crear(): la oclusión
+    cuenta el cinturón, los bolsillos, la mochila y el pelo."""
+    esqueleto = cuerpo.find_armature()
+
+    def hueso(nombre):
+        return np.array(esqueleto.matrix_world @ esqueleto.data.bones[nombre].head_local, dtype=np.float32)
+
+    escena = bpy.context.scene
+    motor = escena.render.engine
+    if escena.world is None:
+        escena.world = bpy.data.worlds.new("World")
+    distancia = escena.world.light_settings.distance
+    escena.render.engine = "CYCLES"
+    # La GPU (Metal) hornea en segundos; sin ella, Cycles usa la CPU.
+    preferencias = bpy.context.preferences.addons["cycles"].preferences
+    try:
+        preferencias.compute_device_type = "METAL"
+        preferencias.get_devices()
+        for d in preferencias.devices:
+            d.use = True
+        escena.cycles.device = "GPU"
+    except TypeError:
+        pass
+    mascaras = {"manchas": _mascara_pack("manchas_suciedad_mask.png"), "polvo": _mascara_pack("polvo_mask.png")}
+    # Relieve de arrugas de tela pedido a ChatGPT (gris, se repite sin cortes):
+    # centrado en 0 y en desvíos (valles negativos).
+    arrugas = _px(TENIDAS + "arrugas_tela.png")[..., :1]
+    mascaras["arrugas"] = (arrugas - arrugas.mean()) / max(float(arrugas.std()), 1e-3)
+    medianas = {}
+    try:
+        for objeto in [o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and o.type == "MESH"]:
+            clave = next((k for k in TELA if k in objeto.name), None)
+            if clave is not None and "detalle" in objeto.data.uv_layers:
+                medianas[clave] = _tela_prenda(objeto, clave, hueso, mascaras)
+        _ensuciar_piezas(cuerpo, medianas, mascaras)
+    finally:
+        escena.render.engine = motor
+        escena.world.light_settings.distance = distancia
+
+
+def _tela_prenda(objeto, clave, hueso, mascaras):
+    ajustes = TELA[clave]
+    nodo = next(n for n in objeto.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    w0, h0 = nodo.image.size
+    base = np.empty(w0 * h0 * 4, dtype=np.float32)
+    nodo.image.pixels.foreach_get(base)
+    base = base.reshape(h0, w0, 4)
+    lados = _uv_solapada(objeto) > 0.5
+    if lados:
+        _separar_lados(objeto)
+        base = np.concatenate([base, base], axis=1)
+    # Al menos 2048 de alto (la camisa venía en 1024).
+    alto = max(h0, 2048)
+    ancho = alto * (2 if lados else 1)
+    if base.shape[:2] != (alto, ancho):
+        v, u = np.mgrid[0:alto, 0:ancho].astype(np.float32)
+        base = _muestrear(base, np.dstack([(u + 0.5) / ancho, (v + 0.5) / alto]))
+    hecho = _hornear(objeto, ancho, alto, "EMIT", _emision("Position"))
+    cubre = _hornear(objeto, ancho, alto, "EMIT", _emision("Position"), margen=0)[..., 3] > 0.5
+    pos = hecho[..., :3] - CORRIDO
+    hecho = hecho[..., 3] > 0.5
+    nor = _hornear(objeto, ancho, alto, "EMIT", _emision("Normal"))[..., :3] - CORRIDO
+    uv2 = _hornear(objeto, ancho, alto, "EMIT", _emision("detalle"))[..., :2] - CORRIDO
+    cerca = _difuminar(_hornear(objeto, ancho, alto, "AO", distancia=0.04, muestras=64)[..., 0], 2)
+    lejos = _difuminar(_hornear(objeto, ancho, alto, "AO", distancia=0.25, muestras=64)[..., 0], 2)
+    textura, baldosa = DETALLE[clave]
+    rgb = base[..., :3].copy()
+
+    def mezclar(color, cuanto):
+        nonlocal rgb
+        cuanto = np.clip(cuanto, 0.0, 1.0)[..., None]
+        rgb = rgb * (1 - cuanto) + np.asarray(color, dtype=np.float32) * cuanto
+
+    # Trama: la tela del pack a la escala del relieve que pone Godot, achicada
+    # al tamaño del píxel de la prenda (más fina, solo queda su variación).
+    tela = _px(TENIDAS + textura + "_diff.png")[..., :3]
+    fina = baldosa / ajustes["escala"] / tela.shape[1]
+    tela = _achicar(tela, int(max(0, round(np.log2(_metros_por_texel(objeto, ancho, alto) / fina)))))
+    rgb *= 1 + ajustes["trama"] * (_muestrear(tela, uv2 * ajustes["escala"]) / tela.reshape(-1, 3).mean(axis=0) - 1)
+    # Manchas de suciedad y de polvo del pack a escala real (no por la UV).
+    manchas = _muestrear(mascaras["manchas"], uv2 * baldosa / 0.45)[..., 0]
+    polvo = _muestrear(mascaras["polvo"], uv2 * baldosa / 0.7)[..., 0]
+    # Tela gastada: manchones grandes más claros y apagados (sin amarillear).
+    gris = rgb.mean(axis=-1, keepdims=True)
+    gastada = (rgb * 0.5 + gris * 0.5) * 1.3
+    cuanto = (ajustes["gastado"] * polvo)[..., None]
+    rgb = rgb * (1 - cuanto) + gastada * cuanto
+    # Sombra de los pliegues (oclusión cercana) y de lo que tapa la prenda.
+    oclusion = np.clip(cerca, 0, 1) * np.sqrt(np.clip(lejos, 0, 1))
+    rgb *= (1 - ajustes.get("oclusion", 0.65) * (1 - oclusion))[..., None]
+    # Arrugas de uso: la malla de MakeHuman es lisa (y la oclusión casi no
+    # encuentra pliegues). Los valles quedan oscuros y juntan la suciedad.
+    # (Con 0,22 por desvío el cargo parecía de camuflaje.)
+    metros, fuerza = ajustes["arrugas"]
+    arrugas = _muestrear(mascaras["arrugas"], uv2 * baldosa / metros)[..., 0]
+    rgb *= np.clip(1 + 0.11 * fuerza * arrugas, 0.7, 1.25)[..., None]
+    manchas = np.clip(manchas + 0.25 * np.clip(-arrugas, 0, 2), 0, 1)
+    # Costuras: el borde de cada isla de la UV, con la suciedad metida.
+    adentro = cubre.copy()
+    costura = np.zeros(cubre.shape, dtype=np.float32)
+    paso = max(1, alto // 1024)
+    for k in range(4):
+        for _ in range(paso):
+            adentro = adentro & np.roll(adentro, 1, 0) & np.roll(adentro, -1, 0) & np.roll(adentro, 1, 1) & np.roll(adentro, -1, 1)
+        costura += (cubre & ~adentro) * 0.25
+    rgb *= (1 - 0.35 * np.clip(costura, 0, 1) * (0.5 + 0.5 * manchas))[..., None]
+    z = pos[..., 2]
+    frente = np.clip(-nor[..., 1], 0, 1)  # MakeHuman mira hacia -Y
+    rodilla = hueso("calf_l")[2]
+    oscuro = np.array((0.085, 0.07, 0.05), dtype=np.float32)
+    # (Con (0.46, 0.41, 0.33) el cargo se veía amarillento.)
+    polvo_claro = np.array((0.4, 0.38, 0.33), dtype=np.float32)
+    if "rodillas" in ajustes:
+        d = np.minimum(*[np.linalg.norm(pos - hueso(h), axis=-1) for h in ("calf_l", "calf_r")])
+        mezclar(oscuro, ajustes["rodillas"] * np.clip(1 - d / 0.18, 0, 1) ** 0.7 * (0.3 + 0.7 * frente) * (0.3 + 0.7 * manchas))
+        # Espinillas embarradas, adelante, entre la rodilla y la caña de la bota.
+        espinilla = frente * np.clip((rodilla - z) / 0.12, 0, 1) * np.clip((z - 0.2) / 0.1, 0, 1)
+        mezclar(oscuro, 0.6 * ajustes["rodillas"] * espinilla * manchas)
+    if "polvo" in ajustes:
+        if clave in ("pants", "boots"):
+            # Más cerca del suelo, más polvo (botamangas y botas).
+            abajo = np.clip((rodilla + 0.05 - z) / 0.5, 0, 1)
+        else:
+            abajo = 0.4 + 0.6 * frente
+        mezclar(polvo_claro, ajustes["polvo"] * abajo * (0.25 + 0.75 * manchas) * (0.5 + 0.5 * polvo))
+    if "sudor" in ajustes:
+        pecho = hueso("spine_03")
+        puntos = [(pecho + np.array((0, -0.1, -0.02), dtype=np.float32), 0.11), (pecho + np.array((0, 0.1, 0.0), dtype=np.float32), 0.14)]
+        puntos += [(hueso("upperarm_" + l) - np.array((0, 0, 0.09), dtype=np.float32), 0.08) for l in ("l", "r")]
+        puntos.append((hueso("neck_01"), 0.09))  # el cuello, con la mugre del roce
+        sudor = np.max([np.exp(-(np.linalg.norm(pos - p, axis=-1) / r) ** 2) for p, r in puntos], axis=0)
+        # Mojado: más oscuro y algo más saturado.
+        rgb *= (1 - ajustes["sudor"] * sudor * (0.5 + 0.5 * manchas))[..., None]
+    if "roce" in ajustes:
+        # Cuero gastado donde roza: lo expuesto (oclusión cercana alta) y las
+        # punteras, más claro y apagado.
+        expuesto = np.clip((cerca - 0.85) / 0.15, 0, 1)
+        if clave == "boots":
+            d = np.minimum(*[np.linalg.norm(pos - hueso(h), axis=-1) for h in ("ball_l", "ball_r")])
+            expuesto = np.maximum(expuesto * 0.5, np.clip(1 - d / 0.07, 0, 1) * frente)
+        gris = rgb.mean(axis=-1, keepdims=True)
+        claro = (rgb * 0.5 + gris * 0.5) * 1.8
+        cuanto = (ajustes["roce"] * expuesto * (0.3 + 0.7 * manchas))[..., None]
+        rgb = rgb * (1 - cuanto) + claro * cuanto
+    px = base.copy()
+    px[..., :3] = np.where(hecho[..., None], np.clip(rgb, 0, 1), base[..., :3])
+    nombre = objeto.name.replace(".", "_", 1).lower() + "_tela.png"
+    if nombre in bpy.data.images:
+        bpy.data.images.remove(bpy.data.images[nombre])
+    imagen = bpy.data.images.new(nombre, ancho, alto, alpha=True)
+    imagen.pixels.foreach_set(px.astype(np.float32).ravel())
+    imagen.filepath_raw = TENIDAS + nombre
+    imagen.file_format = "PNG"
+    imagen.save()
+    nodo.image = imagen
+    # Color medio de lo que se ve (sin lo tapado: el pantalón metido en la bota).
+    visible = hecho & cubre & (oclusion > 0.5)
+    return np.median(np.clip(rgb, 0, 1)[visible][::53], axis=0)
+
+
+def _ensuciar_piezas(cuerpo, medianas, mascaras):
+    """Las piezas hechas con la tela del pack que copian el color de una
+    prenda (bolsillos, dobladillos: _tela_del_color) pasan al color final de
+    la prenda, con su sombra y su mugre (con el del atlas teñido quedaban más
+    claras), y llevan manchas y arrugas en su baldosa (0,25 m, _pieza)."""
+    hechos = set()
+    for objeto in [o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and o.type == "MESH" and o.data.materials]:
+        material = objeto.data.materials[0]
+        for tela, clave in (("cargo_sarga", "pants"), ("camisa_oliva", "shirt")):
+            if material is None or material.name != tela + "_" + cuerpo.name.lower() or clave not in medianas or material.name in hechos:
+                continue
+            hechos.add(material.name)
+            nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.startswith(material.name + "_diff"))
+            origen = _px(TENIDAS + tela + "_diff.png")
+            alto, ancho = origen.shape[:2]
+            luz = origen[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+            rgb = medianas[clave] * np.clip(luz / np.median(luz), 0.5, 1.6)[..., None]
+            # Máscaras a la misma baldosa que la textura: se repiten sin cortes.
+            v, u = np.mgrid[0:alto, 0:ancho].astype(np.float32)
+            uv = np.dstack([(u + 0.5) / ancho, (v + 0.5) / alto])
+            metros, fuerza = TELA[clave]["arrugas"]
+            rgb *= np.clip(1 + 0.11 * fuerza * _muestrear(mascaras["arrugas"], uv)[..., 0], 0.7, 1.25)[..., None]
+            cuanto = (0.4 * _muestrear(mascaras["manchas"], uv)[..., 0])[..., None]
+            rgb = rgb * (1 - cuanto) + np.array((0.085, 0.07, 0.05), dtype=np.float32) * cuanto
+            origen[..., :3] = np.clip(rgb, 0, 1)
+            origen[..., 3] = 1.0
+            nodo.image.scale(ancho, alto)
+            nodo.image.pixels.foreach_set(origen.astype(np.float32).ravel())
+            nodo.image.save()
 
 
 def _material_pbr(nombre, tamano=1024, metal=False, tono=None, como=None):
@@ -2029,12 +2721,14 @@ def _loft(bm, secciones, n=16, redondez=4.0):
     bm.faces.new(list(reversed(anillos[-1])))
 
 
-def _tubo(bm, puntos, radio, n=8):
-    """Caño fino que sigue una línea de puntos (el guardamonte)."""
+def _tubo(bm, puntos, radio, n=8, referencia=None):
+    """Caño fino que sigue una línea de puntos (el guardamonte). Con
+    "referencia", el costado del caño sale de cruzarla con el avance (para
+    caminos que también corren a lo largo de X, como el ribete de la tapa)."""
     anillos = []
     for i, p in enumerate(puntos):
         adelante = (puntos[min(i + 1, len(puntos) - 1)] - puntos[max(i - 1, 0)]).normalized()
-        lado = Vector((1, 0, 0))
+        lado = adelante.cross(referencia).normalized() if referencia else Vector((1, 0, 0))
         arriba = adelante.cross(lado).normalized()
         anillos.append([bm.verts.new(p + (lado * np.cos(t) + arriba * np.sin(t)) * radio) for t in np.linspace(0, 2 * np.pi, n, endpoint=False)])
     for a, b in zip(anillos, anillos[1:]):
@@ -2157,11 +2851,17 @@ def _corte(puntos, z, banda=0.012, lado=0):
     return Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, z)), (max(xs) - min(xs)) / 2, (max(ys) - min(ys)) / 2
 
 
-def _accesorios(cuerpo, cuales, caida_collar=0.05):
+def _accesorios(cuerpo, cuales, caida_collar=0.05, cuero_negro=False, estilo_collar=None):
+    """cuero_negro: cinturón, correas del muslo, funda y cartucheras negras
+    (como las de Valentina en la referencia) en vez de marrones."""
+    estilo = estilo_collar or {}
     pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
     pp = [pantalon.matrix_world @ v.co for v in pantalon.data.vertices]
     arriba = max(p.z for p in pp)
-    cuero = _material_pbr("cuero_cinturon")
+    # El tono multiplica la textura (lineal): lleva su color medio a casi negro,
+    # sRGB (0.07, 0.065, 0.055) el cuero y (0.09, 0.08, 0.065) las cartucheras.
+    cuero = _material_pbr("cuero_cinturon", tono=(0.088, 0.196, 0.374), como="cuero_cinturon_negro") if cuero_negro else _material_pbr("cuero_cinturon")
+    cartucheras = _material_pbr("cuero_botas", tono=(0.195, 0.36, 0.6), como="cuero_cartucheras_negro") if cuero_negro else _material_pbr("cuero_botas")
     metal = _material_pbr("metal_gastado", metal=True)
     tela = _superficie(pantalon)
     if "cinturon" in cuales:
@@ -2174,14 +2874,20 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
         for p in cintura:
             por_angulo[int((np.arctan2(p.y - centro.y, p.x - centro.x) % (2 * np.pi)) / (2 * np.pi) * n) % n].append(p.z)
         # Un poco por debajo del punto más alto (presillas, puntas) y suavizado.
-        crudos = [float(np.percentile(zs, 85)) if zs else arriba - 0.03 for zs in por_angulo]
-        bordes = _suavizar(crudos, 4)
+        # (Con el percentil 85, y aun con el 95, quedaba 1-3 cm por debajo del
+        # borde y la cintura ondulada del cargo asomaba por encima del cinturón.)
+        crudos = [max(zs) if zs else arriba - 0.03 for zs in por_angulo]
+        # La envolvente de arriba (máximo de los vecinos) y después suavizada:
+        # promediando, la bragueta (más baja) bajaba todo el frente.
+        bordes = _suavizar([max(crudos[(k + j) % n] for j in range(-2, 3)) for k in range(n)], 2)
 
         def borde(t):
             return bordes[int(t / (2 * np.pi) * n) % n] - 0.008
 
+        ancho = PERSONAJES[cuerpo.name.lower()].get("ancho_cinturon", 0.045)
+
         def debajo(t):
-            return borde(t) - 0.045
+            return borde(t) - ancho
 
         radios = _contorno(cintura, centro, debajo, borde, n)
         radios = _suavizar(_contorno_rayos(tela, centro, lambda t: borde(t) - 0.022, n, radios), 2)
@@ -2197,14 +2903,31 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
         # Hebilla adelante (-y) y bolsillos a los costados y atrás.
         sitio, t = en_la_cintura(270, 0.012)
         bm = bmesh.new()
-        _caja(bm, sitio, 0.05, 0.042, 0.008, angulo=t + np.pi / 2, bisel=0.003)
+        marco = PERSONAJES[cuerpo.name.lower()].get("hebilla_marco")
+        if marco:
+            # Hebilla de marco rectangular (ancho x alto, en metros) con su
+            # pasador: maciza, se veía como una placa cuadrada.
+            ancho_h, alto_h = marco
+            barra = 0.007
+            for dx, dz, w, h in ((0, (alto_h - barra) / 2, ancho_h, barra), (0, -(alto_h - barra) / 2, ancho_h, barra),
+                                 ((ancho_h - barra) / 2, 0, barra, alto_h), (-(ancho_h - barra) / 2, 0, barra, alto_h),
+                                 (0, 0, barra * 0.7, alto_h - barra)):
+                lado = Vector((np.cos(t + np.pi / 2), np.sin(t + np.pi / 2), 0.0))
+                _caja(bm, sitio + lado * dx + Vector((0, 0, dz)), w, h, 0.006, angulo=t + np.pi / 2, bisel=0.0015)
+        else:
+            _caja(bm, sitio, 0.05, 0.042, 0.008, angulo=t + np.pi / 2, bisel=0.003)
         _copiar_pesos(_pieza(cuerpo, "hebilla", bm, "pelvis", metal, 0.1), pantalon)
         bm = bmesh.new()
-        for grados in (215, 325, 160, 20):
+        con_tapa = PERSONAJES[cuerpo.name.lower()].get("tapas_bolsillos", False)
+        for grados in PERSONAJES[cuerpo.name.lower()].get("cartucheras", (215, 325, 160, 20)):
             sitio, t = en_la_cintura(grados, 0.024)
             _caja(bm, sitio - Vector((0, 0, 0.03)), 0.08, 0.095, 0.04, angulo=t + np.pi / 2)
+            if con_tapa:
+                # Tapa: una lámina algo más ancha arriba y adelante de la bolsa.
+                hacia = Vector((np.cos(t), np.sin(t), 0.0))
+                _caja(bm, sitio + hacia * 0.021 + Vector((0, 0, 0.0)), 0.086, 0.04, 0.008, angulo=t + np.pi / 2, bisel=0.003)
         # Cartucheras de cuero oscuro, como en la referencia.
-        _copiar_pesos(_pieza(cuerpo, "bolsillos", bm, "pelvis", _material_pbr("cuero_botas"), 0.3), pantalon)
+        _copiar_pesos(_pieza(cuerpo, "bolsillos", bm, "pelvis", cartucheras, 0.3), pantalon)
     if "funda" in cuales:
         # Muslo derecho del personaje (mira hacia -y: su derecha es -x).
         pierna = [p for p in pp if p.x < -0.015]
@@ -2215,9 +2938,12 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
             tramo = [p for p in pierna if abs(p.z - z) < 0.03]
             centro = sum(tramo, start=Vector()) / len(tramo)
             radios = _contorno_rayos(tela, centro, z, 32, _contorno(tramo, centro, z - 0.015, z + 0.015, 32))
-            _banda(bm, centro, radios, z - 0.019, z + 0.019, 0.002, 0.004)
+            # A 4 mm: con 2 mm, sobre el cargo holgado la tela asomaba por el
+            # borde de abajo de la correa (la pierna se ensancha hacia abajo).
+            _banda(bm, centro, radios, z - 0.019, z + 0.019, 0.004, 0.004)
         _copiar_pesos(_pieza(cuerpo, "correas_muslo", bm, "thigh_r", cuero, 0.2), pantalon)
-        z = entrepierna - 0.11
+        funda = PERSONAJES[cuerpo.name.lower()].get("funda", {})
+        z = entrepierna - 0.11 + funda.get("subir", 0.0)
         tramo = [p for p in pierna if abs(p.z - z) < 0.03]
         centro = sum(tramo, start=Vector()) / len(tramo)
         radios = _contorno_rayos(tela, centro, z, 32, _contorno(tramo, centro, z - 0.02, z + 0.02, 32))
@@ -2225,7 +2951,7 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
         # en la referencia: de frente se ve la cara ancha de la funda, no el canto.
         giro = np.radians(60)
         hacia = Vector((-np.cos(giro), -np.sin(giro), 0.0))
-        afuera = centro + hacia * (radios[21] + 0.024)
+        afuera = centro + hacia * (radios[21] + funda.get("separacion", 0.024))
 
         def girar(bm):
             bmesh.ops.rotate(bm, verts=bm.verts[:], cent=Vector((afuera.x, afuera.y, z)), matrix=Matrix.Rotation(giro, 3, "Z"))
@@ -2264,21 +2990,19 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
         sitio = b - eje * 0.04
         cerca = [p for p in piel if abs((p - sitio).dot(eje)) < 0.012 and (p - sitio).length < 0.07]
         radio = float(np.median([((p - sitio) - eje * (p - sitio).dot(eje)).length for p in cerca])) if cerca else 0.03
+        # Como en la referencia: correa negra de 2,3 cm y caja negra de 4,2 cm
+        # (con 3,4 cm y la correa marrón casi no se veía).
         bm = bmesh.new()
-        _anillo(bm, sitio, radio + 0.002, radio + 0.002, 0.02, 0.004, eje=eje, segmentos=20)
-        _pieza(cuerpo, "reloj_malla", bm, "lowerarm_l", _material_pbr("cuero_reloj"), 0.1)
+        _anillo(bm, sitio, radio + 0.002, radio + 0.002, 0.023, 0.004, eje=eje, segmentos=20)
+        _pieza(cuerpo, "reloj_malla", bm, "lowerarm_l", _material_pbr("cuero_reloj", tono=(0.12, 0.12, 0.12), como="cuero_reloj_negro"), 0.1)
         # Esfera del reloj: arriba de la muñeca (en pose A, hacia afuera y arriba).
         arriba_muneca = (Vector((0, 0, 1)) - eje * eje.z).normalized()
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=0.017, radius2=0.017, depth=0.008,
-                              matrix=Matrix.Translation(sitio + arriba_muneca * (radio + 0.008)) @ arriba_muneca.to_track_quat("Z", "Y").to_matrix().to_4x4())
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.021, radius2=0.021, depth=0.01,
+                              matrix=Matrix.Translation(sitio + arriba_muneca * (radio + 0.009)) @ arriba_muneca.to_track_quat("Z", "Y").to_matrix().to_4x4())
         _pieza(cuerpo, "reloj", bm, "lowerarm_l", metal, 0.05)
-    if "correas_mochila" in cuales:
-        # Ella: más hacia los costados (si no, bajan desde el busto y quedan en el
-        # aire). Cortas daban la vuelta a la altura del brazo, que las atravesaba
-        # en la pose de la escopeta: van hasta debajo de la axila, como las de él.
-        es_ella = any("tank" in o.name for o in bpy.data.objects if o.name.startswith(cuerpo.name + "."))
-        _correas_mochila(cuerpo, *((0.125, 0.26) if es_ella else (0.105, 0.27)))
+    # (Las correas de la mochila se arman en crear(), después de los bolsillos
+    # y los pliegues de la camisa.)
     if "collar" in cuales:
         cuello = esqueleto.data.bones["neck_01"]
         base = esqueleto.matrix_world @ cuello.head_local
@@ -2294,7 +3018,7 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
         puntos = []
         for t in np.linspace(0, 2 * np.pi, 48, endpoint=False):
             adelante = (1 - np.sin(t)) / 2  # 1 adelante (-y), 0 en la nuca
-            z = base.z - 0.005 - caida_collar * adelante ** 2
+            z = base.z - 0.005 - caida_collar * adelante ** estilo.get("forma", 2)
             golpe, normal, _, _ = arbol.ray_cast(Vector((centro.x, centro.y, z)), Vector((np.cos(t), np.sin(t), 0)), 0.3)
             puntos.append(golpe + normal * 0.003)
         puntos = [(puntos[k - 1] + puntos[k] * 2 + puntos[(k + 1) % len(puntos)]) / 4 for k in range(len(puntos))]
@@ -2304,14 +3028,22 @@ def _accesorios(cuerpo, cuales, caida_collar=0.05):
             tangente = (puntos[(k + 1) % len(puntos)] - puntos[k - 1]).normalized()
             afuera = (p - Vector((centro.x, centro.y, p.z))).normalized()
             arriba = tangente.cross(afuera).normalized()
-            anillos.append([bm.verts.new(p + (afuera * np.cos(a) + arriba * np.sin(a)) * 0.0018) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)])
+            anillos.append([bm.verts.new(p + (afuera * np.cos(a) + arriba * np.sin(a)) * estilo.get("grosor", 0.0018)) for a in np.linspace(0, 2 * np.pi, 6, endpoint=False)])
         for a, b in zip(anillos, anillos[1:] + anillos[:1]):
             for k in range(6):
                 bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k]))
         frente = puntos[36]  # t = 3π/2: adelante y al centro
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=0.009, radius2=0.009, depth=0.003,
-                              matrix=Matrix.Translation(frente + Vector((0, -0.006, -0.011))) @ Matrix.Rotation(np.pi / 2 - 0.35, 4, "X"))
-        _pieza(cuerpo, "collar", bm, "spine_03", metal, 0.05)
+        # Con "cordon" (color) el collar es un cordón de ese color y la medalla
+        # va aparte, de metal (como en la referencia de Valentina).
+        medalla = bmesh.new() if "cordon" in estilo else bm
+        radio = estilo.get("medalla", 0.009)
+        bmesh.ops.create_cone(medalla, cap_ends=True, segments=16, radius1=radio, radius2=radio, depth=0.003,
+                              matrix=Matrix.Translation(frente + Vector((0, -0.006, -radio - 0.002))) @ Matrix.Rotation(np.pi / 2 - 0.35, 4, "X"))
+        if "cordon" in estilo:
+            _pieza(cuerpo, "collar", bm, "spine_03", _material_liso("cordon_collar", estilo["cordon"], 0.8), 0.05)
+            _pieza(cuerpo, "collar_medalla", medalla, "spine_03", metal, 0.05)
+        else:
+            _pieza(cuerpo, "collar", bm, "spine_03", metal, 0.05)
 
 
 def _sin_dedos(cuerpo):
@@ -2360,6 +3092,7 @@ def _escote_redondo(cuerpo, profundidad=0.19, curva=5.0, curva4=600.0, banda=0.1
         actual = float(np.interp(x, bx, bz))
         return actual, min(actual, fondo + curva * x * x + curva4 * x ** 4)
 
+    piel = _arbol_de_la_piel(cuerpo)
     movidos = []
     for v in bm.verts:
         p = v.co
@@ -2373,7 +3106,14 @@ def _escote_redondo(cuerpo, profundidad=0.19, curva=5.0, curva4=600.0, banda=0.1
         # bajadas al medio del pecho, se veían como dientes.
         z = nuevo if v.is_boundary else abajo + (p.z - abajo) * (nuevo - abajo) / (actual - abajo)
         golpe, _, _, _ = arbol.ray_cast(Vector((p.x, -0.5, z)), Vector((0, 1, 0)))
-        movidos.append((v.index, Vector((p.x, golpe.y if golpe else p.y, z))))
+        y = golpe.y if golpe else p.y
+        # Siempre delante de la piel: junto a los breteles el rayo pasaba por la
+        # abertura y pegaba en la espalda de la prenda; la tela quedaba detrás de
+        # la piel, plegada, y se veía en dientes oscuros a los lados del escote.
+        sobre_piel, _, _, _ = piel.ray_cast(Vector((p.x, -0.5, z)), Vector((0, 1, 0)))
+        if sobre_piel:
+            y = min(y, sobre_piel.y - 0.004)
+        movidos.append((v.index, Vector((p.x, y, z))))
     bm.free()
     inversa = mundo.inverted()
     for i, p in movidos:
@@ -2550,6 +3290,52 @@ def _cenir_pantalon(cuerpo, holgura=0.012, resto=0.35):
     return movidos
 
 
+def _holgar_pantalon(cuerpo, holgura=0.03):
+    """Lo contrario de _cenir_pantalon: el cargo holgado y recto de la
+    referencia. La tela que queda a menos de "holgura" metros de la piel (medida
+    con un rayo desde el eje del muslo o de la pantorrilla) se aleja hasta esa
+    distancia; se desvanece hacia la entrepierna y hacia la caña de las botas."""
+    pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
+    botas = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name), None)
+    esqueleto = cuerpo.find_armature()
+    mundo, inversa = pantalon.matrix_world, pantalon.matrix_world.inverted()
+    piel = _arbol_de_la_piel(cuerpo)
+    tope_botas = max((botas.matrix_world @ v.co).z for v in botas.data.vertices) if botas else 0.0
+    nuevos = {}
+    for lado, sufijo in ((1, "_l"), (-1, "_r")):
+        huesos = [(esqueleto.matrix_world @ esqueleto.data.bones[h + sufijo].head_local,
+                   esqueleto.matrix_world @ esqueleto.data.bones[h + sufijo].tail_local) for h in ("thigh", "calf")]
+        entrepierna = huesos[0][0].z - 0.06
+        for v in pantalon.data.vertices:
+            p = mundo @ v.co
+            if p.x * lado <= 0.0 or not tope_botas + 0.06 < p.z < entrepierna:
+                continue
+            mejor = None
+            for a, b in huesos:
+                eje = b - a
+                t = min(max((p - a).dot(eje) / eje.length_squared, 0.0), 1.0)
+                q = a + eje * t
+                if mejor is None or (p - q).length < (p - mejor[0]).length:
+                    mejor = (q, eje.normalized())
+            q, eje = mejor
+            radial = p - q
+            radial -= eje * radial.dot(eje)
+            if radial.length < 1e-4:
+                continue
+            golpe, _, _, _ = piel.ray_cast(q, radial.normalized(), 0.3)
+            if golpe is None:
+                continue
+            falta = (golpe - q).length + holgura - radial.length
+            if falta <= 0:
+                continue
+            peso = max(0.0, min((entrepierna - p.z) / 0.1, (p.z - tope_botas - 0.06) / 0.1, 1.0))
+            nuevos[v.index] = p + radial.normalized() * falta * peso
+    for i, p in nuevos.items():
+        pantalon.data.vertices[i].co = inversa @ p
+    pantalon.data.update()
+    return len(nuevos)
+
+
 def _acortar_musculosa(cuerpo, sobre_ombligo=0.045, banda=0.08, sectores=48):
     """Musculosa corta, como en la referencia (se ve la panza entre el ruedo y
     el cinturón): el ruedo sube hasta "sobre_ombligo" por encima del ombligo
@@ -2592,6 +3378,184 @@ def _acortar_musculosa(cuerpo, sobre_ombligo=0.045, banda=0.08, sectores=48):
     if tapada:
         tapada.remove([i for i, p in enumerate(_posiciones(cuerpo)) if p.z < nuevo - 0.01 and abs(p.x) < 0.25])
     return len(movidos)
+
+
+def _cenir_musculosa(cuerpo, holgura=0.005, resto=0.2, maximo=0.03):
+    """Musculosa ajustada al cuerpo: la tela que pasa a más de "holgura" de la
+    piel se acerca, dejando "resto" del exceso. La distancia se mide con un
+    rayo horizontal desde el eje del torso (columna) que pasa por el vértice:
+    así debajo del busto la tela vuelve hacia las costillas y entre los pechos
+    baja un poco, en vez de caer recta desde la punta del busto."""
+    musculosa = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "tank" in o.name)
+    # Primero una subdivisión: los vértices ya estaban a 3-6 mm de la piel,
+    # pero las caras de la malla rala iban derecho de la punta del busto a las
+    # costillas. (bmesh interpola las UV y los pesos de los vértices nuevos.)
+    bm = bmesh.new()
+    bm.from_mesh(musculosa.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
+    bm.to_mesh(musculosa.data)
+    bm.free()
+    esqueleto = cuerpo.find_armature()
+    eje = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+    piel = _arbol_de_la_piel(cuerpo)
+    mundo, inversa = musculosa.matrix_world, musculosa.matrix_world.inverted()
+    # La punta del busto: la piel más adelantada del pecho.
+    busto = min((p for p in _posiciones(cuerpo) if abs(p.x) < 0.15 and 1.0 < p.z < 1.5), key=lambda p: p.y).z
+    desplazamiento = [Vector() for _ in musculosa.data.vertices]
+    for v in musculosa.data.vertices:
+        p = mundo @ v.co
+        # Puente entre los pechos, como en la referencia: adelante y desde
+        # debajo del busto hacia arriba, cerca de la línea media la tela casi no
+        # se acerca (ceñida pareja se hundía hasta el esternón en el centro).
+        puente = 1.0
+        if p.y < eje.y - 0.05 and p.z > busto - 0.1:
+            puente = min(max((abs(p.x) - 0.02) / 0.07, 0.0), 1.0) ** 2
+        # (Debajo del busto se ceñía al 30 % y la tela caía en recta: el busto
+        # se veía triangular, con el borde de abajo chato. El pliegue en W que
+        # se buscaba evitar era la piel que atravesaba la tela; eso lo arregla
+        # _tela_sobre_la_piel.)
+        centro = Vector((eje.x, eje.y, p.z))
+        radial = p - centro
+        if radial.length < 0.02:
+            continue
+        golpe, _, _, _ = piel.ray_cast(centro, radial.normalized(), 0.4)
+        if golpe is None:
+            continue
+        exceso = radial.length - (golpe - centro).length - holgura
+        if exceso <= 0:
+            continue
+        # Como mucho "maximo": sin tope, la tela se metía hasta el esternón
+        # entre los pechos y debajo del busto, la piel quedaba 2-3 cm por
+        # fuera y la oclusión horneada la marcaba como una mancha oscura.
+        # (Con tope 1,2 cm la tela quedaba 3 cm delante de la piel bajo el
+        # busto y el borde de abajo se veía chato; el esternón lo cuida el
+        # puente.)
+        desplazamiento[v.index] = -radial.normalized() * min(exceso * (1 - resto), maximo) * puente
+    # Suavizado entre vecinos: movidos cada uno por su cuenta, en el escote y
+    # debajo del busto la tela se plegaba (caras dadas vuelta, que la oclusión
+    # horneada marcaba como manchas oscuras).
+    vecinos = [[] for _ in musculosa.data.vertices]
+    for e in musculosa.data.edges:
+        a, b = e.vertices
+        vecinos[a].append(b)
+        vecinos[b].append(a)
+    for _ in range(8):
+        desplazamiento = [d * 0.5 + sum((desplazamiento[j] for j in vecinos[i]), Vector()) * (0.5 / len(vecinos[i])) if vecinos[i] else d
+                          for i, d in enumerate(desplazamiento)]
+    for v, d in zip(musculosa.data.vertices, desplazamiento):
+        v.co = inversa @ (mundo @ v.co + d)
+    # Puente entre los pechos: la musculosa de MakeHuman sigue la piel y se
+    # metía en el hueco del medio (el centro se veía hundido). Adelante, a la
+    # altura del busto, la tela del medio sale hasta casi la línea que une la
+    # parte más adelantada de cada pecho a esa altura, como en la referencia.
+    puntos = [mundo @ v.co for v in musculosa.data.vertices]
+    for v, p in zip(musculosa.data.vertices, puntos):
+        if p.y > eje.y - 0.05 or not busto - 0.12 < p.z < busto + 0.08 or abs(p.x) > 0.08:
+            continue
+        pechos = [q.y for q in puntos if 0.04 < abs(q.x) < 0.12 and abs(q.z - p.z) < 0.01 and q.y < eje.y - 0.05]
+        if not pechos:
+            continue
+        # Apenas detrás de la punta: tela tirante, no plana. (Con 0.012 el
+        # centro todavía se veía algo hundido.)
+        meta = min(pechos) + 0.008
+        if p.y > meta:
+            t = 1 - abs(p.x) / 0.08
+            t = t * t * (3 - 2 * t)
+            v.co = inversa @ Vector((p.x, p.y + (meta - p.y) * t, p.z))
+    # (Se probó una "caída" bajo el busto, la tela en recta desde la punta del
+    # pecho hacia el abdomen al 50-70 %: aplanaba el borde de abajo y el busto
+    # se veía triangular y caído.)
+    # Alisado de la tela del pecho (sin el borde del escote): quedaban caras
+    # encimadas en el centro y bajo el busto, que la oclusión horneada pintaba
+    # como astillas oscuras en W. Achica un poco las curvas; después
+    # _tela_sobre_la_piel la vuelve a sacar por encima de la piel.
+    bm = bmesh.new()
+    bm.from_mesh(musculosa.data)
+    bm.verts.ensure_lookup_table()
+    pecho = [v for v in bm.verts if not v.is_boundary
+             and (lambda p: p.y < eje.y - 0.05 and abs(p.z - busto) < 0.16 and abs(p.x) < 0.15)(mundo @ v.co)]
+    for _ in range(6):
+        nuevas = {v: v.co * 0.5 + sum((e.other_vert(v).co for e in v.link_edges), Vector()) * (0.5 / len(v.link_edges)) for v in pecho}
+        for v, co in nuevas.items():
+            v.co = co
+    bm.to_mesh(musculosa.data)
+    bm.free()
+    musculosa.data.update()
+    return sum(1 for d in desplazamiento if d.length > 1e-4)
+
+
+def _tela_tensa_bajo_busto(cuerpo, pendiente=0.6):
+    """Musculosa tensa debajo del busto, como en la referencia. Va después de
+    _tela_sobre_la_piel: esa empuja la tela por la normal de la cara de abajo
+    del pecho (que mira al suelo) y la volvía a meter debajo."""
+    musculosa = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "tank" in o.name)
+    esqueleto = cuerpo.find_armature()
+    eje = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+    busto = min((p for p in _posiciones(cuerpo) if abs(p.x) < 0.15 and 1.0 < p.z < 1.5), key=lambda p: p.y).z
+    mundo = musculosa.matrix_world
+    bm = bmesh.new()
+    bm.from_mesh(musculosa.data)
+    # Tela tensa bajo el busto: se rellenan solo los huecos (cada vértice puede
+    # ir hacia el promedio de sus vecinos únicamente si eso lo lleva hacia
+    # adelante). La tela se metía en el pliegue de abajo de cada pecho y hacía
+    # un ángulo cóncavo en W con sombra (geometría: con la musculosa lisa y
+    # sin mapas de normales se veía igual). El busto no se achica: lo convexo
+    # no se toca.
+    debajo = [v for v in bm.verts if not v.is_boundary
+              and (lambda p: p.y < eje.y - 0.05 and busto - 0.15 < p.z < busto + 0.01 and abs(p.x) < 0.16)(mundo @ v.co)]
+    for _ in range(30):
+        for v in debajo:
+            promedio = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+            if (mundo @ promedio).y < (mundo @ v.co).y:
+                v.co = promedio
+    # Y sin parte de abajo del busto mirando al suelo: era eso, más que un
+    # hueco, lo que de frente se veía como una W oscura (rellenar huecos casi
+    # no la cambió). De arriba hacia abajo, la tela puede retroceder hacia las
+    # costillas como mucho "pendiente" metros por metro que baja: tensa en
+    # diagonal desde el pecho, como en la referencia. Arriba, donde la tela
+    # avanza hacia la punta del busto, no se toca.
+    hechos = []
+    for v in sorted(debajo, key=lambda v: -(mundo @ v.co).z):
+        p = mundo @ v.co
+        limite = min((q.y + pendiente * (q.z - p.z) for q in hechos if abs(q.x - p.x) < 0.012 and 0 < q.z - p.z < 0.12), default=None)
+        if limite is not None and p.y > limite:
+            p.y = limite
+            v.co = mundo.inverted() @ p
+        hechos.append(p)
+    bm.to_mesh(musculosa.data)
+    bm.free()
+    musculosa.data.update()
+
+
+def _tela_sobre_la_piel(cuerpo, clave, holgura=0.003, alineada=0.5):
+    """La prenda, al menos "holgura" por fuera de la piel que tiene debajo.
+    Junto al borde interno de los breteles la musculosa quedaba 1-5 mm
+    adentro de la piel: _tapar_debajo_del_torso escondía esa piel y por el
+    hueco se veía el revés de la tela, en dientes oscuros a los lados del
+    escote. Cada vértice de la tela sale por la normal de la piel más cercana
+    (solo si miran para el mismo lado: en la axila, la piel del brazo no)."""
+    prenda = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave in o.name)
+    piel = _arbol_de_la_piel(cuerpo)
+    mundo, inversa = prenda.matrix_world, prenda.matrix_world.inverted()
+    bm = bmesh.new()
+    bm.from_mesh(prenda.data)
+    bm.transform(mundo)
+    bm.normal_update()
+    movidos = 0
+    for v in bm.verts:
+        cerca, normal, _, _ = piel.find_nearest(v.co)
+        if cerca is None or normal.dot(v.normal) < alineada:
+            continue
+        d = (v.co - cerca).dot(normal)
+        # Hasta 5 cm adentro: con el busto más grande la punta del pecho pasaba
+        # 2 cm por fuera de la tela (con -0.02 no se corregía), esa piel se
+        # escondía y la tela cortaba el pecho en un pliegue en W.
+        if -0.05 < d < holgura:
+            prenda.data.vertices[v.index].co = inversa @ (v.co + normal * (holgura - d))
+            movidos += 1
+    bm.free()
+    prenda.data.update()
+    return movidos
 
 
 def _mascara_lejos_del_borde(cuerpo, clave, distancia):
@@ -3333,9 +4297,13 @@ def _parche(bm, arbol, centro, angulos, alturas, afuera=0.003, n=8):
     return caras
 
 
-def _dobladillo_mangas(cuerpo, radio=0.006):
+def _dobladillo_mangas(cuerpo, radio=0.006, grosor=None, subir=0.5):
     """Dobladillo con grosor en el borde de las mangas cortas: un tubo que
-    recorre el borde cortado de cada manga, de la tela de la camisa."""
+    recorre el borde cortado de cada manga, de la tela de la camisa. Con
+    "grosor" distinto de "radio" es un puño enrollado: "radio" a lo largo del
+    brazo, "grosor" hacia afuera, y "subir" de su alto queda por encima del
+    borde (hacia el hombro), tapando el corte."""
+    grosor = radio if grosor is None else grosor
     camisa = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "shirt" in o.name), None)
     if camisa is None:
         return
@@ -3380,8 +4348,8 @@ def _dobladillo_mangas(cuerpo, radio=0.006):
             # Afuera y a lo largo del brazo: el tubo queda pegado al borde.
             u = n
             w = (eje - n * eje.dot(n)).normalized()
-            centro = p + n * 0.002 - w * radio * 0.5
-            anillos.append([bm.verts.new(centro + (u * np.cos(t) + w * np.sin(t)) * radio) for t in np.linspace(0, 2 * np.pi, 8, endpoint=False)])
+            centro = p + n * (0.002 + max(grosor - radio, 0.0) * 0.5) - w * radio * subir
+            anillos.append([bm.verts.new(centro + u * np.cos(t) * grosor + w * np.sin(t) * radio) for t in np.linspace(0, 2 * np.pi, 8, endpoint=False)])
         for r1, r2 in zip(anillos, anillos[1:] + anillos[:1]):
             for k in range(8):
                 bm.faces.new((r1[k], r1[(k + 1) % 8], r2[(k + 1) % 8], r2[k]))
@@ -3466,9 +4434,25 @@ def _bolsillos_de_tela(cuerpo):
         _copiar_pesos(_pieza(cuerpo, "bolsillos_" + piezas, bm, "pelvis", material, 0.25), prenda)
 
 
-## Medido contra la hoja de referencia: lona oliva amarronada, cuero oscuro.
-COLOR_LONA = (0.42, 0.29, 0.19)
-COLOR_CUERO_MOCHILA = (0.5, 0.34, 0.25)
+## Como en la ficha de ChatGPT (arte-concepto/mochila_*.png): lona marrón
+## oliva oscura y gastada, cintas de nylon gris carbón.
+## Son factores sobre las texturas gastadas de _gastado(), que son grises con
+## promedio 0,5 sRGB (0,21 lineal): el color final es 0,21 x tono, en lineal.
+## Lona ~(0,28, 0,235, 0,19) sRGB y cinta ~(0,19, 0,18, 0,17), medidos en la
+## ficha. (Sobre las texturas verdosas originales, el mismo tono salía
+## anaranjado o caqui según el desgaste. Con (0,3, 0,21, 0,14), el promedio
+## daba igual que en la ficha pero se veía cartón: allá la base es más oscura.)
+## Más clara y cálida, como en la foto de los dos de espaldas
+## (mochila_pareja.png, lona ~(0,36, 0,28, 0,21) sRGB): con (0,24, 0,17,
+## 0,115), la del juego daba un 40 % más oscura en lineal.
+COLOR_LONA = (0.37, 0.235, 0.135)
+COLOR_CINTA_MOCHILA = (0.14, 0.13, 0.115)
+## Alto, ancho y fondo (m): la misma mochila para los dos, como en la foto
+## de ChatGPT de los dos de espaldas. Arriba queda justo debajo del hombro; a
+## él le llega al cinturón y a ella, más baja, un poco más abajo.
+## Angosta y alta como en la foto de los dos (con 41 x 31 cm se veía ancha y
+## petisa: con los bolsillos tapaba toda la espalda).
+TAMANO_MOCHILA = (0.46, 0.28, 0.16)
 
 
 def _tira(bm, camino, ancho, grosor):
@@ -3491,62 +4475,248 @@ def _camino_tapa(fondo, alto, hasta, afuera, radio=0.03):
     return puntos
 
 
-def _mochila(cuerpo, alto=0.36, ancho=0.24, fondo=0.13):
-    """Mochila de lona como la de la referencia: bolsa redondeada, un poco
-    vencida hacia abajo, con tapa, dos correas de cuero verticales con hebillas
-    que bajan por la tapa y el bolsillo frontal, bolsillos laterales con tapa,
-    fondo de cuero y manija. Va pegada al hueso del pecho alto, contra la
-    espalda. La lona se subdivide y se arruga al exportar (REDONDEAR)."""
+def _gastado(material, nombre, oscuro=0.86, claro=0.32, semilla=7, trama=0.35):
+    """Cambia la textura de color de "material" por una copia con manchas de
+    desgaste: zonas oscuras y parches claros ocres, como la lona de la ficha
+    (sRGB del 10 al 90 %: 0,2 a 0,38; la lona lisa iba de 0,24 a 0,3). El ruido
+    es periódico (filtrado en Fourier), así la baldosa sigue sin costuras."""
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.name.startswith(nombre + "_") and "diff" in n.image.name)
+    original = bpy.data.images.load(TENIDAS + nombre + "_diff.png", check_existing=False)
+    lado = original.size[0]
+    px = np.array(original.pixels[:], dtype=np.float32).reshape(lado, lado, 4)
+    bpy.data.images.remove(original)
+    azar = np.random.default_rng(semilla)
+    frecuencia = np.hypot(*np.meshgrid(np.fft.fftfreq(lado), np.fft.fftfreq(lado))) * lado
+    ruido = np.zeros((lado, lado))
+    # Manchas de 4 a 6 cm (en la baldosa de 15 cm de la lona) con raspones
+    # más chicos encima. (Con manchas de 2 a
+    # 3 cm y bordes duros parecía camuflaje; con manchas de 10 cm, sombras.)
+    # (Con puntitos de 5 mm de peso 0,3, parecía corcho.)
+    for corte, peso in ((2, 1.0), (5, 0.4), (30, 0.06)):
+        filtro = np.exp(-(frecuencia / corte) ** 2)
+        ruido += peso * np.real(np.fft.ifft2(np.fft.fft2(azar.standard_normal((lado, lado))) * filtro))
+    ruido = (ruido - np.percentile(ruido, 5)) / (np.percentile(ruido, 95) - np.percentile(ruido, 5))
+    # Suave y sin umbral: el factor va sobre valores sRGB y en el juego se
+    # amplifica en lineal (de 0,85 a 1,75 en sRGB es de 0,7 a 3,4: parecía
+    # camuflaje; con umbral, piel de leopardo).
+    n = np.clip(ruido, 0, 1)
+    factor = oscuro + claro * n
+    # En gris, con promedio 0,5 sRGB: el tono del material da el color tal
+    # cual. (Sobre la textura verdosa, el tono que la llevaba a marrón la
+    # dejaba caqui u oliva en cuanto cambiaba el desgaste.)
+    gris = px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    gris *= 0.5 / gris.mean()
+    # La trama, a un tercio: en la foto de los dos la lona es lisa, como
+    # encerada, y con la trama entera parecía arpillera.
+    gris = 0.5 + (gris - 0.5) * trama
+    px[..., 0] = gris * factor * (1 + 0.06 * n)
+    px[..., 1] = gris * factor
+    px[..., 2] = gris * factor * (1 - 0.08 * n)
+    px[..., :3] = np.clip(px[..., :3], 0, 1)
+    destino = TENIDAS + nombre + "_gastada_diff.png"
+    salida = bpy.data.images.new(os.path.basename(destino), lado, lado)
+    salida.pixels = px.ravel()
+    salida.filepath_raw = destino
+    salida.file_format = "PNG"
+    salida.save()
+    bpy.data.images.remove(salida)
+    viejo = nodo.image
+    nodo.image = bpy.data.images.load(destino, check_existing=True)
+    nodo.image.reload()
+    if not viejo.users:
+        bpy.data.images.remove(viejo)
+
+
+def _hebilla(bm, centro, ancho, alto, grosor=0.005, barra=0.005):
+    """Hebilla de marco rectangular de frente (+y), con el pasador en el medio:
+    un bloque macizo no se distinguía de la cinta."""
+    for dx, dz, a, h in ((0, (alto - barra) / 2, ancho, barra), (0, -(alto - barra) / 2, ancho, barra),
+                         ((ancho - barra) / 2, 0, barra, alto), (-(ancho - barra) / 2, 0, barra, alto),
+                         (0, 0, ancho - barra, barra * 0.8)):
+        _caja(bm, centro + Vector((dx, 0, dz)), a, h, grosor, bisel=0.0012)
+
+
+def _remache(bm, centro):
+    """Remache de metal: un botón chico y redondeado."""
+    _caja(bm, centro, 0.009, 0.009, 0.004, bisel=0.0025)
+
+
+def _mochila(cuerpo):
+    """Mochila de lona como la de la ficha (arte-concepto/mochila_*.png):
+    bolsa redondeada, un poco vencida hacia abajo, con tapa y manija, dos
+    cintas verticales con dos hebillas cada una, una cinta horizontal en el
+    tercio de abajo, bolsillo frontal y bolsillos laterales con tapa y
+    botón; las medidas y la altura, de la foto de los dos de espaldas
+    (mochila_pareja.png). Va contra la espalda, del hombro hasta el
+    cinturón. La lona se arruga y se subdivide acá mismo."""
+    alto, ancho, fondo = TAMANO_MOCHILA
     esqueleto = cuerpo.find_armature()
     pecho = esqueleto.matrix_world @ esqueleto.data.bones["spine_03"].head_local
+    hombro = esqueleto.matrix_world @ esqueleto.data.bones["upperarm_l"].head_local
     # Apoyada contra la prenda del torso (o la piel), 1 cm separada.
     torso = next((o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and ("shirt" in o.name or "tank" in o.name)), None)
     golpe = _superficie(torso).ray_cast(pecho, Vector((0, 1, 0)), 0.4)[0] if torso else None
     espalda = golpe.y if golpe else pecho.y + 0.1
-    centro = Vector((0.0, espalda + 0.012 + fondo / 2, pecho.z + 0.06))
+    # Abajo llega al borde del pantalón, como en la foto de los dos. Pero
+    # arriba no pasa de 4 cm sobre la articulación del hombro: Valentina tiene
+    # 33 cm del hombro al cinturón contra 44 de Nicolás, y con la misma
+    # mochila le tocaría la nuca; a ella le cuelga más abajo.
+    pantalon = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "pants" in o.name)
+    cintura = max((pantalon.matrix_world @ v.co).z for v in pantalon.data.vertices if abs(v.co.x) < 0.05)
+    # Arriba, 2 cm debajo de la articulación del hombro: así, de espaldas, las
+    # correas se ven subir por encima de la bolsa hasta el trapecio, como en
+    # la foto de los dos. (A 4 cm sobre el hombro la bolsa las tapaba.) Abajo
+    # no pasa de 12 cm bajo el borde del pantalón (que atrás sube sobre el
+    # cinturón): a ella, con 33 cm del hombro al cinturón, la mochila entera
+    # le queda en escala (un 93 %). (Con 6 cm quedaba al 83 % y terminaba
+    # arriba del cinturón, más chica que en la foto de los dos.)
+    arriba = hombro.z - 0.02
+    escala = min(1.0, (arriba - cintura + 0.12) / alto)
+    centro = Vector((0.0, espalda + 0.012 + fondo * escala / 2, arriba - alto * escala / 2))
     lona = _material_pbr("lona_mochila", tono=COLOR_LONA)
-    cuero = _material_pbr("cuero_cinturon", tono=COLOR_CUERO_MOCHILA, como="cuero_mochila")
+    cinta = _material_pbr("cinta_nylon", tono=COLOR_CINTA_MOCHILA, como="cinta_mochila")
     metal = _material_pbr("metal_gastado", metal=True)
-    piezas = {"lona": bmesh.new(), "cuero": bmesh.new(), "metal": bmesh.new()}
+    # Manchas suaves: en la foto de los dos la lona es pareja y lo que se ve
+    # son pliegues (con más manchas parecía fieltro).
+    _gastado(lona, "lona_mochila", oscuro=0.93, claro=0.14)
+    _gastado(cinta, "cinta_nylon", oscuro=0.9, claro=0.22, semilla=11)
+    piezas = {"lona": bmesh.new(), "cinta": bmesh.new(), "metal": bmesh.new()}
     a2, f2 = ancho / 2, fondo / 2
     # La bolsa: redondeada, más llena abajo (el peso la vence hacia adelante)
     # y angosta arriba, donde la cierra la tapa.
     # Sin estrechar hacia abajo: la panza dejaba una cara mirando al piso, que
     # en el juego se veía como una franja negra sobre la base de cuero.
     _loft(piezas["lona"], [
-        (-alto / 2, 0, 0.012, a2 + 0.002, f2 + 0.01), (-alto / 2 + 0.04, 0, 0.012, a2 + 0.004, f2 + 0.012),
-        (-alto / 2 + 0.14, 0, 0.012, a2 + 0.006, f2 + 0.014), (alto / 2 - 0.09, 0, 0.004, a2, f2 + 0.004),
+        # Abajo, 1 cm más de panza: en la foto de los dos va cargada.
+        (-alto / 2, 0, 0.016, a2 + 0.002, f2 + 0.014), (-alto / 2 + 0.04, 0, 0.018, a2 + 0.006, f2 + 0.02),
+        (-alto / 2 + 0.14, 0, 0.018, a2 + 0.008, f2 + 0.022), (alto / 2 - 0.09, 0, 0.004, a2, f2 + 0.004),
         (alto / 2 - 0.03, 0, -0.004, a2 - 0.012, f2 - 0.008), (alto / 2, 0, -0.008, a2 - 0.03, f2 - 0.02),
     ], n=28, redondez=3.0)
-    # Tapa: cubre la parte de arriba y baja un tercio por el frente.
-    _tira(piezas["lona"], _camino_tapa(fondo, alto, alto / 2 - alto * 0.36, 0.004, radio=0.035), ancho - 0.01, 0.008)
-    # Bolsillo frontal ancho con su tapa, abajo; bolsillos laterales con tapa.
-    frente = f2 + 0.014
-    _caja(piezas["lona"], Vector((0, frente + 0.02, -alto / 2 + alto * 0.2)), ancho * 0.66, alto * 0.3, 0.04, bisel=0.012)
-    _tira(piezas["lona"], [Vector((0, frente + 0.012, -alto / 2 + alto * 0.37)), Vector((0, frente + 0.046, -alto / 2 + alto * 0.37)),
-                           Vector((0, frente + 0.046, -alto / 2 + alto * 0.27))], ancho * 0.68, 0.005)
+    # Tapa: cubre la parte de arriba y baja un tercio por el frente. Separada
+    # 7 mm y de 1 cm de espesor, para que su borde haga sombra (a 4 mm y 8 mm
+    # no se distinguía de la bolsa).
+    hasta_tapa = alto / 2 - alto * 0.36
+    _tira(piezas["lona"], _camino_tapa(fondo, alto, hasta_tapa, 0.007, radio=0.035), ancho - 0.01, 0.01)
+    # Dos bolsillos al frente, de lado a lado, cada uno con su tapa, como en la
+    # foto de los dos (medidos desde abajo: el de arriba del 20 al 42 % con la
+    # tapa del 39 al 47 %; el de abajo del 5 al 19 % con la tapa del 16 al 23 %).
+    # (Antes había uno solo, chico, y una cinta horizontal: se veía una caja lisa.)
+    frente = f2 + 0.022
+
+    def altura(fraccion):
+        return -alto / 2 + alto * fraccion
+
+    # Hondos y redondeados, como llenos (de 2 cm y bisel de 5 mm el frente se
+    # veía plano).
+    for desde, hasta, tapa, hondo in ((0.2, 0.42, 0.47, 0.034), (0.05, 0.19, 0.23, 0.036)):
+        _caja(piezas["lona"], Vector((0, frente + hondo / 2 - 0.004, altura((desde + hasta) / 2))), ancho * 0.84, alto * (hasta - desde), hondo, bisel=0.011)
+        _tira(piezas["lona"], [Vector((0, frente + 0.002, altura(tapa))), Vector((0, frente + hondo + 0.004, altura(tapa))),
+                               Vector((0, frente + hondo + 0.004, altura(tapa - 0.08)))], ancho * 0.86, 0.005)
+    # Bolsillos laterales chatos y bajos, pegados a la bolsa, con tapa y un
+    # botón (en la foto de los dos: del 14 al 50 % de la altura, unos 4 cm de
+    # grueso). (Gordos y a media altura sobresalían como bultos redondos.)
     for lado in (-1, 1):
-        x = lado * (a2 + 0.016)
-        _caja(piezas["lona"], Vector((x - lado * 0.004, 0.012, -alto / 2 + alto * 0.26)), 0.026, alto * 0.3, fondo * 0.6, bisel=0.008)
-        _caja(piezas["lona"], Vector((x + lado * 0.003, 0.012, -alto / 2 + alto * 0.45)), 0.038, 0.028, fondo * 0.66, bisel=0.004)
-    # Correas verticales de cuero sobre la tapa y el bolsillo, con hebillas.
-    for x in (-ancho * 0.22, ancho * 0.22):
-        camino = [p + Vector((x, 0, 0)) for p in _camino_tapa(fondo, alto, -alto / 2 + 0.05, 0.02, radio=0.04)]
-        camino[0] += Vector((0, -0.02, 0))
-        _tira(piezas["cuero"], camino, 0.024, 0.004)
-        for z in (alto / 2 - alto * 0.42, -alto / 2 + alto * 0.27):
-            _caja(piezas["metal"], Vector((x, f2 + 0.034, z)), 0.03, 0.026, 0.006, bisel=0.002)
-    # Fondo y esquinas de cuero por fuera de la bolsa (metidos debajo de su
-    # panza quedaban en un hueco en sombra y salían negros en el juego), manija arriba.
-    _caja(piezas["cuero"], Vector((0, 0.008, -alto / 2 + 0.006)), ancho + 0.012, 0.018, fondo + 0.036, bisel=0.004)
+        x = lado * (a2 + 0.015)
+        y = fondo * 0.05
+        _caja(piezas["lona"], Vector((x - lado * 0.002, y, altura(0.32))), 0.036, alto * 0.36, fondo * 0.7, bisel=0.006)
+        # Tapa del bolsillo: una placa arriba y otra que cuelga por afuera (una
+        # caja sola de 5 x 3 cm se veía como un rollo).
+        z_tapa = altura(0.5)
+        _caja(piezas["lona"], Vector((x - lado * 0.001, y, z_tapa + 0.003)), 0.04, 0.007, fondo * 0.74, bisel=0.003)
+        _caja(piezas["lona"], Vector((x + lado * 0.019, y, z_tapa - 0.026)), 0.006, 0.058, fondo * 0.74, bisel=0.003)
+        _remache(piezas["metal"], Vector((x + lado * 0.023, y, z_tapa - 0.045)))
+    # Las cintas y las hebillas van pegadas a la lona tal como llega al juego:
+    # dos subdivisiones la achican en las esquinas. (Con un camino fijo 2 cm
+    # afuera de la bolsa, las cintas se arqueaban despegadas por arriba de la
+    # tapa y las hebillas flotaban.)
+    temporal = bpy.data.objects.new("lona_temporal", bpy.data.meshes.new("lona_temporal"))
+    copia = piezas["lona"].copy()
+    for v in copia.verts:
+        v.co = v.co * escala + centro
+    copia.to_mesh(temporal.data)
+    bpy.context.scene.collection.objects.link(temporal)
+    superficie = _superficie(temporal, 2)
+    bpy.data.objects.remove(temporal)
+
+    def pegar(p, separacion):
+        # La superficie está en escala; los caminos, en medidas de la ficha.
+        lugar, normal, _, _ = superficie.find_nearest(p * escala + centro)
+        if normal.dot(lugar - centro) < 0:
+            normal = -normal
+        return (lugar + normal * separacion - centro) / escala
+
+    def cada(camino, paso=0.012):
+        """El camino con un punto cada "paso" (para que siga la panza de la bolsa)."""
+        puntos = [camino[0]]
+        for a, b in zip(camino, camino[1:]):
+            n = max(1, int((b - a).length / paso))
+            puntos += [a.lerp(b, (i + 1) / n) for i in range(n)]
+        return puntos
+
+    # Ribete en el borde de la tapa (abajo y a los costados del frente), de la
+    # misma lona: en la foto de los dos el borde gastado se ve más claro (de
+    # cinta oscura no se parecía).
+    ribete = []
     for lado in (-1, 1):
-        _caja(piezas["cuero"], Vector((lado * (a2 + 0.004), 0.008, -alto / 2 + 0.03)), 0.04, 0.055, fondo + 0.036, bisel=0.004)
-    manija = [Vector((0, -0.025 + 0.05 * t, alto / 2 + 0.004 + 0.022 * np.sin(np.pi * t))) for t in np.linspace(0, 1, 7)]
-    _tira(piezas["cuero"], manija, 0.02, 0.005)
+        borde = [p + Vector((lado * (ancho - 0.01) / 2, 0, 0)) for p in _camino_tapa(fondo, alto, hasta_tapa, 0.012, radio=0.035)]
+        ribete.append([pegar(p, 0.003) for p in cada(borde[1:], 0.015)])
+    _tubo(piezas["lona"], list(reversed(ribete[0])) + [pegar(Vector((x, f2 + 0.02, hasta_tapa)), 0.003) for x in np.linspace(-(ancho - 0.01) / 2 + 0.01, (ancho - 0.01) / 2 - 0.01, 15)] + ribete[1], 0.004, n=6, referencia=Vector((1, 1, 1)).normalized())
+    # Parche de cuero en rombo en el medio de la tapa, con un remache (el
+    # emblema de la foto de los dos, al 60 % de la tapa).
+    piezas["cuero"] = bmesh.new()
+    lugar = pegar(Vector((0, f2 + 0.03, alto / 2 - alto * 0.22)), 0.004)
+    antes = set(piezas["cuero"].verts)
+    _caja(piezas["cuero"], Vector(), 0.034, 0.034, 0.003, bisel=0.002)
+    bmesh.ops.transform(piezas["cuero"], matrix=Matrix.Translation(lugar) @ Matrix.Rotation(np.pi / 4, 4, "Y"),
+                        verts=[v for v in piezas["cuero"].verts if v not in antes])
+    _remache(piezas["metal"], lugar + Vector((0, 0.003, 0)))
+    # Cintas verticales sobre la tapa y el bolsillo, con dos hebillas cada una
+    # (como en la ficha: justo debajo de la tapa y arriba de la cinta horizontal)
+    # y un remache donde la cinta se cose arriba.
+    # Van por toda la mochila: de la espalda, por arriba y el frente hasta
+    # abajo, y doblan por debajo. El camino va 6 cm afuera, así lo más cercano
+    # es la cara de afuera. (A 2 cm quedaba dentro del bolsillo frontal y la
+    # cinta se pegaba a la bolsa por debajo de él: se cortaba en la cinta
+    # horizontal.)
+    for x in (-ancho * 0.24, ancho * 0.24):
+        # (8 cm afuera: los bolsillos ahora sobresalen 5 cm.)
+        camino = _camino_tapa(fondo, alto, -alto / 2 - 0.02, 0.08, radio=0.06)
+        camino += [Vector((0, f2 - 0.03, -alto / 2 - 0.06)), Vector((0, 0, -alto / 2 - 0.06))]
+        camino = [p + Vector((x, 0, 0)) for p in camino]
+        _tira(piezas["cinta"], [pegar(p, 0.005) for p in cada(camino)], 0.03, 0.004)
+        # Tres hebillas por cinta, más grandes: bajo el borde de la tapa y
+        # sobre cada bolsillo, como en la foto de los dos (con dos de 38 x 34 mm
+        # casi no se veían).
+        for z in (hasta_tapa - 0.02, altura(0.36), altura(0.14)):
+            _hebilla(piezas["metal"], pegar(Vector((x, f2 + 0.08, z)), 0.012), 0.044, 0.04, grosor=0.006, barra=0.006)
+        _remache(piezas["metal"], pegar(Vector((x, 0, alto / 2 + 0.05)), 0.01))
+        # Remaches donde la cinta cruza el borde de la tapa y la tapa del
+        # bolsillo de arriba (en la foto de los dos tiene varios).
+        for z in (hasta_tapa + 0.012, altura(0.45)):
+            _remache(piezas["metal"], pegar(Vector((x, f2 + 0.08, z)), 0.01))
+    # Una cinta con hebilla cerrando cada bolsillo lateral, por la cara de
+    # afuera: de espaldas y de tres cuartos se ven más correas, como en la foto.
+    for lado in (-1, 1):
+        y = fondo * 0.05
+        camino = [pegar(Vector((lado * (a2 + 0.09), y, z)), 0.004) for z in np.linspace(altura(0.53), altura(0.12), 14)]
+        bordes = [(piezas["cinta"].verts.new(p - Vector((0, 0.011, 0))), piezas["cinta"].verts.new(p + Vector((0, 0.011, 0)))) for p in camino]
+        caras = [piezas["cinta"].faces.new((a, b, d, c)) for (a, b), (c, d) in zip(bordes, bordes[1:])]
+        bmesh.ops.recalc_face_normals(piezas["cinta"], faces=caras)
+        bmesh.ops.solidify(piezas["cinta"], geom=caras, thickness=0.004)
+        lugar = pegar(Vector((lado * (a2 + 0.09), y, altura(0.3))), 0.01)
+        antes = set(piezas["metal"].verts)
+        _hebilla(piezas["metal"], Vector(), 0.032, 0.03, grosor=0.005, barra=0.005)
+        bmesh.ops.transform(piezas["metal"], matrix=Matrix.Translation(lugar) @ Matrix.Rotation(-lado * np.pi / 2, 4, "Z"),
+                            verts=[v for v in piezas["metal"].verts if v not in antes])
+    # Manija de cuero arriba, de lado a lado (14 cm), como en la foto de los
+    # dos. (La de cinta iba de adelante hacia atrás y casi no se veía.)
+    manija = [Vector((0.065 * t, 0, alto / 2 + 0.045 * np.sqrt(max(0.0, 1 - t * t)))) for t in np.linspace(-1, 1, 13)]
+    manija[0], manija[-1] = pegar(manija[0], 0.004), pegar(manija[-1], 0.004)
+    _tubo(piezas["cuero"], manija, 0.007, n=8, referencia=Vector((0, 1, 0)))
     for nombre, bm in piezas.items():
-        material = {"lona": lona, "cuero": cuero, "metal": metal}[nombre]
+        material = {"lona": lona, "cinta": cinta, "metal": metal, "cuero": _material_pbr("cuero_cinturon")}[nombre]
         for v in bm.verts:
-            v.co += centro
+            v.co = v.co * escala + centro
         objeto = _pieza(cuerpo, "mochila_" + nombre, bm, "spine_03", material, 0.3 if nombre == "lona" else 0.1)
         if nombre == "lona":
             # Arrugas de la lona (antes del esqueleto y de la subdivisión).
@@ -3558,12 +4728,47 @@ def _mochila(cuerpo, alto=0.36, ancho=0.24, fondo=0.13):
             desplazar.strength = 0.006
             desplazar.mid_level = 0.5
             objeto.modifiers.move(len(objeto.modifiers) - 1, 0)
+            # Pliegues anchos y suaves encima, como la lona cargada de la foto
+            # de los dos (con las arrugas chicas sola se veía lisa o moteada).
+            pliegues = bpy.data.textures.new("pliegues_mochila_" + cuerpo.name.lower(), "CLOUDS")
+            pliegues.noise_scale = 0.09
+            pliegues.noise_depth = 1
+            plegar = objeto.modifiers.new("Pliegues", "DISPLACE")
+            plegar.texture = pliegues
+            plegar.texture_coords = "LOCAL"
+            plegar.strength = 0.012
+            plegar.mid_level = 0.5
+            objeto.modifiers.move(len(objeto.modifiers) - 1, 1)
+            # Subdividida acá y con las UV proyectadas sobre las caras finales.
+            # (Subdividida al exportar, cada esquina redondeada heredaba la
+            # proyección de su cara biselada, casi paralela a la superficie
+            # curva, y la textura salía estirada en rayos.)
+            sub = objeto.modifiers.new("Redondear", "SUBSURF")
+            sub.levels = sub.render_levels = 2
+            objeto.modifiers.move(len(objeto.modifiers) - 1, 2)
+            with bpy.context.temp_override(object=objeto, active_object=objeto):
+                for modificador in ("Arrugas", "Pliegues", "Redondear"):
+                    bpy.ops.object.modifier_apply(modifier=modificador)
+            bm = bmesh.new()
+            bm.from_mesh(objeto.data)
+            uv = bm.loops.layers.uv.verify()
+            for cara in bm.faces:
+                eje = max(range(3), key=lambda i: abs(cara.normal[i]))
+                a, b = [i for i in range(3) if i != eje]
+                for bucle in cara.loops:
+                    # Baldosa de 15 cm: con 30, la trama se veía de arpillera.
+                    bucle[uv].uv = (bucle.vert.co[a] / 0.15, bucle.vert.co[b] / 0.15)
+            bm.to_mesh(objeto.data)
+            bm.free()
 
 
-def _cordones(cuerpo, separacion=0.016, paso=0.022):
+def _cordones(cuerpo, separacion=0.016, paso=0.022, color=(0.42, 0.33, 0.2)):
     """Borcegos con cordones (como en la referencia): ojalillos de bronce a los
     dos lados del frente de la caña y el cordón cruzado en X entre ellos. Los
     pesos del esqueleto se copian de la bota, así se doblan con el tobillo."""
+    # Un material por color: _material_liso reusa por nombre, y en la escena
+    # puede estar el otro personaje con el suyo.
+    nombre_cordon = "cordon" if tuple(color) == (0.42, 0.33, 0.2) else "cordon_oscuro"
     botas = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "boots" in o.name)
     puntos = [botas.matrix_world @ v.co for v in botas.data.vertices]
     arriba = max(p.z for p in puntos)
@@ -3590,7 +4795,7 @@ def _cordones(cuerpo, separacion=0.016, paso=0.022):
                 _tubo(cordon, [desde, medio, hasta], 0.0024, n=6)
     for nombre, bm, material in (
         ("ojalillos", ojalillos, _material_liso("bronce_ojalillos", (0.6, 0.42, 0.2), 0.35)),
-        ("cordones", cordon, _material_liso("cordon", (0.42, 0.33, 0.2), 0.85)),
+        ("cordones", cordon, _material_liso(nombre_cordon, color, 0.85)),
     ):
         # Los de abajo heredaban el peso de los dedos (ball) y al doblar el pie
         # se salían de la bota como una tira.
@@ -3613,12 +4818,31 @@ def _copiar_pesos(objeto, origen):
     return objeto
 
 
-def _sin_brazos(objeto):
+def _sin_brazos(objeto, debajo_de=None):
     """Las correas de la mochila heredan de la prenda pesos del brazo y del
     cuello: el brazo arrastraba el tramo de debajo de la axila (se cruzaba por
     delante del brazo) y girar la cabeza torcía la cinta sobre el trapecio. Ese
-    peso pasa a la clavícula de su lado y al pecho."""
-    _pasar_pesos(objeto, {"upperarm_l": "clavicle_l", "upperarm_r": "clavicle_r", "neck_01": "spine_03"})
+    peso pasa a la clavícula de su lado y al pecho. Con "debajo_de" (una
+    altura), el del brazo pasa solo debajo de ella: arriba, sobre el pectoral,
+    la camisa sí sigue al brazo, y sin ese peso en la pose Idle la camisa
+    tapaba la correa."""
+    if debajo_de is None:
+        _pasar_pesos(objeto, {"upperarm_l": "clavicle_l", "upperarm_r": "clavicle_r", "neck_01": "spine_03"})
+        return
+    _pasar_pesos(objeto, {"neck_01": "spine_03"})
+    grupos = objeto.vertex_groups
+    for origen, destino in (("upperarm_l", "clavicle_l"), ("upperarm_r", "clavicle_r")):
+        if origen not in grupos:
+            continue
+        de, a = grupos[origen], grupos.get(destino) or grupos.new(name=destino)
+        # Pasa de a poco en 8 cm (con un corte de golpe, en la pose Idle la
+        # correa se doblaba en punta a esa altura).
+        for v in objeto.data.vertices:
+            pasa = min(1.0, max(0.0, (debajo_de + 0.04 - (objeto.matrix_world @ v.co).z) / 0.08))
+            peso = next((g.weight for g in v.groups if g.group == de.index), 0.0)
+            if peso > 0 and pasa > 0:
+                a.add([v.index], peso * pasa, "ADD")
+                de.add([v.index], peso * (1 - pasa), "REPLACE")
 
 
 def _pasar_pesos(objeto, pasar):
@@ -3635,6 +4859,15 @@ def _pasar_pesos(objeto, pasar):
         grupos.remove(de)
 
 
+def _cada_tanto(camino, paso):
+    """El mismo camino con un punto cada "paso" metros."""
+    puntos = [camino[0]]
+    for a, b in zip(camino, camino[1:]):
+        n = max(1, int(round((b - a).length / paso)))
+        puntos += [a.lerp(b, (k + 1) / n) for k in range(n)]
+    return puntos
+
+
 def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
     """Las correas de la mochila: desde arriba del hombro bajan por el pecho,
     apoyadas sobre la remera (o la piel), y abajo doblan por el costado hacia
@@ -3644,18 +4877,44 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
     esqueleto = cuerpo.find_armature()
     cuello = (esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local).z
     puntos = [torso.matrix_world @ v.co for v in torso.data.vertices] + [p for p in _posiciones(cuerpo) if p.z < cuello]
+    # La tela incluye los bolsillos del pecho de la camisa (con la camisa
+    # sola, en Nicolás los bolsillos atravesaban la correa).
+    telas = [_superficie(torso)] + [_superficie(o, 2) for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and "bolsillos_pecho" in o.name]
+    piel = _arbol_de_la_piel(cuerpo)
+
+    def apoyar(p, separacion=0.004):
+        """El punto de la tela (o de la piel, donde no hay tela encima) más
+        cercano a p, "separacion" afuera, y la normal hacia afuera. La tela
+        gana si no está mucho más lejos que la piel: debajo de la axila, la
+        piel más cercana puede ser la del brazo."""
+        lugar, normal, _, distancia = piel.find_nearest(p)
+        # Solo la prenda: los bolsillos se salvan después, levantando la
+        # correa (apoyada en las cajas de los bolsillos, sus bordes la
+        # retorcían en pedazos).
+        sobre_tela = telas[0].find_nearest(p)
+        if sobre_tela[0] is not None and sobre_tela[3] < distancia + 0.025:
+            lugar, normal = sobre_tela[0], sobre_tela[1]
+        if normal.dot(p - lugar) < 0:
+            normal = -normal
+        return lugar + normal * separacion, normal
+
     bm = bmesh.new()
     hebillas = bmesh.new()
+    # "separacion" puede ser (arriba, abajo): la correa baja en diagonal, de
+    # cerca del cuello hacia el costado del torso (como la de Valentina en la
+    # referencia, que pasa por fuera del busto).
+    sep_arriba, sep_abajo = separacion if isinstance(separacion, tuple) else (separacion, separacion)
     for lado in (1, -1):
-        x0 = separacion * lado
+        x0 = sep_arriba * lado
         franja = [p for p in puntos if abs(p.x - x0) < 0.012]
         arriba = max(p.z for p in franja)
         camino = []
         # Por delante, de arriba hacia abajo: lo más adelante (-y) de cada altura.
         for z in np.arange(arriba - 0.03, arriba - 0.03 - largo, -0.02):
-            capa = [p for p in franja if abs(p.z - z) < 0.012]
+            xz = lado * (sep_arriba + (sep_abajo - sep_arriba) * (arriba - 0.03 - z) / largo)
+            capa = [p for p in puntos if abs(p.x - xz) < 0.012 and abs(p.z - z) < 0.012]
             if capa:
-                camino.append(Vector((x0, min(p.y for p in capa) - 0.006, z)))
+                camino.append(Vector((xz, min(p.y for p in capa) - 0.006, z)))
         camino.reverse()
         # Una curva suave por esos puntos (la cinta va tirante: no sigue cada bulto
         # de la camisa ni salta entre la tela y la piel de la sisa).
@@ -3696,39 +4955,128 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         for y in np.arange(y0 + 0.02, y0 + 0.16, 0.02):
             capa = [p for p in franja if abs(p.y - y) < 0.012]
             if capa:
-                hombro.append(Vector((x0, y, max(p.z for p in capa) + 0.006)))
+                # A 1,2 cm: con 6 mm la musculosa atravesaba la correa en el
+                # hombro y se veían manchas oscuras.
+                hombro.append(Vector((x0, y, max(p.z for p in capa) + 0.012)))
         if len(hombro) > 2:
             curva = np.polyfit([p.y for p in hombro], [p.z for p in hombro], 2)
             for p in hombro:
                 p.z = float(np.polyval(curva, p.y))
         n_hombro = len(hombro)
         camino += hombro
+        pecho = camino[2 + len(vuelta):len(camino) - n_hombro]
+        medio = pecho[len(pecho) // 2].copy()
+        # Dónde empieza el pecho (abajo): más adelante el camino se vuelve a
+        # muestrear cada centímetro y los índices cambian.
+        comienzo_pecho = pecho[0].copy()
+        # Detrás del hombro baja hasta arriba de la mochila, como en la foto
+        # de los dos, donde de espaldas se ven subir por encima de la bolsa.
+        # (Terminaba en el aire detrás del hombro y de espaldas no se veía.)
+        arriba = Vector((lado * 0.1, min(p.y for p in caja) + 0.02, max(p.z for p in caja) - 0.05))
+        camino += [(camino[-1] + arriba) / 2, arriba]
         # Sin esquinas: donde la cinta pasa del pecho a la vuelta por el costado
         # quedaba un codo en ángulo recto.
         for _ in range(4):
             camino = [camino[0]] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(1, len(camino) - 1)] + [camino[-1]]
-        # Cinta de 4 cm: el ancho va de costado respecto del avance y de "afuera"
-        # (afuera es arriba sobre el hombro y hacia el lado contrario al torso el resto).
+        # Apoyada sobre el cuerpo: un punto cada centímetro, llevado a la tela o
+        # a la piel (4 mm afuera) y suavizado, tres veces. Los dos primeros y
+        # el último (los enganches en la mochila) quedan donde están. (Tirante por lo más
+        # adelantado del pecho, en ella flotaba varios centímetros delante.)
+        camino = camino[:2] + _cada_tanto(camino[2:], 0.01)
+        normales = [None] * len(camino)
+        for vuelta_apoyo in range(3):
+            for i in range(2, len(camino) - 1):
+                camino[i], normales[i] = apoyar(camino[i])
+            if vuelta_apoyo < 2:
+                camino = camino[:3] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(3, len(camino) - 1)] + [camino[-1]]
+        # Normales parejas a lo largo: una sola dada vuelta (en el borde de un
+        # pliegue de la camisa) cruzaba la cinta sobre sí misma en una punta.
+        for i in range(3, len(camino) - 1):
+            if normales[i].dot(normales[i - 1]) < 0:
+                normales[i] = -normales[i]
+        # Por encima de los bolsillos del pecho: lo que sobresalen bajo el
+        # centro y los dos bordes de la correa, más 6 mm, y en rampa suave a
+        # lo largo (los bolsillos pasaban por delante de la correa).
+        indice_pecho = min(range(len(camino)), key=lambda k: (camino[k] - comienzo_pecho).length)
+        alzar = [0.0] * len(camino)
+        for i in range(2, len(camino) - 1):
+            normal = normales[i]
+            costado = (camino[i + 1] - camino[i - 1]).cross(normal).normalized()
+            for corrido in (-0.02, -0.01, 0.0, 0.01, 0.02):
+                base = camino[i] + costado * corrido
+                # También la prenda del torso, en los bordes de la cinta: plana
+                # sobre el busto más grande de Valentina, la musculosa asomaba
+                # por los dos bordes y se veían dentados.
+                for k, bolsillo in enumerate(telas):
+                    if k == 0 and i < indice_pecho:
+                        # No en la vuelta bajo la axila: levantada ahí se
+                        # despegaba del costado en pedazos.
+                        continue
+                    # Desde afuera hacia adentro: lo primero es la cara de adelante.
+                    golpe = bolsillo.ray_cast(base + normal * 0.05, -normal, 0.06)[0]
+                    if golpe is not None:
+                        alzar[i] = max(alzar[i], (golpe - base).dot(normal) + (0.006 if k else 0.004))
+        # Rampa de unos 6 cm a cada lado (con 3, al bajar del bolsillo quedaba
+        # un pliegue en punta).
+        alzar = [max(alzar[max(0, i - 4):i + 5]) for i in range(len(alzar))]
+        for _ in range(3):
+            alzar = [sum(alzar[max(0, i - 3):i + 4]) / len(alzar[max(0, i - 3):i + 4]) for i in range(len(alzar))]
+        for i in range(2, len(camino) - 1):
+            camino[i] = camino[i] + normales[i] * alzar[i]
+        # Cinta de 4 cm, plana sobre el cuerpo: el ancho va de costado respecto
+        # del avance y de la normal de la superficie. La punta del hombro es
+        # redonda (cortada en recto se veía una esquina dura).
+        largo_total, hasta_la_punta = 0.0, [0.0] * len(camino)
+        for i in range(len(camino) - 2, -1, -1):
+            largo_total += (camino[i + 1] - camino[i]).length
+            hasta_la_punta[i] = largo_total
+        # Con "correas_cortas" la cinta termina adelante, debajo del busto, con
+        # la punta redonda: la vuelta bajo la axila hacia la mochila seguía al
+        # brazo en la pose Idle y se veía rota, en pedazos.
+        # (4 cm más arriba que el comienzo del pecho: ahí la curva venía
+        # suavizada con la vuelta y la punta doblaba hacia el costado. El
+        # camino tiene un punto por centímetro.)
+        inicio = indice_pecho + 4 if PERSONAJES[cuerpo.name.lower()].get("correas_cortas") else 0
+        desde_el_inicio = [0.0] * len(camino)
+        for i in range(inicio + 1, len(camino)):
+            desde_el_inicio[i] = desde_el_inicio[i - 1] + (camino[i] - camino[i - 1]).length
         bordes = []
         for i, p in enumerate(camino):
-            avance = (camino[min(i + 1, len(camino) - 1)] - camino[max(i - 1, 0)]).normalized()
-            afuera = Vector((0, 0, 1)) if i >= len(camino) - n_hombro else Vector((p.x - centro.x, p.y - centro.y, 0)).normalized()
-            ancho = avance.cross(afuera).normalized() * 0.02
+            if i < inicio:
+                continue
+            # (Con el punto de antes del corte la punta salía torcida, como una lengüeta.)
+            avance = (camino[min(i + 1, len(camino) - 1)] - camino[max(i - 1, inicio)]).normalized()
+            afuera = normales[i] or Vector((p.x - centro.x, p.y - centro.y, 0)).normalized()
+            redondeo = np.sqrt(max(0.06, 1 - ((0.02 - hasta_la_punta[i]) / 0.02) ** 2)) if hasta_la_punta[i] < 0.02 else 1.0
+            if inicio and desde_el_inicio[i] < 0.02:
+                redondeo = min(redondeo, np.sqrt(max(0.06, 1 - ((0.02 - desde_el_inicio[i]) / 0.02) ** 2)))
+            ancho = avance.cross(afuera).normalized() * 0.02 * redondeo
             bordes.append((bm.verts.new(p - ancho), bm.verts.new(p + ancho)))
         for (a, b), (c, d) in zip(bordes, bordes[1:]):
             bm.faces.new((a, b, d, c))
-        # Hebilla a mitad del pecho.
-        pecho = camino[len(vuelta):len(camino) - n_hombro]
-        medio = pecho[len(pecho) // 2]
-        _caja(hebillas, medio + Vector((0, -0.006, 0)), 0.048, 0.03, 0.006, bisel=0.002)
+        # Hebilla a mitad del pecho, de plano sobre la cinta (una caja recta
+        # sobresalía con las esquinas al aire donde el pecho se inclina).
+        i = min(range(2, len(camino)), key=lambda k: (camino[k] - medio).length)
+        normal = normales[i]
+        avance = (camino[min(i + 1, len(camino) - 1)] - camino[i - 1])
+        avance = (avance - normal * avance.dot(normal)).normalized()
+        giro = Matrix((avance.cross(normal), normal, avance)).transposed().to_4x4()
+        antes = set(hebillas.verts)
+        # Chica, como en la referencia (de 4,8 x 3 cm parecía un parche).
+        _caja(hebillas, Vector(), 0.034, 0.022, 0.004, bisel=0.0015)
+        bmesh.ops.transform(hebillas, matrix=Matrix.Translation(camino[i] + normal * 0.006) @ giro, verts=[v for v in hebillas.verts if v not in antes])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.004)
-    _sin_brazos(_copiar_pesos(_pieza(cuerpo, "hebillas_mochila", hebillas, "spine_03", _material_pbr("metal_gastado", metal=True), 0.1), torso))
+    # El peso del brazo pasa a la clavícula solo debajo de la axila (ver _sin_brazos).
+    axila = (esqueleto.matrix_world @ esqueleto.data.bones["upperarm_l"].head_local).z - 0.1
+    _sin_brazos(_copiar_pesos(_pieza(cuerpo, "hebillas_mochila", hebillas, "spine_03", _material_pbr("metal_gastado", metal=True), 0.1), torso), axila)
     if PERSONAJES[cuerpo.name.lower()].get("correas_cuero"):
         material = _material_pbr("cuero_cinturon")
     else:
-        material = _material_pbr("cinta_nylon", tono=(0.55, 0.5, 0.42))
-    _sin_brazos(_copiar_pesos(_pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2), torso))
+        # La misma cinta gris carbón de la mochila (con el tono claro sobre la
+        # textura verdosa, las correas de ella se veían verde oliva).
+        material = _material_pbr("cinta_nylon", tono=COLOR_CINTA_MOCHILA, como="cinta_mochila")
+    _sin_brazos(_copiar_pesos(_pieza(cuerpo, "correas_mochila", bm, "spine_03", material, 0.2), torso), axila)
 
 
 ## Relieve de las texturas del pack de la isla sobre cada prenda (lo usa
