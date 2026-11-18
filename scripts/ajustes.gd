@@ -15,7 +15,11 @@ const MAXIMO_POR_ESPECIE := 30
 const NUMEROS := {
 	"atacan_a_la_vez": {"defecto": 1, "minimo": 1, "maximo": 5},
 	"corazones_camino": {"defecto": 4, "minimo": 0, "maximo": 8},
+	# Calidad gráfica: 0 baja, 1 media, 2 alta (ver Calidad).
+	"calidad": {"defecto": 2, "minimo": 0, "maximo": 2},
 }
+## Los que están en la pestaña Juego (los que "Restaurar" vuelve a su valor).
+const NUMEROS_DE_JUEGO := ["atacan_a_la_vez", "corazones_camino"]
 
 ## Las pruebas usan otro archivo para no tocar los ajustes de verdad.
 static var ruta := "user://ajustes.cfg"
@@ -47,21 +51,25 @@ static func numero(clave: String) -> int:
 	var dato: Dictionary = NUMEROS[clave]
 	var archivo := ConfigFile.new()
 	archivo.load(ruta)
-	return clampi(int(archivo.get_value("juego", clave, dato["defecto"])), dato["minimo"], dato["maximo"])
+	return clampi(int(archivo.get_value(_seccion(clave), clave, dato["defecto"])), dato["minimo"], dato["maximo"])
+
+
+static func _seccion(clave: String) -> String:
+	return "juego" if clave in NUMEROS_DE_JUEGO else "graficos"
 
 
 static func guardar_numero(clave: String, valor: int) -> void:
 	var dato: Dictionary = NUMEROS[clave]
 	var archivo := ConfigFile.new()
 	archivo.load(ruta)
-	archivo.set_value("juego", clave, clampi(valor, dato["minimo"], dato["maximo"]))
+	archivo.set_value(_seccion(clave), clave, clampi(valor, dato["minimo"], dato["maximo"]))
 	archivo.save(ruta)
 
 
 ## Todo lo de la pestaña Juego vuelve a los valores de siempre.
 static func restaurar_juego() -> void:
 	restaurar_animales()
-	for clave: String in NUMEROS:
+	for clave: String in NUMEROS_DE_JUEGO:
 		guardar_numero(clave, NUMEROS[clave]["defecto"])
 
 

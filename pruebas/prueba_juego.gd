@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _probar_camara_con_teclado()
 	await _probar_gorila_en_el_borde()
 	await _probar_ajustes_de_juego()
+	await _probar_calidad_grafica()
 	await _probar_corazon_con_vida_llena()
 	await _probar_morir_agachado()
 	await _probar_pausa()
@@ -564,6 +565,58 @@ func _probar_ajustes_de_juego() -> void:
 		"restaurar vuelve todo a los valores de siempre"
 	)
 	pantalla.queue_free()
+	await _cuadros(2)
+
+
+func _probar_calidad_grafica() -> void:
+	print("\n-- Calidad gráfica")
+	var medir := func(isla: Node3D) -> Dictionary:
+		var plantas := 0
+		for nodo in get_tree().get_nodes_in_group("plantas"):
+			plantas += (nodo as MultiMeshInstance3D).multimesh.instance_count
+		var objetos := isla.get_children().filter(func(h): return h is Recolectable or h is Animal)
+		return {
+			"plantas": plantas,
+			"objetos": objetos.map(func(o): return (o as Node3D).global_position.round()),
+			"escala": get_tree().root.scaling_3d_scale,
+			"linterna": (isla.get_node("Jugador/Linterna") as Light3D).shadow_enabled,
+		}
+	var isla := await _nueva_isla()
+	var alta: Dictionary = medir.call(isla)
+	_revisar(
+		is_equal_approx(alta["escala"], 0.67) and alta["linterna"],
+		"por defecto, calidad alta: escala 3D 0,67 y linterna con sombras"
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+	Ajustes.guardar_numero("calidad", 0)
+	isla = await _nueva_isla()
+	var baja: Dictionary = medir.call(isla)
+	_revisar(
+		is_equal_approx(baja["escala"], 0.5) and not baja["linterna"],
+		"en baja: escala 3D 0,5 y linterna sin sombras"
+	)
+	var fraccion: float = float(baja["plantas"]) / alta["plantas"]
+	_revisar(
+		fraccion > 0.45 and fraccion < 0.55,
+		"en baja se siembra la mitad de las plantas (%d de %d)" % [baja["plantas"], alta["plantas"]]
+	)
+	_revisar(baja["objetos"] == alta["objetos"], "los animales, las balas y los corazones quedan en el mismo lugar")
+
+	# Desde la pantalla de ajustes se aplica en el momento.
+	var pantalla := PantallaAjustes.new()
+	add_child(pantalla)
+	await _cuadros(2)
+	pantalla._guardar_calidad(Calidad.ALTA)
+	_revisar(
+		is_equal_approx(get_tree().root.scaling_3d_scale, 0.67)
+		and (isla.get_node("Jugador/Linterna") as Light3D).shadow_enabled,
+		"al elegir Alta en Ajustes, cambia en el momento"
+	)
+	_revisar(Ajustes.numero("calidad") == Calidad.ALTA, "y queda guardada")
+	pantalla.queue_free()
+	isla.queue_free()
 	await _cuadros(2)
 
 

@@ -38,6 +38,8 @@ const COLOR_ANACONDA := Color(0.62, 0.72, 0.42)
 ## achica a la mitad) y cada cuántos
 ## metros recorridos hace una "S" completa. El cuerpo copia ese camino.
 const ZIGZAG := 0.3
+## Más lejos que esto de la cámara, la serpiente no anima el cuerpo.
+const DISTANCIA_ANIMAR := 45.0
 const LARGO_ZIGZAG := 1.3
 ## Cada cuánto se anota un punto del camino de la cabeza (metros).
 const PASO_CAMINO := 0.03
@@ -211,8 +213,15 @@ func morir() -> void:
 
 
 func _process(_delta: float) -> void:
-	if especie == "serpiente" and not _muerto:
+	if especie == "serpiente" and not _muerto and _cerca_de_la_camara():
 		_reptar()
+
+
+## La serpiente mueve 98 huesos por código en cada cuadro: lejos de la cámara
+## no se nota y son diez (o hasta treinta) haciéndolo a la vez.
+func _cerca_de_la_camara() -> bool:
+	var camara := get_viewport().get_camera_3d()
+	return camara == null or camara.global_position.distance_to(global_position) < DISTANCIA_ANIMAR
 
 
 # --- Armado -------------------------------------------------------------------

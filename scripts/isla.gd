@@ -51,6 +51,12 @@ const ESPERA_REPONER_CORAZON := 15.0
 ## Ningún animal arranca más cerca que esto del punto de partida: ven al
 ## jugador a 13 m, y con uno a 10 m lo mataban parado antes de tocar una tecla.
 const DISTANCIA_INICIO_SEGURO := 20.0
+## Más lejos que esto de la cámara los árboles no se dibujan: la niebla ya los
+## tapa. (Sin tope se dibujaban los 668 siempre que entraran en cuadro.)
+const DISTANCIA_ARBOLES := 70.0
+## Lo que aparece al morir el gorila. Se cargan de fondo cuando empieza la
+## pelea: cargados en el momento, el juego se trababa justo al vencerlo.
+const MODELOS_DEL_FINAL := [Barco.MODELO, Cofre.MODELO]
 
 ## Plantas decorativas: cuántas, a qué distancia mínima del sendero y de qué tamaño.
 const PLANTAS := [
@@ -118,6 +124,8 @@ func _ready() -> void:
 	_crear_playa()
 	_crear_luciernagas()
 
+	_jugador.get_node("Linterna").add_to_group("linterna")
+	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
 	_jugador.limite_radio = LIMITE_JUGADOR
 	_jugador.murio.connect(_al_morir_jugador)
@@ -145,6 +153,8 @@ func _physics_process(delta: float) -> void:
 
 func _al_despertar_gorila() -> void:
 	_pelea_activa = true
+	for ruta: String in MODELOS_DEL_FINAL:
+		ResourceLoader.load_threaded_request(ruta)
 	Sonido.musica("gorila")
 	_hud.mostrar_gorila(true)
 	_hud.actualizar_gorila(_gorila.vida, _gorila.vida_max)
@@ -244,6 +254,7 @@ func _crear_ambiente() -> void:
 	ambiente.volumetric_fog_length = 40.0
 	var mundo := WorldEnvironment.new()
 	mundo.environment = ambiente
+	mundo.add_to_group("ambiente")
 	add_child(mundo)
 
 	var luna := DirectionalLight3D.new()
@@ -254,6 +265,7 @@ func _crear_ambiente() -> void:
 	# alrededor salen más nítidas (por defecto se reparten en 100 m).
 	luna.directional_shadow_max_distance = 45.0
 	luna.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
+	luna.add_to_group("luna")
 	add_child(luna)
 
 
@@ -566,7 +578,11 @@ func _crear_plantas() -> void:
 			var escala := _adornos.randf_range(datos["escala"].x, datos["escala"].y)
 			var base := Basis(Vector3.UP, _adornos.randf() * TAU).scaled(Vector3.ONE * escala)
 			lugares.append(Transform3D(base, punto))
-		Vegetacion.sembrar(plantas, datos["planta"], lugares, _adornos, datos["sombras"])
+		var calidad := Calidad.actual()
+		Vegetacion.sembrar(
+			plantas, datos["planta"], lugares, _adornos, datos["sombras"], calidad["plantas"],
+			calidad["distancia_plantas"]
+		)
 
 
 func _lugar_libre_para_planta(punto: Vector3, lejos_sendero: float) -> bool:
@@ -620,6 +636,10 @@ func _arbol(punto: Vector3) -> StaticBody3D:
 	modelo.mesh = malla
 	modelo.scale = Vector3.ONE * escala
 	modelo.rotation.y = _adornos.randf() * TAU
+	modelo.visibility_range_end = DISTANCIA_ARBOLES
+	modelo.add_to_group("arboles")
+	modelo.visibility_range_end_margin = 6.0
+	modelo.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	tronco.add_child(modelo)
 
 	var ancho := maxf(malla.get_aabb().size.x, malla.get_aabb().size.z) * escala

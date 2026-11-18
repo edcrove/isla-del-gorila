@@ -91,16 +91,22 @@ const DISTANCIA_MAXIMA := 55.0
 
 
 ## Siembra la planta en los lugares dados. Cada lugar usa una versión al azar.
+## Con "fraccion" menor que 1 saltea lugares en forma pareja (calidad gráfica
+## más baja), gastando el mismo azar: lo que se arma después no cambia de lugar.
 static func sembrar(
 	padre: Node3D, planta: String, lugares: Array[Transform3D], azar: RandomNumberGenerator,
-	sombras := false
+	sombras := false, fraccion := 1.0, distancia := DISTANCIA_MAXIMA
 ) -> void:
 	var lista := versiones(planta)
 	var por_version := []
 	for i in lista.size():
 		por_version.append({})
-	for lugar in lugares:
-		var celdas: Dictionary = por_version[azar.randi() % lista.size()]
+	for n in lugares.size():
+		var lugar := lugares[n]
+		var version := azar.randi() % lista.size()
+		if floori((n + 1) * fraccion) == floori(n * fraccion):
+			continue
+		var celdas: Dictionary = por_version[version]
 		var celda := Vector2i(
 			floori(lugar.origin.x / LADO_CELDA), floori(lugar.origin.z / LADO_CELDA)
 		)
@@ -125,7 +131,8 @@ static func sembrar(
 				var instancia := MultiMeshInstance3D.new()
 				instancia.multimesh = multi
 				instancia.position = centro
-				instancia.visibility_range_end = DISTANCIA_MAXIMA
+				instancia.visibility_range_end = distancia
+				instancia.add_to_group("plantas")
 				if not sombras:
 					instancia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				padre.add_child(instancia)

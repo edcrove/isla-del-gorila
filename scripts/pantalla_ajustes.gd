@@ -4,6 +4,7 @@ extends PanelContainer
 ## pausa. Cada cambio se guarda al instante (ver Ajustes).
 ## Pestaña Juego: animales por especie, cuántos atacan a la vez y corazones en
 ## el camino. Valen para la próxima partida: la isla se arma al empezar.
+## Pestaña Gráficos: calidad baja, media o alta (ver Calidad).
 
 signal cerrada
 
@@ -16,6 +17,7 @@ const NOMBRES_NUMEROS := {
 ## Un selector por especie y uno por cada número de Ajustes.NUMEROS.
 var _animales := {}
 var _numeros := {}
+var _calidad: OptionButton
 var _pestanas: TabContainer
 var _volver: Button
 
@@ -39,6 +41,7 @@ func _ready() -> void:
 	_pestanas.custom_minimum_size = Vector2(560, 0)
 	caja.add_child(_pestanas)
 	agregar_pestana("Juego", _armar_juego())
+	agregar_pestana("Gráficos", _armar_graficos())
 	_volver = Pantallas.boton("Volver", cerrar)
 	caja.add_child(_volver)
 
@@ -88,6 +91,38 @@ func _armar_juego() -> Control:
 	caja.add_child(nota)
 	caja.add_child(Pantallas.boton("Restaurar valores por defecto", _restaurar_juego))
 	return caja
+
+
+func _armar_graficos() -> Control:
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 14)
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 24)
+	caja.add_child(fila)
+	var etiqueta := Pantallas.texto("Calidad", 24)
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fila.add_child(etiqueta)
+	_calidad = OptionButton.new()
+	_calidad.add_theme_font_size_override("font_size", 24)
+	_calidad.get_popup().add_theme_font_size_override("font_size", 24)
+	_calidad.custom_minimum_size = Vector2(180, 0)
+	for nombre: String in Calidad.NOMBRES:
+		_calidad.add_item(nombre)
+	_calidad.selected = Calidad.nivel()
+	_calidad.item_selected.connect(_guardar_calidad)
+	fila.add_child(_calidad)
+	var nota := Pantallas.texto(
+		"Si el juego va a los saltos, probá Media o Baja:\nmenos resolución, menos sombras y menos plantas.\nLa cantidad de plantas cambia en la próxima partida.", 18
+	)
+	nota.modulate.a = 0.75
+	caja.add_child(nota)
+	return caja
+
+
+func _guardar_calidad(elegida: int) -> void:
+	Ajustes.guardar_numero("calidad", elegida)
+	Calidad.aplicar(get_tree())
 
 
 ## Un renglón "nombre: número" de la tabla; devuelve el selector.
