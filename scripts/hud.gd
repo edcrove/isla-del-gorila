@@ -330,7 +330,9 @@ func _armar_panel() -> void:
 	_aguante.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fila_arma.add_child(_aguante)
 	panel.add_child(fila_arma)
-	_oro = _etiqueta_fina(18, "¡Tenés el oro! Subí al barco")
+	# Solo el estado: qué hacer con el oro lo dice el aviso de abajo (antes
+	# salían los dos carteles a la vez con casi el mismo texto).
+	_oro = _etiqueta_fina(18, "Llevás el oro")
 	_oro.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	_oro.visible = false
 	panel.add_child(_oro)
