@@ -239,13 +239,15 @@ static func luces_de_estudio(donde: Node) -> void:
 static func luces_de_juego(camara: Camera3D) -> void:
 	var relleno := DirectionalLight3D.new()
 	relleno.light_color = Color(0.85, 0.88, 0.95)
-	relleno.light_energy = 0.4
+	relleno.light_energy = 0.3
 	relleno.light_cull_mask = CAPA_VISUAL
 	relleno.rotation_degrees = Vector3(-10.0, 25.0, 0.0)
 	camara.add_child(relleno)
 	var contraluz := DirectionalLight3D.new()
-	contraluz.light_color = Color(0.65, 0.75, 1.0)
-	contraluz.light_energy = 1.1
+	# Cálido, como en las imágenes de referencia: recorta la silueta contra la
+	# selva azulada. (Era azul, del color de la luna, y se perdía.)
+	contraluz.light_color = Color(1.0, 0.8, 0.58)
+	contraluz.light_energy = 1.0
 	contraluz.light_cull_mask = CAPA_VISUAL
 	contraluz.rotation_degrees = Vector3(-35.0, 165.0, 0.0)
 	camara.add_child(contraluz)

@@ -7,6 +7,8 @@ uniform vec3 color_orilla : source_color = vec3(0.03, 0.12, 0.13);
 uniform float radio_isla = 70.0;
 uniform float ancho_orilla = 6.0;
 uniform bool es_rio = false;
+uniform vec3 color_destello : source_color = vec3(0.14, 0.22, 0.36);
+uniform float umbral_destello = 0.22;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ruido_relieve : hint_normal, filter_linear_mipmap, repeat_enable;
 
@@ -40,4 +42,11 @@ void fragment() {
 	ALBEDO = color;
 	ROUGHNESS = mix(0.08, 0.6, espuma);
 	SPECULAR = 0.6;
+	// Destellos de luna que se mueven con el agua: sin cielo que reflejar, el
+	// río era una franja negra pareja.
+	// Alargados a lo ancho y de borde suave. (Redondos y de borde duro
+	// parecían un estampado de manchas.)
+	vec2 q = p * vec2(0.35, 1.3);
+	float destello = texture(ruido, q + t * vec2(0.08, 0.03)).r * texture(ruido, q * 0.7 - t * vec2(0.05, 0.06)).r;
+	EMISSION = color_destello * smoothstep(umbral_destello, umbral_destello + 0.3, destello);
 }

@@ -99,6 +99,7 @@ var _luciernagas: CPUParticles3D
 var _rio: Rio
 var _ruinas: Ruinas
 var _camino_ruinas: Array[Vector3] = []
+var _material_suelo: ShaderMaterial
 
 @onready var _jugador: Jugador = $Jugador
 @onready var _camara: CamaraSeguimiento = $Camara
@@ -123,8 +124,10 @@ func _ready() -> void:
 	_crear_selva()
 	_crear_playa()
 	_crear_luciernagas()
+	_crear_bancos_de_niebla()
 
 	_jugador.get_node("Linterna").add_to_group("linterna")
+	_crear_piedras_del_sendero()
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
 	_jugador.limite_radio = LIMITE_JUGADOR
@@ -238,19 +241,30 @@ func _terminar_partida(gano: bool) -> void:
 func _crear_ambiente() -> void:
 	var ambiente := Environment.new()
 	ambiente.background_mode = Environment.BG_COLOR
-	ambiente.background_color = Color(0.02, 0.03, 0.04)
+	ambiente.background_color = Color(0.01, 0.02, 0.04)
 	ambiente.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	ambiente.ambient_light_color = Color(0.25, 0.35, 0.3)
-	ambiente.ambient_light_energy = 0.45
+	# Luz de fondo baja y azulada, y la luna más fuerte: más contraste entre
+	# lo que la luna alumbra y las sombras. (Con el fondo en 0,45 y la luna en
+	# 0,35 todo quedaba parejo, como con un velo gris verdoso.)
+	ambiente.ambient_light_color = Color(0.2, 0.3, 0.4)
+	# (Con 0,24 los negros se empastaban y se perdían el camino y los animales.)
+	ambiente.ambient_light_energy = 0.33
+	ambiente.tonemap_exposure = 1.15
 	ambiente.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	ambiente.adjustment_enabled = true
+	ambiente.adjustment_contrast = 1.06
+	ambiente.adjustment_saturation = 0.92
 	ambiente.glow_enabled = true
 	ambiente.fog_enabled = true
-	ambiente.fog_light_color = Color(0.08, 0.12, 0.1)
-	ambiente.fog_density = 0.022
-	# Niebla volumétrica: las antorchas y la luna "se ven" en el aire.
+	# Azul oscuro: más clara o más gris lavaba el fondo con un velo lechoso.
+	ambiente.fog_light_color = Color(0.025, 0.045, 0.085)
+	ambiente.fog_density = 0.02
+	# Niebla volumétrica: las antorchas y la luna "se ven" en el aire. Fina en
+	# general; los bancos de niebla del sendero y del río la espesan por zonas.
 	ambiente.volumetric_fog_enabled = true
-	ambiente.volumetric_fog_density = 0.012
-	ambiente.volumetric_fog_albedo = Color(0.5, 0.6, 0.55)
+	ambiente.volumetric_fog_density = 0.009
+	ambiente.volumetric_fog_albedo = Color(0.25, 0.35, 0.6)
+	ambiente.volumetric_fog_anisotropy = 0.55
 	ambiente.volumetric_fog_length = 40.0
 	var mundo := WorldEnvironment.new()
 	mundo.environment = ambiente
@@ -258,13 +272,16 @@ func _crear_ambiente() -> void:
 	add_child(mundo)
 
 	var luna := DirectionalLight3D.new()
-	luna.light_color = Color(0.6, 0.7, 0.9)
-	luna.light_energy = 0.35
+	luna.light_color = Color(0.55, 0.68, 1.0)
+	luna.light_energy = 0.7
+	luna.light_volumetric_fog_energy = 0.5
 	luna.shadow_enabled = true
 	# La cámara sigue de cerca al jugador: con menos distancia, las sombras de
 	# alrededor salen más nítidas (por defecto se reparten en 100 m).
 	luna.directional_shadow_max_distance = 45.0
-	luna.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
+	# Más de costado que antes (-55): sombras más largas, que separan la
+	# vegetación del camino.
+	luna.rotation_degrees = Vector3(-42.0, 35.0, 0.0)
 	luna.add_to_group("luna")
 	add_child(luna)
 
@@ -283,10 +300,12 @@ func _crear_suelo() -> void:
 	arena.material_override = Fabrica.material_textura("arena", 0.5, Color(1.0, 0.9, 0.72))
 	suelo.add_child(arena)
 	add_child(suelo)
-	# Selva (hojarasca) sobre la arena.
-	var selva := _disco(RADIO_SELVA, 0.02, Color.WHITE, 0.0)
-	selva.material_override = Fabrica.material_textura("hojarasca", 0.3, Color(0.75, 0.8, 0.7))
-	add_child(selva)
+	# Encima, una sola tapa con hojarasca, barro y arena mezclados por el
+	# shader (ver shaders/suelo.gdshader).
+	var tapa := _disco(RADIO_ISLA - 0.05, 0.02, Color.WHITE, 0.0)
+	_material_suelo = _armar_material_suelo()
+	tapa.material_override = _material_suelo
+	add_child(tapa)
 	var agua := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE * RADIO_ISLA * 8.0
@@ -294,6 +313,27 @@ func _crear_suelo() -> void:
 	agua.position.y = -0.3
 	agua.material_override = _material_agua(false)
 	add_child(agua)
+
+
+func _armar_material_suelo() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/suelo.gdshader")
+	for nombre: String in ["hojarasca", "barro", "arena"]:
+		var ruta: String = Fabrica.TEXTURAS[nombre]
+		mat.set_shader_parameter(nombre + "_color", load(ruta % Fabrica.NOMBRE_COLOR.get(nombre, "diff")))
+		mat.set_shader_parameter(nombre + "_relieve", load(ruta % "nor_gl"))
+		mat.set_shader_parameter(nombre + "_rugosidad", load(ruta % "rough"))
+	# Más oscuro que las texturas: es de noche y el barro está mojado.
+	mat.set_shader_parameter("tinte_hojarasca", Color(0.66, 0.7, 0.55))
+	mat.set_shader_parameter("tinte_barro", Color(0.42, 0.38, 0.36))
+	mat.set_shader_parameter("sendero_z_inicio", INICIO.z)
+	mat.set_shader_parameter("sendero_z_fin", FIN_SENDERO_Z)
+	mat.set_shader_parameter("sendero_ancho", ANCHO_SENDERO)
+	mat.set_shader_parameter("ruinas_ancho", ANCHO_CAMINO_RUINAS)
+	mat.set_shader_parameter("claro_centro", Vector2(CENTRO_ZONA_GORILA.x, CENTRO_ZONA_GORILA.z))
+	mat.set_shader_parameter("claro_radio", RADIO_ZONA_GORILA + 1.0)
+	mat.set_shader_parameter("radio_selva", RADIO_SELVA)
+	return mat
 
 
 func _material_agua(es_rio: bool) -> ShaderMaterial:
@@ -313,6 +353,9 @@ func _material_agua(es_rio: bool) -> ShaderMaterial:
 	mat.set_shader_parameter("ruido", textura)
 	mat.set_shader_parameter("ruido_relieve", relieve)
 	mat.set_shader_parameter("es_rio", es_rio)
+	if es_rio:
+		# Más azul y más claro que el mar de fondo, para que se lea como agua.
+		mat.set_shader_parameter("color_hondo", Color(0.03, 0.09, 0.17))
 	return mat
 
 
@@ -321,21 +364,10 @@ func _crear_sendero() -> void:
 	while z >= FIN_SENDERO_Z:
 		_sendero.append(Vector3(_x_sendero(z), 0.0, z))
 		z -= 2.0
-	var barro := Fabrica.material_textura("barro", 0.35)
-	for i in _sendero.size() - 1:
-		_tramo_de_camino(_sendero[i], _sendero[i + 1], ANCHO_SENDERO, barro)
 
 
 func _x_sendero(z: float) -> float:
 	return 9.0 * sin((INICIO.z - z) * 0.06)
-
-
-func _tramo_de_camino(a: Vector3, b: Vector3, ancho: float, material: Material) -> void:
-	var tramo := Fabrica.caja(Vector3(ancho, 0.02, a.distance_to(b) + 0.6), Color.WHITE)
-	tramo.material_override = material
-	add_child(tramo)
-	tramo.global_position = (a + b) / 2.0 + Vector3.UP * 0.03
-	tramo.rotation.y = Fabrica.angulo_hacia(b - a)
 
 
 func _crear_rio() -> void:
@@ -362,7 +394,8 @@ func _crear_ruinas() -> void:
 	# Caminito desde el sendero hasta la entrada, con dos antorchas.
 	var entrada := POSICION_RUINAS + hacia_sendero * Ruinas.RADIO
 	_camino_ruinas = [junto_al_sendero, entrada]
-	_tramo_de_camino(junto_al_sendero, entrada, ANCHO_CAMINO_RUINAS, Fabrica.material_textura("barro", 0.35))
+	_material_suelo.set_shader_parameter("ruinas_desde", Vector2(junto_al_sendero.x, junto_al_sendero.z))
+	_material_suelo.set_shader_parameter("ruinas_hasta", Vector2(entrada.x, entrada.z))
 	var costado := Vector3(-hacia_sendero.z, 0.0, hacia_sendero.x) * 2.0
 	for lado in [-1.0, 1.0]:
 		add_child(_antorcha(entrada + costado * lado))
@@ -372,15 +405,21 @@ func _crear_ruinas() -> void:
 
 
 func _crear_zona_gorila() -> void:
-	var claro := _disco(RADIO_ZONA_GORILA + 1.0, 0.02, Color.WHITE, 0.04, CENTRO_ZONA_GORILA)
-	claro.material_override = Fabrica.material_textura("barro", 0.3, Color(0.8, 0.75, 0.7))
-	add_child(claro)
 	# Antorchas alrededor del claro: se ven de lejos y marcan a dónde ir.
 	for i in 10:
 		var angulo := TAU * i / 10.0
 		var punto := CENTRO_ZONA_GORILA + Vector3(cos(angulo), 0.0, sin(angulo)) * RADIO_ZONA_GORILA
 		add_child(_antorcha(punto))
 		_ocupados.append(punto)
+	# La luna entra de lleno en el claro: sin esto, con las antorchas solo en
+	# el borde, el centro quedaba negro y no se veían ni el gorila ni los cocos.
+	var claridad := OmniLight3D.new()
+	claridad.light_color = Color(0.5, 0.65, 1.0)
+	claridad.light_energy = 3.2
+	claridad.omni_range = RADIO_ZONA_GORILA + 8.0
+	claridad.omni_attenuation = 0.6
+	claridad.position = CENTRO_ZONA_GORILA + Vector3.UP * 14.0
+	add_child(claridad)
 	_gorila = Gorila.new()
 	_gorila.objetivo = _jugador
 	_gorila.centro_zona = CENTRO_ZONA_GORILA
@@ -740,6 +779,51 @@ func _prop(ruta: String, largo: float) -> Node3D:
 
 
 ## Luciérnagas que acompañan al jugador (las partículas quedan en el mundo).
+## Piedras con musgo en los bordes del sendero: rompen la línea del camino y
+## le dan relieve al suelo. Con su propio azar, para no mover lo demás.
+func _crear_piedras_del_sendero() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla + 4000
+	var lugares: Array[Transform3D] = []
+	for i in range(2, _sendero.size() - 1):
+		for lado: float in [-1.0, 1.0]:
+			if azar.randf() > 0.4:
+				continue
+			var punto := _sendero[i] + _perpendicular(i) * lado * azar.randf_range(1.5, 2.9)
+			punto += Vector3(azar.randf_range(-0.8, 0.8), 0.0, azar.randf_range(-0.8, 0.8))
+			if _rio.distancia(punto) < 0.8 or punto.distance_to(INICIO) < 2.0:
+				continue
+			var escala := azar.randf_range(0.18, 0.42)
+			var base := Basis(Vector3.UP, azar.randf() * TAU).scaled(Vector3.ONE * escala)
+			lugares.append(Transform3D(base, punto))
+	var calidad := Calidad.actual()
+	Vegetacion.sembrar(get_node("Plantas"), "rocas", lugares, azar, false, 1.0, calidad["distancia_plantas"])
+
+
+## Niebla baja en manchas, a los costados del sendero y sobre el río: se ve
+## en capas en vez de un velo parejo. Solo con la niebla volumétrica prendida.
+func _crear_bancos_de_niebla() -> void:
+	var material := FogMaterial.new()
+	# (Con densidad 0,09 y más claro era una nube blanca en el medio del sendero.)
+	material.density = 0.03
+	material.albedo = Color(0.2, 0.3, 0.5)
+	material.edge_fade = 0.5
+	material.height_falloff = 2.0
+	var lugares: Array[Vector3] = []
+	for i in range(4, _sendero.size(), 8):
+		var lado := 1.0 if (i / 8) % 2 == 0 else -1.0
+		lugares.append(_sendero[i] + _perpendicular(i) * lado * 7.0)
+	for x in [-45.0, -20.0, 20.0, 45.0]:
+		lugares.append(Vector3(x, 0.0, _rio.z_en(x)))
+	for lugar in lugares:
+		var banco := FogVolume.new()
+		banco.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+		banco.size = Vector3(18.0, 3.0, 18.0)
+		banco.material = material
+		banco.position = lugar + Vector3.UP * 0.9
+		add_child(banco)
+
+
 func _crear_luciernagas() -> void:
 	_luciernagas = CPUParticles3D.new()
 	_luciernagas.amount = 90
@@ -775,8 +859,9 @@ func _antorcha(punto: Vector3) -> Node3D:
 	antorcha.add_child(Fabrica.esfera(0.18, Color(1.0, 0.55, 0.15), Vector3.UP * 1.7, 6.0))
 	var luz := OmniLight3D.new()
 	luz.light_color = Color(1.0, 0.55, 0.2)
-	luz.light_energy = 2.0
-	luz.omni_range = 7.0
+	# Focos cálidos chicos: con más alcance teñían de rojo todo el claro.
+	luz.light_energy = 1.8
+	luz.omni_range = 5.5
 	luz.position = Vector3.UP * 1.9
 	antorcha.add_child(luz)
 	return antorcha

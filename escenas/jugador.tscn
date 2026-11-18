@@ -20,6 +20,6 @@ shape = SubResource("forma_cuerpo")
 [node name="Linterna" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
 light_color = Color(1, 0.92, 0.75, 1)
-light_energy = 1.5
+light_energy = 2.0
 shadow_enabled = true
-omni_range = 9.0
+omni_range = 12.0
