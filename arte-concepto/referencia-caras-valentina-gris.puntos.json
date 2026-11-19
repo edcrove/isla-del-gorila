@@ -1,0 +1,13 @@
+{
+  "_nota": "Puntos de la vista de frente de referencia-caras-valentina-gris.png, leídos a mano sobre una grilla de 10 px (precisión de unos 4 px). Coordenadas en el cuadro de 1024x1024 que sale de recortar la celda de frente (512x512 desde 0,0) y ampliarla al doble: ojos en y=340 aprox., mentón en y=593. 'izq' y 'der' son los de la imagen, no los del personaje.",
+  "ojo_izq_ext": [449, 340], "ojo_izq_int": [521, 349],
+  "ojo_der_int": [601, 348], "ojo_der_ext": [672, 339],
+  "parpado_sup_izq": [483, 331], "parpado_inf_izq": [485, 350],
+  "parpado_sup_der": [637, 331], "parpado_inf_der": [636, 350],
+  "ala_izq": [528, 433], "ala_der": [603, 433], "subnasal": [567, 448],
+  "comisura_izq": [507, 500], "comisura_der": [622, 499],
+  "labio_sup": [567, 476], "boca": [567, 498], "labio_inf": [567, 523],
+  "menton": [567, 593],
+  "oreja_izq_arriba": [360, 322], "oreja_izq_abajo": [393, 447],
+  "oreja_der_arriba": [720, 320], "oreja_der_abajo": [697, 445]
+}
