@@ -138,7 +138,11 @@ PERSONAJES = {
             # Ojos almendrados grandes y abiertos, apenas más separados, como en
             # el ROSTRO. (Con eye-scale 0.5 y el párpado caído la mirada quedaba
             # fija o chica y cerrada; con trans-out 0.45 y scale 0.6, de muñeca.)
-            "l-eye-scale-incr": 0.5, "r-eye-scale-incr": 0.5, "l-eye-trans-out": 0.387, "r-eye-trans-out": 0.387,
+            # (Fase 9: con scale 0.5 y sin párpado, en Godot se veía blanco
+            # alrededor de todo el iris, mirada fija; en el ROSTRO el párpado
+            # de arriba tapa el borde del iris.)
+            "l-eye-scale-incr": 0.4, "r-eye-scale-incr": 0.4, "l-eye-trans-out": 0.387, "r-eye-trans-out": 0.387,
+            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, "l-eye-height2-decr": 0.25, "r-eye-height2-decr": 0.25,
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
             "nose-point-width-decr": 0.2, "nose-trans-forward": 0.181, "nose-width1-decr": 0.15,
@@ -154,7 +158,9 @@ PERSONAJES = {
             # sobresalir. (Con 0.7/0.8 de volumen se veían hinchados.) Boca más
             # angosta: alineada por los ojos con el ROSTRO, las comisuras
             # quedaban afuera.
-            "mouth-upperlip-volume-incr": 0.1, "mouth-lowerlip-volume-incr": 0.5, "mouth-cupidsbow-incr": 0.8,
+            # (Fase 9: con el de abajo en 0.5, en Godot se veía en trompa al
+            # lado del ROSTRO.)
+            "mouth-upperlip-volume-incr": 0.1, "mouth-lowerlip-volume-incr": 0.3, "mouth-cupidsbow-incr": 0.8,
             "mouth-scale-horiz-decr": 0.283, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5, "mouth-trans-down": 0.016,
             # El mentón detrás del labio de abajo, como en el perfil de la vista
             # LADO, y la mandíbula no tan en punta de frente (chin-bones).
@@ -193,6 +199,10 @@ PERSONAJES = {
         "tierra": {"tierra": 1.0, "raspones": 12},
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
         "musculos_geometria": 2.5,
+        # Trapecio (metros en el pico, ver _trapecio): en la vista LADO de la
+        # referencia, la línea del cuello al hombro está ~3,5 cm más alta que
+        # la nuestra cerca del cuello, y el cuello se ve más corto y fuerte.
+        "trapecio": 0.012,
         # El pliegue de abajo de cada pecho en U, como en la referencia: el de
         # MakeHuman es una línea horizontal y bajo la musculosa el busto se veía
         # triangular. (metros que suben las esquinas, medio ancho del pecho)
@@ -222,7 +232,8 @@ PERSONAJES = {
         # busto mide unos 14 cm de medio ancho, y de perfil se veía una pieza
         # suelta debajo del busto.)
         "correas_mochila": ((0.1, 0.135), 0.34),
-        "suavizar_correas": 14,
+        # (Con 14, en la vuelta hacia la espalda quedaba una esquina marcada.)
+        "suavizar_correas": 30,
         # (Con 2 cm sobre el hombro la correa se veía suelta de 3/4.)
         "holgura_correas": (0.008, 0.013),
         # Cinta de 3 cm, como en la referencia (de 4 cm se doblaba sobre el busto).
@@ -1723,6 +1734,22 @@ def _relieve_muscular(Q, huesos, abdominales=1.0):
     return relieve, (t, phi, brazo), (t2, phi2, antebrazo)
 
 
+def _trapecio(Q, huesos):
+    """El trapecio de arriba (0 a 1): el bulto entre la base del cuello y el
+    hombro, arriba y algo hacia atrás, más alto cerca del cuello (a un tercio
+    del camino al hombro). MakeHuman no tiene un target para él: sin esto, del
+    cuello al hombro la línea caía recta y el cuello se veía largo y fino."""
+    x, y, z = Q[..., 0], Q[..., 1], Q[..., 2]
+    cuello, hombro = huesos["neck_01"][0], huesos["upperarm_l"][0]
+    s = np.clip((x - 0.035) / (hombro.x - 0.045), 0.0, 1.0)
+    a_lo_largo = s ** 0.7 * (1.0 - s) ** 1.3 / 0.274
+    # Solo la cara de arriba: por encima de la recta del cuello al hombro.
+    linea = cuello.z - 0.01 - (cuello.z - hombro.z) * s
+    arriba = np.clip((z - linea) / 0.03, 0.0, 1.0) * np.clip((cuello.z + 0.07 - z) / 0.04, 0.0, 1.0)
+    atras = np.exp(-((y - cuello.y - 0.015) / 0.05) ** 2)
+    return a_lo_largo * arriba * atras
+
+
 def _abdomen(Q, huesos):
     """Abdominales como en la referencia corporal: los dos rectos con la línea
     alba en el medio y tres intersecciones tendinosas (en el ombligo y arriba),
@@ -1870,6 +1897,9 @@ def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
     Q[:, 0] = np.abs(Q[:, 0])
     # (Los abdominales, apenas: si no se marcaban a través de la musculosa.)
     relieve = _relieve_muscular(Q, huesos, abdominales)[0] * fuerza
+    trapecio = PERSONAJES.get(cuerpo.name.lower(), {}).get("trapecio", 0.0)
+    if trapecio:
+        relieve = relieve + trapecio * _trapecio(Q, huesos)
     clave = cuerpo.shape_key_add(name="Ajuste.musculos", from_mix=False)
     for i in np.nonzero(np.abs(relieve) > 1e-5)[0]:
         clave.data[i].co += Vector(normales[i] * relieve[i])
@@ -4922,7 +4952,11 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         # correa (apoyada en las cajas de los bolsillos, sus bordes la
         # retorcían en pedazos).
         sobre_tela = telas[0].find_nearest(p)
-        if sobre_tela[0] is not None and sobre_tela[3] < distancia + 0.025:
+        # Debajo del ruedo, la piel: lo más cercano de la tela era el borde del
+        # ruedo, y en Valentina (musculosa corta) la vuelta hacia la mochila
+        # corría pegada al ruedo y bajaba de golpe 5 cm hasta la bolsa.
+        debajo_del_ruedo = sobre_tela[0] is not None and sobre_tela[0].z - p.z > 0.008 and distancia < sobre_tela[3]
+        if sobre_tela[0] is not None and sobre_tela[3] < distancia + 0.025 and not debajo_del_ruedo:
             lugar, normal = sobre_tela[0], sobre_tela[1]
         if normal.dot(p - lugar) < 0:
             normal = -normal
@@ -5032,7 +5066,10 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
         holgura_vuelta = PERSONAJES[cuerpo.name.lower()].get("holgura_vuelta", 0.004)
         for vuelta_apoyo in range(3):
             for i in range(2, len(camino) - 1):
-                camino[i], normales[i] = apoyar(camino[i], holgura_vuelta if i < k_pecho else 0.004)
+                # En rampa a lo largo de 8 cm después de la vuelta (de golpe, la
+                # musculosa asomaba por la correa en la esquina).
+                t = min(max((i - k_pecho) / 8.0, 0.0), 1.0)
+                camino[i], normales[i] = apoyar(camino[i], holgura_vuelta + (0.004 - holgura_vuelta) * t)
             if vuelta_apoyo < 2:
                 camino = camino[:3] + [(camino[i - 1] + camino[i] * 2 + camino[i + 1]) / 4 for i in range(3, len(camino) - 1)] + [camino[-1]]
         # Normales hacia afuera del torso: las que apuntan claro hacia adentro
