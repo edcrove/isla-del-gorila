@@ -492,21 +492,24 @@ PERSONAJES = {
             # (fase 9). (Con trans-down 0.45, angle-down 0.6 y height2-decr 0.6,
             # en Godot las cejas pesadas tapaban los ojos y se veía enojado. Con
             # height2-decr 0.75 medían 6 px de alto contra 9–10 en el ROSTRO.)
-            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.25, "eyebrows-angle-down": 0.3,
+            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.1, "eyebrows-angle-down": 0.1,
             "l-eye-height2-decr": 0.35, "r-eye-height2-decr": 0.35, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
             "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-eyefold-down": 0.8, "r-eye-eyefold-down": 0.8,
             "l-eye-height1-decr": 0.4, "r-eye-height1-decr": 0.4, "l-eye-height3-decr": 0.4, "r-eye-height3-decr": 0.4,
             # Nariz más corta y de punta ancha: del ojo a la punta medía 48 mm
             # contra 35–40 en el ROSTRO (con nose-scale-vert-incr 0.45).
             "nose-scale-vert-decr": 0.2, "nose-trans-up": 0.5, "nose-point-up": 0.3, "nose-greek-incr": 0.4,
-            "nose-scale-depth-incr": 0.38, "nose-hump-incr": 0.2, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
+            "nose-scale-depth-incr": 0.38, "nose-hump-incr": 0.2, "nose-trans-forward": 0.2,
+            # Fase 9: puente angosto y marcado como en el ROSTRO (con
+            # width1-decr 0.15 y sin los otros, de frente era ancha y plana).
+            "nose-width1-decr": 0.45, "nose-width2-decr": 0.35, "nose-scale-horiz-decr": 0.25,
             "l-cheek-bones-incr": 0.49, "r-cheek-bones-incr": 0.49, "l-cheek-volume-decr": 0.7, "r-cheek-volume-decr": 0.7,
             "l-cheek-inner-decr": 0.4, "r-cheek-inner-decr": 0.4,
             # Boca más arriba y atrás, con los labios finos y la boca derecha,
             # como en el ROSTRO. (Con lowerlip-decr 0.2 y angles-down 0.15, en
             # Godot el labio de abajo sobresalía en puchero y las comisuras
             # caían: cara de enojado. Con angles-down 0.3, puchero.)
-            "mouth-upperlip-volume-decr": 0.8, "mouth-lowerlip-volume-decr": 0.6, "mouth-scale-horiz-incr": 0.38,
+            "mouth-upperlip-volume-decr": 0.8, "mouth-lowerlip-volume-decr": 0.9, "mouth-scale-horiz-incr": 0.38,
             "mouth-trans-up": 0.41, "mouth-trans-backward": 0.3,
             "chin-height-incr": 0.52, "chin-jaw-drop-incr": 0.2,
         },
@@ -519,7 +522,13 @@ PERSONAJES = {
         # (Con (0.53, 0.54, 0.6), medida en la frente contra el ROSTRO, la cara
         # quedó gris y oscura: el atlas trae la cabeza más morena que el cuerpo
         # y los brazos seguían rosados. Por eso "igualar_piel".)
-        "bronceado": (0.68, 0.59, 0.52),
+        # (Con (0.68, 0.59, 0.52), igualado, cara y brazos naranjas como plástico:
+        # más marrón y menos saturado.)
+        "bronceado": (0.6, 0.545, 0.5),
+        # Fase 9: antebrazos y bíceps marcados, tono de sol y algo de tierra,
+        # como en la referencia (lisos, los brazos parecían de plástico).
+        "musculos_y_tono": {"musculos": 1.5, "sol": 0.8, "codos": 0.8},
+        "tierra": {"tierra": 0.7, "raspones": 8},
         # El cuerpo toma el tono de la cara (ver _igualar_piel).
         "igualar_piel": 1.0,
         # Surcos más suaves: con 1.0 la frente parecía rayada.
@@ -527,7 +536,7 @@ PERSONAJES = {
         # Apagados, casi tapados por el bigote (los de antes se veían anaranjados).
         # Fase 9: apenas más rosados que la piel (con (0.64, 0.53, 0.52), sobre la
         # piel más oscura, quedaban rosa salmón).
-        "labios": (0.5, 0.39, 0.35),
+        "labios": (0.42, 0.32, 0.29),
         "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
         "cejas": "eyebrows/eyebrow009/eyebrow009.mhclo",
@@ -589,7 +598,9 @@ PERSONAJES = {
         # mancha gris pareja que llegaba al pómulo.)
         # (Con (0.045, 0.034, 0.028) y fuerza 0.88, en Godot un bloque gris parejo:
         # castaña oscura y algo menos cubriente, así se ve la piel debajo.)
-        "barba": {"color": (0.065, 0.04, 0.026), "mejilla_rala": 0.75, "bajar_linea": 0.02, "fuerza": 0.78},
+        # La línea junto a la oreja sube hasta la patilla: con 2 cm más abajo quedaba
+        # una franja de piel clara entre la barba y el pelo.
+        "barba": {"color": (0.065, 0.04, 0.026), "mejilla_rala": 0.75, "bajar_linea": -0.012, "fuerza": 0.78},
         # Cejas tupidas pintadas debajo de las de MakeHuman (finas y claras).
         # (Con opacidad 0.85 y casi negras parecían de marcador.)
         "ceja_pintada": {"color": (0.13, 0.09, 0.065), "grosor": (0.0068, 0.0036), "opacidad": 0.6, "arco": 0.0},
@@ -608,12 +619,12 @@ PERSONAJES = {
                 # una mancha castaña lisa.)
                 # Fase 9: castaño oscuro, no negro, y menos volumen (con
                 # (0.1, 0.072, 0.055) y volumen 0.36 era un casco casi negro).
-                "clave_base": "short02", "color": (0.14, 0.1, 0.075), "cantidad": 520, "largo": (0.12, 0.21),
-                "ancho": 0.026, "volumen": 0.24, "ondas": 2.6, "peinado": "_peinado_nicolas", "pegado": 0.08,
+                "clave_base": "short02", "color": (0.16, 0.115, 0.082), "cantidad": 520, "largo": (0.12, 0.21),
+                "ancho": 0.026, "volumen": 0.15, "ondas": 2.6, "peinado": "_peinado_nicolas", "pegado": 0.08,
                 "amplitud": 0.028, "mechones": (1, 3, 5),
             },
             {
-                "clave_base": "short02", "color": (0.14, 0.1, 0.075), "cantidad": 14, "largo": (0.06, 0.1),
+                "clave_base": "short02", "color": (0.16, 0.115, 0.082), "cantidad": 14, "largo": (0.06, 0.1),
                 "ancho": 0.018, "volumen": 0.25, "ondas": 1.5, "peinado": "_peinado_flequillo",
                 "filtro": "_raices_flequillo", "nombre": "flequillo", "semilla": 5, "pegado": 0.025,
                 "amplitud": 0.01, "mechones": (5, 7),
@@ -634,7 +645,7 @@ PERSONAJES = {
             # Borcegos casi negros, con apenas el marrón del cuero, como en la
             # referencia (con (0.2, 0.125, 0.07) se veían marrón chocolate).
             "mindfront_shoes_biker_boots_male": (0.085, 0.066, 0.05),
-            "short02": (0.14, 0.1, 0.075),
+            "short02": (0.16, 0.115, 0.082),
         },
     },
 }
