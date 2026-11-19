@@ -706,3 +706,125 @@ def hoja_solape(carpeta, etiqueta, quien="nena", alto=330, franja=(0.25, 0.75),
     ruta = os.path.join(carpeta, f"solape_{quien}_{etiqueta}.png")
     escribir(columna(filas), ruta)
     return ruta
+
+
+## Forma en gris (medida con .medir/medir_forma.py): imágenes alineadas de
+## 1024x1024 con los ojos en y=340 y el mentón en y=590, el centro de la cara de
+## frente en x=565 y el frente del ojo de perfil en x=775, como la celda de
+## arte-concepto/referencia-caras-<quien>-gris.png ampliada al doble.
+ALINEADA = {"ojos": 340, "menton": 590, "centro_frente": 565, "ojo_perfil": 775}
+
+
+def _forma_reposo(quien):
+    """Posiciones del cuerpo en reposo, sin subdivisión ni diezmado ni máscaras,
+    y (z de los ojos, y del frente del ojo, distancia ojos-mentón)."""
+    cuerpo = bpy.data.objects[quien.capitalize()]
+    mods = [m for m in cuerpo.modifiers if m.type in ("SUBSURF", "DECIMATE", "MASK", "ARMATURE")]
+    estados = [m.show_viewport for m in mods]
+    for m in mods:
+        m.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    evaluado = cuerpo.evaluated_get(dg)
+    malla = evaluado.to_mesh()
+    P = np.array([(cuerpo.matrix_world @ v.co)[:] for v in malla.vertices])
+    evaluado.to_mesh_clear()
+    for m, s in zip(mods, estados):
+        m.show_viewport = s
+    ojo = bpy.data.objects[quien.capitalize() + ".high-poly"]
+    E = np.array([(ojo.matrix_world @ v.co)[:] for v in ojo.data.vertices])
+    oz, oy = E[:, 2].mean(), E[:, 1].min()
+    medio = P[(np.abs(P[:, 0]) < 0.004) & (P[:, 2] > oz - 0.16) & (P[:, 2] < oz) & (P[:, 1] < oy + 0.03)]
+    return P, E, oz, oy, oz - medio[:, 2].min()
+
+
+def puntos_forma(quien, etiqueta, carpeta):
+    """Los 21 puntos de referencia-caras-<quien>-gris.puntos.json, de la malla
+    proyectados al cuadro de frente alineado (ortográfico): ángulos y bordes de
+    los párpados (el anillo de piel pegado al globo del ojo), orejas (grupo
+    "ears"), comisuras (COMISURA y su espejo), labios (grupo "lips" en la línea
+    media), subnasal (lo más atrás entre la punta de la nariz y el labio) y alas
+    (lo más ancho de la nariz que queda por delante de la mejilla). Escribe
+    <carpeta>/puntos_<etiqueta>.json; "izq" y "der" son los de la imagen."""
+    import json
+    cuerpo = bpy.data.objects[quien.capitalize()]
+    P, E, oz, oy, d = _forma_reposo(quien)
+    a = ALINEADA
+    pxm = (a["menton"] - a["ojos"]) / d
+    cam_x = -(a["centro_frente"] - 512) / pxm
+    zc = oz - (512 - a["ojos"]) / pxm
+
+    def px(p):
+        return [round(512 + (p[0] - cam_x) * pxm, 1), round(512 - (p[2] - zc) * pxm, 1)]
+
+    def grupo(nombre):
+        i = cuerpo.vertex_groups[nombre].index
+        return np.array([any(g.group == i and g.weight > 0.5 for g in v.groups) for v in cuerpo.data.vertices])
+
+    B = P[grupo("body")]
+    out = {}
+    for lado, signo in (("izq", -1), ("der", 1)):
+        Eo = E[np.sign(E[:, 0]) == signo]
+        c = (Eo.max(0) + Eo.min(0)) / 2
+        r = (Eo.max(0) - Eo.min(0)).max() / 2
+        anillo = B[(np.linalg.norm(B - c, axis=1) < r + 0.0015) & (B[:, 1] < c[1] - 0.004)]
+        ext = anillo[np.argmax(np.abs(anillo[:, 0]))]
+        interno = anillo[np.argmin(np.abs(anillo[:, 0]))]
+        mx, mz = (ext[0] + interno[0]) / 2, (ext[2] + interno[2]) / 2
+        cen = anillo[np.abs(anillo[:, 0] - mx) < 0.0025]
+        sup, inf = cen[cen[:, 2] > mz], cen[cen[:, 2] <= mz]
+        out[f"ojo_{lado}_ext"], out[f"ojo_{lado}_int"] = px(ext), px(interno)
+        out[f"parpado_sup_{lado}"] = px(sup[np.argmin(sup[:, 2])] if len(sup) else cen[np.argmax(cen[:, 2])])
+        out[f"parpado_inf_{lado}"] = px(inf[np.argmax(inf[:, 2])] if len(inf) else cen[np.argmin(cen[:, 2])])
+        O = P[grupo("ears")]
+        O = O[np.sign(O[:, 0]) == signo]
+        out[f"oreja_{lado}_arriba"], out[f"oreja_{lado}_abajo"] = px(O[np.argmax(O[:, 2])]), px(O[np.argmin(O[:, 2])])
+        comisura = P[COMISURA] if np.sign(P[COMISURA][0]) == signo else P[COMISURA] * np.array([-1, 1, 1])
+        out[f"comisura_{lado}"] = px(comisura)
+    labios = P[grupo("lips")]
+    labios = labios[np.abs(labios[:, 0]) < 0.003]
+    z_sup, z_inf = labios[:, 2].max(), labios[:, 2].min()
+    medio = B[(np.abs(B[:, 0]) < 0.003) & (B[:, 2] < oz) & (B[:, 2] > z_sup)]
+    frente = []
+    for z in np.arange(z_sup, oz - 0.02, 0.0008):
+        f = medio[np.abs(medio[:, 2] - z) < 0.0006]
+        if len(f):
+            frente.append((z, f[:, 1].min()))
+    frente = np.array(frente)
+    z_punta = frente[np.argmin(frente[:, 1]), 0]
+    debajo = frente[frente[:, 0] < z_punta]
+    z_sub = debajo[np.argmax(debajo[:, 1]), 0]
+    menton = B[(np.abs(B[:, 0]) < 0.003) & (B[:, 1] < oy + 0.03) & (B[:, 2] < z_inf) & (B[:, 2] > oz - 0.16)][:, 2].min()
+    for nombre, z in (("subnasal", z_sub), ("labio_sup", z_sup), ("boca", P[COMISURA][2]), ("labio_inf", z_inf), ("menton", menton)):
+        out[nombre] = px((0, 0, z))
+    banda = B[np.abs(B[:, 2] - (z_sub + 0.004)) < 0.0025]
+    for lado, signo in (("izq", -1), ("der", 1)):
+        mitad = banda[np.sign(banda[:, 0]) == signo]
+        mejilla = mitad[np.abs(np.abs(mitad[:, 0]) - 0.028) < 0.002][:, 1].min()
+        nariz = mitad[(mitad[:, 1] < mejilla - 0.003) & (np.abs(mitad[:, 0]) < 0.028)]
+        out[f"ala_{lado}"] = px((signo * np.abs(nariz[:, 0]).max(), 0, z_sub + 0.004))
+    ruta = os.path.join(carpeta, f"puntos_{etiqueta}.json")
+    with open(ruta, "w") as archivo:
+        json.dump(out, archivo, indent=1)
+    return ruta
+
+
+def espalda_alineada(quien, etiqueta, carpeta, coronilla):
+    """Vista de espaldas ortográfica a la escala de las alineadas, con lo más
+    alto de la cabeza en la fila "coronilla" (la de la celda de espaldas de la
+    referencia gris). Usa el render tal como esté la escena (arcilla incluida)."""
+    escena = bpy.context.scene
+    camara = _estudio()
+    camara.data.type = "ORTHO"
+    camara.data.sensor_fit = "VERTICAL"
+    P, _, oz, _, d = _forma_reposo(quien)
+    pxm = (ALINEADA["menton"] - ALINEADA["ojos"]) / d
+    arriba = P[np.abs(P[:, 0]) < 0.08][:, 2].max()
+    escena.render.resolution_x = escena.render.resolution_y = 1024
+    camara.data.ortho_scale = 1024 / pxm
+    camara.location = Vector((0, 3, arriba - (512 - coronilla) / pxm))
+    camara.rotation_euler = Vector((0, -1, 0)).to_track_quat("-Z", "Y").to_euler()
+    ruta = os.path.join(carpeta, f"arcilla_{etiqueta}_espalda_alineada.png")
+    escena.render.filepath = ruta
+    bpy.ops.render.render(write_still=True)
+    return ruta
