@@ -1087,6 +1087,45 @@ SUBDIVIDIR = ("pants", "tank", "shirt", "boots", "gloves")
 ## bolsas de tela o cuero (sin, el bisel de dos segmentos se veía escalonado).
 ## (La lona de la mochila ya llega subdividida de _mochila.)
 REDONDEAR = ("bolsillos", "funda")
+## Triángulos: proporción que deja un Decimate (colapso) después de la
+## subdivisión, por trozo del nombre de la malla. Sobre una malla subdividida el
+## colapso saca sobre todo vértices de zonas planas: con estas proporciones los
+## renders de control se ven igual (fase 4, tarea 4.03; objetivo ~110.000 por
+## personaje). PERSONAJES[quien]["aligerar"] cambia o agrega entradas.
+## "cuerpo" se aplica solo debajo del cuello (grupo "aligerar"): cara, cabeza y
+## cuello quedan como están, y la proporción es sobre la malla entera.
+## (Con 0.5 en los ojalillos se veían hexágonos: quedan enteros, como el metal
+## de la mochila. Botas: sin subdivisión la correa de la hebilla se veía
+## inflada y la suela perdía el filo claro; con 0.4 o 0.25 la suela se aclaraba.)
+ALIGERAR = {
+    "cuerpo": 0.66, "boots": 0.5, "tank": 0.35, "gloves": 0.35,
+    "mochila_lona": 0.25, "bolsillos": 0.2, "funda": 0.25,
+}
+
+
+def _aligerar(esqueleto, cuerpo, mallas, proporciones):
+    """Agrega (una sola vez) el Decimate de ALIGERAR al final de cada malla."""
+    for o in mallas:
+        if o is cuerpo:
+            proporcion = proporciones.get("cuerpo")
+            if proporcion is not None and "aligerar" not in o.vertex_groups:
+                # Peso 1 hasta 9 cm debajo de la base del cuello y 0 desde 3 cm
+                # debajo: el cuello y la cabeza no se tocan.
+                cuello = (esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local).z
+                grupo = o.vertex_groups.new(name="aligerar")
+                for v in o.data.vertices:
+                    peso = min(max((cuello - 0.03 - (o.matrix_world @ v.co).z) / 0.06, 0.0), 1.0)
+                    if peso > 0:
+                        grupo.add([v.index], peso, "REPLACE")
+        else:
+            proporcion = next((p for k, p in proporciones.items() if k != "cuerpo" and k in o.name), None)
+        if proporcion is None or proporcion >= 1.0 or "Aligerar" in o.modifiers:
+            continue
+        diezmar = o.modifiers.new("Aligerar", "DECIMATE")
+        diezmar.ratio = proporcion
+        if o is cuerpo:
+            diezmar.vertex_group = "aligerar"
+            diezmar.use_symmetry = True
 
 
 def _subdividir(esqueleto):
@@ -1106,6 +1145,9 @@ def _subdividir(esqueleto):
             sub = o.modifiers.new("Redondear", "SUBSURF")
             sub.levels = sub.render_levels = 2
             o.modifiers.move(len(o.modifiers) - 1, 0)
+    quien = esqueleto.name.replace(".rig", "")
+    cuerpo = bpy.data.objects.get(quien)
+    _aligerar(esqueleto, cuerpo, mallas, {**ALIGERAR, **PERSONAJES.get(quien.lower(), {}).get("aligerar", {})})
     return mallas
 
 
