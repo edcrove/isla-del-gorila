@@ -499,7 +499,10 @@ PERSONAJES = {
         # oliva parda (medida (52, 44, 33) contra (91, 69, 51) del juego), 21 cm
         # de fondo en vez de 16 (de costado se veía una caja chata pegada a la
         # espalda), más panza abajo y cintas de 4 cm que se leen de lejos.
-        "mochila": {"fondo": 0.21, "panza": 1.8, "color_lona": (0.15, 0.105, 0.066), "ancho_cinta": 0.04},
+        # Cintas casi negras: con la lona más oscura, las grises de ella se
+        # perdían en la bolsa.
+        "mochila": {"fondo": 0.21, "panza": 1.8, "color_lona": (0.15, 0.105, 0.066), "ancho_cinta": 0.04,
+                    "color_cinta": (0.06, 0.055, 0.05)},
         # Hebilla de marco rectangular de 6,5 x 5 cm, como en la referencia.
         "hebilla_marco": (0.065, 0.05),
         # Cadena fina oscura con una medalla chica (la de antes, de bronce y
@@ -522,12 +525,16 @@ PERSONAJES = {
         # sobre la frente hacia su derecha, como en el recuadro ROSTRO.
         "pelo_tarjetas": [
             {
-                "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 650, "largo": (0.12, 0.21),
-                "ancho": 0.021, "volumen": 0.36, "ondas": 2.0, "peinado": "_peinado_nicolas", "pegado": 0.08,
-                "amplitud": 0.018,
+                # Castaño casi negro y en mechones ondulados que se separan, como
+                # en la referencia vista de espaldas. (Con (0.2, 0.15, 0.115), 650
+                # tarjetas finas de 2,1 cm y ondas de 1,8 cm, de espaldas se veía
+                # una mancha castaña lisa.)
+                "clave_base": "short02", "color": (0.1, 0.072, 0.055), "cantidad": 520, "largo": (0.12, 0.21),
+                "ancho": 0.026, "volumen": 0.36, "ondas": 2.6, "peinado": "_peinado_nicolas", "pegado": 0.08,
+                "amplitud": 0.028, "mechones": (1, 3, 5),
             },
             {
-                "clave_base": "short02", "color": (0.2, 0.15, 0.115), "cantidad": 14, "largo": (0.06, 0.1),
+                "clave_base": "short02", "color": (0.1, 0.072, 0.055), "cantidad": 14, "largo": (0.06, 0.1),
                 "ancho": 0.018, "volumen": 0.25, "ondas": 1.5, "peinado": "_peinado_flequillo",
                 "filtro": "_raices_flequillo", "nombre": "flequillo", "semilla": 5, "pegado": 0.025,
                 "amplitud": 0.01, "mechones": (5, 7),
@@ -548,7 +555,7 @@ PERSONAJES = {
             # Borcegos casi negros, con apenas el marrón del cuero, como en la
             # referencia (con (0.2, 0.125, 0.07) se veían marrón chocolate).
             "mindfront_shoes_biker_boots_male": (0.085, 0.066, 0.05),
-            "short02": (0.2, 0.15, 0.115),
+            "short02": (0.1, 0.072, 0.055),
         },
     },
 }
@@ -4053,7 +4060,10 @@ def _peinado_nicolas(raiz, centro):
         return Vector((lado * 0.4, 1.0, -0.35)), 0.6, 0.6, 1.0
     if raiz.y < centro.y + 0.02:  # costados
         return Vector((lado * 0.7, 0.35, -0.9)), 0.7, 2.0, 0.6
-    return Vector((lado * 0.35, 0.6, -1.0)), 0.8, 1.6, 0.75
+    # Atrás termina a media nuca, sobre el cuello de la camisa, como en la
+    # referencia. (Con largo 0.75 bajaba hasta los hombros: de espaldas
+    # parecía un mullet.)
+    return Vector((lado * 0.35, 0.6, -1.0)), 0.8, 1.6, 0.55
 
 
 def _raices_flequillo(raiz, centro):
@@ -4695,7 +4705,8 @@ def _mochila(cuerpo):
     centro = Vector((0.0, espalda + 0.012 + fondo * escala / 2, arriba - alto * escala / 2))
     lona = (_material_pbr("lona_mochila", tono=propia["color_lona"], como="lona_mochila_" + cuerpo.name.lower())
             if "color_lona" in propia else _material_pbr("lona_mochila", tono=COLOR_LONA))
-    cinta = _material_pbr("cinta_nylon", tono=COLOR_CINTA_MOCHILA, como="cinta_mochila")
+    cinta = (_material_pbr("cinta_nylon", tono=propia["color_cinta"], como="cinta_mochila_" + cuerpo.name.lower())
+             if "color_cinta" in propia else _material_pbr("cinta_nylon", tono=COLOR_CINTA_MOCHILA, como="cinta_mochila"))
     metal = _material_pbr("metal_gastado", metal=True)
     # Manchas suaves: en la foto de los dos la lona es pareja y lo que se ve
     # son pliegues (con más manchas parecía fieltro).
