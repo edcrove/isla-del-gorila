@@ -38,10 +38,20 @@ const PASO_CORRER := {"gorila": 3.0, "cocodrilo": 1.3}
 ## La serpiente real es finita: más gruesa (y de tono oliva) parece una
 ## anaconda, como en el arte de referencia. (Con 2,3 medía 5 cm de grosor y
 ## desde la cámara del juego se veía como una cinta.)
-const GROSOR_SERPIENTE := 3.6
-const COLOR_ANACONDA := Color(0.62, 0.72, 0.42)
-## Serpiente: zigzag de la cabeza (de lado a lado, en metros; el engrosado lo
-## achica a la mitad) y cada cuántos
+## En la imagen de referencia es una anaconda de unos 4 m, gruesa como un
+## brazo y de color oliva amarillento, que se distingue sobre el barro. (Con
+## 3,6 y el tinte (0,62; 0,72; 0,42) era una línea oscura que de noche no se veía.)
+const GROSOR_SERPIENTE := 5.0
+## Mayor que 1 a propósito: aclara la textura original, que es muy oscura.
+const COLOR_ANACONDA := Color(1.25, 1.4, 0.62)
+## Cuánto hay que subir el cuerpo para que, engrosado, la panza apoye en el
+## piso en vez de hundirse (metros).
+const PANZA := 0.05
+## Cuánto lleva levantada la cabeza al reptar (metros) y en cuántos huesos baja
+## hasta el piso.
+const CABEZA_LEVANTADA := 0.1
+const HUESOS_DEL_CUELLO := 14
+## Serpiente: zigzag de la cabeza (de lado a lado, en metros) y cada cuántos
 ## metros recorridos hace una "S" completa. El cuerpo copia ese camino.
 const ZIGZAG := 0.3
 ## Más lejos que esto de la cámara, la serpiente no anima el cuerpo.
@@ -120,7 +130,6 @@ func armar(nombre: String, largo: float) -> void:
 			# 22 cm en el aire. Se baja hasta que la panza toque el suelo.
 			_modelo.position.y -= _pivote.to_local(_hueso("head_1")).y - 0.03
 			_preparar_columna()
-			_pivote.scale = Vector3(GROSOR_SERPIENTE, GROSOR_SERPIENTE, 1.0)
 			_tenir(COLOR_ANACONDA)
 
 
@@ -379,6 +388,8 @@ func _reptar() -> void:
 	var amplitud := ZIGZAG * clampf(absf(_rapidez), 0.15, 1.0)
 	_pivote.position.x = sin(_fase) * amplitud
 	var a_esqueleto := _esqueleto.global_transform.affine_inverse()
+	# Metros del mundo, en unidades del esqueleto.
+	var metro := a_esqueleto.basis.get_scale().y
 	var cabeza := _esqueleto.global_transform * _reposo[0].origin
 	if _camino.is_empty():
 		for k in _columna.size():
@@ -391,8 +402,12 @@ func _reptar() -> void:
 	# Un solo recorrido del camino para todos los huesos (van de la cabeza a la cola).
 	var tramo_actual := 1
 	var recorrido := 0.0
-	var anterior := _reposo[0].origin
-	_esqueleto.set_bone_global_pose(_columna[0], _reposo[0])
+	var levantada := CABEZA_LEVANTADA * (2.2 if _preparando else 1.0)
+	var anterior := _reposo[0].origin + Vector3.UP * (PANZA + levantada) * metro
+	_esqueleto.set_bone_global_pose(
+		_columna[0],
+		Transform3D(_engrosar(_reposo[0].origin - _reposo[1].origin) * _reposo[0].basis, anterior)
+	)
 	for k in range(1, _columna.size()):
 		var distancia := _distancias[k]
 		while tramo_actual < camino.size() and recorrido + camino[tramo_actual].distance_to(camino[tramo_actual - 1]) < distancia:
@@ -408,18 +423,28 @@ func _reptar() -> void:
 			var ultimo := camino[camino.size() - 1]
 			var direccion := (ultimo - camino[maxi(camino.size() - 2, 0)]).normalized()
 			punto = ultimo + direccion * (distancia - recorrido)
-		# Preparándose, levanta la parte de adelante.
-		if _preparando and k < 16:
-			punto.y += 0.05 * (1.0 - k / 16.0)
+		# Lleva la cabeza un poco levantada, y más cuando se prepara para morder.
+		punto.y += PANZA * metro
+		if k < HUESOS_DEL_CUELLO:
+			punto.y += levantada * metro * pow(1.0 - float(k) / HUESOS_DEL_CUELLO, 2.0)
 		var base := _reposo[k].basis
 		var hacia := anterior - punto
 		if hacia.length() > 0.0001:
 			# Giro de la dirección inicial del hueso a la nueva, con "arriba" de
 			# referencia (el giro más corto se da vuelta si casi se oponen).
 			var reposo_hacia := _reposo[k - 1].origin - _reposo[k].origin
-			base = _marco(hacia) * _marco(reposo_hacia).inverse() * base
+			base = _engrosar(hacia) * _marco(hacia) * _marco(reposo_hacia).inverse() * base
 		_esqueleto.set_bone_global_pose(_columna[k], Transform3D(base, punto))
 		anterior = punto
+
+
+## Agranda lo que rodea a cada hueso, parejo en todas las direcciones. A lo
+## largo no se nota: los huesos están cada 3 cm y lo que uno estira lo
+## compensa el vecino. (Escalando el modelo entero de costado, en las curvas el
+## cuerpo se aplastaba como una cinta; escalando cada hueso solo de costado,
+## Godot no puede descomponer la pose y la malla explotaba.)
+func _engrosar(_a_lo_largo: Vector3) -> Basis:
+	return Basis.IDENTITY.scaled(Vector3.ONE * GROSOR_SERPIENTE)
 
 
 ## Base que mira hacia "adelante" (en el plano del piso) con el "arriba"

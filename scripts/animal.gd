@@ -22,7 +22,7 @@ const ESPECIES := {
 		"rango_ataque": 1.4,
 		"tiempo_preparacion": 0.4,
 		"tamano": Vector3(0.35, 0.3, 1.5),
-		"largo_modelo": 2.4,
+		"largo_modelo": 3.4,
 		"giro": 6.0,
 	},
 	"pantera":
