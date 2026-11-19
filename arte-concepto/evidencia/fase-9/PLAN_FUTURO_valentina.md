@@ -8,6 +8,8 @@ queda comentado ahí como "(Con X se veía Y)".
 
 `arte-concepto/referencia-caras-valentina.png` (2026-11-19, generada con codex a partir de la hoja original): frente, tres cuartos y perfil de los dos lados, y de espaldas, con luz pareja. La hoja original solo trae la cara en tres cuartos; el frente, el perfil y la espalda de esta hoja son una interpretación. Dos diferencias con la original: la vista de frente tiene la cara más angosta que la de tres cuartos, y los ojos salieron avellana en lugar de gris azulado. En esos dos puntos manda la hoja original.
 
+Para la forma hay una versión en gris, sin pelo: `arte-concepto/referencia-caras-valentina-gris.png` (2026-11-19, codex a partir de la hoja de color). El cráneo, la nuca y lo que tapaba el pelo son una interpretación. La forma se ajusta y se valida primero contra esta hoja, sin texturas; las texturas vuelven después.
+
 ## Lo que ya cambió
 
 - Ojos más chicos, almendrados y con el párpado pesado; ojos gris azulado.
