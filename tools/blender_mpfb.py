@@ -43,7 +43,8 @@ PERSONAJES = {
         "macro": {
             "gender": 0.0, "age": 0.5, "muscle": 0.85, "weight": 0.44, "proportions": 0.45,
             # (Con cupsize 0.75 el busto quedaba chico al lado de DETALLE SUPERIOR.)
-            "height": 0.583, "cupsize": 1.0, "firmness": 1.0,
+            # (Fase 9: con la cabeza en 1.0 y el cuello más corto medía 170,4 con 0.583.)
+            "height": 0.601, "cupsize": 1.0, "firmness": 1.0,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
         # Busto–cintura–cadera 100–66–104: la cintura medida en la hoja (0,14 de
@@ -68,7 +69,8 @@ PERSONAJES = {
             # (Con upperarm-circ-decr 0.269 y upperarm-fat-decr 1.0, el brazo
             # caía de 38 a 26 cm de contorno entre el bíceps y el codo: se veía
             # una parte finita, antinatural. Con 0.1 y 0.6 queda en 33-30.)
-            "measure-shoulder-dist-decr": 0.082, "measure-upperarm-circ-decr": 0.1,
+            # (Fase 9: sin achicar los hombros, measure-shoulder-dist-decr 0.082 los dejaba angostos.)
+            "measure-upperarm-circ-decr": 0.1,
             "measure-thigh-circ-decr": 0.644, "measure-calf-circ-decr": 0.525,
             "measure-upperleg-height-incr": 0.055,
             # Volumen arriba: busto alto y lleno como en la referencia (con 0.4
@@ -95,9 +97,12 @@ PERSONAJES = {
             # el deltoides se plegaba en un escalón, como una hombrera.)
             # (Con 0.5, más los músculos de la geometría, los deltoides abrían los
             # hombros un 20 % más que en la referencia: espalda de fisicoculturista.)
-            "l-upperarm-shoulder-muscle-incr": 0.15, "r-upperarm-shoulder-muscle-incr": 0.15,
+            # (Fase 9: con 0.15 los hombros se veían angostos y poco marcados.)
+            "l-upperarm-shoulder-muscle-incr": 0.35, "r-upperarm-shoulder-muscle-incr": 0.35,
             # Cuello largo y fino, como en la referencia.
-            "measure-neck-height-incr": 0.5, "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.3,
+            # (Fase 9: con height 0.5 y los dos decr en 0.3, en el juego el cuello
+            # se veía largo y fino al lado de la referencia.)
+            "measure-neck-height-incr": 0.2, "neck-scale-horiz-decr": 0.05, "measure-neck-circ-decr": 0.05,
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
             # gruesos que en la referencia (vista ESPALDA). (Con scale-horiz-decr
             # 0.25, brazo 26,5 y depth-decr 0.15 se pasaron: se veían flacos.)
@@ -137,7 +142,9 @@ PERSONAJES = {
             # Cejas bajas y casi rectas, sin fruncir. (Con eyebrows-angle-up la
             # expresión era de preocupación; con angle-down 0.3, trans-down 0.6
             # y trans-forward 0.3, pesadas y enojadas.)
-            "eyebrows-trans-down": 0.45, "eyebrows-angle-down": 0.15,
+            # (Fase 9: con trans-down 0.45 y angle-down 0.15, junto al párpado
+            # más pesado, se veía enojada.)
+            "eyebrows-trans-down": 0.25, "eyebrows-angle-up": 0.1,
             # Ojos almendrados grandes y abiertos, apenas más separados, como en
             # el ROSTRO. (Con eye-scale 0.5 y el párpado caído la mirada quedaba
             # fija o chica y cerrada; con trans-out 0.45 y scale 0.6, de muñeca.)
@@ -209,7 +216,8 @@ PERSONAJES = {
         # Trapecio (metros en el pico, ver _trapecio): en la vista LADO de la
         # referencia, la línea del cuello al hombro está ~3,5 cm más alta que
         # la nuestra cerca del cuello, y el cuello se ve más corto y fuerte.
-        "trapecio": 0.012,
+        # (Con 0.012 no se notaba en el juego.)
+        "trapecio": 0.02,
         # El pliegue de abajo de cada pecho en U, como en la referencia: el de
         # MakeHuman es una línea horizontal y bajo la musculosa el busto se veía
         # triangular. (metros que suben las esquinas, medio ancho del pecho)
@@ -260,14 +268,14 @@ PERSONAJES = {
         # ("arco" va en metros: con 0.1 la ceja se estiraba hasta el nacimiento
         # del pelo, dos líneas finas cruzando la frente.) Más ancha abajo y
         # sin arco: con grosor (0.0052, 0.0019) quedaba fina y en V.
-        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0055, 0.0032), "opacidad": 0.74, "arco": 0.0},
+        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0042, 0.0024), "opacidad": 0.74, "arco": 0.0},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
         # oscuro: el cobrizo de antes era mucho más rojo que el del recuadro ROSTRO).
         "pelo_tarjetas": [
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 40, "largo": (0.14, 0.24),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 70, "largo": (0.14, 0.24),
                 "ancho": 0.022, "volumen": 0.15, "ondas": 2.5, "peinado": "_peinado_mechones",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
                 # Mechones medianos y ondulados hasta la mandíbula: con los más
@@ -277,7 +285,7 @@ PERSONAJES = {
             {
                 # Mechones que se escapan de la raya y caen hacia los costados
                 # sobre las sienes, como en el recuadro ROSTRO.
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 14, "largo": (0.13, 0.2),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 24, "largo": (0.13, 0.2),
                 "ancho": 0.02, "volumen": 0.2, "ondas": 2.0, "peinado": "_peinado_cortina",
                 "filtro": "_raices_raya", "nombre": "flequillo", "semilla": 7, "pegado": 0.03,
                 "amplitud": 0.022, "mechones": (1, 3, 5),
@@ -308,7 +316,9 @@ PERSONAJES = {
         "borde_suave": 0.025,
         # La piel bajo el pelo, del color del pelo (color, fuerza): entre las
         # tarjetas se veía el cráneo claro y la frente parecía altísima.
-        "cuero_cabelludo": ((0.12, 0.075, 0.05), 0.9, 4, 3),
+        # (Con los mechones, crecer 3 y fuerza 0.9 bajaba a la frente y la sien:
+        # una máscara gris oscura.)
+        "cuero_cabelludo": ((0.12, 0.075, 0.05), 0.85, 3, 0),
         # La cola, abierta en mechones ondulados que caen hasta los omóplatos.
         "cola_de_caballo": {
             "color": (0.17, 0.105, 0.065), "cantidad": 130, "largo": (0.24, 0.33), "ancho": 0.03,
@@ -743,7 +753,10 @@ def crear(quien):
     if "borde_suave" in datos:
         _borde_suave(bpy.data.objects[cuerpo.name + "." + os.path.splitext(os.path.basename(datos["pelo"]))[0]], cuerpo, datos["borde_suave"])
     if "cuero_cabelludo" in datos:
-        pelos = [bpy.data.objects[cuerpo.name + "." + t["nombre"]] for t in datos.get("pelo_tarjetas", []) if cuerpo.name + "." + t["nombre"] in bpy.data.objects]
+        # Solo el pelo pegado al cráneo: con los mechones y el flequillo, que
+        # cuelgan delante de la cara, se pintaba una máscara oscura en la frente
+        # y la mejilla.
+        pelos = [bpy.data.objects[cuerpo.name + "." + t["nombre"]] for t in datos.get("pelo_tarjetas", []) if t.get("pegado", 0) >= 0.1 and cuerpo.name + "." + t["nombre"] in bpy.data.objects]
         _cuero_cabelludo(cuerpo, pelos, *datos["cuero_cabelludo"])
     # Al final: la oclusión de la ropa cuenta los accesorios y el pelo. (Antes
     # iba _barro_y_polvo: un polvo claro parejo que dejaba el cargo amarillento.)
