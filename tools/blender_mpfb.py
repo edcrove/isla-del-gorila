@@ -442,10 +442,12 @@ PERSONAJES = {
             # búsquedas en paralelo (forma y rasgos): 14,6 -> 3,0 mm.
             "head-rectangular": 0.5, "head-oval": 0.3, "head-scale-vert-incr": 0.2,
             "forehead-nubian-incr": 0.3,
-            # Ceño marcado; ojos entrecerrados pero no rendijas (con
-            # height2-decr 0.75 medían 6 px de alto contra 9–10 en el ROSTRO).
-            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.45, "eyebrows-angle-down": 0.6,
-            "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
+            # Ceño apenas marcado y mirada abierta, como en el recuadro ROSTRO
+            # (fase 9). (Con trans-down 0.45, angle-down 0.6 y height2-decr 0.6,
+            # en Godot las cejas pesadas tapaban los ojos y se veía enojado. Con
+            # height2-decr 0.75 medían 6 px de alto contra 9–10 en el ROSTRO.)
+            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.25, "eyebrows-angle-down": 0.3,
+            "l-eye-height2-decr": 0.35, "r-eye-height2-decr": 0.35, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
             "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-eyefold-down": 0.8, "r-eye-eyefold-down": 0.8,
             "l-eye-height1-decr": 0.4, "r-eye-height1-decr": 0.4, "l-eye-height3-decr": 0.4, "r-eye-height3-decr": 0.4,
             # Nariz más corta y de punta ancha: del ojo a la punta medía 48 mm
@@ -454,15 +456,20 @@ PERSONAJES = {
             "nose-scale-depth-incr": 0.38, "nose-hump-incr": 0.2, "nose-trans-forward": 0.2, "nose-width1-decr": 0.15,
             "l-cheek-bones-incr": 0.49, "r-cheek-bones-incr": 0.49, "l-cheek-volume-decr": 0.7, "r-cheek-volume-decr": 0.7,
             "l-cheek-inner-decr": 0.4, "r-cheek-inner-decr": 0.4,
-            # Boca más arriba y atrás, con el labio de arriba fino bajo el bigote
-            # y las comisuras apenas caídas (con angles-down 0.3, puchero).
-            "mouth-upperlip-volume-decr": 0.8, "mouth-lowerlip-volume-decr": 0.2, "mouth-scale-horiz-incr": 0.38,
-            "mouth-trans-up": 0.41, "mouth-trans-backward": 0.3, "mouth-angles-down": 0.15,
+            # Boca más arriba y atrás, con los labios finos y la boca derecha,
+            # como en el ROSTRO. (Con lowerlip-decr 0.2 y angles-down 0.15, en
+            # Godot el labio de abajo sobresalía en puchero y las comisuras
+            # caían: cara de enojado. Con angles-down 0.3, puchero.)
+            "mouth-upperlip-volume-decr": 0.8, "mouth-lowerlip-volume-decr": 0.6, "mouth-scale-horiz-incr": 0.38,
+            "mouth-trans-up": 0.41, "mouth-trans-backward": 0.3,
             "chin-height-incr": 0.52, "chin-jaw-drop-incr": 0.2,
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
         # la anterior quedaba naranja; el naranja venía del color, no del SSS).
-        "bronceado": (0.81, 0.7, 0.65),
+        # Fase 9: más oscura y menos naranja. En Godot la frente daba sRGB
+        # (222, 147, 108) contra (178, 131, 105) del ROSTRO; en lineal, rojo x0,6,
+        # verde x0,78 y azul igual. (Con (0.81, 0.7, 0.65) se veía rosada y clara.)
+        "bronceado": (0.53, 0.54, 0.6),
         # Surcos más suaves: con 1.0 la frente parecía rayada.
         "arrugas": {"surcos": 0.6},
         # Apagados, casi tapados por el bigote (los de antes se veían anaranjados).
@@ -522,7 +529,11 @@ PERSONAJES = {
         "funda": {"subir": 0.04, "separacion": 0.014},
         # Bigote y mentón tupidos y oscuros, la parte alta de la mejilla rala,
         # como en el recuadro ROSTRO.
-        "barba": {"color": (0.075, 0.056, 0.045), "mejilla_rala": 0.45, "bajar_linea": 0.008},
+        # Fase 9: más oscura, tupida solo en bigote y mentón, y rala en la
+        # mejilla con la línea más baja, para que se funda con la piel. (Con
+        # (0.075, 0.056, 0.045), rala 0.45 y la línea 8 mm abajo, en Godot era una
+        # mancha gris pareja que llegaba al pómulo.)
+        "barba": {"color": (0.045, 0.034, 0.028), "mejilla_rala": 0.75, "bajar_linea": 0.02},
         # Cejas tupidas pintadas debajo de las de MakeHuman (finas y claras).
         # (Con opacidad 0.85 y casi negras parecían de marcador.)
         "ceja_pintada": {"color": (0.13, 0.09, 0.065), "grosor": (0.0068, 0.0036), "opacidad": 0.6, "arco": 0.0},
@@ -539,12 +550,14 @@ PERSONAJES = {
                 # en la referencia vista de espaldas. (Con (0.2, 0.15, 0.115), 650
                 # tarjetas finas de 2,1 cm y ondas de 1,8 cm, de espaldas se veía
                 # una mancha castaña lisa.)
-                "clave_base": "short02", "color": (0.1, 0.072, 0.055), "cantidad": 520, "largo": (0.12, 0.21),
-                "ancho": 0.026, "volumen": 0.36, "ondas": 2.6, "peinado": "_peinado_nicolas", "pegado": 0.08,
+                # Fase 9: castaño oscuro, no negro, y menos volumen (con
+                # (0.1, 0.072, 0.055) y volumen 0.36 era un casco casi negro).
+                "clave_base": "short02", "color": (0.14, 0.1, 0.075), "cantidad": 520, "largo": (0.12, 0.21),
+                "ancho": 0.026, "volumen": 0.24, "ondas": 2.6, "peinado": "_peinado_nicolas", "pegado": 0.08,
                 "amplitud": 0.028, "mechones": (1, 3, 5),
             },
             {
-                "clave_base": "short02", "color": (0.1, 0.072, 0.055), "cantidad": 14, "largo": (0.06, 0.1),
+                "clave_base": "short02", "color": (0.14, 0.1, 0.075), "cantidad": 14, "largo": (0.06, 0.1),
                 "ancho": 0.018, "volumen": 0.25, "ondas": 1.5, "peinado": "_peinado_flequillo",
                 "filtro": "_raices_flequillo", "nombre": "flequillo", "semilla": 5, "pegado": 0.025,
                 "amplitud": 0.01, "mechones": (5, 7),
@@ -565,7 +578,7 @@ PERSONAJES = {
             # Borcegos casi negros, con apenas el marrón del cuero, como en la
             # referencia (con (0.2, 0.125, 0.07) se veían marrón chocolate).
             "mindfront_shoes_biker_boots_male": (0.085, 0.066, 0.05),
-            "short02": (0.1, 0.072, 0.055),
+            "short02": (0.14, 0.1, 0.075),
         },
     },
 }
