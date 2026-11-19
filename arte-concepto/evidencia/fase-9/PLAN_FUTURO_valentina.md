@@ -20,7 +20,11 @@ hombros), cara en óvalo que afina al mentón, ojos apenas más juntos, línea
 del pelo 2,5 cm más baja, pintura del cuero cabelludo solo de las orejas
 para arriba (pintaba puntos en el cuello) y pecas en 0.65. En Blender:
 perfil 2,14 mm (2,69 al empezar) y ROSTRO 6,25 px (7,09 al empezar).
-Sin verificar en Godot al escribir esto.
+Verificado en Godot el 2026-11-19 a las 02:36 (`valentina_vuelta4.jpg`, import
+al día y prueba de reglas 120 de 120): los mechones llegan a la mandíbula, la
+cara afina al mentón y el cuello quedó sin puntos. Sigue igual: la frente se
+ve alta de frente, y en la coronilla se ven el borde de las tarjetas en
+jirones y franjas más claras.
 
 ## Lo que sigue distinto
 
