@@ -4,6 +4,10 @@ Escrito al cerrar la vuelta 3 (2026-11-19, con la vuelta 4 en construcción).
 Hojas: `nicolas_vuelta<N>_cara.jpg` (referencia | antes | después; frente, 3/4 y perfil)
 y `nicolas_vuelta<N>.jpg` (cuerpo entero, de la sesión principal).
 
+## Referencia de cara en 6 vistas
+
+`arte-concepto/referencia-caras-nicolas.png` (2026-11-19, generada con codex a partir de la hoja original): frente, tres cuartos y perfil de los dos lados, y de espaldas, con luz pareja. La hoja original solo trae la cara en tres cuartos; el frente, el perfil y la espalda de esta hoja son una interpretación. Usarla para comparar la cara, el pelo y la barba en cada vista.
+
 ## Lo hecho en las vueltas 1 a 4
 
 | Vuelta | Cambio | Resultado en Godot |
