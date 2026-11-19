@@ -828,3 +828,33 @@ def espalda_alineada(quien, etiqueta, carpeta, coronilla):
     escena.render.filepath = ruta
     bpy.ops.render.render(write_still=True)
     return ruta
+
+
+def tres_cuartos_alineada(quien, etiqueta, carpeta, giros=(25, 30, 35, 40, 45, 50)):
+    """Vistas de 3/4 ortográficas (la cara gira hacia la derecha de la imagen,
+    como la celda de arriba al medio de referencia-caras-<quien>-gris.png), con
+    los ojos en y=340 y el mentón en y=590, una por cada giro en grados desde
+    el frente. Escribe arcilla_<etiqueta>_34_<giro>.png; las mide
+    .medir/medir_tres_cuartos.py. Usa la escena tal como esté (arcilla incluida)."""
+    escena = bpy.context.scene
+    camara = _estudio()
+    camara.data.type = "ORTHO"
+    camara.data.sensor_fit = "VERTICAL"
+    _, _, oz, _, d = _forma_reposo(quien)
+    pxm = (ALINEADA["menton"] - ALINEADA["ojos"]) / d
+    escena.render.resolution_x = escena.render.resolution_y = 1024
+    camara.data.ortho_scale = 1024 / pxm
+    zc = oz - (512 - ALINEADA["ojos"]) / pxm
+    esqueleto = bpy.data.objects[quien.capitalize() + ".rig"]
+    cabeza = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local
+    rutas = []
+    for giro in giros:
+        a = math.radians(giro)
+        direccion = Vector((-math.sin(a), -math.cos(a), 0))
+        camara.location = Vector((cabeza.x, cabeza.y, zc)) + direccion * 3
+        camara.rotation_euler = (-direccion).to_track_quat("-Z", "Y").to_euler()
+        ruta = os.path.join(carpeta, f"arcilla_{etiqueta}_34_{giro}.png")
+        escena.render.filepath = ruta
+        bpy.ops.render.render(write_still=True)
+        rutas.append(ruta)
+    return rutas

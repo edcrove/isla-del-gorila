@@ -50,18 +50,35 @@ jirones y franjas más claras.
 - Tiempo: cada export cuesta unos 20 minutos de import en Godot; conviene
   agrupar cambios y mirar antes en Blender con `variantes_cara`.
 
-## Forma de la cara en gris (después de la vuelta 4 de forma)
+## Forma de la cara en gris (después de la vuelta 6 de forma)
 
-Etapa de forma sin texturas contra `referencia-caras-valentina-gris.png`,
-superpuesta al 50 % por ojos y mentón (`.medir/forma/superpuesta_forma4.png`).
-Ya cerca: nariz, hueso de la ceja, perfil de labios y mentón, ancho de la cara,
-ángulo de la mandíbula, mentón cuadrado, pómulos, largo del cuello, hombros sin
-rampa, orejas (borde de arriba a la altura de la ceja) y boca más ancha y llena.
-Altura 173,0 cm.
+Medida contra `referencia-caras-valentina-gris.png` con `.medir/medir_forma.py`
+(contornos de frente, perfil y espalda, desvíos fila por fila y 12 rasgos por
+puntos) y `.medir/medir_tres_cuartos.py` (contorno lejano en 3/4). Imágenes y
+puntos: `.medir/forma/*forma6*`; se generan con `puntos_forma`,
+`espalda_alineada` y `tres_cuartos_alineada` de `tools/blender_comparar.py`.
+Los valores salen de un ajuste por mínimos cuadrados en vivo sobre unos 20
+targets. Resultado: PASA, 0 de 22 contornos y 1 de 12 rasgos fuera, 6 en el
+límite; 3/4 dentro de 0,02. Altura 172,7 cm.
 
-| Diferencia | Por qué | Cómo se atacaría |
+| Qué queda | Dif. | Por qué no baja |
 |---|---|---|
-| El párpado se lee, pero menos que en la referencia | MPFB solo tiene eyefold y eye-bag; el borde fino del párpado es casi pintura | Al volver a las texturas: sombra fina en el pliegue y el borde del párpado; en forma, eyefold-concave hasta 0.7 |
-| De perfil el cuello queda grueso y adelantado | El cuello de MakeHuman nace más adelante; neck-scale-depth-decr ya está en 0.9 | Un relieve propio que hunda el frente del cuello bajo la mandíbula, como `_trapecio` |
-| Bulto leve sobre la nuca | La referencia gris inventa el cráneo bajo el pelo; MPFB no tiene target de bóveda | neck-back-scale-depth-decr ya en 0.3; no forzar, el pelo lo tapa |
-| La cara de frente es más ancha que la de la hoja gris | A propósito: de frente manda la hoja original, más ancha | Dejarlo así |
+| Extremo de afuera del ojo más alto | +0,04 | eye-corner1/2 up/down no mueven el ángulo de afuera del anillo de párpados |
+| Proyección de nariz y labios, garganta | −0,05 a −0,06 | Al adelantarlos sube el desvío de perfil; mouth-trans-forward con tope 0,4 porque la boca se veía salida |
+| Alas de la nariz, labio de abajo, borde de la oreja | ±0,02–0,03 | En el límite; cada uno empuja a otro (ancho de la cara, boca, mejillas) |
+
+Techo de MPFB (lo que los targets no reproducen; necesitaría formas
+esculpidas propias o una referencia 3D):
+
+- Estructura del ojo: párpado de arriba grueso con pliegue profundo, borde del
+  párpado de abajo y bolsa, arco de la ceja. MPFB solo escala, mueve y pliega
+  el ojo entero.
+- Forma de los labios: el arco y el volumen del labio de arriba, las comisuras
+  hundidas y el surco del mentón. Los targets mueven y escalan la boca entera.
+- Planos de la cara: el plano del pómulo, el surco nasogeniano y el ángulo de
+  la mandíbula marcado debajo de la oreja. Con los targets de mejilla se ganan
+  o se pierden volúmenes redondos, no planos.
+- Orejas: el tamaño y la altura llegan; el pliegue interno (hélice, antihélice)
+  es el de MakeHuman.
+- El parecido de sombreado (SSIM) queda bajo aunque el contorno coincida: el
+  interior de la cara es la cara base de MakeHuman.
