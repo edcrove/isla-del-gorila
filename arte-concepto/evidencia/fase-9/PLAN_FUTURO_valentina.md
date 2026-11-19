@@ -49,3 +49,18 @@ jirones y franjas más claras.
   resolvieron con código propio (`_trapecio`, `bajar` en `_pelo_tarjetas`).
 - Tiempo: cada export cuesta unos 20 minutos de import en Godot; conviene
   agrupar cambios y mirar antes en Blender con `variantes_cara`.
+
+## Forma de la cara en gris (después de la vuelta 3 de forma)
+
+Etapa de forma sin texturas contra `referencia-caras-valentina-gris.png`,
+superpuesta al 50 % por ojos y mentón (`.medir/forma/superpuesta_forma3.png`).
+Ya cerca: nariz, hueso de la ceja, labios, ancho de la cara, ángulo de la
+mandíbula y largo del cuello (altura 173,0 cm).
+
+| Diferencia | Por qué | Cómo se atacaría |
+|---|---|---|
+| Ojos todavía algo chicos y con poco párpado marcado | MPFB solo escala el ojo; el pliegue del párpado es pintura o un target de eyefold que los cierra | Probar eyefold-concave/convex y height3 en vivo, con la referencia gris en primer plano de los ojos |
+| De perfil el cuello queda grueso y adelantado respecto de la referencia | El cuello de MakeHuman nace más adelante; neck-scale-depth-decr ya está en 0.9 | Bajar el fondo de adelante del cuello con un relieve propio, como `_trapecio`, o head-trans-backward chico |
+| Hombros más altos y caídos que en la referencia | La pose de reposo (A) de Blender sube los hombros; en Godot los pone la animación | Medir en Godot (pose del juego), no en Blender; si sigue, `trapecio` en 0 y clavículas marcadas con un relieve |
+| Cráneo apenas bajo y largo atrás | La referencia gris lo inventa bajo el pelo; MPFB no tiene target de bóveda | No pasar de la mitad del camino: el pelo lo tapa casi todo |
+| La cara de frente es más ancha que la de la hoja gris | A propósito: de frente manda la hoja original, más ancha | Dejarlo así |

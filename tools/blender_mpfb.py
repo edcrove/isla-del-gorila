@@ -45,7 +45,8 @@ PERSONAJES = {
             # (Con cupsize 0.75 el busto quedaba chico al lado de DETALLE SUPERIOR.)
             # (Fase 9: con la cabeza en 1.0 y el cuello más corto medía 170,4 con 0.583.)
             # (Forma en arcilla, vuelta 1: con el cuello más corto medía 171,4 con 0.601.)
-            "height": 0.611, "cupsize": 1.0, "firmness": 1.0,
+            # (Forma vuelta 3: con el cuello de nuevo más largo, 174,5 con 0.611.)
+            "height": 0.6, "cupsize": 1.0, "firmness": 1.0,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
         # Busto–cintura–cadera 100–66–104: la cintura medida en la hoja (0,14 de
@@ -107,9 +108,11 @@ PERSONAJES = {
             # veía más grueso que en referencia-caras-valentina.png.)
             # (Forma en arcilla, vuelta 1: con height-incr 0.2 y los dos decr en 0.3, en Godot
             # el cuello se veía muy largo y fino al lado de referencia-caras-valentina.png.)
-            "measure-neck-height-decr": 0.3, "neck-scale-horiz-decr": 0.1, "measure-neck-circ-decr": 0.1,
-            # (Vuelta 2: de perfil el cuello se veía grueso y echado hacia adelante.)
-            "neck-scale-depth-decr": 0.6,
+            # (Forma vuelta 3: con height-decr 0.3, de frente mentón–escotadura daba 0,67 de
+            # ojos–mentón contra 0,76 de la referencia; con circ y horiz 0.1 se veía grueso.)
+            "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.25,
+            # (Vuelta 2: de perfil el cuello se veía grueso y echado hacia adelante; con 0.6, todavía.)
+            "neck-scale-depth-decr": 0.9,
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
             # gruesos que en la referencia (vista ESPALDA). (Con scale-horiz-decr
             # 0.25, brazo 26,5 y depth-decr 0.15 se pasaron: se veían flacos.)
@@ -138,9 +141,10 @@ PERSONAJES = {
             # ojos y mentón, la cara era ~15 % más ancha que la referencia.)
             # (Forma en arcilla, vuelta 1: con scale-depth-incr 0.249 el cráneo se alargaba hacia
             # atrás; ahora la nuca se acorta un poco.)
-            "head-oval": 0.7, "head-scale-horiz-decr": 0.15, "head-back-scale-depth-decr": 0.3,
-            # Ancho máximo en los pómulos, como en la referencia.
-            "head-diamond": 0.3,
+            # (Forma vuelta 3: con back-scale-depth-decr 0.3, forehead-scale-vert-decr 0.9 y diamond
+            # 0.3 el cráneo quedaba bajo, chato arriba, largo atrás y en punta de frente.)
+            "head-oval": 0.7, "head-scale-horiz-decr": 0.15, "head-back-scale-depth-decr": 0.5,
+            "head-diamond": 0.1, "forehead-temple-incr": 0.3,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
@@ -150,7 +154,8 @@ PERSONAJES = {
             # (Vuelta 2: con invertedtriangular 0.55 la mandíbula seguía ancha, en escudo.)
             # (Forma en arcilla, vuelta 1: con age-decr 0.45 el cráneo era grande y la cara chica,
             # proporción de nena.)
-            "head-invertedtriangular": 0.8,
+            # (Vuelta 3: con 0.8 el mentón terminaba chico y en punta.)
+            "head-invertedtriangular": 0.5,
             # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
             # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
             # adelante. Con 1.0 ya miraba hacia abajo de frente.
@@ -158,7 +163,7 @@ PERSONAJES = {
             # Sin cachetes pero no demacrada (con head-fat-decr 0.15 y
             # cheek-volume 0.4 se veía redonda y aniñada; con 1.0, huesuda).
             # (Fase 9: frente más baja; con 0.5 la línea del pelo quedaba muy atrás.)
-            "head-fat-decr": 1.0, "forehead-scale-vert-decr": 0.9,
+            "head-fat-decr": 1.0, "forehead-scale-vert-decr": 0.5,
             # Cejas bajas y casi rectas, sin fruncir. (Con eyebrows-angle-up la
             # expresión era de preocupación; con angle-down 0.3, trans-down 0.6
             # y trans-forward 0.3, pesadas y enojadas.)
@@ -188,10 +193,12 @@ PERSONAJES = {
             # grandes que en la referencia.)
             # (Vuelta 2: con scale-incr 0.05, trans-in 0.1 y eyefold 0.5, en Godot seguían grandes,
             # separados y con blanco alrededor del iris.)
-            "l-eye-scale-decr": 0.1, "r-eye-scale-decr": 0.1, "l-eye-trans-in": 0.3, "r-eye-trans-in": 0.3,
+            # (Forma vuelta 3: con scale-decr 0.1 y height2-decr 0.3, contra la referencia gris los
+            # ojos eran chicos y sin párpados.)
+            "l-eye-scale-incr": 0.5, "r-eye-scale-incr": 0.5, "l-eye-height1-incr": 0.3, "r-eye-height1-incr": 0.3, "l-eye-trans-in": 0.3, "r-eye-trans-in": 0.3,
             # (Forma en arcilla, vuelta 2: con eyefold 0.65 y height2-decr 0.6 los ojos se veían
             # como ranuras planas; en la referencia, abiertos y almendrados.)
-            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, "l-eye-height2-decr": 0.3, "r-eye-height2-decr": 0.3,
+            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, 
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
             "nose-point-width-decr": 0.2, "nose-trans-forward": 0.05, "nose-width1-decr": 0.35,
@@ -212,7 +219,8 @@ PERSONAJES = {
             # y mejillas más llenas.)
             # (Caras en 6 vistas, vuelta 1: con bones 0.3 y volume 0.27 las
             # mejillas eran más anchas que los pómulos, cara redonda abajo.)
-            "l-cheek-bones-incr": 0.45, "r-cheek-bones-incr": 0.45,
+            # (Forma vuelta 3: con bones 0.45 y sin subirlos, la mejilla era plana.)
+            "l-cheek-bones-incr": 0.7, "r-cheek-bones-incr": 0.7, "l-cheek-trans-up": 0.3, "r-cheek-trans-up": 0.3,
             "l-cheek-volume-incr": 0.05, "r-cheek-volume-incr": 0.05,
             # Labio de arriba fino con el arco marcado y el de abajo lleno, sin
             # sobresalir. (Con 0.7/0.8 de volumen se veían hinchados.) Boca más
@@ -235,16 +243,19 @@ PERSONAJES = {
             # (Con prognathism y prominent en 1.0 el mentón sobresalía 2 cm y la
             # mandíbula era cuadrada.)
             # (Vuelta 2: con prominent 0.354 el mentón quedaba hundido de perfil.)
-            "chin-prominent-incr": 0.85, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.3,
+            "chin-prominent-incr": 1.0, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.3,
             # (Caras en 6 vistas, vuelta 1: con chin-bones 0.5 y height-decr 0.42
             # el mentón era chico y redondo; en la referencia, definido.)
             # (Vuelta 2: con width-decr 0.65 y height-decr 0.25, mentón corto y ancho.)
             # (Con chin-bones 0.7 el ángulo de la mandíbula ensanchaba la cara abajo.)
             # (Forma en arcilla, vuelta 1: con chin-bones 0.35 la mandíbula no tenía ángulo.)
             # (Vuelta 2: con width-decr 0.9 la mandíbula era angosta a la altura del mentón.)
-            "chin-width-decr": 0.6, "chin-bones-incr": 0.6, "chin-height-decr": 0.1,
+            # (Vuelta 3: con width-decr 0.6 y bones 0.6, mandíbula blanda y mentón chico.)
+            "chin-width-decr": 0.3, "chin-bones-incr": 0.9, "chin-height-decr": 0.1,
             # Orejas: con 0.35 grandes y salidas a los costados; un punto medio, más pegadas.
             "l-ear-scale-incr": 0.15, "r-ear-scale-incr": 0.15, "l-ear-flap-decr": 0.4, "r-ear-flap-decr": 0.4,
+            # (Vuelta 3: más abajo que en la referencia gris.)
+            "l-ear-trans-up": 0.4, "r-ear-trans-up": 0.4,
             # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
             # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
             # ancho y alto del mentón, ancho de la boca), promediado con los
@@ -295,7 +306,9 @@ PERSONAJES = {
         # (Con 0.012 no se notaba en el juego.)
         # (Forma en arcilla, vuelta 1: con 0.02, en Godot el trapecio junto al cuello
         # quedaba bajo y los hombros caídos.)
-        "trapecio": 0.03,
+        # (Forma vuelta 3: con 0.03 el trapecio subía en rampa hasta el cuello y lo
+        # acortaba; en la referencia los hombros son casi horizontales.)
+        "trapecio": 0.005,
         # El pliegue de abajo de cada pecho en U, como en la referencia: el de
         # MakeHuman es una línea horizontal y bajo la musculosa el busto se veía
         # triangular. (metros que suben las esquinas, medio ancho del pecho)
