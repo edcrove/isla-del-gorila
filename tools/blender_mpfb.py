@@ -456,7 +456,9 @@ PERSONAJES = {
         # grandes, cintura sin panza, cuello grueso y mandíbula cuadrada.
         "detalles": {
             "torso-vshape-incr": 0.7, "torso-muscle-pectoral-incr": 0.6, "torso-muscle-dorsi-incr": 0.5,
-            "measure-shoulder-dist-incr": 0.35, "measure-waist-circ-decr": 0.35,
+            # Fase 9: hombros más anchos y cuadrados, como en la referencia (con
+            # 0.35 se veían caídos al lado de la cabeza).
+            "measure-shoulder-dist-incr": 0.5, "measure-waist-circ-decr": 0.35,
             "l-upperarm-muscle-incr": 0.85, "r-upperarm-muscle-incr": 0.85, "measure-upperarm-circ-incr": 0.3,
             "l-upperarm-shoulder-muscle-incr": 0.55, "r-upperarm-shoulder-muscle-incr": 0.55,
             # (Con lowerarm-muscle 0.7 y sin measure-wrist, la muñeca medía 15 cm
@@ -465,7 +467,10 @@ PERSONAJES = {
             # Mandíbula cuadrada y ancha de frente, con el mentón detrás del
             # labio de abajo como en el perfil de la vista LADO (con
             # chin-prominent-decr 1.0 el mentón quedaba débil y en punta).
-            "neck-scale-horiz-incr": 0.3, "chin-width-incr": 0.7, "chin-prominent-decr": 0.67,
+            "neck-scale-horiz-incr": 0.3,
+            # Fase 9: cuello más grueso y con nuca llena (trapecios), como en la
+            # referencia.
+            "measure-neck-circ-incr": 0.35, "neck-back-scale-depth-incr": 0.3, "chin-width-incr": 0.7, "chin-prominent-decr": 0.67,
             "chin-prognathism-decr": 0.08, "chin-bones-incr": 0.35,
             # La cara del recuadro ROSTRO: larga y rectangular, cejas bajas y
             # adelantadas (ceño), ojos entrecerrados y hundidos, nariz recta,
@@ -498,14 +503,22 @@ PERSONAJES = {
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
         # la anterior quedaba naranja; el naranja venía del color, no del SSS).
-        # Fase 9: más oscura y menos naranja. En Godot la frente daba sRGB
-        # (222, 147, 108) contra (178, 131, 105) del ROSTRO; en lineal, rojo x0,6,
-        # verde x0,78 y azul igual. (Con (0.81, 0.7, 0.65) se veía rosada y clara.)
-        "bronceado": (0.53, 0.54, 0.6),
+        # Fase 9: algo más oscura y menos rosada que (0.81, 0.7, 0.65), y cálida.
+        # (Con (0.53, 0.54, 0.6), medida en la frente contra el ROSTRO, la cara
+        # quedó gris y oscura: el atlas trae la cabeza más morena que el cuerpo
+        # y los brazos seguían rosados. Por eso "igualar_piel".)
+        "bronceado": (0.68, 0.59, 0.52),
+        # El cuerpo toma el tono de la cara (ver _igualar_piel).
+        "igualar_piel": 1.0,
         # Surcos más suaves: con 1.0 la frente parecía rayada.
         "arrugas": {"surcos": 0.6},
         # Apagados, casi tapados por el bigote (los de antes se veían anaranjados).
-        "labios": (0.64, 0.53, 0.52),
+        # Fase 9: la cabeza medía 15 % de la altura (coronilla a mentón) contra
+        # 13,5 % en la hoja: más chica, sin cambiar sus proporciones.
+        "escala_cabeza": 0.92,
+        # Fase 9: apenas más rosados que la piel (con (0.64, 0.53, 0.52), sobre la
+        # piel más oscura, quedaban rosa salmón).
+        "labios": (0.5, 0.39, 0.35),
         "piel": "skins/young_caucasian_male/young_caucasian_male.mhmat",
         "ojos": "eyes/materials/brown.mhmat",
         "cejas": "eyebrows/eyebrow009/eyebrow009.mhclo",
@@ -565,7 +578,9 @@ PERSONAJES = {
         # mejilla con la línea más baja, para que se funda con la piel. (Con
         # (0.075, 0.056, 0.045), rala 0.45 y la línea 8 mm abajo, en Godot era una
         # mancha gris pareja que llegaba al pómulo.)
-        "barba": {"color": (0.045, 0.034, 0.028), "mejilla_rala": 0.75, "bajar_linea": 0.02},
+        # (Con (0.045, 0.034, 0.028) y fuerza 0.88, en Godot un bloque gris parejo:
+        # castaña oscura y algo menos cubriente, así se ve la piel debajo.)
+        "barba": {"color": (0.065, 0.04, 0.026), "mejilla_rala": 0.75, "bajar_linea": 0.02, "fuerza": 0.78},
         # Cejas tupidas pintadas debajo de las de MakeHuman (finas y claras).
         # (Con opacidad 0.85 y casi negras parecían de marcador.)
         "ceja_pintada": {"color": (0.13, 0.09, 0.065), "grosor": (0.0068, 0.0036), "opacidad": 0.6, "arco": 0.0},
@@ -758,6 +773,9 @@ def crear(quien):
     if "modelado_cara" in datos:
         _modelado_cara(cuerpo, datos["modelado_cara"])
     if "tierra" in datos:
+    if "igualar_piel" in datos:
+        # Después del bronceado y la barba: el cuerpo toma el tono de la cara.
+        _igualar_piel(cuerpo, datos["igualar_piel"])
         _tierra_y_raspones(cuerpo, **datos["tierra"])
     _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22))
     _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55))
@@ -2359,6 +2377,42 @@ def _rellenar_triangulo(mascara, a, b, c, valores=None):
     xs, ys = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
     d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
     if abs(d) < 1e-9:
+def _igualar_piel(cuerpo, fuerza=1.0):
+    """El atlas de piel de MakeHuman trae la cabeza más morena que el resto
+    del cuerpo, que es rosado y claro: al broncear todo por igual, la cara
+    quedaba como una máscara oscura sobre brazos rosados. Lleva el color del
+    cuerpo al de la cara (la mediana de la piel de la cabeza sin barba sobre
+    la del cuerpo), gradual en el cuello según el peso del hueso "head"."""
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    imagen = nodo.image
+    ancho, alto = imagen.size
+    grupo = cuerpo.vertex_groups["head"].index
+    pesos = [max((g.weight for g in v.groups if g.group == grupo), default=0.0) for v in cuerpo.data.vertices]
+    cabeza = np.zeros((alto, ancho), dtype=np.float32)
+    usada = np.zeros((alto, ancho), dtype=np.float32)
+    uv = cuerpo.data.uv_layers.active.data
+    for cara in cuerpo.data.polygons:
+        puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
+        vals = [pesos[i] for i in cara.vertices]
+        for k in range(1, len(puntos) - 1):
+            _rellenar_triangulo(usada, puntos[0], puntos[k], puntos[k + 1])
+            if max(vals) > 0:
+                _rellenar_triangulo(cabeza, puntos[0], puntos[k], puntos[k + 1], (vals[0], vals[k], vals[k + 1]))
+    px = np.array(imagen.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    barba = _BARBAS.get(cuerpo.name, (np.zeros((alto, ancho), dtype=np.float32),))[0]
+    de_cabeza = (usada > 0.5) & (cabeza > 0.95) & (barba < 0.05)
+    de_cuerpo = (usada > 0.5) & (cabeza < 0.05)
+    razon = np.clip(np.median(px[de_cabeza][:, :3], axis=0) / np.maximum(np.median(px[de_cuerpo][:, :3], axis=0), 1e-3), 0.6, 1.2)
+    # Fuera de los polígonos (el margen de las islas), lo mismo que al lado.
+    for _ in range(4):
+        cabeza = np.maximum.reduce([cabeza, np.roll(cabeza, 1, 0), np.roll(cabeza, -1, 0), np.roll(cabeza, 1, 1), np.roll(cabeza, -1, 1)])
+    px[..., :3] *= razon[None, None, :] ** (fuerza * (1.0 - np.clip(cabeza, 0, 1)))[..., None]
+    imagen.pixels = np.clip(px, 0, 1).ravel()
+    imagen.save()
+    return razon
+
+
         return
     l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
     l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
