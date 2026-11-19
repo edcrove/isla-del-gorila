@@ -14,7 +14,8 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## (tools/blender_mpfb.py) como en arte-concepto/referencia-personajes.png.
 const MODELOS := {"nena": "valentina.gltf", "varon": "nicolas.gltf"}
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
-const OJOS := {"nena": "ojos_marrones.png", "varon": "ojos_grises.png"}
+## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
+const OJOS := {"nena": "ojos_grises.png", "varon": "ojos_grises.png"}
 ## Relieve del tejido o del cuero (del pack de texturas de la isla) encima de
 ## cada prenda, con la segunda UV que les pone tools/blender_mpfb.py a escala
 ## real: parte del nombre de la malla -> textura.

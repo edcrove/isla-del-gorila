@@ -164,22 +164,32 @@ PERSONAJES = {
             # relleno: la cara se veía demacrada y masculina. El pómulo, apenas
             # más adentro (el contorno a la altura de los ojos todavía sale ~7 px).
             "l-cheek-inner-incr": 0.479, "r-cheek-inner-incr": 0.479,
-            "l-cheek-bones-decr": 0.15, "r-cheek-bones-decr": 0.15,
-            "l-cheek-volume-incr": 0.15, "r-cheek-volume-incr": 0.15,
+            # (Fase 9: con cheek-bones-decr 0.15 y volume 0.15, en el juego la
+            # cara se veía larga y plana; la referencia tiene pómulos marcados
+            # y mejillas más llenas.)
+            "l-cheek-bones-incr": 0.3, "r-cheek-bones-incr": 0.3,
+            "l-cheek-volume-incr": 0.27, "r-cheek-volume-incr": 0.27,
             # Labio de arriba fino con el arco marcado y el de abajo lleno, sin
             # sobresalir. (Con 0.7/0.8 de volumen se veían hinchados.) Boca más
             # angosta: alineada por los ojos con el ROSTRO, las comisuras
             # quedaban afuera.
             # (Fase 9: con el de abajo en 0.5, en Godot se veía en trompa al
             # lado del ROSTRO.)
-            "mouth-upperlip-volume-incr": 0.1, "mouth-lowerlip-volume-incr": 0.3, "mouth-cupidsbow-incr": 0.8,
-            "mouth-scale-horiz-decr": 0.283, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5, "mouth-trans-down": 0.016,
+            # (Fase 9: con el de abajo en 0.3 y sin levantar las comisuras, la
+            # boca caía, con el labio de abajo pesado.)
+            "mouth-upperlip-volume-incr": 0.1, "mouth-lowerlip-volume-incr": 0.15, "mouth-cupidsbow-incr": 0.8,
+            "mouth-angles-up": 0.35,
+            "mouth-scale-horiz-incr": 0.087, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5, "mouth-trans-down": 0.016,
             # El mentón detrás del labio de abajo, como en el perfil de la vista
             # LADO, y la mandíbula no tan en punta de frente (chin-bones).
             # (Con prognathism y prominent en 1.0 el mentón sobresalía 2 cm y la
             # mandíbula era cuadrada.)
-            "chin-prominent-incr": 0.354, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.6,
-            "chin-width-decr": 0.495, "chin-bones-incr": 0.5, "chin-height-decr": 0.046,
+            "chin-prominent-incr": 0.354, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.3,
+            "chin-width-decr": 0.47, "chin-bones-incr": 0.5, "chin-height-decr": 0.42,
+            # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
+            # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
+            # ancho y alto del mentón, ancho de la boca), promediado con los
+            # valores de antes: el ajuste solo pedía la boca en +0.46, muy ancha.
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
@@ -268,19 +278,41 @@ PERSONAJES = {
         # ("arco" va en metros: con 0.1 la ceja se estiraba hasta el nacimiento
         # del pelo, dos líneas finas cruzando la frente.) Más ancha abajo y
         # sin arco: con grosor (0.0052, 0.0019) quedaba fina y en V.
-        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0042, 0.0024), "opacidad": 0.74, "arco": 0.0},
+        # (Fase 9: con grosor (0.0042, 0.0024) y sin arco se veían finas y
+        # rectas; en el ROSTRO son más gruesas, con un arco suave.)
+        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0058, 0.0033), "opacidad": 0.74, "arco": 0.002},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
         # oscuro: el cobrizo de antes era mucho más rojo que el del recuadro ROSTRO).
         "pelo_tarjetas": [
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 70, "largo": (0.14, 0.24),
-                "ancho": 0.022, "volumen": 0.15, "ondas": 2.5, "peinado": "_peinado_mechones",
+                # (Fase 9: con 70 finos, ondas 2.5 y amplitud 0.026 colgaban rectos
+                # delante de la cara, como hilos mojados.) Ondas blandas que
+                # enmarcan la cara desde las sienes, hacia afuera de los ojos.
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 45, "largo": (0.14, 0.24),
+                "ancho": 0.03, "volumen": 0.18, "ondas": 3.5, "peinado": "_peinado_enmarcar",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
                 # Mechones medianos y ondulados hasta la mandíbula: con los más
                 # finos, el alpha hash los dejaba como puntitos sueltos.
-                "amplitud": 0.026, "mechones": (1, 3, 5),
+                "amplitud": 0.04, "mechones": (1, 3, 5),
+            },
+            {
+                # La línea del pelo: el borde de adelante del pelo base de
+                # MakeHuman queda casi en la coronilla y la frente se veía
+                # altísima. Raíces corridas 1,5 cm hacia la frente, peinadas
+                # hacia el atado.
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 120, "largo": (0.12, 0.18),
+                "ancho": 0.02, "volumen": 0.06, "ondas": 1.0, "peinado": "_peinado_atras",
+                "filtro": "_raices_linea_frente", "nombre": "linea_frente", "semilla": 11, "pegado": 0.12,
+                "bajar": 0.015,
+            },
+            {
+                # Un mechón desde la raya que cruza la frente, como en el ROSTRO.
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 8, "largo": (0.12, 0.17),
+                "ancho": 0.024, "volumen": 0.1, "ondas": 1.5, "peinado": "_peinado_flequillo",
+                "filtro": "_raices_flequillo", "nombre": "mechon_frente", "semilla": 13, "pegado": 0.025,
+                "amplitud": 0.015, "mechones": (1, 3, 5),
             },
             {
                 # Mechones que se escapan de la raya y caen hacia los costados
@@ -3947,7 +3979,7 @@ def _atlas_pelo(nombre, color, tamano=2048):
     return material, franjas
 
 
-def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035, amplitud=0.011, mechones=None):
+def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, ondas, peinado, semilla=1, filtro=None, nombre="pelo_tarjetas", pegado=0.035, amplitud=0.011, mechones=None, bajar=0.0):
     """Pelo de tarjetas (tiras con un mechón del atlas) que nacen del pelo de
     MakeHuman ("clave_base", que queda abajo de relleno): cada tira sale un poco
     hacia afuera, va hacia donde dice "peinado(raíz, centro)" y cae por la
@@ -3958,7 +3990,9 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
     volumen se usa en esa zona (menos arriba, más a los costados), y un cuarto:
     cuánto del largo (cortos a los costados, largos arriba); "amplitud"
     es cuánto ondula cada mechón de costado; "mechones" elige qué mechones
-    del atlas usar (índices de MECHONES_ATLAS; por defecto, todos)."""
+    del atlas usar (índices de MECHONES_ATLAS; por defecto, todos); "bajar"
+    corre las raíces esos metros hacia abajo sobre la piel (la línea del pelo
+    del pelo base de MakeHuman queda muy atrás)."""
     base = next(o for o in bpy.data.objects if o.name.startswith(cuerpo.name + ".") and clave_base in o.name)
     esqueleto = cuerpo.find_armature()
     centro = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local + Vector((0, 0.01, 0.09))
@@ -3977,6 +4011,13 @@ def _pelo_tarjetas(cuerpo, clave_base, color, cantidad, largo, ancho, volumen, o
     raices = [(r, n) for r, n in raices if not (r.y < centro.y - 0.03 and r.z < centro.z + 0.02) or filtro]
     if filtro:
         raices = [(r, n) for r, n in raices if filtro(r, centro)]
+    if bajar:
+        piel = _arbol_de_la_piel(cuerpo)
+        corridas = []
+        for r, n in raices:
+            lugar, normal_piel, _, _ = piel.find_nearest(r - Vector((0, 0, bajar)))
+            corridas.append((lugar + normal_piel * 0.002, n) if lugar is not None else (r, n))
+        raices = corridas
     elegidas = azar.choice(len(raices), size=min(cantidad, len(raices)), replace=False)
     bm = bmesh.new()
     uv = bm.loops.layers.uv.verify()
@@ -4144,6 +4185,17 @@ def _peinado_cortina(raiz, centro):
 def _peinado_mechones(raiz, centro):
     """Caen junto a la cara, hacia afuera (hacia adelante cruzaban la cara)."""
     return Vector((0.4 if raiz.x > 0 else -0.4, 0.05, -1.0)), 0.95
+
+
+def _peinado_enmarcar(raiz, centro):
+    """Caen junto a la cara desde las sienes, bien hacia afuera de los ojos."""
+    # (Con 0.8 hacia afuera y gravedad 0.8 salían horizontales, como alas.)
+    return Vector((0.45 if raiz.x > 0 else -0.45, 0.1, -1.0)), 0.95
+
+
+def _raices_linea_frente(raiz, centro):
+    """El borde de adelante del pelo base, sobre la frente."""
+    return raiz.y < centro.y - 0.06 and raiz.z > centro.z - 0.01 and abs(raiz.x) < 0.07
 
 
 def _raices_costados(raiz, centro):
