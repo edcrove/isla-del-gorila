@@ -129,14 +129,19 @@ PERSONAJES = {
             # angosta al lado del ROSTRO.)
             # (Vuelta 4: con scale-horiz 0.15 y mentón 0.47 la cara quedaba
             # ancha abajo, casi cuadrada.)
-            "head-oval": 0.7, "head-scale-horiz-incr": 0.05, "head-scale-depth-incr": 0.249,
+            # (Caras en 6 vistas, vuelta 2: con scale-horiz-incr 0.05, de frente y alineada por
+            # ojos y mentón, la cara era ~15 % más ancha que la referencia.)
+            "head-oval": 0.7, "head-scale-horiz-decr": 0.15, "head-scale-depth-incr": 0.249,
+            # Ancho máximo en los pómulos, como en la referencia.
+            "head-diamond": 0.3,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
             # el mentón en punta.)
             # (Caras en 6 vistas, vuelta 1: con age-decr 0.641 e invertedtriangular
             # 0.45 la mitad de abajo de la cara se veía ancha y redonda.)
-            "head-age-decr": 0.45, "head-invertedtriangular": 0.55,
+            # (Vuelta 2: con invertedtriangular 0.55 la mandíbula seguía ancha, en escudo.)
+            "head-age-decr": 0.45, "head-invertedtriangular": 0.8,
             # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
             # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
             # adelante. Con 1.0 ya miraba hacia abajo de frente.
@@ -152,7 +157,8 @@ PERSONAJES = {
             # más pesado, se veía enojada.)
             # (Caras en 6 vistas, vuelta 1: con trans-down 0.25 la ceja quedaba
             # alta sobre el ojo; en la referencia está pegada al párpado.)
-            "eyebrows-trans-down": 0.35, "eyebrows-angle-up": 0.1,
+            # (Vuelta 2: con trans-down 0.35, bajas y rectas, en Godot daban cara de enojo.)
+            "eyebrows-trans-down": 0.28, "eyebrows-angle-up": 0.1,
             # Ojos almendrados grandes y abiertos, apenas más separados, como en
             # el ROSTRO. (Con eye-scale 0.5 y el párpado caído la mirada quedaba
             # fija o chica y cerrada; con trans-out 0.45 y scale 0.6, de muñeca.)
@@ -163,12 +169,15 @@ PERSONAJES = {
             # trans-out 0.387 se veían separados.) Almendrados y entrecerrados.
             # (Caras en 6 vistas, vuelta 1: con scale 0.2 los ojos se veían más
             # grandes que en la referencia.)
-            "l-eye-scale-incr": 0.05, "r-eye-scale-incr": 0.05, "l-eye-trans-in": 0.1, "r-eye-trans-in": 0.1,
-            "l-eye-eyefold-down": 0.5, "r-eye-eyefold-down": 0.5, "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6,
+            # (Vuelta 2: con scale-incr 0.05, trans-in 0.1 y eyefold 0.5, en Godot seguían grandes,
+            # separados y con blanco alrededor del iris.)
+            "l-eye-scale-decr": 0.1, "r-eye-scale-decr": 0.1, "l-eye-trans-in": 0.3, "r-eye-trans-in": 0.3,
+            "l-eye-eyefold-down": 0.65, "r-eye-eyefold-down": 0.65, "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6,
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
             "nose-point-width-decr": 0.2, "nose-trans-forward": 0.181, "nose-width1-decr": 0.15,
-            "nose-hump-decr": 0.2, "nose-scale-vert-decr": 0.061, "nose-flaring-decr": 0.3, "nose-scale-horiz-decr": 0.1,
+            # (Vuelta 2: con scale-vert-decr 0.061 el tercio medio quedaba corto.)
+            "nose-hump-decr": 0.2, "nose-scale-vert-incr": 0.2, "nose-flaring-decr": 0.3, "nose-scale-horiz-decr": 0.1,
             # Sin el pómulo saliente del lado lejano (con cheek-bones 0.7 el
             # contorno salía 8–15 px afuera del ROSTRO) y con el hueco de abajo
             # relleno: la cara se veía demacrada y masculina. El pómulo, apenas
@@ -191,7 +200,8 @@ PERSONAJES = {
             # boca caía, con el labio de abajo pesado.)
             # (Caras en 6 vistas, vuelta 1: con upperlip-volume-incr 0.1 y el de
             # abajo en 0.15 los labios se veían más gruesos que en la referencia.)
-            "mouth-upperlip-volume-decr": 0.25, "mouth-lowerlip-volume-incr": 0.05, "mouth-cupidsbow-incr": 0.8,
+            # (Vuelta 2: con el de abajo en +0.05, carnoso de frente.)
+            "mouth-upperlip-volume-decr": 0.25, "mouth-lowerlip-volume-decr": 0.2, "mouth-cupidsbow-incr": 0.8,
             "mouth-angles-up": 0.35,
             "mouth-scale-horiz-incr": 0.087, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5, "mouth-trans-down": 0.016,
             # El mentón detrás del labio de abajo, como en el perfil de la vista
@@ -201,7 +211,9 @@ PERSONAJES = {
             "chin-prominent-incr": 0.354, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.3,
             # (Caras en 6 vistas, vuelta 1: con chin-bones 0.5 y height-decr 0.42
             # el mentón era chico y redondo; en la referencia, definido.)
-            "chin-width-decr": 0.65, "chin-bones-incr": 0.7, "chin-height-decr": 0.25,
+            # (Vuelta 2: con width-decr 0.65 y height-decr 0.25, mentón corto y ancho.)
+            # (Con chin-bones 0.7 el ángulo de la mandíbula ensanchaba la cara abajo.)
+            "chin-width-decr": 0.9, "chin-bones-incr": 0.35, "chin-height-decr": 0.1,
             # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
             # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
             # ancho y alto del mentón, ancho de la boca), promediado con los
@@ -227,7 +239,11 @@ PERSONAJES = {
         # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
         # (Fase 9: con 0.4 la piel se veía lisa al lado del ROSTRO.)
         # (Vuelta 4: con 0.9 se veían puntos oscuros en grilla en el cuello.)
-        "pecas": 0.65,
+        # (Caras en 6 vistas, vuelta 2: pecas parejas en todo el cuerpo y la cara lisa;
+        # ahora pocas en el cuerpo y más en nariz y mejillas, como en la referencia.)
+        "pecas": 0.2, "pecas_cara": 0.9,
+        # La piel de la cara, menos naranja (fracción hacia el gris).
+        "apagar_cara": 0.3,
         # Brazos definidos (deltoides, bíceps, tríceps) y tono: hombros más
         # tostados, codos rojizos, interior de los brazos más claro y pecas en
         # los hombros, como en la referencia.
@@ -235,7 +251,8 @@ PERSONAJES = {
         # Luces y sombras de la cara pintadas según su forma (lo que sobresale,
         # más claro), como en el recuadro ROSTRO: pareja, se veía plana.
         # (Fase 9: con 1.5 seguía plana en el juego.)
-        "modelado_cara": 2.2,
+        # (Vuelta 2: con 2.2, sin la sombra bajo el pómulo y la mandíbula.)
+        "modelado_cara": 3.0,
         # Tierra en manchas (más en antebrazos, codos y hombros) y raspones
         # finos en los brazos, como en la referencia.
         "tierra": {"tierra": 1.0, "raspones": 12},
@@ -301,7 +318,8 @@ PERSONAJES = {
         # (Caras en 6 vistas, vuelta 1: con color (0.12, 0.08, 0.058) y
         # opacidad 0.74 se veían claras al lado de la referencia.)
         # (Y con grosor (0.0058, 0.0033), finas: en la referencia, el doble.)
-        "ceja_pintada": {"color": (0.075, 0.05, 0.038), "grosor": (0.0078, 0.0045), "opacidad": 0.86, "arco": 0.002},
+        # (Vuelta 2: con arco 0.002, rectas; con más arco, menos enojo.)
+        "ceja_pintada": {"color": (0.075, 0.05, 0.038), "grosor": (0.0078, 0.0045), "opacidad": 0.86, "arco": 0.004},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -315,8 +333,9 @@ PERSONAJES = {
                 # enmarcan la cara desde las sienes, hacia afuera de los ojos.
                 # (Caras en 6 vistas, vuelta 1: con 45 y volumen 0.18, de 3/4 y de
                 # perfil cruzaban la mejilla como una rejilla oscura.)
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 26, "largo": (0.11, 0.16),
-                "ancho": 0.03, "volumen": 0.26, "ondas": 3.5, "peinado": "_peinado_enmarcar",
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 18, "largo": (0.11, 0.16),
+                # (Vuelta 2: con 26 y volumen 0.26 todavía cruzaban la mejilla de perfil.)
+                "ancho": 0.03, "volumen": 0.32, "ondas": 3.5, "peinado": "_peinado_enmarcar",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
                 # Mechones medianos y ondulados hasta la mandíbula: con los más
                 # finos, el alpha hash los dejaba como puntitos sueltos.
@@ -828,7 +847,8 @@ def crear(quien):
         _modelado_cara(cuerpo, datos["modelado_cara"])
     if "tierra" in datos:
         _tierra_y_raspones(cuerpo, **datos["tierra"])
-    _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22))
+    _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22),
+           datos.get("pecas_cara", 0.0), datos.get("apagar_cara", 0.0))
     _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55))
     if datos.get("escote_abierto"):
         _escote_abierto(cuerpo)
@@ -2359,10 +2379,25 @@ def _cuero_cabelludo(cuerpo, pelos, color, fuerza=0.85, suavizar=4, crecer=2):
     nodo.image.save()
 
 
-def _poros(cuerpo, pecas=0.0, relieve_poros=0.22):
+def _zona_cara(cuerpo, ancho=0.045, alto=0.03, bajar=0.025):
+    """Peso por vértice (0..1) de nariz y mejillas: una mancha elíptica delante
+    de los ojos, centrada "bajar" metros debajo de ellos."""
+    posiciones = np.array([tuple(p) for p in _posiciones(cuerpo)], dtype=np.float32)
+    ojos = [cuerpo.vertex_groups[g].index for g in ("helper-l-eye", "helper-r-eye") if g in cuerpo.vertex_groups]
+    en_ojos = [v.index for v in cuerpo.data.vertices if any(g.group in ojos and g.weight > 0.5 for g in v.groups)]
+    ojo = posiciones[en_ojos].mean(axis=0)
+    x, y, z = posiciones[:, 0], posiciones[:, 1], posiciones[:, 2]
+    peso = np.exp(-((x / ancho) ** 2 + ((z - (ojo[2] - bajar)) / alto) ** 2))
+    # Solo la cara (delante de los ojos), no la nuca ni las orejas.
+    return (peso * np.clip((ojo[1] + 0.02 - y) / 0.02, 0, 1)).astype(np.float32)
+
+
+def _poros(cuerpo, pecas=0.0, relieve_poros=0.22, pecas_cara=0.0, apagar_cara=0.0):
     """Piel menos lisa: un normal map de poros finos ("relieve_poros" es su
     fuerza) y un leve moteado (con pecas si "pecas" > 0) sobre la textura de
-    color, como en la referencia."""
+    color, como en la referencia. "pecas_cara" suma pecas solo en nariz y
+    mejillas, y "apagar_cara" (0..1) le quita saturación a la piel de la cara
+    (con 0, lo de siempre)."""
     material = cuerpo.data.materials[0]
     arbol = material.node_tree
     nodo = next(n for n in arbol.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
@@ -2379,9 +2414,19 @@ def _poros(cuerpo, pecas=0.0, relieve_poros=0.22):
     manchas = suavizar(azar.random((alto, ancho)).astype(np.float32), 6, 8)
     manchas = (manchas - manchas.mean()) / (manchas.std() + 1e-6)
     px[..., :3] *= (1.0 + 0.035 * manchas)[..., None]
-    if pecas:
+    if pecas_cara or apagar_cara:
+        hay, zona = _mapa_de_vertices(cuerpo, _zona_cara(cuerpo)[:, None])
+        zona = zona[..., 0] * hay
+    if pecas or pecas_cara:
         puntos = suavizar((azar.random((alto, ancho)) < 0.0015).astype(np.float32), 2)
-        px[..., :3] *= (1.0 - np.clip(puntos * 4.0, 0, 1) * pecas)[..., None]
+        cuanto = pecas + pecas_cara * zona if pecas_cara else pecas
+        px[..., :3] *= (1.0 - np.clip(puntos * 4.0, 0, 1) * cuanto)[..., None]
+    if apagar_cara:
+        # Hacia el gris de la misma luminancia, en una zona más ancha que la de las pecas.
+        _, ancha = _mapa_de_vertices(cuerpo, _zona_cara(cuerpo, 0.08, 0.07, 0.03)[:, None])
+        a = np.clip(ancha[..., 0] * hay * apagar_cara, 0, 1)[..., None]
+        gris = (px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[..., None]
+        px[..., :3] = px[..., :3] * (1 - a) + gris * a
     imagen.pixels = np.clip(px, 0, 1).ravel()
     imagen.save()
     # Poros: ruido fino como relieve, pasado a normal map (OpenGL).

@@ -15,7 +15,9 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 const MODELOS := {"nena": "valentina.gltf", "varon": "nicolas.gltf"}
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
 ## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
-const OJOS := {"nena": "ojos_grises.png", "varon": "ojos_grises.png"}
+## (Valentina, caras en 6 vistas: con ojos_grises.png, en el juego el iris se veía
+## celeste y saturado; el suyo es más oscuro, gris azulado, como el recuadro ROSTRO.)
+const OJOS := {"nena": "ojos_valentina.png", "varon": "ojos_grises.png"}
 ## Relieve del tejido o del cuero (del pack de texturas de la isla) encima de
 ## cada prenda, con la segunda UV que les pone tools/blender_mpfb.py a escala
 ## real: parte del nombre de la malla -> textura.
