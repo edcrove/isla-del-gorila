@@ -396,30 +396,37 @@ PERSONAJES = {
             # relajada para que siga continua hasta la mandíbula (cheek-bones 0.79→0.6).
             # (Vuelta 12: con 3, 4 y 3 mm en los tres rellenos, en 3/4 seguía un plano hundido
             # del pómulo a la comisura.)
-            {"zona": "surco de la mejilla", "hueso": "head", "desde": (0.035, -0.069, -0.008), "radio": (0.02, 0.025, 0.028),
-             "direccion": "normal", "cantidad": 0.005, "simetrico": True},
+            # (Forma vuelta 17: "surco de la mejilla" lo reemplaza la proyección a la cabeza 3D.)
             # (Vuelta 10: centrado 2,4 cm sobre el hueso de la cabeza y con 1,8 cm de alto
             # llegaba al párpado de abajo y movía el extremo del ojo.)
             # (Vuelta 13: con 2 mm el pómulo seguía poco marcado para el segundo juez.)
-            {"zona": "pómulo", "hueso": "head", "desde": (0.052, -0.056, 0.016), "radio": (0.028, 0.03, 0.013),
-             "direccion": "normal", "cantidad": 0.004, "simetrico": True},
+            # (Forma vuelta 17: "pómulo" lo reemplaza la proyección a la cabeza 3D.)
             # (Vuelta 10: con 2,5 mm al costado de la boca, en 3/4 la boca se leía como un
             # hocico salido entre mejillas hundidas; los labios ya quedaban atrás de la
             # referencia, así que se rellena el costado en lugar de retraer la boca.)
-            {"zona": "surco bajo", "hueso": "head", "desde": (0.034, -0.072, -0.03), "radio": (0.014, 0.022, 0.028),
-             "direccion": "normal", "cantidad": 0.006, "simetrico": True},
-            {"zona": "hueco bajo el pómulo", "hueso": "head", "desde": (0.055, -0.05, -0.012), "radio": (0.02, 0.03, 0.035),
-             "direccion": "normal", "cantidad": 0.005, "simetrico": True},
+            # (Forma vuelta 17: "surco bajo" lo reemplaza la proyección a la cabeza 3D.)
+            # (Forma vuelta 17: "hueco bajo el pómulo" lo reemplaza la proyección a la cabeza 3D.)
             # Los costados del cilindro de la boca, 2,5 mm atrás: en 3/4 la boca se leía como
             # un hocico; la proyección de los labios en el medio no cambia.
-            {"zona": "costado de la boca", "hueso": "head", "desde": (0.02, -0.09, -0.035), "radio": (0.013, 0.02, 0.02),
-             "direccion": (0.0, 1.0, 0.0), "cantidad": 0.004, "simetrico": True},
+            # (Forma vuelta 17: "costado de la boca" lo reemplaza la proyección a la cabeza 3D.)
             # Forma vuelta 16: reborde de la ceja, 2,5 mm adelante sobre cada ojo (los targets
             # de cejas mueven la ceja entera; el arco de la órbita no se leía).
-            {"zona": "reborde de la ceja", "hueso": "head", "desde": (0.032, -0.093, 0.053), "radio": (0.028, 0.02, 0.011),
-             "direccion": "normal", "cantidad": 0.0025, "simetrico": True},
+            # (Forma vuelta 17: "reborde de la ceja" lo reemplaza la proyección a la cabeza 3D.)
             # (Vuelta 10: con 3,5 cm de ancho y 5,5 de alto el suavizado llegaba a la base de
             # la nariz y al párpado de abajo: borraba el hueco bajo la nariz.)
+            # Forma vuelta 17: la cara proyectada hacia una cabeza 3D de referencia
+            # (Hunyuan3D de varias vistas a partir de referencia-caras-valentina-gris.png,
+            # alineada por ICP con escala, 10 mm de RMS). Solo la cara: medida contra la
+            # referencia 2D, la cabeza 3D coincide adelante (nariz, labios, mentón, frente)
+            # pero tiene el cráneo 0,08 más largo atrás y el cuello 0,08 más ancho; las
+            # mejillas le dan 0,07 angostas donde el modelo da 0,06 anchas, así que va a
+            # mitad de fuerza. Nada en labios, orejas ni párpados.
+            {"zona": "proyectar cara", "proyectar": "tools/datos/valentina_cabeza_ref3d.npz", "hueso": "head",
+             # (Vuelta 18: con 0,55 en toda la cara la distancia a la cabeza 3D bajaba poco,
+             # de 5,9 a 5,1 mm de media; el centro va a 0,85.)
+             "zonas": [{"desde": (0.0, -0.08, 0.0), "radio": (0.085, 0.075, 0.105), "fuerza": 0.55},
+                       {"desde": (0.0, -0.1, 0.0), "radio": (0.04, 0.06, 0.105), "fuerza": 0.85}],
+             "excluir": ("lips", "ears"), "lejos_de_los_ojos": (0.013, 0.024)},
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.062, -0.015), "radio": (0.027, 0.04, 0.04),
              "suavizar": 10, "fuerza": 0.5, "simetrico": True},
         ],
@@ -2345,8 +2352,40 @@ def _formas_propias(cuerpo, formas):
                      and not any(g.group == grupos.get("ears", -1) and g.weight > 0.1 for g in v.groups)
                      for v in cuerpo.data.vertices], dtype=np.float32)
     desplazamiento = np.zeros_like(P)
+    # Proyectar: llevar la piel hacia una superficie de referencia (los puntos objetivo,
+    # precalculados por vértice y guardados en tools/datos, relativos a la cabeza del
+    # hueso). Peso: el máximo de las zonas (elipsoides con caída) por su fuerza; nada
+    # en los grupos excluidos ni cerca de los ojos.
     for forma in formas:
-        if forma.get("suavizar"):
+        if not forma.get("proyectar"):
+            continue
+        datos = np.load(os.path.join(RAIZ, forma["proyectar"]))
+        indices, objetivo = datos["indices"], datos["objetivo"]
+        base = np.array(tuple(esqueleto.matrix_world @ esqueleto.data.bones[forma["hueso"]].head_local), dtype=np.float32)
+        peso = np.zeros(len(P), dtype=np.float32)
+        for zona in forma["zonas"]:
+            for lado in ((1, -1) if zona.get("simetrico") else (1,)):
+                centro = base + np.array(zona["desde"], dtype=np.float32) * np.array((lado, 1, 1), dtype=np.float32)
+                r = np.sqrt((((P - centro) / np.array(zona["radio"], dtype=np.float32)) ** 2).sum(axis=1))
+                peso = np.maximum(peso, zona["fuerza"] * np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0))
+        for nombre in forma.get("excluir", ()):
+            if nombre in grupos:
+                w = np.zeros(len(P), dtype=np.float32)
+                for v in cuerpo.data.vertices:
+                    for g in v.groups:
+                        if g.group == grupos[nombre]:
+                            w[v.index] = g.weight
+                peso *= 1 - np.clip(w * 2, 0, 1)
+        if forma.get("lejos_de_los_ojos"):
+            r0, r1 = forma["lejos_de_los_ojos"]
+            for nombre in ("helper-l-eye", "helper-r-eye"):
+                ojo = np.array([any(g.group == grupos[nombre] and g.weight > 0.5 for g in v.groups) for v in cuerpo.data.vertices])
+                centro = P[ojo].mean(axis=0)
+                peso *= np.clip((np.linalg.norm(P - centro, axis=1) - r0) / (r1 - r0), 0, 1)
+        peso *= piel
+        desplazamiento[indices] += (peso[indices] * forma.get("fuerza", 1.0))[:, None] * (base + objetivo - P[indices])
+    for forma in formas:
+        if forma.get("suavizar") or forma.get("proyectar"):
             continue
         base = np.array(tuple(esqueleto.matrix_world @ esqueleto.data.bones[forma["hueso"]].head_local), dtype=np.float32)
         lados = (1, -1) if forma.get("simetrico") else (1,)
@@ -2365,7 +2404,7 @@ def _formas_propias(cuerpo, formas):
     # Suavizado: las entradas con "suavizar" (pasadas) relajan la piel dentro de su
     # elipsoide (laplaciano, mezclado por la misma caída), después de todos los
     # empujes: reparten el giro que dejan los elipsoides en lugar de un pliegue.
-    suaves = [f for f in formas if f.get("suavizar")]
+    suaves = [f for f in formas if f.get("suavizar") and not f.get("proyectar")]
     if suaves:
         vecinos = [[] for _ in range(len(P))]
         for e in cuerpo.data.edges:
