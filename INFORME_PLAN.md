@@ -1,6 +1,6 @@
 # Informe del plan — La Isla del Gorila
 
-Fecha: 19 de noviembre de 2026, 05:35. Cubre lo hecho el 18 y la madrugada del 19 sobre `PLAN_JUEGO.md`. Las fases 1 (ropa) y 9 (cara, cuello y hombros) cerraron esa madrugada, y también la tarea 4.03 (personaje más liviano). No queda ninguna tarea del plan en curso.
+Fecha: 19 de noviembre de 2026, 07:40. Cubre lo hecho el 18 y la madrugada del 19 sobre `PLAN_JUEGO.md`. Las fases 1 (ropa) y 9 (cara, cuello y hombros) cerraron esa madrugada, y también la tarea 4.03 (personaje más liviano). No queda ninguna tarea del plan en curso.
 
 ## Estado por fase
 
@@ -58,10 +58,40 @@ Fecha: 19 de noviembre de 2026, 05:35. Cubre lo hecho el 18 y la madrugada del 1
 - El cierre de dedos sobre la escopeta se revisó en Nicolás y no en Valentina.
 - Las caras se revisaron en hojas quietas con luz de estudio, no dentro del juego ni en movimiento.
 - Con la escopeta en las manos, a los dos personajes les queda un dedo apuntando hacia abajo por debajo del arma (`arte-concepto/evidencia/fase-4/manos_escopeta_aligerados.jpg`). No se comparó con una captura anterior; no parece venir del aligerado, porque aparece igual con guante y sin guante.
-- No se sabe todavía qué limita los FPS en calidad alta: no es la cantidad de triángulos del personaje.
+- Qué limita los FPS se midió el 19 a las 07:30 (sección de abajo), con el juego instalado y Blender abiertos; la base repetida 6 veces varió 0,1 ms. No se midió en la MacBook Neo ni en la HP.
 - Entre las 20:02 y las 23:10 del 18 el import de Godot quedó viejo y dos vueltas de personaje se dieron por verificadas con el modelo anterior. Desde entonces cada vuelta se revisó con un import comprobado por fecha de archivo.
 - Las correcciones posteriores a la vuelta 4 de la fase 5 (manchas del claro, río menos azul, ruinas) no se volvieron a puntuar con codex.
 - Calidad media y baja se midieron en esta Mac, no en la MacBook Neo ni en la HP.
+
+## Qué limita los FPS en calidad alta
+
+Medido el 19 a las 07:30 en la selva (z = 40) y frente al gorila, apagando de a una cosa, sin cambiar el juego. Ventana de 3600 × 2196. Los archivos con todas las líneas están en `.medir/limite/` y las escenas son `.medir/limite_fps.tscn`, `limite_personaje.tscn` y `limite_animales.tscn`.
+
+El límite es la placa de video: de los 21,3 ms de cada cuadro en la selva, la CPU usa 1,7 ms para dibujar y 1 ms para los animales. No hay un solo culpable: hay cuatro bloques de 3,5 a 4,7 ms. Para 60 FPS hacen falta 16,7 ms, o sea bajar 4,7 ms en la selva y 2,6 ms frente al gorila.
+
+| Qué se apagó | ms que ahorra en la selva | ms que ahorra frente al gorila |
+|---|---|---|
+| Resolución del 3D de 0,67 a 0,5 | 4,5 | 4,7 |
+| Plantas y árboles (árboles 2,3; plantas 1,8) | 4,7 | 2,4 |
+| Todas las sombras (luna 2,7; linterna 0,8) | 3,7 | 2,9 |
+| Personaje y su linterna (linterna 1,8; efecto de piel 1,15) | 3,6 | 3,2 |
+| Las 16 luces sin sombra | 1,0 | 2,5 |
+| Escalado MetalFX (pasando a bilineal) | 1,2 | 1,5 |
+| Glow | 0,8 | 0,8 |
+| Suavizado de bordes | 0,6 | 0,5 |
+| HUD | 0,6 | 0,7 |
+| Niebla en volumen | 0,4 | 0,5 |
+| Animales (dibujarlos; moverlos cuesta 1 ms de CPU) | 0,4 | 0,1 |
+| Suelo, partículas, bancos de niebla | 0 a 0,1 | 0 a 0,3 |
+
+Los ahorros se pisan entre sí y no se suman. Lo que se aprendió:
+
+- Cada megapíxel dibujado cuesta unos 2,7 ms: 9,5 de los 21,3 ms dependen de la resolución. Con la ventana en 1920 × 1080 da 91 FPS.
+- El cuerpo del personaje cuesta 1,3 ms por el efecto de piel (dispersión de la luz), que agrega una pasada a toda la pantalla; por eso bajar triángulos no cambió nada. El resto de sus 37 mallas no se nota.
+- La sombra de la luna vuelve a dibujar 5,3 de los 9,9 millones de triángulos del cuadro.
+- El suelo y la niebla en volumen, que parecían caros, casi no cuestan.
+- Con la isla entera oculta da 120 FPS justos; no se sabe si es un tope de la pantalla o costo real.
+- Frente al gorila, al activar los animales, la física midió 12,8 ms una vez; en la selva midió 1,1 ms y no se repitió. Los FPS no bajaron en ninguno de los dos casos.
 
 ## Sonido, para revisar después
 
@@ -80,7 +110,7 @@ Ordenado por cuánto se nota jugando.
 2. **Personajes.** Lo que más acerca las caras a la referencia: barba con tarjetas de pelo en Nicolás, atlas de pelo con mechones más llenos en los dos, y piel con más variación de brillo y sombra. Ver `arte-concepto/evidencia/fase-9/PLAN_FUTURO_valentina.md` y `PLAN_FUTURO_nicolas.md`.
 3. **Suelo con relieve.** Raíces, troncos caídos y hojas grandes como mallas sembradas (modelos CC0), sin tocar las colisiones. Es lo que más separa al juego de las referencias.
 4. **Gorila y serpiente nuevos.** Buscar modelos con más detalle y animaciones separadas; si no hay gratis, evaluar uno pago.
-5. **Encontrar qué limita los FPS.** Medir con la máquina libre y apagando de a una cosa (sombras, niebla en volumen, plantas, animales, personaje entero) para saber dónde se van los 20 ms por cuadro, antes de tocar nada más.
+5. **Llegar a 60 FPS en calidad alta.** Con lo medido, probar juntos los cambios que menos se ven: piel sin dispersión, linterna sin sombra, menos alcance en las luces extra y resolución del 3D en 0,6. Medir y comparar capturas antes de dejarlo.
 5b. **Reflejos y sombras de contacto.** Probar reflejos en pantalla y oclusión ambiental solo en calidad alta, midiendo FPS antes y después.
 6. **Sonido.** La revisión de arriba, y sonido con posición para los animales.
 7. **Requisitos pendientes de decidir con los chicos:** si atacan varios animales a la vez por defecto, si se reaparece en el puente al morir, y el segundo nivel.
