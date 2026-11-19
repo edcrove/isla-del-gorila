@@ -15,6 +15,13 @@ queda comentado ahí como "(Con X se veía Y)".
   color del pelo solo debajo del pelo pegado al cráneo.
 - Cuello más corto y grueso, trapecio nuevo (`_trapecio`) y hombros más anchos.
 
+Vuelta 4: mechones sueltos hasta la mandíbula (antes llegaban a los
+hombros), cara en óvalo que afina al mentón, ojos apenas más juntos, línea
+del pelo 2,5 cm más baja, pintura del cuero cabelludo solo de las orejas
+para arriba (pintaba puntos en el cuello) y pecas en 0.65. En Blender:
+perfil 2,14 mm (2,69 al empezar) y ROSTRO 6,25 px (7,09 al empezar).
+Sin verificar en Godot al escribir esto.
+
 ## Lo que sigue distinto
 
 | Diferencia | Por qué | Cómo se atacaría |

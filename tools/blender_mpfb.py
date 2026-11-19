@@ -125,12 +125,14 @@ PERSONAJES = {
             # 0.35, demacrada y alargada.)
             # (Fase 9: con oval 0.45 y scale-vert 0.219 la cara se veía larga y
             # angosta al lado del ROSTRO.)
-            "head-oval": 0.7, "head-scale-horiz-incr": 0.15, "head-scale-depth-incr": 0.249,
+            # (Vuelta 4: con scale-horiz 0.15 y mentón 0.47 la cara quedaba
+            # ancha abajo, casi cuadrada.)
+            "head-oval": 0.7, "head-scale-horiz-incr": 0.05, "head-scale-depth-incr": 0.249,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
             # el mentón en punta.)
-            "head-age-decr": 0.641, "head-invertedtriangular": 0.289,
+            "head-age-decr": 0.641, "head-invertedtriangular": 0.45,
             # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
             # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
             # adelante. Con 1.0 ya miraba hacia abajo de frente.
@@ -153,7 +155,7 @@ PERSONAJES = {
             # de arriba tapa el borde del iris.)
             # (Con scale 0.4, eyefold 0.3 y height2 0.25 casi no cambiaba; con
             # trans-out 0.387 se veían separados.) Almendrados y entrecerrados.
-            "l-eye-scale-incr": 0.2, "r-eye-scale-incr": 0.2, "l-eye-trans-out": 0.1, "r-eye-trans-out": 0.1,
+            "l-eye-scale-incr": 0.2, "r-eye-scale-incr": 0.2, "l-eye-trans-in": 0.1, "r-eye-trans-in": 0.1,
             "l-eye-eyefold-down": 0.5, "r-eye-eyefold-down": 0.5, "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6,
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
@@ -185,7 +187,7 @@ PERSONAJES = {
             # (Con prognathism y prominent en 1.0 el mentón sobresalía 2 cm y la
             # mandíbula era cuadrada.)
             "chin-prominent-incr": 0.354, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.3,
-            "chin-width-decr": 0.47, "chin-bones-incr": 0.5, "chin-height-decr": 0.42,
+            "chin-width-decr": 0.65, "chin-bones-incr": 0.5, "chin-height-decr": 0.42,
             # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
             # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
             # ancho y alto del mentón, ancho de la boca), promediado con los
@@ -209,7 +211,8 @@ PERSONAJES = {
         "relieve_poros": 0.08,
         # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
         # (Fase 9: con 0.4 la piel se veía lisa al lado del ROSTRO.)
-        "pecas": 0.9,
+        # (Vuelta 4: con 0.9 se veían puntos oscuros en grilla en el cuello.)
+        "pecas": 0.65,
         # Brazos definidos (deltoides, bíceps, tríceps) y tono: hombros más
         # tostados, codos rojizos, interior de los brazos más claro y pecas en
         # los hombros, como en la referencia.
@@ -287,25 +290,31 @@ PERSONAJES = {
         # oscuro: el cobrizo de antes era mucho más rojo que el del recuadro ROSTRO).
         "pelo_tarjetas": [
             {
+                # (Vuelta 4: de 14 a 24 cm llegaban a los hombros y de frente se
+                # leía melena suelta; en la referencia llegan a la mandíbula.)
                 # (Fase 9: con 70 finos, ondas 2.5 y amplitud 0.026 colgaban rectos
                 # delante de la cara, como hilos mojados.) Ondas blandas que
                 # enmarcan la cara desde las sienes, hacia afuera de los ojos.
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 45, "largo": (0.14, 0.24),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 45, "largo": (0.11, 0.16),
                 "ancho": 0.03, "volumen": 0.18, "ondas": 3.5, "peinado": "_peinado_enmarcar",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
                 # Mechones medianos y ondulados hasta la mandíbula: con los más
                 # finos, el alpha hash los dejaba como puntitos sueltos.
-                "amplitud": 0.04, "mechones": (1, 3, 5),
+                # (Vuelta 4: con 8–13 cm y amplitud 0.04 terminaban enrulados a la
+                # altura de los ojos.)
+                "amplitud": 0.025, "mechones": (1, 3, 5),
             },
             {
                 # La línea del pelo: el borde de adelante del pelo base de
                 # MakeHuman queda casi en la coronilla y la frente se veía
                 # altísima. Raíces corridas 1,5 cm hacia la frente, peinadas
                 # hacia el atado.
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 120, "largo": (0.12, 0.18),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 180, "largo": (0.12, 0.18),
                 "ancho": 0.02, "volumen": 0.06, "ondas": 1.0, "peinado": "_peinado_atras",
                 "filtro": "_raices_linea_frente", "nombre": "linea_frente", "semilla": 11, "pegado": 0.12,
-                "bajar": 0.015,
+                # (Vuelta 4: con 120 y 1,5 cm la frente seguía alta y arriba se
+                # veía el borde en jirones.)
+                "bajar": 0.025,
             },
             {
                 # Un mechón desde la raya que cruza la frente, como en el ROSTRO.
@@ -317,7 +326,7 @@ PERSONAJES = {
             {
                 # Mechones que se escapan de la raya y caen hacia los costados
                 # sobre las sienes, como en el recuadro ROSTRO.
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 24, "largo": (0.13, 0.2),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 24, "largo": (0.09, 0.14),
                 "ancho": 0.02, "volumen": 0.2, "ondas": 2.0, "peinado": "_peinado_cortina",
                 "filtro": "_raices_raya", "nombre": "flequillo", "semilla": 7, "pegado": 0.03,
                 "amplitud": 0.022, "mechones": (1, 3, 5),
@@ -501,6 +510,9 @@ PERSONAJES = {
             "mouth-trans-up": 0.41, "mouth-trans-backward": 0.3,
             "chin-height-incr": 0.52, "chin-jaw-drop-incr": 0.2,
         },
+        # Fase 9: la cabeza medía 15 % de la altura (coronilla a mentón) contra
+        # 13,5 % en la hoja: más chica, sin cambiar sus proporciones.
+        "escala_cabeza": 0.92,
         # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
         # la anterior quedaba naranja; el naranja venía del color, no del SSS).
         # Fase 9: algo más oscura y menos rosada que (0.81, 0.7, 0.65), y cálida.
@@ -513,9 +525,6 @@ PERSONAJES = {
         # Surcos más suaves: con 1.0 la frente parecía rayada.
         "arrugas": {"surcos": 0.6},
         # Apagados, casi tapados por el bigote (los de antes se veían anaranjados).
-        # Fase 9: la cabeza medía 15 % de la altura (coronilla a mentón) contra
-        # 13,5 % en la hoja: más chica, sin cambiar sus proporciones.
-        "escala_cabeza": 0.92,
         # Fase 9: apenas más rosados que la piel (con (0.64, 0.53, 0.52), sobre la
         # piel más oscura, quedaban rosa salmón).
         "labios": (0.5, 0.39, 0.35),
@@ -764,6 +773,9 @@ def crear(quien):
                **(datos["barba"] if isinstance(datos["barba"], dict) else {}))
     elif "bronceado" in datos:
         _barba(cuerpo, fuerza=0.0, bronceado=datos["bronceado"], color_labios=datos.get("labios", (0.9, 0.74, 0.72)))
+    if "igualar_piel" in datos:
+        # Después del bronceado y la barba: el cuerpo toma el tono de la cara.
+        _igualar_piel(cuerpo, datos["igualar_piel"])
     if "arrugas" in datos:
         _arrugas(cuerpo, **datos["arrugas"])
     if "ceja_pintada" in datos:
@@ -773,9 +785,6 @@ def crear(quien):
     if "modelado_cara" in datos:
         _modelado_cara(cuerpo, datos["modelado_cara"])
     if "tierra" in datos:
-    if "igualar_piel" in datos:
-        # Después del bronceado y la barba: el cuerpo toma el tono de la cara.
-        _igualar_piel(cuerpo, datos["igualar_piel"])
         _tierra_y_raspones(cuerpo, **datos["tierra"])
     _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22))
     _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55))
@@ -2226,7 +2235,9 @@ def _cuero_cabelludo(cuerpo, pelos, color, fuerza=0.85, suavizar=4, crecer=2):
     cuello = (cuerpo.find_armature().matrix_world @ cuerpo.find_armature().data.bones["head"].head_local).z
     peso = np.zeros(len(posiciones), dtype=np.float32)
     for i, p in enumerate(posiciones):
-        if p.z > cuello and any(a.ray_cast(p + normales[i] * 0.001, normales[i].normalized(), 0.03)[0] is not None for a in arboles):
+        # Solo de las orejas para arriba: debajo, el pelo de la nuca y los
+        # costados pintaba puntos oscuros en el cuello, bajo la mandíbula.
+        if p.z > cuello + 0.05 and any(a.ray_cast(p + normales[i] * 0.001, normales[i].normalized(), 0.03)[0] is not None for a in arboles):
             peso[i] = 1.0
     for _ in range(crecer):
         peso = np.array([max([peso[i]] + [peso[j] for j in vs]) for i, vs in enumerate(vecinos)], dtype=np.float32)
@@ -2366,17 +2377,6 @@ def _rugosidad_piel(cuerpo, base=0.55):
     arbol.links.new(textura.outputs["Color"], bsdf.inputs["Roughness"])
 
 
-def _rellenar_triangulo(mascara, a, b, c, valores=None):
-    """Pinta el triángulo a-b-c (en píxeles) con 1, o interpolando los
-    "valores" de sus vértices (se queda con el mayor donde ya había algo)."""
-    alto, ancho = mascara.shape
-    x0, x1 = int(max(min(a[0], b[0], c[0]), 0)), int(min(max(a[0], b[0], c[0]) + 1, ancho))
-    y0, y1 = int(max(min(a[1], b[1], c[1]), 0)), int(min(max(a[1], b[1], c[1]) + 1, alto))
-    if x1 <= x0 or y1 <= y0:
-        return
-    xs, ys = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
-    d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
-    if abs(d) < 1e-9:
 def _igualar_piel(cuerpo, fuerza=1.0):
     """El atlas de piel de MakeHuman trae la cabeza más morena que el resto
     del cuerpo, que es rosado y claro: al broncear todo por igual, la cara
@@ -2413,6 +2413,17 @@ def _igualar_piel(cuerpo, fuerza=1.0):
     return razon
 
 
+def _rellenar_triangulo(mascara, a, b, c, valores=None):
+    """Pinta el triángulo a-b-c (en píxeles) con 1, o interpolando los
+    "valores" de sus vértices (se queda con el mayor donde ya había algo)."""
+    alto, ancho = mascara.shape
+    x0, x1 = int(max(min(a[0], b[0], c[0]), 0)), int(min(max(a[0], b[0], c[0]) + 1, ancho))
+    y0, y1 = int(max(min(a[1], b[1], c[1]), 0)), int(min(max(a[1], b[1], c[1]) + 1, alto))
+    if x1 <= x0 or y1 <= y0:
+        return
+    xs, ys = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+    d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+    if abs(d) < 1e-9:
         return
     l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
     l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
