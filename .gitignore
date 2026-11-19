@@ -26,3 +26,4 @@ Thumbs.db
 # Pruebas y medidas locales, y el pack de texturas 4K sin usar
 .medir/
 assets/texturas/Isla_del_Gorila_PBR_4K/
+__pycache__/
