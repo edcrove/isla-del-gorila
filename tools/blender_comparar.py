@@ -858,3 +858,59 @@ def tres_cuartos_alineada(quien, etiqueta, carpeta, giros=(25, 30, 35, 40, 45, 5
         bpy.ops.render.render(write_still=True)
         rutas.append(ruta)
     return rutas
+
+
+def defectos_forma(quien, zonas=None):
+    """Ángulo máximo (grados) entre caras vecinas por zona, en la malla en
+    reposo con todas las shape keys, y el mismo ángulo con "Ajuste.formas"
+    apagada (la malla del generador sin las formas propias). Un pliegue o un
+    escalón nuevo sube el máximo. zonas: {nombre: (hueso, desde, radio)};
+    por defecto la nuca y las dos mejillas. Solo la piel (grupo "body", sin
+    las orejas): los bordes de los ojos y la geometría auxiliar dan 90–130°."""
+    import bmesh as _bmesh
+    cuerpo = bpy.data.objects[quien.capitalize()]
+    esqueleto = cuerpo.find_armature()
+    _, _, oz, oy, _ = _forma_reposo(quien)
+    cabeza = esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local
+    if zonas is None:
+        zonas = {"nuca": (cabeza + Vector((0, 0.07, -0.025)), 0.07),
+                 "mejilla izquierda": (Vector((-0.045, oy + 0.025, oz - 0.035)), 0.035),
+                 "mejilla derecha": (Vector((0.045, oy + 0.025, oz - 0.035)), 0.035)}
+    claves = cuerpo.data.shape_keys.key_blocks
+    formas = claves.get("Ajuste.formas")
+
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+    piel = np.array([any(g.group == grupos["body"] and g.weight > 0.5 for g in v.groups)
+                     and not any(g.group == grupos.get("ears", -1) and g.weight > 0.1 for g in v.groups)
+                     for v in cuerpo.data.vertices])
+
+    def maximos():
+        bm = _bmesh.new()
+        bm.from_mesh(cuerpo.data)
+        bm.verts.ensure_lookup_table()
+        for v, p in zip(bm.verts, _posiciones(cuerpo)):
+            v.co = p
+        bm.normal_update()
+        salida = {}
+        for nombre, (centro, radio) in zonas.items():
+            angulos = []
+            for e in bm.edges:
+                if len(e.link_faces) != 2 or (e.verts[0].co - centro).length > radio:
+                    continue
+                if not all(piel[v.index] for f in e.link_faces for v in f.verts):
+                    continue
+                f1, f2 = e.link_faces
+                angulos.append(math.degrees(f1.normal.angle(f2.normal, 0.0)))
+            angulos = np.array(angulos or [0.0])
+            salida[nombre] = {"max": round(float(angulos.max()), 1), "p95": round(float(np.percentile(angulos, 95)), 1)}
+        bm.free()
+        return salida
+
+    con = maximos()
+    sin = None
+    if formas is not None:
+        valor = formas.value
+        formas.value = 0.0
+        sin = maximos()
+        formas.value = valor
+    return {"con formas propias": con, "sin formas propias": sin}

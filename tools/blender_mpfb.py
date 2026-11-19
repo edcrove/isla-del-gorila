@@ -225,7 +225,7 @@ PERSONAJES = {
             # (Caras en 6 vistas, vuelta 1: con bones 0.3 y volume 0.27 las
             # mejillas eran más anchas que los pómulos, cara redonda abajo.)
             # (Forma vuelta 3: con bones 0.45 y sin subirlos, la mejilla era plana.)
-            "l-cheek-bones-incr": 0.79, "r-cheek-bones-incr": 0.79, "l-cheek-trans-up": 0.5, "r-cheek-trans-up": 0.5,
+            "l-cheek-bones-incr": 0.6, "r-cheek-bones-incr": 0.6, "l-cheek-trans-up": 0.5, "r-cheek-trans-up": 0.5,
             "l-cheek-volume-incr": 0.0, "r-cheek-volume-incr": 0.0,
             # Labio de arriba fino con el arco marcado y el de abajo lleno, sin
             # sobresalir. (Con 0.7/0.8 de volumen se veían hinchados.) Boca más
@@ -287,8 +287,10 @@ PERSONAJES = {
             # (Vuelta 4: con 0.15 y trans-up 0.4, chicas y bajas: en la referencia el borde de
             # arriba está a la altura de la ceja y el lóbulo a la de la base de la nariz.)
             "l-ear-scale-incr": 0.0, "r-ear-scale-incr": 0.0, "l-ear-flap-decr": 0.67, "r-ear-flap-decr": 0.67,
-            # (Vuelta 3: más abajo que en la referencia gris.)
-            "l-ear-trans-up": 0.4, "r-ear-trans-up": 0.4,
+            # (Vuelta 3: más abajo que en la referencia gris. Forma vuelta 7: con 0.4,
+            # de espaldas la oreja empezaba y terminaba 3 mm más arriba; con 0 el lóbulo
+            # entraba en las mejillas y el borde de frente quedaba 0,04 bajo.)
+            "l-ear-trans-up": 0.27, "r-ear-trans-up": 0.27,
             # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
             # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
             # ancho y alto del mentón, ancho de la boca), promediado con los
@@ -333,6 +335,54 @@ PERSONAJES = {
         "tierra": {"tierra": 1.0, "raspones": 12},
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
         "musculos_geometria": 2.5,
+        # Formas propias (ver _formas_propias), contra referencia-caras-valentina-gris.png:
+        # medido fila por fila con .medir/filas_atras.py. Forma vuelta 7: la nuca bajo el
+        # cráneo entraba 6–10 mm de más (un escalón de espaldas y de perfil) con
+        # cualquier combinación de targets de cuello y cráneo, también los de la forma 0;
+        # la coronilla quedaba baja y chata, los costados de arriba del cráneo anchos
+        # y la entrada al cuello angosta de espaldas.
+        "formas_propias": [
+            # (Con la nuca sola, centrada 2,5 cm debajo del hueso de la cabeza, quedaba el
+            # escalón justo debajo del occipital: un salto de 6,6 mm en una fila.)
+            {"zona": "nuca", "hueso": "head", "desde": (0.0, 0.07, -0.025), "radio": (0.065, 0.05, 0.055),
+             "direccion": (0.0, 1.0, 0.0), "mirando": (0.0, 1.0, 0.0), "cantidad": 0.011},
+            {"zona": "debajo del occipital", "hueso": "head", "desde": (0.0, 0.07, -0.004), "radio": (0.06, 0.06, 0.035),
+             "direccion": (0.0, 1.0, 0.0), "mirando": (0.0, 1.0, -0.3), "cantidad": 0.007},
+            {"zona": "coronilla", "hueso": "head", "desde": (0.0, 0.03, 0.158), "radio": (0.07, 0.08, 0.05),
+             "direccion": (0.0, 0.0, 1.0), "mirando": (0.0, 0.0, 1.0), "cantidad": 0.006},
+            # (Forma vuelta 8: con los costados de arriba del cráneo 3,5 mm adentro se veían
+            # 5–8 % angostos; el ancho ya medía como la referencia.)
+            # (Con 3 mm en un radio de 3 cm, de espaldas la entrada al cuello seguía 0,06 angosta.)
+            {"zona": "entrada al cuello", "hueso": "head", "desde": (0.052, 0.035, -0.035), "radio": (0.04, 0.06, 0.055),
+             "direccion": (1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.009, "simetrico": True},
+            # Forma vuelta 8: con solo la línea del medio rellena, de perfil el occipital
+            # colgaba sobre el cuello detrás de la oreja y de espaldas quedaba una línea
+            # dura en la base del cráneo (34° entre caras, 27° sin formas). El cuello alto
+            # sube en arco de costado a costado, el occipital bajo pasa a la bóveda y la
+            # banda se relaja: 20,8° de máximo.
+            {"zona": "cuello alto en arco", "hueso": "head", "desde": (0.0, 0.06, -0.05), "radio": (0.075, 0.055, 0.035),
+             "direccion": "normal", "cantidad": 0.005},
+            {"zona": "occipital bajo", "hueso": "head", "desde": (0.0, 0.08, 0.02), "radio": (0.06, 0.04, 0.03),
+             "direccion": "normal", "cantidad": -0.003},
+            {"zona": "bóveda atrás", "hueso": "head", "desde": (0.0, 0.06, 0.09), "radio": (0.07, 0.05, 0.05),
+             "direccion": "normal", "cantidad": 0.003},
+            # (Relajar también la coronilla, 4 pasadas, la achicaba: de perfil el borde de
+            # atrás quedaba 0,12 adentro.)
+            {"zona": "relajar base del cráneo", "hueso": "head", "desde": (0.0, 0.06, -0.015), "radio": (0.09, 0.07, 0.06),
+             "suavizar": 8, "fuerza": 0.5},
+            # Forma vuelta 9, pómulo y mejilla: con los targets quedaba un surco diagonal del
+            # ojo a la boca (ángulo entre caras p95 28°) y el punto alto del pómulo bajo y
+            # adentro. Relleno del surco en dos tramos, pómulo arriba y afuera, y la mejilla
+            # relajada para que siga continua hasta la mandíbula (cheek-bones 0.79→0.6).
+            {"zona": "surco de la mejilla", "hueso": "head", "desde": (0.035, -0.069, -0.008), "radio": (0.02, 0.025, 0.028),
+             "direccion": "normal", "cantidad": 0.003, "simetrico": True},
+            {"zona": "pómulo", "hueso": "head", "desde": (0.05, -0.058, 0.024), "radio": (0.028, 0.03, 0.018),
+             "direccion": "normal", "cantidad": 0.002, "simetrico": True},
+            {"zona": "surco bajo", "hueso": "head", "desde": (0.032, -0.072, -0.03), "radio": (0.016, 0.02, 0.025),
+             "direccion": "normal", "cantidad": 0.0025, "simetrico": True},
+            {"zona": "relajar mejilla", "hueso": "head", "desde": (0.04, -0.065, -0.005), "radio": (0.035, 0.04, 0.055),
+             "suavizar": 6, "fuerza": 0.5, "simetrico": True},
+        ],
         # Trapecio (metros en el pico, ver _trapecio): en la vista LADO de la
         # referencia, la línea del cuello al hombro está ~3,5 cm más alta que
         # la nuestra cerca del cuello, y el cuello se ve más corto y fuerte.
@@ -865,6 +915,9 @@ def crear(quien):
     if "musculos_geometria" in datos:
         # Antes que la ropa: las prendas se ajustan sobre los músculos.
         _musculos_en_la_malla(cuerpo, datos["musculos_geometria"])
+    if "formas_propias" in datos:
+        # Después de los músculos y antes de la ropa: las prendas se ajustan sobre esta forma.
+        _formas_propias(cuerpo, datos["formas_propias"])
     if "subir_busto" in datos:
         # Antes del pliegue en U (que se mide desde la punta del busto).
         _subir_busto(cuerpo, *datos["subir_busto"])
@@ -2219,6 +2272,81 @@ def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
     clave = cuerpo.shape_key_add(name="Ajuste.musculos", from_mix=False)
     for i in np.nonzero(np.abs(relieve) > 1e-5)[0]:
         clave.data[i].co += Vector(normales[i] * relieve[i])
+    clave.value = 1.0
+
+
+def _formas_propias(cuerpo, formas):
+    """Formas escritas a mano donde los targets de MPFB no alcanzan (fase 9,
+    forma en gris): cada forma empuja la piel dentro de un elipsoide con caída
+    suave. Una shape key ("Ajuste.formas"), después de los músculos y antes de
+    la ropa, el pelo y las cejas (que se ajustan sobre ella). Cada forma:
+      hueso, desde: centro = cabeza del hueso + desde (m, en el mundo);
+      radio: (rx, ry, rz) del elipsoide (m); cantidad: m en el centro;
+      direccion: (dx, dy, dz) o "normal"; mirando (opcional): solo la piel
+      cuya normal apunta hacia ahí (peso = el coseno, de 0 a 1);
+      simetrico: también del otro lado (x y dirección en espejo);
+      suavizar: n pasadas de suavizado laplaciano dentro del elipsoide en lugar
+      de un empuje (fuerza: cuánto se mezcla por pasada, 0.5 por defecto)."""
+    esqueleto = cuerpo.find_armature()
+    posiciones = _posiciones(cuerpo)
+    bm = bmesh.new()
+    bm.from_mesh(cuerpo.data)
+    bm.verts.ensure_lookup_table()
+    for v, p in zip(bm.verts, posiciones):
+        v.co = cuerpo.matrix_world.inverted() @ p
+    bm.normal_update()
+    normales = np.array([tuple(v.normal) for v in bm.verts], dtype=np.float32)
+    bm.free()
+    P = np.array([tuple(p) for p in posiciones], dtype=np.float32)
+    desplazamiento = np.zeros_like(P)
+    for forma in formas:
+        if forma.get("suavizar"):
+            continue
+        base = np.array(tuple(esqueleto.matrix_world @ esqueleto.data.bones[forma["hueso"]].head_local), dtype=np.float32)
+        lados = (1, -1) if forma.get("simetrico") else (1,)
+        for lado in lados:
+            espejo = np.array((lado, 1, 1), dtype=np.float32)
+            centro = base + np.array(forma["desde"], dtype=np.float32) * espejo
+            r = np.sqrt((((P - centro) / np.array(forma["radio"], dtype=np.float32)) ** 2).sum(axis=1))
+            peso = np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0)
+            if "mirando" in forma:
+                peso *= np.clip(normales @ (np.array(forma["mirando"], dtype=np.float32) * espejo), 0, 1)
+            if forma.get("direccion", "normal") == "normal":
+                d = normales
+            else:
+                d = np.array(forma["direccion"], dtype=np.float32) * espejo
+            desplazamiento += (peso * forma["cantidad"])[:, None] * d
+    # Suavizado: las entradas con "suavizar" (pasadas) relajan la piel dentro de su
+    # elipsoide (laplaciano, mezclado por la misma caída), después de todos los
+    # empujes: reparten el giro que dejan los elipsoides en lugar de un pliegue.
+    suaves = [f for f in formas if f.get("suavizar")]
+    if suaves:
+        vecinos = [[] for _ in range(len(P))]
+        for e in cuerpo.data.edges:
+            a_, b_ = e.vertices
+            vecinos[a_].append(b_)
+            vecinos[b_].append(a_)
+        largo = np.array([len(v) for v in vecinos], dtype=np.float32)
+        filas = np.repeat(np.arange(len(P)), largo.astype(int))
+        cols = np.concatenate([np.array(v, dtype=np.int64) for v in vecinos if v])
+        Q = P + desplazamiento
+        for forma in suaves:
+            base = np.array(tuple(esqueleto.matrix_world @ esqueleto.data.bones[forma["hueso"]].head_local), dtype=np.float32)
+            peso = np.zeros(len(P), dtype=np.float32)
+            for lado in ((1, -1) if forma.get("simetrico") else (1,)):
+                centro = base + np.array(forma["desde"], dtype=np.float32) * np.array((lado, 1, 1), dtype=np.float32)
+                r = np.sqrt((((P - centro) / np.array(forma["radio"], dtype=np.float32)) ** 2).sum(axis=1))
+                peso = np.maximum(peso, np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0))
+            peso *= forma.get("fuerza", 0.5)
+            for _ in range(int(forma["suavizar"])):
+                suma = np.zeros_like(Q)
+                np.add.at(suma, filas, Q[cols])
+                media = suma / np.maximum(largo, 1)[:, None]
+                Q = Q + (media - Q) * peso[:, None]
+        desplazamiento = Q - P
+    clave = cuerpo.shape_key_add(name="Ajuste.formas", from_mix=False)
+    for i in np.nonzero(np.abs(desplazamiento).max(axis=1) > 1e-6)[0]:
+        clave.data[i].co += Vector(cuerpo.matrix_world.inverted().to_3x3() @ Vector(desplazamiento[i]))
     clave.value = 1.0
 
 
