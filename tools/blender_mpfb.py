@@ -424,8 +424,15 @@ PERSONAJES = {
             {"zona": "proyectar cara", "proyectar": "tools/datos/valentina_cabeza_ref3d.npz", "hueso": "head",
              # (Vuelta 18: con 0,55 en toda la cara la distancia a la cabeza 3D bajaba poco,
              # de 5,9 a 5,1 mm de media; el centro va a 0,85.)
+             # (Vuelta 19: con 0,85 en todo el centro la nariz tomaba la forma de la cabeza 3D,
+             # que el segundo juez veía peor, y las comisuras quedaban hacia abajo: el centro
+             # fuerte queda solo en la frente y el mentón, y la boca entera sale de la proyección.)
+             # El puente de la nariz tiene que quedar en 0,85: el perfil se mide apoyado ahí, y con
+             # la frente sola a 0,85 todo el borde de atrás se corría 0,05.
              "zonas": [{"desde": (0.0, -0.08, 0.0), "radio": (0.085, 0.075, 0.105), "fuerza": 0.55},
-                       {"desde": (0.0, -0.1, 0.0), "radio": (0.04, 0.06, 0.105), "fuerza": 0.85}],
+                       {"desde": (0.0, -0.1, 0.045), "radio": (0.04, 0.06, 0.06), "fuerza": 0.85},
+                       {"desde": (0.0, -0.09, -0.062), "radio": (0.035, 0.05, 0.025), "fuerza": 0.85}],
+             "sin": [{"desde": (0.0, -0.09, -0.029), "radio": (0.03, 0.03, 0.018)}],
              "excluir": ("lips", "ears"), "lejos_de_los_ojos": (0.013, 0.024)},
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.062, -0.015), "radio": (0.027, 0.04, 0.04),
              "suavizar": 10, "fuerza": 0.5, "simetrico": True},
@@ -2368,6 +2375,11 @@ def _formas_propias(cuerpo, formas):
                 centro = base + np.array(zona["desde"], dtype=np.float32) * np.array((lado, 1, 1), dtype=np.float32)
                 r = np.sqrt((((P - centro) / np.array(zona["radio"], dtype=np.float32)) ** 2).sum(axis=1))
                 peso = np.maximum(peso, zona["fuerza"] * np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0))
+        for zona in forma.get("sin", ()):
+            # Zonas donde no se proyecta, con caída suave (la boca entera, no solo los labios).
+            centro = base + np.array(zona["desde"], dtype=np.float32)
+            r = np.sqrt((((P - centro) / np.array(zona["radio"], dtype=np.float32)) ** 2).sum(axis=1))
+            peso *= 1 - np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0)
         for nombre in forma.get("excluir", ()):
             if nombre in grupos:
                 w = np.zeros(len(P), dtype=np.float32)
