@@ -1098,7 +1098,7 @@ REDONDEAR = ("bolsillos", "funda")
 ## de la mochila. Botas: sin subdivisión la correa de la hebilla se veía
 ## inflada y la suela perdía el filo claro; con 0.4 o 0.25 la suela se aclaraba.)
 ALIGERAR = {
-    "cuerpo": 0.66, "boots": 0.5, "tank": 0.35, "gloves": 0.35,
+    "cuerpo": 0.66, "boots": 0.5, "tank": 0.35, "shirt": 0.5, "gloves": 0.35,
     "mochila_lona": 0.25, "bolsillos": 0.2, "funda": 0.25,
 }
 
