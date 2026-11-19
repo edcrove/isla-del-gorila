@@ -112,7 +112,8 @@ PERSONAJES = {
             # ojos–mentón contra 0,76 de la referencia; con circ y horiz 0.1 se veía grueso.)
             # (Forma vuelta 4: con horiz 0.3 y circ 0.25, en Godot el ancho del cuello daba 0,70 del
             # de la cara contra 0,79 de la referencia gris.)
-            "neck-scale-horiz-decr": 0.0, "measure-neck-circ-decr": 0.0, "neck-back-scale-depth-decr": 0.78,
+            # (Vuelta 12: con 0, de frente el cuello medía 0,92 contra 0,88 y se veía grueso.)
+            "neck-scale-horiz-decr": 0.15, "measure-neck-circ-decr": 0.0, "neck-back-scale-depth-decr": 0.78,
             # (Vuelta 2: de perfil el cuello se veía grueso y echado hacia adelante; con 0.6, todavía.)
             "neck-scale-depth-decr": 0.0,
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
@@ -145,7 +146,7 @@ PERSONAJES = {
             # atrás; ahora la nuca se acorta un poco.)
             # (Forma vuelta 3: con back-scale-depth-decr 0.3, forehead-scale-vert-decr 0.9 y diamond
             # 0.3 el cráneo quedaba bajo, chato arriba, largo atrás y en punta de frente.)
-            "head-oval": 0.62, "head-scale-horiz-decr": 0.4, "head-back-scale-depth-decr": 0.14,
+            "head-oval": 0.62, "head-scale-horiz-decr": 0.4, "head-back-scale-depth-decr": 0.0,
             "head-diamond": 0.1, "forehead-temple-incr": 0.3,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
@@ -161,7 +162,10 @@ PERSONAJES = {
             # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
             # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
             # adelante. Con 1.0 ya miraba hacia abajo de frente.
-            "head-angle-in": 0.5,
+            # (Forma vuelta 14: con 0.5, contra la referencia gris la cara quedaba inclinada:
+            # arriba de la frente 0,10 adelante y el mentón 0,12 atrás, apoyados en el puente
+            # de la nariz; el segundo juez lo leía como un hocico.)
+            "head-angle-in": 0.2,
             # Sin cachetes pero no demacrada (con head-fat-decr 0.15 y
             # cheek-volume 0.4 se veía redonda y aniñada; con 1.0, huesuda).
             # (Fase 9: frente más baja; con 0.5 la línea del pelo quedaba muy atrás.)
@@ -211,7 +215,11 @@ PERSONAJES = {
             # (Forma en arcilla, vuelta 1: con vert 0.2 y sin depth, nariz chica y corta de perfil.)
             # (Forma en arcilla, vuelta 2: con vert 0.4 y depth 0.3, en Godot la nariz de perfil
             # quedaba grande, salida y con la punta hacia abajo.)
-            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.3, "nose-point-up": 0.0, "nose-volume-decr": 0.0, "nose-flaring-decr": 0.3,
+            # (Forma vuelta 11: con flaring-decr 0.3, sin nostrils-width y scale-vert 0.3 las
+            # alas medían 0,37 contra 0,30 y la nariz 0,46 de largo contra 0,42, una vez que
+            # el punto bajo la nariz se tomó en la unión con el labio.)
+            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18,  # (vuelta 13: con 0.12, 0,38 de largo contra 0,42) "nose-point-up": 0.0, "nose-volume-decr": 0.0, "nose-flaring-decr": 0.7,
+            "nose-nostrils-width-decr": 0.4,
             # Sin el pómulo saliente del lado lejano (con cheek-bones 0.7 el
             # contorno salía 8–15 px afuera del ROSTRO) y con el hueco de abajo
             # relleno: la cara se veía demacrada y masculina. El pómulo, apenas
@@ -255,7 +263,7 @@ PERSONAJES = {
             # más separados), boca 0,39 contra 0,46, labio de abajo 0,13 contra 0,10, oreja
             # 0,13 alta y nasion adelantado (la nariz medía 0,07 corta).
             "l-eye-trans-out": 0.47, "r-eye-trans-out": 0.47, "mouth-lowerlip-height-decr": 0.4,
-            "l-ear-scale-decr": 0.15, "r-ear-scale-decr": 0.15, "nose-greek-decr": 0.5,
+            "l-ear-scale-decr": 0.0, "r-ear-scale-decr": 0.0, "nose-greek-decr": 0.5,
             # (Vuelta 5: con cheek-volume-incr 0.05 las mejillas bajo las orejas medían 0,07
             # anchas; con forehead-trans-forward 0.4 la frente de arriba salía 0,12 y con
             # prognathism 0.25 el pliegue sobre el mentón quedaba 0,11 atrás, de perfil.)
@@ -274,7 +282,7 @@ PERSONAJES = {
             # 0,15 fino y la garganta 0,17 atrás; con eye-scale-incr 0.6 y push 0.2/0.15 los
             # ojos sobresalían del puente de la nariz y nariz, labios y mentón medían cortos;
             # con chin-width-decr 0.3 la mandíbula sobre el mentón era angosta.)
-            "mouth-trans-forward": 0.34, "neck-double-incr": 0.6, "head-square": 0.25, "nose-scale-depth-incr": 0.3, "chin-prognathism-incr": 0.85, "chin-jaw-drop-incr": 0.0,
+            "mouth-trans-forward": 0.34, "neck-double-incr": 0.6, "head-square": 0.1,  # (vuelta 13: con 0.25, mejillas +0,06 y parte de abajo de la cara ancha) "nose-scale-depth-incr": 0.5, "chin-prognathism-incr": 0.85, "chin-jaw-drop-incr": 0.0,
             # (Caras en 6 vistas, vuelta 1: con chin-bones 0.5 y height-decr 0.42
             # el mentón era chico y redondo; en la referencia, definido.)
             # (Vuelta 2: con width-decr 0.65 y height-decr 0.25, mentón corto y ancho.)
@@ -286,7 +294,7 @@ PERSONAJES = {
             # Orejas: con 0.35 grandes y salidas a los costados; un punto medio, más pegadas.
             # (Vuelta 4: con 0.15 y trans-up 0.4, chicas y bajas: en la referencia el borde de
             # arriba está a la altura de la ceja y el lóbulo a la de la base de la nariz.)
-            "l-ear-scale-incr": 0.0, "r-ear-scale-incr": 0.0, "l-ear-flap-decr": 0.67, "r-ear-flap-decr": 0.67,
+            "l-ear-scale-incr": 0.15, "r-ear-scale-incr": 0.15, "l-ear-flap-decr": 0.67, "r-ear-flap-decr": 0.67,
             # (Vuelta 3: más abajo que en la referencia gris. Forma vuelta 7: con 0.4,
             # de espaldas la oreja empezaba y terminaba 3 mm más arriba; con 0 el lóbulo
             # entraba en las mejillas y el borde de frente quedaba 0,04 bajo.)
@@ -360,28 +368,48 @@ PERSONAJES = {
             # dura en la base del cráneo (34° entre caras, 27° sin formas). El cuello alto
             # sube en arco de costado a costado, el occipital bajo pasa a la bóveda y la
             # banda se relaja: 20,8° de máximo.
-            {"zona": "cuello alto en arco", "hueso": "head", "desde": (0.0, 0.06, -0.05), "radio": (0.075, 0.055, 0.035),
-             "direccion": "normal", "cantidad": 0.005},
+            # (Vuelta 10: con 5 mm en 7,5 cm de ancho, en 3/4 desde atrás el occipital todavía
+            # colgaba como una bola sobre el cuello.)
+            {"zona": "cuello alto en arco", "hueso": "head", "desde": (0.0, 0.06, -0.05), "radio": (0.09, 0.06, 0.04),
+             "direccion": "normal", "cantidad": 0.008},
+            {"zona": "cuello oblicuo", "hueso": "head", "desde": (0.04, 0.05, -0.04), "radio": (0.035, 0.045, 0.04),
+             "direccion": "normal", "cantidad": 0.005, "simetrico": True},
             {"zona": "occipital bajo", "hueso": "head", "desde": (0.0, 0.08, 0.02), "radio": (0.06, 0.04, 0.03),
              "direccion": "normal", "cantidad": -0.003},
             {"zona": "bóveda atrás", "hueso": "head", "desde": (0.0, 0.06, 0.09), "radio": (0.07, 0.05, 0.05),
              "direccion": "normal", "cantidad": 0.003},
             # (Relajar también la coronilla, 4 pasadas, la achicaba: de perfil el borde de
             # atrás quedaba 0,12 adentro.)
-            {"zona": "relajar base del cráneo", "hueso": "head", "desde": (0.0, 0.06, -0.015), "radio": (0.09, 0.07, 0.06),
-             "suavizar": 8, "fuerza": 0.5},
+            {"zona": "relajar base del cráneo", "hueso": "head", "desde": (0.0, 0.06, -0.015), "radio": (0.11, 0.08, 0.07),
+             "suavizar": 12, "fuerza": 0.5},
             # Forma vuelta 9, pómulo y mejilla: con los targets quedaba un surco diagonal del
             # ojo a la boca (ángulo entre caras p95 28°) y el punto alto del pómulo bajo y
             # adentro. Relleno del surco en dos tramos, pómulo arriba y afuera, y la mejilla
             # relajada para que siga continua hasta la mandíbula (cheek-bones 0.79→0.6).
+            # (Vuelta 12: con 3, 4 y 3 mm en los tres rellenos, en 3/4 seguía un plano hundido
+            # del pómulo a la comisura.)
             {"zona": "surco de la mejilla", "hueso": "head", "desde": (0.035, -0.069, -0.008), "radio": (0.02, 0.025, 0.028),
-             "direccion": "normal", "cantidad": 0.003, "simetrico": True},
-            {"zona": "pómulo", "hueso": "head", "desde": (0.05, -0.058, 0.024), "radio": (0.028, 0.03, 0.018),
-             "direccion": "normal", "cantidad": 0.002, "simetrico": True},
-            {"zona": "surco bajo", "hueso": "head", "desde": (0.032, -0.072, -0.03), "radio": (0.016, 0.02, 0.025),
-             "direccion": "normal", "cantidad": 0.0025, "simetrico": True},
-            {"zona": "relajar mejilla", "hueso": "head", "desde": (0.04, -0.065, -0.005), "radio": (0.035, 0.04, 0.055),
-             "suavizar": 6, "fuerza": 0.5, "simetrico": True},
+             "direccion": "normal", "cantidad": 0.005, "simetrico": True},
+            # (Vuelta 10: centrado 2,4 cm sobre el hueso de la cabeza y con 1,8 cm de alto
+            # llegaba al párpado de abajo y movía el extremo del ojo.)
+            # (Vuelta 13: con 2 mm el pómulo seguía poco marcado para el segundo juez.)
+            {"zona": "pómulo", "hueso": "head", "desde": (0.052, -0.056, 0.016), "radio": (0.028, 0.03, 0.013),
+             "direccion": "normal", "cantidad": 0.004, "simetrico": True},
+            # (Vuelta 10: con 2,5 mm al costado de la boca, en 3/4 la boca se leía como un
+            # hocico salido entre mejillas hundidas; los labios ya quedaban atrás de la
+            # referencia, así que se rellena el costado en lugar de retraer la boca.)
+            {"zona": "surco bajo", "hueso": "head", "desde": (0.034, -0.072, -0.03), "radio": (0.014, 0.022, 0.028),
+             "direccion": "normal", "cantidad": 0.006, "simetrico": True},
+            {"zona": "hueco bajo el pómulo", "hueso": "head", "desde": (0.055, -0.05, -0.012), "radio": (0.02, 0.03, 0.035),
+             "direccion": "normal", "cantidad": 0.005, "simetrico": True},
+            # Los costados del cilindro de la boca, 2,5 mm atrás: en 3/4 la boca se leía como
+            # un hocico; la proyección de los labios en el medio no cambia.
+            {"zona": "costado de la boca", "hueso": "head", "desde": (0.02, -0.09, -0.035), "radio": (0.013, 0.02, 0.02),
+             "direccion": (0.0, 1.0, 0.0), "cantidad": 0.004, "simetrico": True},
+            # (Vuelta 10: con 3,5 cm de ancho y 5,5 de alto el suavizado llegaba a la base de
+            # la nariz y al párpado de abajo: borraba el hueco bajo la nariz.)
+            {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.062, -0.015), "radio": (0.027, 0.04, 0.04),
+             "suavizar": 10, "fuerza": 0.5, "simetrico": True},
         ],
         # Trapecio (metros en el pico, ver _trapecio): en la vista LADO de la
         # referencia, la línea del cuello al hombro está ~3,5 cm más alta que
@@ -2298,6 +2326,12 @@ def _formas_propias(cuerpo, formas):
     normales = np.array([tuple(v.normal) for v in bm.verts], dtype=np.float32)
     bm.free()
     P = np.array([tuple(p) for p in posiciones], dtype=np.float32)
+    # Solo la piel: ni la geometría auxiliar (con la que se ajusta la ropa) ni las
+    # orejas (fase 9, vuelta 10: el suavizado movía 16 mm los vértices auxiliares).
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+    piel = np.array([any(g.group == grupos["body"] and g.weight > 0.5 for g in v.groups)
+                     and not any(g.group == grupos.get("ears", -1) and g.weight > 0.1 for g in v.groups)
+                     for v in cuerpo.data.vertices], dtype=np.float32)
     desplazamiento = np.zeros_like(P)
     for forma in formas:
         if forma.get("suavizar"):
@@ -2315,7 +2349,7 @@ def _formas_propias(cuerpo, formas):
                 d = normales
             else:
                 d = np.array(forma["direccion"], dtype=np.float32) * espejo
-            desplazamiento += (peso * forma["cantidad"])[:, None] * d
+            desplazamiento += (peso * piel * forma["cantidad"])[:, None] * d
     # Suavizado: las entradas con "suavizar" (pasadas) relajan la piel dentro de su
     # elipsoide (laplaciano, mezclado por la misma caída), después de todos los
     # empujes: reparten el giro que dejan los elipsoides en lugar de un pliegue.
@@ -2337,7 +2371,7 @@ def _formas_propias(cuerpo, formas):
                 centro = base + np.array(forma["desde"], dtype=np.float32) * np.array((lado, 1, 1), dtype=np.float32)
                 r = np.sqrt((((P - centro) / np.array(forma["radio"], dtype=np.float32)) ** 2).sum(axis=1))
                 peso = np.maximum(peso, np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0))
-            peso *= forma.get("fuerza", 0.5)
+            peso *= forma.get("fuerza", 0.5) * piel
             for _ in range(int(forma["suavizar"])):
                 suma = np.zeros_like(Q)
                 np.add.at(suma, filas, Q[cols])

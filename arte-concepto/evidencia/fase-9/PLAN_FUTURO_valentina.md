@@ -82,3 +82,33 @@ esculpidas propias o una referencia 3D):
   es el de MakeHuman.
 - El parecido de sombreado (SSIM) queda bajo aunque el contorno coincida: el
   interior de la cara es la cara base de MakeHuman.
+
+## Forma en gris, vueltas 7 a 14 (formas propias)
+
+Formas escritas en código en `PERSONAJES["valentina"]["formas_propias"]`
+(`_formas_propias`: empujes en elipsoides con caída suave y suavizado
+laplaciano, solo sobre la piel). Medición con imágenes planas (sin luz: el
+sombreado cortaba la silueta) y luz fija tipo referencia en la hoja.
+
+| Vuelta | Qué | Resultado |
+|---|---|---|
+| 7–8 | Nuca: relleno del cuello alto en arco, occipital bajo a la bóveda, banda relajada | Perfil por atrás 0,03 / 0,04; nuca 21° de ángulo máximo (27° sin formas); sin línea de espaldas |
+| 9–12 | Mejilla: relleno del surco en tres tramos, pómulo arriba y afuera, costados de la boca atrás; cuello 4 % más fino, orejas 10 % más grandes | Surco de la malla base ya no se ve en 3/4; rasgos de frente 1 de 12 fuera |
+| 13–14 | Nariz más larga, cabeza menos cuadrada; head-angle-in 0.5→0.2 (la cara estaba inclinada: frente 0,10 adelante y mentón 0,12 atrás) | Perfil de adelante dentro de tolerancia |
+
+Segundo juez (codex, 3 corridas por vuelta): general 4,5 a 5,5 desde la vuelta 9,
+sin tendencia; las zonas varían ±1 entre vueltas y en ojos, boca y mandíbula pide
+direcciones opuestas de una vuelta a otra. Nunca "misma persona".
+
+Lo que queda y por qué no se resuelve con elipsoides:
+- Plano de la mejilla: la referencia tiene pómulo alto con un plano que baja en
+  diagonal y mejilla magra; la cara base es ancha y chata. Hace falta esculpir
+  el plano (o una referencia 3D para proyectar), no rellenar.
+- Ojos y párpados: pliegue y borde del párpado de arriba; el punto del extremo
+  del ojo de `puntos_forma` toma el fondo de la cuenca y no responde a los
+  targets de ángulo (medida no confiable).
+- Boca: forma de los labios y comisuras.
+- Orejas de espaldas: bordes 2–3 mm desfasados (0,16 en una fila); de frente y
+  de espaldas no coinciden a la vez con los targets.
+- Medición: el ancho de las alas de la nariz depende de la mejilla al lado
+  (0,30 a 0,42 sin cambiar la nariz); no es confiable con las mejillas rellenas.

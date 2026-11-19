@@ -793,7 +793,14 @@ def puntos_forma(quien, etiqueta, carpeta):
     frente = np.array(frente)
     z_punta = frente[np.argmin(frente[:, 1]), 0]
     debajo = frente[frente[:, 0] < z_punta]
-    z_sub = debajo[np.argmax(debajo[:, 1]), 0]
+    # Sin las muestras del interior de la fosa nasal (más de 2 cm detrás de la punta),
+    # que aparecen en la línea media cuando la nariz se alarga.
+    debajo = debajo[debajo[:, 1] < frente[:, 1].min() + 0.02]
+    # El surco del labio de arriba es casi plano: el más hundido saltaba hasta 7 mm
+    # entre dos construcciones casi iguales. Se toma la unión con la nariz: bajando
+    # desde la punta, el primero que llega a 1 mm de lo más hundido.
+    hondo = debajo[:, 1].max()
+    z_sub = debajo[debajo[:, 1] > hondo - 0.001][:, 0].max()
     menton = B[(np.abs(B[:, 0]) < 0.003) & (B[:, 1] < oy + 0.03) & (B[:, 2] < z_inf) & (B[:, 2] > oz - 0.16)][:, 2].min()
     for nombre, z in (("subnasal", z_sub), ("labio_sup", z_sup), ("boca", P[COMISURA][2]), ("labio_inf", z_inf), ("menton", menton)):
         out[nombre] = px((0, 0, z))
