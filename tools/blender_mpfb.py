@@ -118,7 +118,9 @@ PERSONAJES = {
             # (Con head-scale-horiz-incr 0.3 la cara se veía ancha y plana de
             # frente; con head-scale-vert 0.15–0.25, nariz 0.4 y mentón angosto
             # 0.35, demacrada y alargada.)
-            "head-oval": 0.45, "head-scale-vert-incr": 0.219, "head-scale-depth-incr": 0.249,
+            # (Fase 9: con oval 0.45 y scale-vert 0.219 la cara se veía larga y
+            # angosta al lado del ROSTRO.)
+            "head-oval": 0.7, "head-scale-horiz-incr": 0.15, "head-scale-depth-incr": 0.249,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
@@ -130,7 +132,8 @@ PERSONAJES = {
             "head-angle-in": 0.5,
             # Sin cachetes pero no demacrada (con head-fat-decr 0.15 y
             # cheek-volume 0.4 se veía redonda y aniñada; con 1.0, huesuda).
-            "head-fat-decr": 0.85, "forehead-scale-vert-decr": 0.5,
+            # (Fase 9: frente más baja; con 0.5 la línea del pelo quedaba muy atrás.)
+            "head-fat-decr": 0.85, "forehead-scale-vert-decr": 0.9,
             # Cejas bajas y casi rectas, sin fruncir. (Con eyebrows-angle-up la
             # expresión era de preocupación; con angle-down 0.3, trans-down 0.6
             # y trans-forward 0.3, pesadas y enojadas.)
@@ -141,8 +144,10 @@ PERSONAJES = {
             # (Fase 9: con scale 0.5 y sin párpado, en Godot se veía blanco
             # alrededor de todo el iris, mirada fija; en el ROSTRO el párpado
             # de arriba tapa el borde del iris.)
-            "l-eye-scale-incr": 0.4, "r-eye-scale-incr": 0.4, "l-eye-trans-out": 0.387, "r-eye-trans-out": 0.387,
-            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, "l-eye-height2-decr": 0.25, "r-eye-height2-decr": 0.25,
+            # (Con scale 0.4, eyefold 0.3 y height2 0.25 casi no cambiaba; con
+            # trans-out 0.387 se veían separados.) Almendrados y entrecerrados.
+            "l-eye-scale-incr": 0.2, "r-eye-scale-incr": 0.2, "l-eye-trans-out": 0.1, "r-eye-trans-out": 0.1,
+            "l-eye-eyefold-down": 0.5, "r-eye-eyefold-down": 0.5, "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6,
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
             "nose-point-width-decr": 0.2, "nose-trans-forward": 0.181, "nose-width1-decr": 0.15,
@@ -186,14 +191,16 @@ PERSONAJES = {
         # piel de naranja, y la de la referencia es lisa con poros finos.
         "relieve_poros": 0.08,
         # Pecas en nariz y mejillas, como en el recuadro ROSTRO.
-        "pecas": 0.4,
+        # (Fase 9: con 0.4 la piel se veía lisa al lado del ROSTRO.)
+        "pecas": 0.9,
         # Brazos definidos (deltoides, bíceps, tríceps) y tono: hombros más
         # tostados, codos rojizos, interior de los brazos más claro y pecas en
         # los hombros, como en la referencia.
         "musculos_y_tono": {"musculos": 1.7, "sol": 1.0, "codos": 1.0, "pecas_hombros": 0.5},
         # Luces y sombras de la cara pintadas según su forma (lo que sobresale,
         # más claro), como en el recuadro ROSTRO: pareja, se veía plana.
-        "modelado_cara": 1.5,
+        # (Fase 9: con 1.5 seguía plana en el juego.)
+        "modelado_cara": 2.2,
         # Tierra en manchas (más en antebrazos, codos y hombros) y raspones
         # finos en los brazos, como en la referencia.
         "tierra": {"tierra": 1.0, "raspones": 12},
@@ -242,7 +249,9 @@ PERSONAJES = {
         "suavizar_normales_correas": 6,
         # La cabeza de la referencia mide 1/7 de la altura (estilizada); la de
         # MakeHuman, 1/8: un punto medio.
-        "escala_cabeza": 1.07,
+        # (Fase 9: con 1.07, como la hoja, en el juego la cabeza se veía grande
+        # para el cuerpo y la cara de muñeca.)
+        "escala_cabeza": 1.0,
         # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
         # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
         "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
@@ -273,15 +282,16 @@ PERSONAJES = {
                 "filtro": "_raices_raya", "nombre": "flequillo", "semilla": 7, "pegado": 0.03,
                 "amplitud": 0.022, "mechones": (1, 3, 5),
             },
+            # (Fase 9: costados 240 y copete 340 dejaban ver el cráneo entre las tiras.)
             {
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 240, "largo": (0.07, 0.12),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 330, "largo": (0.07, 0.12),
                 "ancho": 0.02, "volumen": 0.08, "ondas": 1.0, "peinado": "_peinado_recogido",
                 "filtro": "_raices_costados", "nombre": "costados", "semilla": 6, "pegado": 0.12,
             },
             {
                 # Arriba, pelo denso y con algo de volumen, como en la referencia
                 # (con 200 tarjetas se veía el casquete claro en la frente).
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 340, "largo": (0.18, 0.24),
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 480, "largo": (0.18, 0.24),
                 "ancho": 0.02, "volumen": 0.16, "ondas": 1.0, "peinado": "_peinado_atras",
                 "filtro": "_raices_copete", "nombre": "copete", "semilla": 4, "pegado": 0.12,
             },
@@ -296,6 +306,9 @@ PERSONAJES = {
         # El borde de abajo del pelo base, en la nuca y detrás de las orejas, se
         # desvanece en estos metros (opaco hasta el borde, era una línea dura).
         "borde_suave": 0.025,
+        # La piel bajo el pelo, del color del pelo (color, fuerza): entre las
+        # tarjetas se veía el cráneo claro y la frente parecía altísima.
+        "cuero_cabelludo": ((0.12, 0.075, 0.05), 0.9, 4, 3),
         # La cola, abierta en mechones ondulados que caen hasta los omóplatos.
         "cola_de_caballo": {
             "color": (0.17, 0.105, 0.065), "cantidad": 130, "largo": (0.24, 0.33), "ancho": 0.03,
@@ -381,6 +394,10 @@ PERSONAJES = {
         # En la foto de los dos de espaldas, las correas de la mochila de ella
         # también son de cuero marrón (de nylon gris no se parecían).
         "correas_cuero": True,
+        # Marrón oscuro gastado, como en FRENTE y DETALLE SUPERIOR (con el
+        # cuero del cinturón tal cual se veían color suela, claras y brillantes).
+        # (Multiplica el color de cuero_cinturon.)
+        "tono_correas": (0.3, 0.32, 0.38),
         # En la referencia, cinturón, funda, correas del muslo y cartucheras
         # son negros (los de Nicolás, marrones), y los cordones oscuros.
         "cuero_negro": True,
@@ -718,6 +735,9 @@ def crear(quien):
         _pelo_tarjetas(cuerpo, **tanda)
     if "borde_suave" in datos:
         _borde_suave(bpy.data.objects[cuerpo.name + "." + os.path.splitext(os.path.basename(datos["pelo"]))[0]], cuerpo, datos["borde_suave"])
+    if "cuero_cabelludo" in datos:
+        pelos = [bpy.data.objects[cuerpo.name + "." + t["nombre"]] for t in datos.get("pelo_tarjetas", []) if cuerpo.name + "." + t["nombre"] in bpy.data.objects]
+        _cuero_cabelludo(cuerpo, pelos, *datos["cuero_cabelludo"])
     # Al final: la oclusión de la ropa cuenta los accesorios y el pelo. (Antes
     # iba _barro_y_polvo: un polvo claro parejo que dejaba el cargo amarillento.)
     _tela(cuerpo)
@@ -2101,6 +2121,45 @@ def _tierra_y_raspones(cuerpo, tierra=1.0, raspones=12, semilla=21, z_cuello=1.4
     nodo.image.save()
 
 
+def _cuero_cabelludo(cuerpo, pelos, color, fuerza=0.85, suavizar=4, crecer=2):
+    """Pinta del color del pelo la piel que tapan las mallas de pelo ("pelos"): entre
+    las tarjetas de pelo se veía la piel clara del cráneo. Un vértice está
+    tapado si el rayo por su normal pega en alguna a menos de 3 cm (el pelo
+    base de Valentina es solo la cola: el casquete se borró); el
+    tapado crece "crecer" anillos de vecinos (baja la línea del pelo sobre la
+    frente, que quedaba muy atrás) y el borde se suaviza con los vecinos
+    ("suavizar" pasadas)."""
+    posiciones = _posiciones(cuerpo)
+    bm = bmesh.new()
+    bm.from_mesh(cuerpo.data)
+    bm.verts.ensure_lookup_table()
+    for v, p in zip(bm.verts, posiciones):
+        v.co = cuerpo.matrix_world.inverted() @ p
+    bm.normal_update()
+    normales = [cuerpo.matrix_world.to_3x3() @ v.normal for v in bm.verts]
+    vecinos = [[e.other_vert(v).index for e in v.link_edges] for v in bm.verts]
+    bm.free()
+    arboles = [_superficie(o, 0) for o in pelos]
+    cuello = (cuerpo.find_armature().matrix_world @ cuerpo.find_armature().data.bones["head"].head_local).z
+    peso = np.zeros(len(posiciones), dtype=np.float32)
+    for i, p in enumerate(posiciones):
+        if p.z > cuello and any(a.ray_cast(p + normales[i] * 0.001, normales[i].normalized(), 0.03)[0] is not None for a in arboles):
+            peso[i] = 1.0
+    for _ in range(crecer):
+        peso = np.array([max([peso[i]] + [peso[j] for j in vs]) for i, vs in enumerate(vecinos)], dtype=np.float32)
+    for _ in range(suavizar):
+        peso = np.array([(peso[i] * 2 + sum(peso[j] for j in vs)) / (2 + len(vs)) if vs else peso[i] for i, vs in enumerate(vecinos)], dtype=np.float32)
+    hay, mapa = _mapa_de_vertices(cuerpo, peso[:, None])
+    material = cuerpo.data.materials[0]
+    nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
+    alto, ancho = hay.shape
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
+    a = np.clip(mapa[..., 0] * fuerza, 0, 1)[..., None] * hay[..., None]
+    px[..., :3] = px[..., :3] * (1 - a) + np.array(color, dtype=np.float32) * a
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+
+
 def _poros(cuerpo, pecas=0.0, relieve_poros=0.22):
     """Piel menos lisa: un normal map de poros finos ("relieve_poros" es su
     fuerza) y un leve moteado (con pecas si "pecas" > 0) sobre la textura de
@@ -2260,7 +2319,9 @@ TELA = {
     # (Con arrugas de 0,5 m y "gastado" 0,3 la tela se veía en manchones grandes, de camuflaje.)
     # "oclusion": cuánto oscurece la sombra horneada (0.65 si no se dice). En la
     # musculosa, con 0.65 quedaba una sombra oscura bajo el busto.
-    "tank": {"escala": 1.0, "trama": 0.6, "arrugas": (0.28, 0.6), "gastado": 0.12, "sudor": 0.2, "polvo": 0.25, "oclusion": 0.35},
+    # (Con escala 1.0 y trama 0.6 parecía tela de toalla al
+    # lado del jersey liso de la referencia.)
+    "tank": {"escala": 2.5, "trama": 0.35, "arrugas": (0.28, 0.6), "gastado": 0.12, "sudor": 0.2, "polvo": 0.25, "oclusion": 0.35},
     "shirt": {"escala": 2.0, "trama": 0.6, "arrugas": (0.35, 0.8), "gastado": 0.1, "sudor": 0.4, "polvo": 0.3},
     "pants": {"escala": 4.0, "trama": 0.6, "arrugas": (0.4, 0.65), "gastado": 0.12, "rodillas": 1.0, "polvo": 0.55},
     "boots": {"escala": 1.0, "trama": 0.7, "arrugas": (0.22, 0.5), "gastado": 0.25, "polvo": 0.6, "roce": 0.7},
@@ -5227,7 +5288,8 @@ def _correas_mochila(cuerpo, separacion=0.105, largo=0.3):
     axila = (esqueleto.matrix_world @ esqueleto.data.bones["upperarm_l"].head_local).z - 0.1
     _sin_brazos(_copiar_pesos(_pieza(cuerpo, "hebillas_mochila", hebillas, "spine_03", _material_pbr("metal_gastado", metal=True), 0.1), torso), axila)
     if PERSONAJES[cuerpo.name.lower()].get("correas_cuero"):
-        material = _material_pbr("cuero_cinturon")
+        tono = PERSONAJES[cuerpo.name.lower()].get("tono_correas")
+        material = _material_pbr("cuero_cinturon", tono=tono, como="cuero_correas_oscuro") if tono else _material_pbr("cuero_cinturon")
     else:
         # La misma cinta gris carbón de la mochila (con el tono claro sobre la
         # textura verdosa, las correas de ella se veían verde oliva).

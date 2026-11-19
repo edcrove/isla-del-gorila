@@ -21,7 +21,8 @@ const OJOS := {"nena": "ojos_marrones.png", "varon": "ojos_grises.png"}
 ## "escala" achica la trama (la sarga del pantalón, a la escala de la UV,
 ## parecía corderoy).
 const DETALLE := {
-	"tank": {"textura": "musculosa_bordo", "escala": 1.0},
+	# (Con 1.0 la musculosa parecía de toalla; en la referencia es jersey liso.)
+	"tank": {"textura": "musculosa_bordo", "escala": 2.5},
 	"shirt": {"textura": "camisa_oliva", "escala": 2.0},
 	"pants": {"textura": "cargo_sarga", "escala": 4.0},
 	"boots": {"textura": "cuero_botas", "escala": 1.0},
