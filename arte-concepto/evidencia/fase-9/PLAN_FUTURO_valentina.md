@@ -50,17 +50,18 @@ jirones y franjas más claras.
 - Tiempo: cada export cuesta unos 20 minutos de import en Godot; conviene
   agrupar cambios y mirar antes en Blender con `variantes_cara`.
 
-## Forma de la cara en gris (después de la vuelta 3 de forma)
+## Forma de la cara en gris (después de la vuelta 4 de forma)
 
 Etapa de forma sin texturas contra `referencia-caras-valentina-gris.png`,
-superpuesta al 50 % por ojos y mentón (`.medir/forma/superpuesta_forma3.png`).
-Ya cerca: nariz, hueso de la ceja, labios, ancho de la cara, ángulo de la
-mandíbula y largo del cuello (altura 173,0 cm).
+superpuesta al 50 % por ojos y mentón (`.medir/forma/superpuesta_forma4.png`).
+Ya cerca: nariz, hueso de la ceja, perfil de labios y mentón, ancho de la cara,
+ángulo de la mandíbula, mentón cuadrado, pómulos, largo del cuello, hombros sin
+rampa, orejas (borde de arriba a la altura de la ceja) y boca más ancha y llena.
+Altura 173,0 cm.
 
 | Diferencia | Por qué | Cómo se atacaría |
 |---|---|---|
-| Ojos todavía algo chicos y con poco párpado marcado | MPFB solo escala el ojo; el pliegue del párpado es pintura o un target de eyefold que los cierra | Probar eyefold-concave/convex y height3 en vivo, con la referencia gris en primer plano de los ojos |
-| De perfil el cuello queda grueso y adelantado respecto de la referencia | El cuello de MakeHuman nace más adelante; neck-scale-depth-decr ya está en 0.9 | Bajar el fondo de adelante del cuello con un relieve propio, como `_trapecio`, o head-trans-backward chico |
-| Hombros más altos y caídos que en la referencia | La pose de reposo (A) de Blender sube los hombros; en Godot los pone la animación | Medir en Godot (pose del juego), no en Blender; si sigue, `trapecio` en 0 y clavículas marcadas con un relieve |
-| Cráneo apenas bajo y largo atrás | La referencia gris lo inventa bajo el pelo; MPFB no tiene target de bóveda | No pasar de la mitad del camino: el pelo lo tapa casi todo |
+| El párpado se lee, pero menos que en la referencia | MPFB solo tiene eyefold y eye-bag; el borde fino del párpado es casi pintura | Al volver a las texturas: sombra fina en el pliegue y el borde del párpado; en forma, eyefold-concave hasta 0.7 |
+| De perfil el cuello queda grueso y adelantado | El cuello de MakeHuman nace más adelante; neck-scale-depth-decr ya está en 0.9 | Un relieve propio que hunda el frente del cuello bajo la mandíbula, como `_trapecio` |
+| Bulto leve sobre la nuca | La referencia gris inventa el cráneo bajo el pelo; MPFB no tiene target de bóveda | neck-back-scale-depth-decr ya en 0.3; no forzar, el pelo lo tapa |
 | La cara de frente es más ancha que la de la hoja gris | A propósito: de frente manda la hoja original, más ancha | Dejarlo así |

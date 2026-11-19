@@ -110,7 +110,9 @@ PERSONAJES = {
             # el cuello se veía muy largo y fino al lado de referencia-caras-valentina.png.)
             # (Forma vuelta 3: con height-decr 0.3, de frente mentón–escotadura daba 0,67 de
             # ojos–mentón contra 0,76 de la referencia; con circ y horiz 0.1 se veía grueso.)
-            "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.25,
+            # (Forma vuelta 4: con horiz 0.3 y circ 0.25, en Godot el ancho del cuello daba 0,70 del
+            # de la cara contra 0,79 de la referencia gris.)
+            "neck-scale-horiz-decr": 0.15, "measure-neck-circ-decr": 0.12, "neck-back-scale-depth-decr": 0.3,
             # (Vuelta 2: de perfil el cuello se veía grueso y echado hacia adelante; con 0.6, todavía.)
             "neck-scale-depth-decr": 0.9,
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
@@ -195,7 +197,10 @@ PERSONAJES = {
             # separados y con blanco alrededor del iris.)
             # (Forma vuelta 3: con scale-decr 0.1 y height2-decr 0.3, contra la referencia gris los
             # ojos eran chicos y sin párpados.)
-            "l-eye-scale-incr": 0.5, "r-eye-scale-incr": 0.5, "l-eye-height1-incr": 0.3, "r-eye-height1-incr": 0.3, "l-eye-trans-in": 0.3, "r-eye-trans-in": 0.3,
+            # (Vuelta 4: con 0.5 y sin pliegue no se leían los párpados; con eyefold-convex o
+            # eyefold-up el borde del párpado se marcaba menos que con concave.)
+            "l-eye-scale-incr": 0.6, "r-eye-scale-incr": 0.6, "l-eye-eyefold-concave": 0.5, "r-eye-eyefold-concave": 0.5,
+            "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-height1-incr": 0.3, "r-eye-height1-incr": 0.3, "l-eye-trans-in": 0.3, "r-eye-trans-in": 0.3,
             # (Forma en arcilla, vuelta 2: con eyefold 0.65 y height2-decr 0.6 los ojos se veían
             # como ranuras planas; en la referencia, abiertos y almendrados.)
             "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, 
@@ -233,11 +238,13 @@ PERSONAJES = {
             # (Caras en 6 vistas, vuelta 1: con upperlip-volume-incr 0.1 y el de
             # abajo en 0.15 los labios se veían más gruesos que en la referencia.)
             # (Vuelta 2: con el de abajo en +0.05, carnoso de frente.)
-            "mouth-upperlip-volume-decr": 0.25, "mouth-lowerlip-volume-decr": 0.2, "mouth-cupidsbow-incr": 0.8,
+            # (Forma vuelta 4: con upperlip-decr 0.25 y lowerlip-decr 0.2, de frente la boca era
+            # chica y fina contra la referencia gris.)
+            "mouth-cupidsbow-incr": 0.8,
             "mouth-angles-up": 0.35,
             # (Forma en arcilla, vuelta 2: con scale-depth-decr 0.3 y trans-backward 0.5
             # los labios eran chatos de perfil.)
-            "mouth-scale-horiz-incr": 0.087, "mouth-trans-down": 0.016,
+            "mouth-scale-horiz-incr": 0.3, "mouth-trans-down": 0.016,
             # El mentón detrás del labio de abajo, como en el perfil de la vista
             # LADO, y la mandíbula no tan en punta de frente (chin-bones).
             # (Con prognathism y prominent en 1.0 el mentón sobresalía 2 cm y la
@@ -253,9 +260,11 @@ PERSONAJES = {
             # (Vuelta 3: con width-decr 0.6 y bones 0.6, mandíbula blanda y mentón chico.)
             "chin-width-decr": 0.3, "chin-bones-incr": 0.9, "chin-height-decr": 0.1,
             # Orejas: con 0.35 grandes y salidas a los costados; un punto medio, más pegadas.
-            "l-ear-scale-incr": 0.15, "r-ear-scale-incr": 0.15, "l-ear-flap-decr": 0.4, "r-ear-flap-decr": 0.4,
+            # (Vuelta 4: con 0.15 y trans-up 0.4, chicas y bajas: en la referencia el borde de
+            # arriba está a la altura de la ceja y el lóbulo a la de la base de la nariz.)
+            "l-ear-scale-incr": 0.4, "r-ear-scale-incr": 0.4, "l-ear-flap-decr": 0.4, "r-ear-flap-decr": 0.4,
             # (Vuelta 3: más abajo que en la referencia gris.)
-            "l-ear-trans-up": 0.4, "r-ear-trans-up": 0.4,
+            "l-ear-trans-up": 0.8, "r-ear-trans-up": 0.8,
             # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
             # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
             # ancho y alto del mentón, ancho de la boca), promediado con los
