@@ -102,7 +102,9 @@ PERSONAJES = {
             # Cuello largo y fino, como en la referencia.
             # (Fase 9: con height 0.5 y los dos decr en 0.3, en el juego el cuello
             # se veía largo y fino al lado de la referencia.)
-            "measure-neck-height-incr": 0.2, "neck-scale-horiz-decr": 0.05, "measure-neck-circ-decr": 0.05,
+            # (Caras en 6 vistas, vuelta 1: con horiz y circ en 0.05 el cuello se
+            # veía más grueso que en referencia-caras-valentina.png.)
+            "measure-neck-height-incr": 0.2, "neck-scale-horiz-decr": 0.3, "measure-neck-circ-decr": 0.3,
             # Antebrazos finos: con lowerarm-muscle 0.6 eran un 28 % más
             # gruesos que en la referencia (vista ESPALDA). (Con scale-horiz-decr
             # 0.25, brazo 26,5 y depth-decr 0.15 se pasaron: se veían flacos.)
@@ -132,7 +134,9 @@ PERSONAJES = {
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
             # el mentón en punta.)
-            "head-age-decr": 0.641, "head-invertedtriangular": 0.45,
+            # (Caras en 6 vistas, vuelta 1: con age-decr 0.641 e invertedtriangular
+            # 0.45 la mitad de abajo de la cara se veía ancha y redonda.)
+            "head-age-decr": 0.45, "head-invertedtriangular": 0.55,
             # La cabeza de MakeHuman mira ~9° más arriba que la de la hoja
             # (línea oreja–nasion): la cara se inclinaba, frente atrás y mentón
             # adelante. Con 1.0 ya miraba hacia abajo de frente.
@@ -140,13 +144,15 @@ PERSONAJES = {
             # Sin cachetes pero no demacrada (con head-fat-decr 0.15 y
             # cheek-volume 0.4 se veía redonda y aniñada; con 1.0, huesuda).
             # (Fase 9: frente más baja; con 0.5 la línea del pelo quedaba muy atrás.)
-            "head-fat-decr": 0.85, "forehead-scale-vert-decr": 0.9,
+            "head-fat-decr": 1.0, "forehead-scale-vert-decr": 0.9,
             # Cejas bajas y casi rectas, sin fruncir. (Con eyebrows-angle-up la
             # expresión era de preocupación; con angle-down 0.3, trans-down 0.6
             # y trans-forward 0.3, pesadas y enojadas.)
             # (Fase 9: con trans-down 0.45 y angle-down 0.15, junto al párpado
             # más pesado, se veía enojada.)
-            "eyebrows-trans-down": 0.25, "eyebrows-angle-up": 0.1,
+            # (Caras en 6 vistas, vuelta 1: con trans-down 0.25 la ceja quedaba
+            # alta sobre el ojo; en la referencia está pegada al párpado.)
+            "eyebrows-trans-down": 0.35, "eyebrows-angle-up": 0.1,
             # Ojos almendrados grandes y abiertos, apenas más separados, como en
             # el ROSTRO. (Con eye-scale 0.5 y el párpado caído la mirada quedaba
             # fija o chica y cerrada; con trans-out 0.45 y scale 0.6, de muñeca.)
@@ -155,7 +161,9 @@ PERSONAJES = {
             # de arriba tapa el borde del iris.)
             # (Con scale 0.4, eyefold 0.3 y height2 0.25 casi no cambiaba; con
             # trans-out 0.387 se veían separados.) Almendrados y entrecerrados.
-            "l-eye-scale-incr": 0.2, "r-eye-scale-incr": 0.2, "l-eye-trans-in": 0.1, "r-eye-trans-in": 0.1,
+            # (Caras en 6 vistas, vuelta 1: con scale 0.2 los ojos se veían más
+            # grandes que en la referencia.)
+            "l-eye-scale-incr": 0.05, "r-eye-scale-incr": 0.05, "l-eye-trans-in": 0.1, "r-eye-trans-in": 0.1,
             "l-eye-eyefold-down": 0.5, "r-eye-eyefold-down": 0.5, "l-eye-height2-decr": 0.6, "r-eye-height2-decr": 0.6,
             "l-eye-corner1-up": 0.35, "r-eye-corner1-up": 0.35, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
@@ -169,8 +177,10 @@ PERSONAJES = {
             # (Fase 9: con cheek-bones-decr 0.15 y volume 0.15, en el juego la
             # cara se veía larga y plana; la referencia tiene pómulos marcados
             # y mejillas más llenas.)
-            "l-cheek-bones-incr": 0.3, "r-cheek-bones-incr": 0.3,
-            "l-cheek-volume-incr": 0.27, "r-cheek-volume-incr": 0.27,
+            # (Caras en 6 vistas, vuelta 1: con bones 0.3 y volume 0.27 las
+            # mejillas eran más anchas que los pómulos, cara redonda abajo.)
+            "l-cheek-bones-incr": 0.45, "r-cheek-bones-incr": 0.45,
+            "l-cheek-volume-incr": 0.05, "r-cheek-volume-incr": 0.05,
             # Labio de arriba fino con el arco marcado y el de abajo lleno, sin
             # sobresalir. (Con 0.7/0.8 de volumen se veían hinchados.) Boca más
             # angosta: alineada por los ojos con el ROSTRO, las comisuras
@@ -179,7 +189,9 @@ PERSONAJES = {
             # lado del ROSTRO.)
             # (Fase 9: con el de abajo en 0.3 y sin levantar las comisuras, la
             # boca caía, con el labio de abajo pesado.)
-            "mouth-upperlip-volume-incr": 0.1, "mouth-lowerlip-volume-incr": 0.15, "mouth-cupidsbow-incr": 0.8,
+            # (Caras en 6 vistas, vuelta 1: con upperlip-volume-incr 0.1 y el de
+            # abajo en 0.15 los labios se veían más gruesos que en la referencia.)
+            "mouth-upperlip-volume-decr": 0.25, "mouth-lowerlip-volume-incr": 0.05, "mouth-cupidsbow-incr": 0.8,
             "mouth-angles-up": 0.35,
             "mouth-scale-horiz-incr": 0.087, "mouth-scale-depth-decr": 0.3, "mouth-trans-backward": 0.5, "mouth-trans-down": 0.016,
             # El mentón detrás del labio de abajo, como en el perfil de la vista
@@ -187,7 +199,9 @@ PERSONAJES = {
             # (Con prognathism y prominent en 1.0 el mentón sobresalía 2 cm y la
             # mandíbula era cuadrada.)
             "chin-prominent-incr": 0.354, "chin-prognathism-incr": 0.25, "chin-jaw-drop-incr": 0.3,
-            "chin-width-decr": 0.65, "chin-bones-incr": 0.5, "chin-height-decr": 0.42,
+            # (Caras en 6 vistas, vuelta 1: con chin-bones 0.5 y height-decr 0.42
+            # el mentón era chico y redondo; en la referencia, definido.)
+            "chin-width-decr": 0.65, "chin-bones-incr": 0.7, "chin-height-decr": 0.25,
             # (Fase 9: con jaw-drop 0.6 y chin-height-decr 0.046 la mandíbula se
             # veía larga.) Vuelta 4: ajuste local con ajustar_perfil (mejilla,
             # ancho y alto del mentón, ancho de la boca), promediado con los
@@ -202,7 +216,8 @@ PERSONAJES = {
         # quedaban más saturados, anaranjados.)
         # (Con (0.62, 0.52, 0.52) seguían naranjas y claros en Godot: tono 11°
         # contra 6° en la referencia.)
-        "labios": (0.57, 0.45, 0.47),
+        # (Caras en 6 vistas, vuelta 1: con (0.57, 0.45, 0.47) se veían rosados.)
+        "labios": (0.55, 0.43, 0.41),
         # Piel algo más mate que la de Nicolás: con 0.55 la frente brillaba
         # como plástico bajo la luz de estudio.
         "rugosidad_piel": 0.64,
@@ -283,7 +298,10 @@ PERSONAJES = {
         # sin arco: con grosor (0.0052, 0.0019) quedaba fina y en V.
         # (Fase 9: con grosor (0.0042, 0.0024) y sin arco se veían finas y
         # rectas; en el ROSTRO son más gruesas, con un arco suave.)
-        "ceja_pintada": {"color": (0.12, 0.08, 0.058), "grosor": (0.0058, 0.0033), "opacidad": 0.74, "arco": 0.002},
+        # (Caras en 6 vistas, vuelta 1: con color (0.12, 0.08, 0.058) y
+        # opacidad 0.74 se veían claras al lado de la referencia.)
+        # (Y con grosor (0.0058, 0.0033), finas: en la referencia, el doble.)
+        "ceja_pintada": {"color": (0.075, 0.05, 0.038), "grosor": (0.0078, 0.0045), "opacidad": 0.86, "arco": 0.002},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -295,8 +313,10 @@ PERSONAJES = {
                 # (Fase 9: con 70 finos, ondas 2.5 y amplitud 0.026 colgaban rectos
                 # delante de la cara, como hilos mojados.) Ondas blandas que
                 # enmarcan la cara desde las sienes, hacia afuera de los ojos.
-                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 45, "largo": (0.11, 0.16),
-                "ancho": 0.03, "volumen": 0.18, "ondas": 3.5, "peinado": "_peinado_enmarcar",
+                # (Caras en 6 vistas, vuelta 1: con 45 y volumen 0.18, de 3/4 y de
+                # perfil cruzaban la mejilla como una rejilla oscura.)
+                "clave_base": "ponytail01", "color": (0.17, 0.105, 0.065), "cantidad": 26, "largo": (0.11, 0.16),
+                "ancho": 0.03, "volumen": 0.26, "ondas": 3.5, "peinado": "_peinado_enmarcar",
                 "filtro": "_raices_sienes", "nombre": "mechones", "semilla": 2, "pegado": 0.0,
                 # Mechones medianos y ondulados hasta la mandíbula: con los más
                 # finos, el alpha hash los dejaba como puntitos sueltos.
