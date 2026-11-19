@@ -1,21 +1,21 @@
 # Informe del plan — La Isla del Gorila
 
-Fecha: 18 de noviembre de 2026, 20:10. Cubre lo hecho ese día sobre `PLAN_JUEGO.md`. Las fases 1 (ropa) y 9 (cara, cuello y hombros) siguen en curso en las sesiones de personajes; este informe se actualiza cuando cierren.
+Fecha: 19 de noviembre de 2026, 04:05. Cubre lo hecho el 18 y la madrugada del 19 sobre `PLAN_JUEGO.md`. Las fases 1 (ropa) y 9 (cara, cuello y hombros) cerraron esa madrugada. Queda una tarea del plan: aligerar el personaje (4.03).
 
 ## Estado por fase
 
 | Fase | Estado | Resultado |
 |---|---|---|
 | 0. Punto de partida | Hecha | Todo lo suelto quedó commiteado por tema |
-| 1. Ropa de Valentina y Nicolás | En curso | Valentina: 1 de 4 vueltas. Nicolás: manos cerradas sobre la escopeta; botas, mochila y pelo pendientes |
+| 1. Ropa de Valentina y Nicolás | Hecha | 4 vueltas cada uno. Valentina: busto, correas y musculosa. Nicolás: botas, manos sobre la escopeta, mochila y pelo de espaldas |
 | 2. Jugabilidad y bugs | Hecha | 12 arreglos, cada uno con prueba |
 | 3. Balas, corazones y HUD | Hecha | Cartuchos rojos en el suelo, amuleto, HUD sin marcos |
 | 4. Rendimiento y calidad | Hecha, salvo 1 | De 24–28 a 52–58 FPS en calidad alta. Falta aligerar el personaje |
 | 5. Luz, niebla y suelo | Hecha | 4 vueltas más las ruinas |
 | 6. Animales, barco y arma | Hecha, salvo 1 | Pantera, serpiente y barco nuevos. El gorila sigue facetado |
 | 7. Lo que falta | Hecha | Ajustes de sonido y controles, créditos, cartel de carga, menús |
-| 8. Cierre | En curso | Este informe; falta actualizarlo al cerrar las fases 1 y 9 |
-| 9. Cara, cuello y hombros | Encargada | 4 vueltas por personaje, a cargo de las sesiones de personajes |
+| 8. Cierre | Hecha | Este informe y la app reinstalada el 19 a las 04:01 |
+| 9. Cara, cuello y hombros | Hecha, sin llegar a la referencia | 4 vueltas por personaje y un plan a futuro de cada uno. Se parecen más, pero no quedaron iguales |
 
 ## Números
 
@@ -24,7 +24,7 @@ Fecha: 18 de noviembre de 2026, 20:10. Cubre lo hecho ese día sobre `PLAN_JUEGO
 | FPS en esta Mac (M2 Pro), calidad alta | 24–28 | 52–58 |
 | FPS en calidad media / baja | no existía | 66–74 / 87–101 |
 | Memoria de video | 2.100 MB | 1.360–1.660 MB |
-| Tamaño de la app | 1,4 GB | 616 MB |
+| Tamaño de la app | 1,4 GB | 629 MB |
 | Comprobaciones de `prueba_juego` | 73 | 120 |
 | Bot (animales por defecto) | gana en 128 s | gana en 116 s |
 
@@ -35,13 +35,15 @@ Fecha: 18 de noviembre de 2026, 20:10. Cubre lo hecho ese día sobre `PLAN_JUEGO
 - **Ajustes:** pantalla con pestañas Juego, Gráficos, Sonido y Controles, en el menú y en la pausa.
 - **Aspecto:** suelo en una sola superficie con barro, charcos y arena; luna más fuerte y niebla azul en capas; ruinas con musgo; pantera, serpiente y barco nuevos; balas y corazones con forma real.
 - **Rendimiento:** plantas por celdas, escalado espacial con pelo recortado, árboles con distancia de dibujo, texturas a 2048 px, barco y cofre cargados de fondo.
+- **Personajes (fases 1 y 9):** Valentina con pelo recogido y mechones ondulados hasta la mandíbula, ojos gris azulado, cara en óvalo, cuello más corto y hombros más anchos. Nicolás con piel bronceada pareja en cara y cuerpo, barba castaña más densa en bigote y mentón, pelo castaño con menos volumen, cabeza más chica, cuello más grueso y hombros más anchos. Las hojas de cada vuelta, contra la referencia, están en `arte-concepto/evidencia/fase-9/`.
 - **Menús:** créditos leídos de `CREDITOS.md`, cartel de carga, pausa con reiniciar y salir, selección con teclado, nombre y pantalla completa recordados.
 
 ## Qué no se hizo o quedó a medias
 
 | Tema | Estado | Por qué |
 |---|---|---|
-| Personaje con menos triángulos (252.000) | Sin hacer | Depende de que cierren la ropa y la cara; después se reduce en Blender |
+| Personaje con menos triángulos (252.000) | Sin hacer | Dependía de la ropa y la cara, que ya cerraron; es lo que sigue |
+| Personajes iguales a la referencia | A medias | Después de 4 vueltas de cara siguen distintos: piel lisa y pareja, pelo con borde en jirones, barba de Nicolás pintada y sin volumen, frente alta de Valentina. El detalle está en los dos `PLAN_FUTURO_<quien>.md` |
 | Gorila con hombros facetados | Sin hacer | Se probó recalcular normales y no cambia: el modelo tiene 5.500 triángulos. Hace falta otro modelo |
 | Serpiente nueva | A medias | No apareció una gratis con animaciones utilizables; se engrosó la actual |
 | 60 FPS en calidad alta | A medias | Quedó en 52–58. La fase 5 costó unos 5 FPS |
@@ -53,6 +55,8 @@ Fecha: 18 de noviembre de 2026, 20:10. Cubre lo hecho ese día sobre `PLAN_JUEGO
 - No se jugó ninguna partida a mano. Todo está cubierto por pruebas automáticas, el bot y capturas.
 - El movimiento en pantalla (pelo recortado, bordes de las hojas, cámara que acompaña) no se vio en movimiento.
 - El cierre de dedos sobre la escopeta se revisó en Nicolás y no en Valentina.
+- Las caras se revisaron en hojas quietas con luz de estudio, no dentro del juego ni en movimiento.
+- Entre las 20:02 y las 23:10 del 18 el import de Godot quedó viejo y dos vueltas de personaje se dieron por verificadas con el modelo anterior. Desde entonces cada vuelta se revisó con un import comprobado por fecha de archivo.
 - Las correcciones posteriores a la vuelta 4 de la fase 5 (manchas del claro, río menos azul, ruinas) no se volvieron a puntuar con codex.
 - Calidad media y baja se midieron en esta Mac, no en la MacBook Neo ni en la HP.
 
@@ -70,7 +74,7 @@ No se evaluó: no se puede escuchar desde las pruebas. Para la revisión:
 Ordenado por cuánto se nota jugando.
 
 1. **Probarlo con Nicolás y Valentina.** Una partida de cada uno en la Mac y otra en la HP. Anotar dónde se traban, si la cámara con teclado alcanza y si la dificultad es la que quieren. Es lo que más información da y no se hizo.
-2. **Cerrar personajes (fases 1 y 9).** Al terminar, reducir triángulos de botas, mochila y cuerpo oculto. Vale unos 8 FPS.
+2. **Personajes.** Reducir triángulos de botas, mochila y cuerpo oculto (vale unos 8 FPS). Después, lo que más acerca las caras a la referencia: barba con tarjetas de pelo en Nicolás, atlas de pelo con mechones más llenos en los dos, y piel con más variación de brillo y sombra. Ver `arte-concepto/evidencia/fase-9/PLAN_FUTURO_valentina.md` y `PLAN_FUTURO_nicolas.md`.
 3. **Suelo con relieve.** Raíces, troncos caídos y hojas grandes como mallas sembradas (modelos CC0), sin tocar las colisiones. Es lo que más separa al juego de las referencias.
 4. **Gorila y serpiente nuevos.** Buscar modelos con más detalle y animaciones separadas; si no hay gratis, evaluar uno pago.
 5. **Reflejos y sombras de contacto.** Probar reflejos en pantalla y oclusión ambiental solo en calidad alta, midiendo FPS antes y después.
@@ -78,4 +82,4 @@ Ordenado por cuánto se nota jugando.
 7. **Requisitos pendientes de decidir con los chicos:** si atacan varios animales a la vez por defecto, si se reaparece en el puente al morir, y el segundo nivel.
 8. **Distribución.** Notarizar la app de Mac si se la van a pasar a otra gente, y agregar el preset de Windows si hace falta.
 
-Los pendientes puntuales de cada fase visual están en `arte-concepto/evidencia/fase-5/PENDIENTE.md` y, cuando cierre, en `arte-concepto/evidencia/fase-9/`.
+Los pendientes puntuales de cada fase visual están en `arte-concepto/evidencia/fase-5/PENDIENTE.md` y en `arte-concepto/evidencia/fase-9/`.
