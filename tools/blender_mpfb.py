@@ -492,9 +492,11 @@ PERSONAJES = {
             # (fase 9). (Con trans-down 0.45, angle-down 0.6 y height2-decr 0.6,
             # en Godot las cejas pesadas tapaban los ojos y se veía enojado. Con
             # height2-decr 0.75 medían 6 px de alto contra 9–10 en el ROSTRO.)
-            "eyebrows-trans-forward": 0.6, "eyebrows-trans-down": 0.1, "eyebrows-angle-down": 0.1,
-            "l-eye-height2-decr": 0.35, "r-eye-height2-decr": 0.35, "l-eye-push1-in": 0.5, "r-eye-push1-in": 0.5,
-            "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-eyefold-down": 0.8, "r-eye-eyefold-down": 0.8,
+            "eyebrows-trans-forward": 0.6, "eyebrows-trans-up": 0.2, "eyebrows-angle-down": 0.1,
+            # (Vuelta 4: con height2-decr 0.35, push1-in 0.5 y eyefold-down 0.8, los
+            # ojos quedaban chicos y hundidos bajo la ceja.)
+            "l-eye-height2-decr": 0.15, "r-eye-height2-decr": 0.15, "l-eye-push1-in": 0.3, "r-eye-push1-in": 0.3,
+            "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-eyefold-down": 0.5, "r-eye-eyefold-down": 0.5,
             "l-eye-height1-decr": 0.4, "r-eye-height1-decr": 0.4, "l-eye-height3-decr": 0.4, "r-eye-height3-decr": 0.4,
             # Nariz más corta y de punta ancha: del ojo a la punta medía 48 mm
             # contra 35–40 en el ROSTRO (con nose-scale-vert-incr 0.45).
@@ -600,10 +602,19 @@ PERSONAJES = {
         # castaña oscura y algo menos cubriente, así se ve la piel debajo.)
         # La línea junto a la oreja sube hasta la patilla: con 2 cm más abajo quedaba
         # una franja de piel clara entre la barba y el pelo.
-        "barba": {"color": (0.065, 0.04, 0.026), "mejilla_rala": 0.75, "bajar_linea": -0.012, "fuerza": 0.78},
+        # Vuelta 4: bigote y mentón tupidos y oscuros, costados ralos que se funden
+        # en la piel (borde de 1,4 cm), la línea de la boca marcada y el bigote
+        # tapando apenas el borde del labio. (Pareja y con borde de 7 mm, en
+        # Godot era una mancha de un solo tono.)
+        "barba": {"color": (0.055, 0.035, 0.024), "mejilla_rala": 0.6, "bajar_linea": -0.012, "fuerza": 0.86,
+                  "borde": (-0.006, 0.008), "rala_lateral": 0.55, "linea_boca": 0.5, "bigote_labio": 0.0045},
+        # Piel menos brillante: con 0.55 los brazos brillaban parejo, como plástico.
+        "rugosidad_piel": 0.68,
         # Cejas tupidas pintadas debajo de las de MakeHuman (finas y claras).
         # (Con opacidad 0.85 y casi negras parecían de marcador.)
-        "ceja_pintada": {"color": (0.13, 0.09, 0.065), "grosor": (0.0068, 0.0036), "opacidad": 0.6, "arco": 0.0},
+        # Vuelta 4: con algo de arco (3 mm), como en el ROSTRO: rectas y bajas
+        # daban gesto de enojo.
+        "ceja_pintada": {"color": (0.13, 0.09, 0.065), "grosor": (0.0068, 0.0036), "opacidad": 0.6, "arco": 0.003},
         "escote_abierto": True,
         "accesorios": ("cinturon", "funda", "reloj", "collar", "correas_mochila"),
         # En la referencia las correas de la mochila de Nicolás son de cuero.
@@ -1502,13 +1513,17 @@ def _suave(a, b, x):
 
 
 def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83, 0.72), color_labios=(0.9, 0.74, 0.72),
-           mejilla_rala=0.0, bajar_linea=0.0):
+           mejilla_rala=0.0, bajar_linea=0.0, borde=(-0.002, 0.005), rala_lateral=0.0, linea_boca=0.0, bigote_labio=0.0035):
     """Barba corta y tupida pintada sobre la textura de la piel, como en la
     referencia: bigote unido a la barba del mentón, mejillas cubiertas por debajo
     de una línea limpia que sube de la comisura a la patilla, y por debajo de la
     mandíbula hasta el ángulo del cuello (con sombra de pocos días más allá).
     "mejilla_rala" aclara la parte alta de la mejilla (0: pareja) y
-    "bajar_linea" baja esa línea junto a la patilla (m).
+    "bajar_linea" baja esa línea junto a la patilla (m). "borde" (m, desde
+    afuera hacia adentro) es el ancho del degradé del borde; "rala_lateral"
+    aclara los costados (mejilla y mandíbula) dejando tupidos el bigote y el
+    mentón; "linea_boca" oscurece la línea entre los labios y "bigote_labio"
+    es cuánto del labio de arriba tapa el bigote (m).
     De paso broncea la piel (la de MakeHuman es muy blanca para alguien en la
     selva); con fuerza 0, solo broncea."""
     grupos = {g.name: g.index for g in cuerpo.vertex_groups}
@@ -1533,9 +1548,9 @@ def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83
             return -1.0
         if en(v, "lips"):
             # El bigote cae sobre el borde del labio de arriba.
-            if abs(p.x) > x_comisura * 0.85 or p.z < z_labio_arriba - 0.0035:
+            if abs(p.x) > x_comisura * 0.85 or p.z < z_labio_arriba - bigote_labio:
                 return -1.0
-            return min(p.z - (z_labio_arriba - 0.0035), 0.004)
+            return min(p.z - (z_labio_arriba - bigote_labio), 0.004)
         ax = abs(p.x)
         # Línea de la mejilla: de la comisura sube (curvada) a la patilla,
         # delante de la mitad de la oreja; sobre el labio, el bigote llega
@@ -1556,14 +1571,16 @@ def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83
     def espesor(p):
         """Tupida en bigote, mentón y mandíbula; más rala arriba en la mejilla,
         como en la referencia (pareja parecía una máscara pintada)."""
+        # Los costados, más ralos que el bigote y el mentón.
+        lateral = 1.0 - rala_lateral * _suave(x_comisura * 1.05, x_comisura * 1.05 + 0.025, abs(p.x))
         if abs(p.x) < x_comisura:
-            return 1.0
-        return 1.0 - mejilla_rala * _suave(z_labio_abajo, z_labio_arriba + 0.02, p.z)
+            return lateral
+        return (1.0 - mejilla_rala * _suave(z_labio_abajo, z_labio_arriba + 0.02, p.z)) * lateral
 
     distancias = [densidad(v, p) for v, p in zip(vs, posiciones)]
     # Adentro, tupida; borde suave de ~6 mm y una sombra de pocos días que se
     # apaga en 2,5 cm (más en el cuello que en la mejilla, como en la referencia).
-    valores = [max(_suave(-0.002, 0.005, d) * espesor(p), 0.22 * _suave(-0.025, 0.0, d)) if d > -0.5 else 0.0
+    valores = [max(_suave(borde[0], borde[1], d) * espesor(p), 0.22 * _suave(-0.025, 0.0, d)) if d > -0.5 else 0.0
                for d, p in zip(distancias, posiciones)]
     material = cuerpo.data.materials[0]
     nodo = next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.name.lower().startswith("diffuse"))
@@ -1603,6 +1620,21 @@ def _barba(cuerpo, color=(0.1, 0.078, 0.062), fuerza=0.88, bronceado=(0.95, 0.83
     tostado = np.array(bronceado, dtype=np.float32)
     rosado = np.array(color_labios, dtype=np.float32)
     px[..., :3] *= tostado * (1 - boca) + rosado * boca
+    if linea_boca:
+        # La línea entre los labios, a la altura de las comisuras: sin ella la
+        # boca se veía como un óvalo rosado.
+        z_linea = comisura.z
+        linea = np.zeros((alto, ancho), dtype=np.float32)
+        en_linea = [float(np.exp(-((p.z - z_linea) / 0.0018) ** 2)) if en(v, "lips") and abs(p.x) < x_comisura * 1.02 else 0.0
+                    for v, p in zip(vs, posiciones)]
+        for cara in cuerpo.data.polygons:
+            vals = [en_linea[i] for i in cara.vertices]
+            if max(vals) <= 0:
+                continue
+            puntos = [(uv[l].uv.x * ancho, uv[l].uv.y * alto) for l in cara.loop_indices]
+            for k in range(1, len(puntos) - 1):
+                _rellenar_triangulo(linea, puntos[0], puntos[k], puntos[k + 1], (vals[0], vals[k], vals[k + 1]))
+        px[..., :3] *= (1 - linea_boca * linea)[..., None]
     px[..., :3] = px[..., :3] * (1 - cantidad) + tono * cantidad
     nombre = cuerpo.name.lower() + ("_piel_barba.png" if fuerza else "_piel.png")
     imagen = bpy.data.images.new(nombre, ancho, alto, alpha=True)
