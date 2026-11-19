@@ -37,3 +37,14 @@ Con controles del generador y empujes por elipsoide la forma llegó a su meseta.
 - Sin exportar ni importar: no se vio en el juego ni con pelo, cejas y piel.
 - No se revisó si la ropa sigue calzando en cuello y hombros.
 - El techo de este pedido a codex no está calibrado (referencia contra sí misma).
+
+## Vueltas 15 y 16 (18:00)
+
+Hoja: `valentina_forma_16_a.jpg`.
+
+- Error corregido: en la vuelta 13 un comentario en medio de una línea dejó sin efecto siete targets (tres de nariz, `head-square`, `nose-scale-depth-incr` y dos de mentón). Las vueltas 13 y 14 se construyeron sin ellos; el commit 3cc4d7b tiene ese error y este lo corrige.
+- Vuelta 15: cuello alto más ancho de espaldas (filas 1,6 a 1,9 ya dentro), comisuras neutras, menos papada. Orejas más grandes y mentón más angosto se probaron y se descartaron: la medición dice lo contrario.
+- Vuelta 16: reborde de la ceja 2,5 mm, órbita más honda, párpado de arriba más marcado, sienes con hueco.
+- Medición de la 16: 2 de 26 contornos fuera (espalda, borde de arriba de la oreja, 0,16) y 2 de 12 rasgos (las dos medidas no confiables).
+- Codex sobre la 16: general 5 (5, 5, 5); nuca 4, mejillas 4, mandíbula 4, cejas y órbitas 5, ojos 5; misma persona 0 de 3. Igual que la vuelta 9.
+- Luz de la hoja con ambiente 0,6, fija.

@@ -147,7 +147,7 @@ PERSONAJES = {
             # (Forma vuelta 3: con back-scale-depth-decr 0.3, forehead-scale-vert-decr 0.9 y diamond
             # 0.3 el cráneo quedaba bajo, chato arriba, largo atrás y en punta de frente.)
             "head-oval": 0.62, "head-scale-horiz-decr": 0.4, "head-back-scale-depth-decr": 0.0,
-            "head-diamond": 0.1, "forehead-temple-incr": 0.3,
+            "head-diamond": 0.1, "forehead-temple-incr": 0.0,
             # Tercio de abajo más corto y facciones más suaves (head-age-decr),
             # y la mandíbula en V del lado lejano (invertedtriangular). (Con
             # head-age-decr 1.0 se veía aniñada; invertedtriangular 0.6 dejaba
@@ -183,7 +183,10 @@ PERSONAJES = {
             # ranuras planas, sin párpado ni arco de la ceja).
             # (Vuelta 2: con trans-forward 0.4 el hueso de la ceja era una visera y la cara se
             # leía de varón; con push 0.4/0.3 los ojos quedaban ranuras.)
-            "eyebrows-trans-forward": 0.1, "l-eye-push1-in": 0.53, "r-eye-push1-in": 0.53,
+            "eyebrows-trans-forward": 0.1, # (Vuelta 16: con push1 0.53 y eyefold-concave 0.5, órbitas poco hondas y párpado de arriba
+            # poco marcado; con forehead-temple-incr 0.3, sienes llenas. Vuelta 15: con
+            # neck-double 0.3, la garganta entraba 0,08 de más.)
+            "l-eye-push1-in": 0.65, "r-eye-push1-in": 0.65,
             "l-eye-push2-in": 0.4, "r-eye-push2-in": 0.4,
             # La frente sube casi vertical, como en el perfil de la referencia (caía hacia atrás).
             "forehead-trans-forward": 0.1,
@@ -203,7 +206,7 @@ PERSONAJES = {
             # ojos eran chicos y sin párpados.)
             # (Vuelta 4: con 0.5 y sin pliegue no se leían los párpados; con eyefold-convex o
             # eyefold-up el borde del párpado se marcaba menos que con concave.)
-            "l-eye-scale-incr": 0.32, "r-eye-scale-incr": 0.32, "l-eye-eyefold-concave": 0.5, "r-eye-eyefold-concave": 0.5,
+            "l-eye-scale-incr": 0.32, "r-eye-scale-incr": 0.32, "l-eye-eyefold-concave": 0.7, "r-eye-eyefold-concave": 0.7,
             "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-height1-incr": 0.0, "r-eye-height1-incr": 0.0, "l-eye-trans-in": 0.0, "r-eye-trans-in": 0.0,
             # (Forma en arcilla, vuelta 2: con eyefold 0.65 y height2-decr 0.6 los ojos se veían
             # como ranuras planas; en la referencia, abiertos y almendrados.)
@@ -218,7 +221,8 @@ PERSONAJES = {
             # (Forma vuelta 11: con flaring-decr 0.3, sin nostrils-width y scale-vert 0.3 las
             # alas medían 0,37 contra 0,30 y la nariz 0,46 de largo contra 0,42, una vez que
             # el punto bajo la nariz se tomó en la unión con el labio.)
-            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18,  # (vuelta 13: con 0.12, 0,38 de largo contra 0,42) "nose-point-up": 0.0, "nose-volume-decr": 0.0, "nose-flaring-decr": 0.7,
+            # (Vuelta 13: con scale-vert 0.12, 0,38 de largo contra 0,42.)
+            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18, "nose-point-up": 0.0, "nose-volume-decr": 0.0, "nose-flaring-decr": 0.7,
             "nose-nostrils-width-decr": 0.4,
             # Sin el pómulo saliente del lado lejano (con cheek-bones 0.7 el
             # contorno salía 8–15 px afuera del ROSTRO) y con el hueco de abajo
@@ -249,7 +253,7 @@ PERSONAJES = {
             # (Forma vuelta 4: con upperlip-decr 0.25 y lowerlip-decr 0.2, de frente la boca era
             # chica y fina contra la referencia gris.)
             "mouth-cupidsbow-incr": 0.8,
-            "mouth-angles-up": 0.35,
+            "mouth-angles-up": 0.0,  # (vuelta 15: con 0.35, comisuras pellizcadas y hacia arriba)
             # (Forma en arcilla, vuelta 2: con scale-depth-decr 0.3 y trans-backward 0.5
             # los labios eran chatos de perfil.)
             "mouth-scale-horiz-incr": 0.91, "mouth-trans-down": 0.016,
@@ -282,7 +286,11 @@ PERSONAJES = {
             # 0,15 fino y la garganta 0,17 atrás; con eye-scale-incr 0.6 y push 0.2/0.15 los
             # ojos sobresalían del puente de la nariz y nariz, labios y mentón medían cortos;
             # con chin-width-decr 0.3 la mandíbula sobre el mentón era angosta.)
-            "mouth-trans-forward": 0.34, "neck-double-incr": 0.6, "head-square": 0.1,  # (vuelta 13: con 0.25, mejillas +0,06 y parte de abajo de la cara ancha) "nose-scale-depth-incr": 0.5, "chin-prognathism-incr": 0.85, "chin-jaw-drop-incr": 0.0,
+            # (Vuelta 15: con neck-double 0.6, de perfil un bulto bajo la mandíbula cerca del
+            # mentón. Vuelta 13: con head-square 0.25, mejillas +0,06 y la parte de abajo de
+            # la cara ancha.)
+            "mouth-trans-forward": 0.34, "neck-double-incr": 0.5, "head-square": 0.1,
+            "nose-scale-depth-incr": 0.5, "chin-prognathism-incr": 0.85, "chin-jaw-drop-incr": 0.0,
             # (Caras en 6 vistas, vuelta 1: con chin-bones 0.5 y height-decr 0.42
             # el mentón era chico y redondo; en la referencia, definido.)
             # (Vuelta 2: con width-decr 0.65 y height-decr 0.25, mentón corto y ancho.)
@@ -362,7 +370,7 @@ PERSONAJES = {
             # 5–8 % angostos; el ancho ya medía como la referencia.)
             # (Con 3 mm en un radio de 3 cm, de espaldas la entrada al cuello seguía 0,06 angosta.)
             {"zona": "entrada al cuello", "hueso": "head", "desde": (0.052, 0.035, -0.035), "radio": (0.04, 0.06, 0.055),
-             "direccion": (1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.009, "simetrico": True},
+             "direccion": (1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.013, "simetrico": True},  # (vuelta 15: con 9 mm, filas 1,6–1,9 de espaldas -0,05)
             # Forma vuelta 8: con solo la línea del medio rellena, de perfil el occipital
             # colgaba sobre el cuello detrás de la oreja y de espaldas quedaba una línea
             # dura en la base del cráneo (34° entre caras, 27° sin formas). El cuello alto
@@ -406,6 +414,10 @@ PERSONAJES = {
             # un hocico; la proyección de los labios en el medio no cambia.
             {"zona": "costado de la boca", "hueso": "head", "desde": (0.02, -0.09, -0.035), "radio": (0.013, 0.02, 0.02),
              "direccion": (0.0, 1.0, 0.0), "cantidad": 0.004, "simetrico": True},
+            # Forma vuelta 16: reborde de la ceja, 2,5 mm adelante sobre cada ojo (los targets
+            # de cejas mueven la ceja entera; el arco de la órbita no se leía).
+            {"zona": "reborde de la ceja", "hueso": "head", "desde": (0.032, -0.093, 0.053), "radio": (0.028, 0.02, 0.011),
+             "direccion": "normal", "cantidad": 0.0025, "simetrico": True},
             # (Vuelta 10: con 3,5 cm de ancho y 5,5 de alto el suavizado llegaba a la base de
             # la nariz y al párpado de abajo: borraba el hueco bajo la nariz.)
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.062, -0.015), "radio": (0.027, 0.04, 0.04),

@@ -882,7 +882,9 @@ def defectos_forma(quien, zonas=None):
     if zonas is None:
         zonas = {"nuca": (cabeza + Vector((0, 0.07, -0.025)), 0.07),
                  "mejilla izquierda": (Vector((-0.045, oy + 0.025, oz - 0.035)), 0.035),
-                 "mejilla derecha": (Vector((0.045, oy + 0.025, oz - 0.035)), 0.035)}
+                 "mejilla derecha": (Vector((0.045, oy + 0.025, oz - 0.035)), 0.035),
+                 "oreja izquierda": (cabeza + Vector((-0.075, 0.03, 0.035)), 0.035),
+                 "mandíbula izquierda": (Vector((-0.05, oy + 0.06, oz - 0.09)), 0.03)}
     claves = cuerpo.data.shape_keys.key_blocks
     formas = claves.get("Ajuste.formas")
 
@@ -904,7 +906,7 @@ def defectos_forma(quien, zonas=None):
             for e in bm.edges:
                 if len(e.link_faces) != 2 or (e.verts[0].co - centro).length > radio:
                     continue
-                if not all(piel[v.index] for f in e.link_faces for v in f.verts):
+                if "oreja" not in nombre and not all(piel[v.index] for f in e.link_faces for v in f.verts):
                     continue
                 f1, f2 = e.link_faces
                 angulos.append(math.degrees(f1.normal.angle(f2.normal, 0.0)))
