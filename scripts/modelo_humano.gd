@@ -363,7 +363,7 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		# La textura de las cejas venía puesta también como relieve. Más
 		# oscuras, como en la referencia (las de MakeHuman son castaño claro).
 		material.normal_enabled = false
-		material.albedo_color = Color(0.45, 0.4, 0.37)
+		material.albedo_color = Color(0.55, 0.44, 0.36)
 		material.roughness = 0.8
 		material.metallic_specular = 0.2
 		return

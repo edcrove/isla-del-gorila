@@ -180,7 +180,8 @@ PERSONAJES = {
             # (Vuelta 2: con trans-down 0.35, bajas y rectas, en Godot daban cara de enojo.)
             # Textura 2: ceja sin ángulo, entre la forma 22 (angle-up 0.1) y la 23. (Forma 23: con
             # angle-down 0.15, en el juego el ceño era exagerado y la cara se leía masculina.)
-            "eyebrows-trans-down": 0.28,
+            # Textura 3: 0.15 (era 0.28): en el juego la ceja quedaba baja, pegada al ojo.
+            "eyebrows-trans-down": 0.15,
             # Hueso de la ceja y ojos más hundidos en la cuenca (en arcilla los ojos eran
             # ranuras planas, sin párpado ni arco de la ceja).
             # (Vuelta 2: con trans-forward 0.4 el hueso de la ceja era una visera y la cara se
@@ -217,7 +218,10 @@ PERSONAJES = {
             "l-eye-scale-incr": 0.32, "r-eye-scale-incr": 0.32, "l-eye-eyefold-concave": 1.0, "r-eye-eyefold-concave": 1.0,
             # Forma 23: sin bolsa bajo el ojo (bag-decr 0.3, era bag-incr 0.3): de perfil y en
             # 3/4 se veía un bulto entre el párpado de abajo y el pómulo que la referencia no tiene.
-            "l-eye-bag-decr": 0.3, "r-eye-bag-decr": 0.3, "l-eye-height1-incr": 0.0, "r-eye-height1-incr": 0.0, "l-eye-trans-in": 0.0, "r-eye-trans-in": 0.0,
+            # Textura 3: párpado de arriba más bajo (height1-decr 0.8): en el juego se veía blanco
+            # arriba del iris, mirada fija; en la referencia el párpado tapa el borde del iris.
+            # (Con eyefold-down 0.45-0.6 la apertura no cambiaba.)
+            "l-eye-bag-decr": 0.3, "r-eye-bag-decr": 0.3, "l-eye-height1-decr": 0.8, "r-eye-height1-decr": 0.8, "l-eye-trans-in": 0.0, "r-eye-trans-in": 0.0,
             # (Forma en arcilla, vuelta 2: con eyefold 0.65 y height2-decr 0.6 los ojos se veían
             # como ranuras planas; en la referencia, abiertos y almendrados.)
             "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, 
@@ -363,7 +367,9 @@ PERSONAJES = {
         # Textura 1: contra la referencia en color, menos naranja (verde/rojo 0,72 y
         # azul/rojo 0,57 en la piel de la referencia; en la textura, 0,67 y 0,48). A
         # mitad de camino, para medirlo en el juego. (Con (0.61, 0.6, 0.6), naranja.)
-        "bronceado": (0.61, 0.65, 0.72),
+        # Textura 3: más cálido y saturado (en el juego la textura 2 se veía pálida y rosada al
+        # lado de la referencia). (Textura 1 y 2: (0.61, 0.65, 0.72).)
+        "bronceado": (0.6, 0.6, 0.62),
         # Textura 1: mejillas y punta de la nariz rosadas, como en la referencia en color.
         # (Textura 2: 0.6; con 1.0 y la cara sin apagar, manchas rojas en las mejillas.)
         "rubor": 0.6,
@@ -378,7 +384,9 @@ PERSONAJES = {
         # contra (0,83, 0,70, 0,77) en la referencia en color. (Con (0.55, 0.43, 0.41), rojizos.)
         # Textura 2: más cerca del tono de la piel (en el juego, anaranjados y lo primero que se veía).
         # (Con (0.58, 0.5, 0.5) y la cara sin apagar, labio/mejilla (0,96, 0,65, 0,68): rojos.)
-        "labios": (0.5, 0.53, 0.55),
+        # (Textura 3: con (0.5, 0.53, 0.55) y el bronceado nuevo, labio/mejilla (0,87, 0,77, 0,85):
+        # casi del color de la piel.)
+        "labios": (0.49, 0.48, 0.49),
         # Piel algo más mate que la de Nicolás: con 0.55 la frente brillaba
         # como plástico bajo la luz de estudio.
         "rugosidad_piel": 0.64,
@@ -395,7 +403,8 @@ PERSONAJES = {
         # ahora pocas en el cuerpo y más en nariz y mejillas, como en la referencia.)
         # Textura 1: pecas de la cara más suaves (con 0.9, puntos oscuros gruesos al lado
         # de la referencia en color, donde son finas y claras).
-        "pecas": 0.2, "pecas_cara": 0.6,
+        # (Textura 3: 0.75 en la cara, pecas finas más visibles, como en la referencia.)
+        "pecas": 0.2, "pecas_cara": 0.75,
         # La piel de la cara, menos naranja (fracción hacia el gris).
         # Textura 2: 0 (con 0.3, en el juego la cara se veía gris y pálida al lado del cuello).
         "apagar_cara": 0.0,
@@ -563,6 +572,12 @@ PERSONAJES = {
             # chica, centrada 4 mm más abajo, el surco seguía marcado.)
             {"zona": "surco de la mejilla", "hueso": "head", "desde": (0.042, -0.068, -0.004),
              "radio": (0.02, 0.025, 0.035), "direccion": "normal", "cantidad": 0.004, "simetrico": True},
+            # Textura 3: con la luz del juego quedaba una sombra dura bajo el pómulo y al costado
+            # de la nariz: 2,5 y 2 mm hacia afuera.
+            {"zona": "bajo el pómulo", "hueso": "head", "desde": (0.048, -0.06, 0.0), "radio": (0.018, 0.022, 0.02),
+             "direccion": "normal", "cantidad": 0.0025, "simetrico": True},
+            {"zona": "al costado de la nariz", "hueso": "head", "desde": (0.022, -0.09, 0.005), "radio": (0.01, 0.012, 0.015),
+             "direccion": "normal", "cantidad": 0.002, "simetrico": True},
             # Forma 22: 22 pasadas (eran 14): en 3/4 seguía la transición del pómulo a la quijada.
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.06, -0.028), "radio": (0.03, 0.045, 0.055),
              "suavizar": 22, "fuerza": 0.5, "simetrico": True},
@@ -642,7 +657,9 @@ PERSONAJES = {
         # Textura 2: castaño medio, más finas y con un arco suave hacia afuera, como en la
         # referencia en color. (Textura 1: con color (0.075, 0.05, 0.038), grosor 8,8 mm,
         # opacidad 0.86 y arco 0.002, en el juego eran muy gruesas, oscuras y con ceño.)
-        "ceja_pintada": {"color": (0.13, 0.085, 0.06), "grosor": (0.0068, 0.0034), "opacidad": 0.66, "arco": 0.004},
+        # Textura 3: cola más fina (2,2 mm) y el arco más alto afuera; en el juego seguían gruesas.
+        # (Textura 2: con grosor (0.0068, 0.0034), opacidad 0.66 y arco 0.004.)
+        "ceja_pintada": {"color": (0.13, 0.085, 0.06), "grosor": (0.0062, 0.0022), "opacidad": 0.6, "arco": 0.006},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño

@@ -169,3 +169,12 @@ Sobre la hoja del juego de la textura 1 (cara masculina y dura):
 - Ojos: iris nuevo avellana verdoso apagado (`ojos_valentina.png` desde `tools/ojos.gd`; antes gris oscuro), cuencas 0.1 y tope de sombra 6 %.
 - Piel: apagar_cara 0 (con 0.3 la cara quedaba gris al lado del cuello), rubor 0.6, zona T con 30 % del brillo (opción nueva "brillo_zona_t").
 - Pelo: los mechones de la cara siguen como tiras planas; no hay un arreglo de una línea, queda para una vuelta de pelo.
+
+## Textura 3 de la cara (2026-11-20)
+
+Sobre la hoja del juego de la textura 2:
+- Párpado de arriba: eye-height1-decr 0.8 (era height1-incr 0). Tapa el borde de arriba del iris. Con eyefold-down entre 0.45 y 0.6 la apertura no cambiaba. Apertura 0,08 (referencia 0,08).
+- Cejas: eyebrows-trans-down 0.15 (era 0.28). Pintada con grosor 6,2 a 2,2 mm, opacidad 0.6 y arco 0.006. Malla de cejas y pestañas en Godot: albedo (0.55, 0.44, 0.36), antes (0.45, 0.4, 0.37). Es la única línea tocada en scripts/modelo_humano.gd, autorizada.
+- Piel: bronceado (0.6, 0.6, 0.62), más cálido; pecas de la cara 0.75. Labios (0.49, 0.48, 0.49): labio/mejilla (0,85, 0,70, 0,75).
+- Mejilla: "bajo el pómulo" 2,5 mm y "al costado de la nariz" 2 mm, hacia afuera.
+- Pelo: los mechones planos siguen pendientes.
