@@ -112,3 +112,13 @@ Lo que queda y por qué no se resuelve con elipsoides:
   de espaldas no coinciden a la vez con los targets.
 - Medición: el ancho de las alas de la nariz depende de la mejilla al lado
   (0,30 a 0,42 sin cambiar la nariz); no es confiable con las mejillas rellenas.
+
+## Forma 20: quijada, ojos y nariz (2026-11-19)
+
+Ed, sobre la forma 19: faltaban "la quijada, posición de los ojos y forma de la nariz".
+
+- Ojos: el ojo entero (globo, párpados y pestañas) va 9 mm atrás y el reborde de la ceja 3,5 mm adelante. El párpado queda 0,13 E detrás del nasion (antes 0,07; la referencia, leída en la imagen, 0,17). La esquina de afuera, medida con los vértices reales, sube 0,007 E (referencia 0,036). Ese "0,08" de medir_forma sale de un punto mal tomado. No se tocó.
+- Nariz: alas abiertas y redondas a la altura de la punta, y punta más ancha. De perfil, la punta queda 0,18 E sobre la unión con el labio (referencia 0,15, forma 19 0,17). El ángulo nasolabial queda en 110° (referencia 100°, forma 19 108°). La proyección sigue en 0,22.
+- Quijada: proyección fuerte sobre la rama y el ángulo, mentón más angosto y redondo (chin-width-decr 0.5, chin-bones 0.5) y el ángulo 5 mm afuera. El pómulo baja a 0.3, lo que saca casi todo el corte de plano del pómulo al mentón.
+- El ángulo de la quijada (gonion) no se pudo medir como punto: de frente, el cuello tapa el mentón en la silueta, y de perfil el borde de abajo se pierde contra el cuello.
+- medir_forma.py da los mismos 2 contornos y 2 rasgos fuera que la forma 19 (espalda y los dos puntos que no son confiables).
