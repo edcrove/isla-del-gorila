@@ -63,9 +63,9 @@ PERSONAJES = {
             # Cuerpo 1: hombros, muslo, pantorrilla y entrepierna medidos sobre la forma que coincide
             # con referencia-cuerpo-valentina-gris.png (antes 37,5, 58, 34,5 y 80,5: piernas finas,
             # hombros anchos y altos y torso largo).
-            # (Altura: 176 desde el cuerpo 1, ver "height".)
-            "altura": 176, "hombros_biacromial": 36.4, "busto": 100, "bajo_busto": 75, "cintura": 66,
-            "cadera": 104, "brazo": 31, "muslo": 62, "pantorrilla": 41.5, "entrepierna": 86,
+            # (Altura: 176 desde el cuerpo 1 y 177 desde el cuerpo 2, con el cuello más largo; ver "height".)
+            "altura": 177, "hombros_biacromial": 36.4, "busto": 100, "bajo_busto": 75, "cintura": 66,
+            "cadera": 108.5, "brazo": 31, "muslo": 64.5, "pantorrilla": 41.5, "entrepierna": 86,
         },
         # Como en la referencia: espalda en V hacia una cintura fina, vientre
         # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
@@ -90,9 +90,10 @@ PERSONAJES = {
             # (Antes thigh-circ-decr 0.644, calf-circ-decr 0.525 y upperleg-height 0.055. Con
             # lowerleg-muscle 1.0 el gemelo de perfil medía 0,088 contra 0,076.)
             "measure-thigh-circ-incr": 0.4,
-            # (Cuello 0.6: con 1.0 medía 0,048 contra 0,042 y la cabeza se inclinaba hacia atrás. El
+            # (Cuello: 0.8 desde el cuerpo 2, la línea de hombros a 0,164 contra 0,172; con 1.0 medía
+            # 0,048 contra 0,042 y la cabeza se inclinaba hacia atrás. El
             # torso más corto con napetowaist: 0,352 contra 0,346; antes 0,374.)
-            "measure-upperleg-height-incr": 0.45, "measure-shoulder-dist-decr": 0.6, "measure-neck-height-incr": 0.6,
+            "measure-upperleg-height-incr": 0.45, "measure-shoulder-dist-decr": 0.6, "measure-neck-height-incr": 0.8,
             "measure-napetowaist-dist-decr": 0.6,
             "measure-upperarm-length-incr": 0.35, "measure-lowerarm-length-incr": 0.35,
             # Volumen arriba: busto alto y lleno como en la referencia (con 0.4
@@ -105,10 +106,20 @@ PERSONAJES = {
             # (Con dist-decr 0.5 quedaban separados: en la referencia el escote
             # entre los dos es profundo.)
             "breast-dist-decr": 1.0, "breast-point-decr": 1.0, "nipple-point-decr": 1.0,
-            "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.25,
+            # Cuerpo 2: de perfil la pelvis y el torso quedaban unos 5 cm detrás del eje del
+            # tobillo (busto adelante 0,110 contra 0,121; glúteos atrás 0,081 contra 0,056): cadera
+            # y torso adelante. De frente el muslo se abría a la altura de la entrepierna (0,120
+            # contra 0,106 a 0,58 de la altura): cadera y muslo más angostos y el muslo más profundo
+            # (de perfil 0,111 contra 0,122). Panza 0.6 (era 1.0): la cintura de perfil medía 0,087
+            # contra 0,101. (Con hip-trans 1.0 y torso 0.6 el busto pasaba a 0,129.)
+            "hip-trans-forward": 0.8, "torso-trans-forward": 0.45, "hip-scale-horiz-decr": 0.25,
+            "l-upperleg-scale-depth-incr": 0.6, "r-upperleg-scale-depth-incr": 0.6,
+            "l-upperleg-scale-horiz-decr": 0.4, "r-upperleg-scale-horiz-decr": 0.4,
+            "stomach-pregnant-decr": 0.6, "torso-vshape-incr": 0.25,
             "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
             "l-upperleg-muscle-incr": 1.0, "r-upperleg-muscle-incr": 1.0,
-            "l-lowerleg-muscle-incr": 0.75, "r-lowerleg-muscle-incr": 0.75,
+            # (Cuerpo 2: 0.6, con los gemelos en la geometría; con 0.75 el gemelo de perfil medía 0,082 contra 0,076.)
+            "l-lowerleg-muscle-incr": 0.6, "r-lowerleg-muscle-incr": 0.6,
             # Brazos magros y marcados (sin la grasa, el músculo se ve).
             "l-upperarm-fat-decr": 0.6, "r-upperarm-fat-decr": 0.6,
             # (Con lowerarm-fat-decr 1.0, sin measure-wrist y con los antebrazos
@@ -449,6 +460,11 @@ PERSONAJES = {
         "tierra": {"tierra": 1.0, "raspones": 12},
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
         "musculos_geometria": 2.5,
+        # Cuerpo 2: cuádriceps, isquiotibiales, gemelos y la parte de abajo del glúteo en la forma
+        # (_piernas); de perfil el punto más saliente del glúteo queda a 0,494 de la altura contra
+        # 0,488 (estaba a 0,448). (Con 1.0 casi no se veían.) Abdominales 0.8 (eran 0.35): debajo de
+        # la musculosa casi no se leían.
+        "musculos_piernas": 2.0, "abdominales_geometria": 0.8,
         # Formas propias (ver _formas_propias), contra referencia-caras-valentina-gris.png:
         # medido fila por fila con .medir/filas_atras.py. Forma vuelta 7: la nuca bajo el
         # cráneo entraba 6–10 mm de más (un escalón de espaldas y de perfil) con
@@ -611,7 +627,9 @@ PERSONAJES = {
         # quedaba bajo y los hombros caídos.)
         # (Forma vuelta 3: con 0.03 el trapecio subía en rampa hasta el cuello y lo
         # acortaba; en la referencia los hombros son casi horizontales.)
-        "trapecio": 0.005,
+        # (Cuerpo 2: 0. El trapecio subía la línea de hombros medida: con 0.015, 0,156 y con
+        # 0.025, 0,150, contra 0,172 en la referencia corporal.)
+        "trapecio": 0.0,
         # El pliegue de abajo de cada pecho en U, como en la referencia: el de
         # MakeHuman es una línea horizontal y bajo la musculosa el busto se veía
         # triangular. (metros que suben las esquinas, medio ancho del pecho)
@@ -1147,7 +1165,7 @@ def crear(quien):
     _suavizar_codos(cuerpo)
     if "musculos_geometria" in datos:
         # Antes que la ropa: las prendas se ajustan sobre los músculos.
-        _musculos_en_la_malla(cuerpo, datos["musculos_geometria"])
+        _musculos_en_la_malla(cuerpo, datos["musculos_geometria"], datos.get("abdominales_geometria", 0.35))
     if "formas_propias" in datos:
         # Después de los músculos y antes de la ropa: las prendas se ajustan sobre esta forma.
         _formas_propias(cuerpo, datos["formas_propias"])
@@ -2313,11 +2331,11 @@ def _coordenadas_hueso(Q, huesos, hueso):
     return t, np.degrees(np.arctan2(r @ afuera, r @ frente)), np.linalg.norm(r, axis=-1)
 
 
-def _relieve_muscular(Q, huesos, abdominales=1.0):
+def _relieve_muscular(Q, huesos, abdominales=1.0, piernas=0.0):
     """Relieve de los músculos (m) en los puntos Q (..., 3), todos del lado
-    izquierdo (x >= 0; el cuerpo es simétrico): brazos y, por "abdominales",
-    el abdomen. Devuelve también las coordenadas del brazo y del antebrazo,
-    con su máscara."""
+    izquierdo (x >= 0; el cuerpo es simétrico): brazos, por "abdominales" el
+    abdomen y por "piernas" muslos, gemelos y la parte de abajo del glúteo.
+    Devuelve también las coordenadas del brazo y del antebrazo, con su máscara."""
     t, phi, radio = _coordenadas_hueso(Q, huesos, "upperarm_l")
     brazo = np.clip((0.085 - radio) / 0.02, 0, 1) * (t > -0.35) * (t < 1.1)
     relieve = brazo * (
@@ -2335,7 +2353,35 @@ def _relieve_muscular(Q, huesos, abdominales=1.0):
     )
     if abdominales:
         relieve = relieve + abdominales * _abdomen(Q, huesos)
+    if piernas:
+        relieve = relieve + piernas * _piernas(Q, huesos)
     return relieve, (t, phi, brazo), (t2, phi2, antebrazo)
+
+
+def _piernas(Q, huesos):
+    """Músculos de las piernas como en la referencia corporal (cuerpo 2): de
+    MakeHuman salen lisas, como tubos. Cuádriceps (recto, vasto lateral y la
+    gota del vasto medial sobre la rodilla), isquiotibiales, las dos cabezas
+    del gemelo, el tibial y la parte de abajo del glúteo (empuja hacia atrás
+    el punto más saliente, que de perfil quedaba alto: 0,446 de la altura
+    contra 0,488)."""
+    t, phi, radio = _coordenadas_hueso(Q, huesos, "thigh_l")
+    muslo = np.clip((0.16 - radio) / 0.03, 0, 1) * (t > -0.15) * (t < 1.05) * np.clip((Q[..., 0] - 0.01) / 0.02, 0, 1)
+    relieve = muslo * (
+        0.0025 * _bulto(t, phi, 0.45, 0.4, 10.0, 35.0)       # recto anterior
+        + 0.0025 * _bulto(t, phi, 0.5, 0.45, 75.0, 40.0)    # vasto lateral
+        + 0.003 * _bulto(t, phi, 0.82, 0.16, -40.0, 35.0)   # vasto medial (la gota)
+        + 0.002 * _bulto(t, phi, 0.5, 0.4, -175.0, 45.0)    # isquiotibiales
+        + 0.006 * _bulto(t, phi, 0.14, 0.16, 175.0, 55.0)   # glúteo, abajo
+        - 0.003 * _bulto(t, phi, -0.08, 0.12, 175.0, 60.0)  # glúteo, arriba (menos)
+    )
+    t2, phi2, radio2 = _coordenadas_hueso(Q, huesos, "calf_l")
+    pierna = np.clip((0.08 - radio2) / 0.02, 0, 1) * (t2 > -0.05) * (t2 < 0.9)
+    return relieve + pierna * (
+        0.0035 * _bulto(t2, phi2, 0.3, 0.22, -150.0, 40.0)  # gemelo, cabeza interna
+        + 0.003 * _bulto(t2, phi2, 0.27, 0.2, 150.0, 35.0)  # gemelo, cabeza externa
+        + 0.0015 * _bulto(t2, phi2, 0.3, 0.35, 20.0, 25.0)  # tibial anterior
+    )
 
 
 def _trapecio(Q, huesos):
@@ -2500,7 +2546,8 @@ def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
     Q = P.copy()
     Q[:, 0] = np.abs(Q[:, 0])
     # (Los abdominales, apenas: si no se marcaban a través de la musculosa.)
-    relieve = _relieve_muscular(Q, huesos, abdominales)[0] * fuerza
+    piernas = PERSONAJES.get(cuerpo.name.lower(), {}).get("musculos_piernas", 0.0)
+    relieve = _relieve_muscular(Q, huesos, abdominales, piernas)[0] * fuerza
     trapecio = PERSONAJES.get(cuerpo.name.lower(), {}).get("trapecio", 0.0)
     if trapecio:
         relieve = relieve + trapecio * _trapecio(Q, huesos)

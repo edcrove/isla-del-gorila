@@ -195,3 +195,15 @@ Medido con `.medir/medir_cuerpo.py` contra `referencia-cuerpo-valentina-gris.png
   - Profundidad del muslo: 0,111 contra 0,122.
   - Cabeza: 0,120 contra 0,130 de la altura (la referencia es estilizada).
   - Definición muscular: cuádriceps, gemelos y deltoides se ven lisos.
+
+## Cuerpo 2, en gris (2026-11-20)
+
+De 10 bandas fuera a 3: cabeza estilizada, brazo de frente +0,006 y cintura de perfil 0,093 contra 0,101.
+
+- Postura: de perfil la pelvis estaba unos 5 cm detrás del eje del tobillo. hip-trans-forward 0.8 y torso-trans-forward 0.45: glúteos atrás 0,059 (ref 0,056), busto adelante 0,125 (0,121).
+- Glúteos: el punto más saliente estaba alto (0,448 contra 0,488), por forma y no por postura. Nueva pasada `_piernas` en `_relieve_muscular`: la parte de abajo del glúteo hacia atrás y la de arriba menos. Queda a 0,494.
+- Músculos de las piernas en la forma (opción `musculos_piernas` 2.0): recto anterior, vasto lateral, vasto medial (la gota), isquiotibiales, las dos cabezas del gemelo y el tibial. lowerleg-muscle 0.6.
+- Cadera y muslo: de frente el muslo se abría en la entrepierna. hip-scale-horiz-decr 0.25, upperleg-scale-horiz-decr 0.4 y depth-incr 0.6: muslo de frente 0,104 (0,103) y de perfil 0,121 (0,122).
+- Hombros: con el trapecio la línea medida subía (0,150 con 0.025), así que trapecio 0 y cuello 0.8: 0,164 contra 0,172. Ojo: en la medición un número más chico es más arriba, la línea estaba alta, no baja.
+- Abdominales: `abdominales_geometria` 0.8 (eran 0.35). Debajo de la musculosa del juego, que llega casi al ombligo, solo asoma la parte baja del recto, apenas. Panza 0.6.
+- La cara sigue igual: medir_forma 2 y 2, nariz 0,23, labios 0,11, párpado 0,159. El fondo del cuello de perfil queda en el límite (0,83 contra 0,89). Altura 176,7 cm.
