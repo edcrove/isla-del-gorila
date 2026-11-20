@@ -46,7 +46,13 @@ PERSONAJES = {
             # (Fase 9: con la cabeza en 1.0 y el cuello más corto medía 170,4 con 0.583.)
             # (Forma en arcilla, vuelta 1: con el cuello más corto medía 171,4 con 0.601.)
             # (Forma vuelta 3: con el cuello de nuevo más largo, 174,5 con 0.611.)
-            "height": 0.6, "cupsize": 1.0, "firmness": 1.0,
+            # Cuerpo 1 (contra referencia-cuerpo-valentina-gris.png, medido con .medir/medir_cuerpo.py):
+            # busto menos profundo de perfil (0,177 de la altura contra 0,159) con cupsize 0.9 y
+            # volumen_busto 0.09. (Con cupsize 0.8 y volumen 0.08 el busto quedaba chico: 0,110
+            # adelante contra 0,121.) La altura queda en 0.6: con 0.555 la cara cambiaba (la
+            # proyección de la nariz bajaba de 0,23 a 0,20 y la de los labios de 0,11 a 0,08, porque
+            # las formas propias de la cara van en metros); mide 176 cm.
+            "height": 0.6, "cupsize": 0.9, "firmness": 1.0,
             "race": {"caucasian": 0.75, "asian": 0.1, "african": 0.15},
         },
         # Busto–cintura–cadera 100–66–104: la cintura medida en la hoja (0,14 de
@@ -54,8 +60,12 @@ PERSONAJES = {
         # brazos de la referencia corporal (en bikini): curvas grandes y
         # músculo marcado sobre poca grasa.
         "medidas": {
-            "altura": 173, "hombros_biacromial": 37.5, "busto": 100, "bajo_busto": 75, "cintura": 66,
-            "cadera": 104, "brazo": 27.5, "muslo": 58, "pantorrilla": 34.5, "entrepierna": 80.5,
+            # Cuerpo 1: hombros, muslo, pantorrilla y entrepierna medidos sobre la forma que coincide
+            # con referencia-cuerpo-valentina-gris.png (antes 37,5, 58, 34,5 y 80,5: piernas finas,
+            # hombros anchos y altos y torso largo).
+            # (Altura: 176 desde el cuerpo 1, ver "height".)
+            "altura": 176, "hombros_biacromial": 36.4, "busto": 100, "bajo_busto": 75, "cintura": 66,
+            "cadera": 104, "brazo": 31, "muslo": 62, "pantorrilla": 41.5, "entrepierna": 86,
         },
         # Como en la referencia: espalda en V hacia una cintura fina, vientre
         # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
@@ -73,11 +83,22 @@ PERSONAJES = {
             # una parte finita, antinatural. Con 0.1 y 0.6 queda en 33-30.)
             # (Fase 9: sin achicar los hombros, measure-shoulder-dist-decr 0.082 los dejaba angostos.)
             "measure-upperarm-circ-decr": 0.1,
-            "measure-thigh-circ-decr": 0.644, "measure-calf-circ-decr": 0.525,
-            "measure-upperleg-height-incr": 0.055,
+            # Cuerpo 1: muslos y gemelos más gruesos (de frente medían 0,093 y 0,060 de la altura
+            # contra 0,103 y 0,072; de perfil el muslo 0,097 contra 0,122), hombros más angostos y
+            # bajos con el cuello más largo (medio ancho 0,133 contra 0,124; la línea de hombros a
+            # 0,152 de la altura contra 0,172), piernas y brazos más largos (torso 0,374 contra 0,346).
+            # (Antes thigh-circ-decr 0.644, calf-circ-decr 0.525 y upperleg-height 0.055. Con
+            # lowerleg-muscle 1.0 el gemelo de perfil medía 0,088 contra 0,076.)
+            "measure-thigh-circ-incr": 0.4,
+            # (Cuello 0.6: con 1.0 medía 0,048 contra 0,042 y la cabeza se inclinaba hacia atrás. El
+            # torso más corto con napetowaist: 0,352 contra 0,346; antes 0,374.)
+            "measure-upperleg-height-incr": 0.45, "measure-shoulder-dist-decr": 0.6, "measure-neck-height-incr": 0.6,
+            "measure-napetowaist-dist-decr": 0.6,
+            "measure-upperarm-length-incr": 0.35, "measure-lowerarm-length-incr": 0.35,
             # Volumen arriba: busto alto y lleno como en la referencia (con 0.4
             # se veía caído, con el volumen abajo).
-            "breast-trans-up": 1.0, "breast-volume-vert-up": 0.9,
+            # (Cuerpo 1: trans-up 0.6, era 1.0: el busto quedaba a 0,246 de la altura contra 0,266.)
+            "breast-trans-up": 0.6, "breast-volume-vert-up": 0.9,
             # Pechos redondos y más juntos, como en DETALLE SUPERIOR: los de
             # MakeHuman eran cónicos, separados y apuntaban hacia afuera. (Con
             # point-decr 0.7 y nipple 0.6 todavía se veían en punta de 3/4.)
@@ -86,8 +107,8 @@ PERSONAJES = {
             "breast-dist-decr": 1.0, "breast-point-decr": 1.0, "nipple-point-decr": 1.0,
             "stomach-pregnant-decr": 1.0, "torso-vshape-incr": 0.25,
             "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
-            "l-upperleg-muscle-incr": 0.7, "r-upperleg-muscle-incr": 0.7,
-            "l-lowerleg-muscle-incr": 0.6, "r-lowerleg-muscle-incr": 0.6,
+            "l-upperleg-muscle-incr": 1.0, "r-upperleg-muscle-incr": 1.0,
+            "l-lowerleg-muscle-incr": 0.75, "r-lowerleg-muscle-incr": 0.75,
             # Brazos magros y marcados (sin la grasa, el músculo se ve).
             "l-upperarm-fat-decr": 0.6, "r-upperarm-fat-decr": 0.6,
             # (Con lowerarm-fat-decr 1.0, sin measure-wrist y con los antebrazos
@@ -602,7 +623,8 @@ PERSONAJES = {
         # punta, un estante chato.)
         # (Con 8-10 cm el cambio se notaba poco bajo la musculosa; con 20 el
         # busto llegaba a los brazos y la musculosa era un globo.)
-        "volumen_busto": (0.12, 1.0),
+        # (Cuerpo 1: 9 cm, era 12: de perfil el busto era más profundo que en la referencia.)
+        "volumen_busto": (0.09, 1.0),
         # El busto más alto, como en la referencia (vista LADO): la punta, a
         # 0,725 de la altura y 0,098 por debajo de la base del cuello; estaba a
         # 0,706 y 0,121 (breast-trans-up ya está al máximo). (metros, radio)

@@ -178,3 +178,20 @@ Sobre la hoja del juego de la textura 2:
 - Piel: bronceado (0.6, 0.6, 0.62), más cálido; pecas de la cara 0.75. Labios (0.49, 0.48, 0.49): labio/mejilla (0,85, 0,70, 0,75).
 - Mejilla: "bajo el pómulo" 2,5 mm y "al costado de la nariz" 2 mm, hacia afuera.
 - Pelo: los mechones planos siguen pendientes.
+
+## Cuerpo 1, en gris (2026-11-20)
+
+Medido con `.medir/medir_cuerpo.py` contra `referencia-cuerpo-valentina-gris.png`. Las hojas se arman con `.medir/hoja_cuerpo.py`. Siluetas sin luz, con musculosa y sin pantalón, con los brazos bajados a unos 17° y estirados solo para medir.
+
+- Antes, 19 bandas fuera. Muslos y gemelos finos (frente 0,093 y 0,060 de la altura contra 0,103 y 0,072; muslo de perfil 0,097 contra 0,122). Hombros anchos y altos (medio ancho 0,133 contra 0,124; línea de hombros a 0,152 contra 0,172). Cuello corto, torso largo (0,374 contra 0,346) y busto profundo.
+- Cambios:
+  - Piernas: muslo y gemelo más gruesos (measure-thigh-circ-incr 0.4, upperleg-muscle 1.0, lowerleg-muscle 0.75), piernas más largas (upperleg-height 0.45).
+  - Hombros, cuello y brazos: shoulder-dist-decr 0.6, neck-height 0.6, brazos más largos (0.35 y 0.35).
+  - Torso y busto: torso más corto (napetowaist-decr 0.6), busto más bajo y menos profundo (trans-up 0.6, cupsize 0.9, volumen_busto 0.09).
+- Después, 10 bandas fuera, chicas salvo la postura.
+- La altura queda en 176 cm: el macro "height" cambia la cara (con 0.555 la nariz y los labios perdían proyección).
+- Queda para el cuerpo 2:
+  - Postura: de perfil el torso queda más atrás del eje del tobillo (busto adelante 0,110 contra 0,121, glúteos atrás 0,081 contra 0,056, cintura de perfil 0,087 contra 0,101).
+  - Profundidad del muslo: 0,111 contra 0,122.
+  - Cabeza: 0,120 contra 0,130 de la altura (la referencia es estilizada).
+  - Definición muscular: cuádriceps, gemelos y deltoides se ven lisos.
