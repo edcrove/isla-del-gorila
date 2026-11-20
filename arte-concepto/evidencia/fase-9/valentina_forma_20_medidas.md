@@ -46,3 +46,19 @@ vértices reales, el extremo de afuera del ojo sube 0,007 (referencia 0,036).
 - El ángulo de la quijada no se puede medir como punto en la silueta: el cuello la tapa.
 - En 3/4 la mejilla todavía tiene un plano hundido del pómulo al mentón, más suave que en la 19.
 - No se vio con pelo, cejas ni piel, ni dentro del juego.
+
+# Vuelta 21
+
+Hojas: `valentina_forma_21_a.jpg` y recortes `valentina_forma_21_{frente,tres_cuartos,perfil}.jpg` (referencia | forma 20 | forma 21).
+
+| Medida | Referencia | Forma 20 | Forma 21 |
+|---|---|---|---|
+| Punta de la nariz sobre la unión con el labio | 0,152 | 0,18 | 0,144 |
+| Ángulo nasolabial | 100° | 110° | 104° |
+| Medio ancho en el ángulo de la quijada | 0,562 | 0,606 | 0,566 |
+| Proyección de la nariz / labios | 0,22 / 0,11 | 0,22 / 0,11 | 0,23 / 0,11 |
+| Espalda, desvío máximo fila por fila | 0 a 0,06 | 0,17 | 0,20 |
+
+Cambios: punta de la nariz hacia abajo, tres empujes en la mejilla, ángulo de la quijada 3 mm adentro, ojo 12 mm atrás y reborde de la ceja 4,5 mm adelante. medir_forma.py: 2 de 26 contornos y 2 de 12 rasgos fuera, igual que la 20.
+
+Sin resolver: de perfil el ojo se ve como un hueco sin párpado; de frente los ojos no tienen la forma almendrada ni el pliegue del párpado; labios planos y anchos frente a los de la referencia; transición del pómulo a la quijada todavía visible en 3/4; la espalda empeoró de 0,17 a 0,20 sin tocarla.

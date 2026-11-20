@@ -122,3 +122,11 @@ Ed, sobre la forma 19: faltaban "la quijada, posición de los ojos y forma de la
 - Quijada: proyección fuerte sobre la rama y el ángulo, mentón más angosto y redondo (chin-width-decr 0.5, chin-bones 0.5) y el ángulo 5 mm afuera. El pómulo baja a 0.3, lo que saca casi todo el corte de plano del pómulo al mentón.
 - El ángulo de la quijada (gonion) no se pudo medir como punto: de frente, el cuello tapa el mentón en la silueta, y de perfil el borde de abajo se pierde contra el cuello.
 - medir_forma.py da los mismos 2 contornos y 2 rasgos fuera que la forma 19 (espalda y los dos puntos que no son confiables).
+
+## Forma 21: nariz de perfil, mejilla en 3/4 y ancho de la quijada (2026-11-20)
+
+- Nariz: `nose-point-down 0.25` en lugar de `nose-point-up 0.3`. Punta sobre la unión con el labio 0,144 E (referencia 0,152, forma 20 0,18); ángulo nasolabial 104° (100°, forma 20 110°). Proyección 0,23, labios 0,11.
+- Mejilla en 3/4: tres empujes nuevos en `formas_propias` (mejilla llena 4 mm, esquina de la mejilla 8 mm, costado angosto 9 mm hacia adentro).
+- Quijada: el ángulo pasa de 5 mm afuera a 3 mm adentro. Medio ancho debajo de las orejas 0,566 E (referencia 0,562, forma 20 0,606).
+- Ojos: 12 mm atrás (eran 9) y el reborde de la ceja 4,5 mm adelante (era 3,5).
+- Queda: el plano de la mejilla en 3/4 se suavizó pero no desapareció; medir_forma sigue con 2 contornos (espalda) y 2 rasgos (esquina del ojo, ancho de las alas) fuera, como en la 20.

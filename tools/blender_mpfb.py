@@ -224,7 +224,7 @@ PERSONAJES = {
             # alas medían 0,37 contra 0,30 y la nariz 0,46 de largo contra 0,42, una vez que
             # el punto bajo la nariz se tomó en la unión con el labio.)
             # (Vuelta 13: con scale-vert 0.12, 0,38 de largo contra 0,42.)
-            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18, "nose-point-up": 0.3, "nose-volume-decr": 0.0, "nose-flaring-incr": 1.0,
+            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18, "nose-point-down": 0.25, "nose-volume-decr": 0.0, "nose-flaring-incr": 1.0,
             # Forma 20 (Ed: "forma de la nariz"): de frente la punta colgaba debajo de las alas
             # y se veían las fosas como ranuras; en la referencia las alas son redondas y anchas,
             # a la altura de una punta corta y redonda. Alas abiertas (flaring-incr, antes
@@ -235,6 +235,11 @@ PERSONAJES = {
             # (Con nose-point-up 1.0, base-up 0.4 y flaring-decr 1.0, de frente la punta
             # quedaba redonda pero de perfil 0,06 E más alta que la referencia, a 116°; con
             # septumangle ±0.7 o nostrils-angle ±0.6 casi no cambiaba.)
+            # Forma 21: de perfil la punta más baja y redonda, como en la referencia: point-down
+            # 0.25 (era point-up 0.3) deja la punta a 0,15 E sobre la unión con el labio y el
+            # ángulo nasolabial en 101° (referencia 0,15 y 100°); de frente las alas siguen a la
+            # altura de la punta. (Con point-up 0, 0,17 y 108°; con point-up 0.1, volume-incr
+            # 0.2 y septumangle-decr 0.4, la base de la nariz se corría hacia el labio.)
             # Sin el pómulo saliente del lado lejano (con cheek-bones 0.7 el
             # contorno salía 8–15 px afuera del ROSTRO) y con el hueco de abajo
             # relleno: la cara se veía demacrada y masculina. El pómulo, apenas
@@ -462,14 +467,30 @@ PERSONAJES = {
             # estaba 0,07 E detrás del nasion (en la referencia, 0,17 E). El ojo entero (globo,
             # párpados y pestañas, por eso con_ayudas) va 9 mm atrás, sin deformarse en el
             # centro (nucleo), y el reborde de la ceja 3,5 mm adelante. (Con 6 mm, 0,10 E.)
+            # Forma 21: 12 mm atrás y el reborde 4,5 mm adelante (eran 9 y 3,5): en la
+            # referencia el ojo queda más hundido bajo la ceja que en la forma 20.
             {"zona": "reborde de la ceja", "hueso": "head", "desde": (0.03, -0.093, 0.055),
-             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.0035, "simetrico": True},
+             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.0045, "simetrico": True},
             {"zona": "ojo hacia atrás", "hueso": "head", "desde": (0.03, -0.078, 0.0334), "radio": (0.03, 0.032, 0.026),
-             "nucleo": 0.5, "direccion": (0.0, 1.0, 0.0), "cantidad": 0.009, "simetrico": True, "con_ayudas": True},
-            # Forma 20: el ángulo de la quijada de frente, a la altura de la boca, 5 mm afuera.
-            # (Con 3 mm no se notaba.)
+             "nucleo": 0.5, "direccion": (0.0, 1.0, 0.0), "cantidad": 0.012, "simetrico": True, "con_ayudas": True},
+            # Forma 21: el ángulo de la quijada 3 mm adentro (en la forma 20 iba 5 mm afuera):
+            # de frente la cara medía 0,61 E de medio ancho debajo de las orejas contra 0,56.
+            # (Forma 20: con 3 mm afuera no se notaba.)
             {"zona": "ángulo de la quijada", "hueso": "head", "desde": (0.052, -0.005, -0.045),
-             "radio": (0.02, 0.03, 0.025), "direccion": "normal", "mirando": (1.0, 0.0, 0.0), "cantidad": 0.005,
+             "radio": (0.02, 0.03, 0.025), "direccion": "normal", "mirando": (1.0, 0.0, 0.0), "cantidad": -0.003,
+             "simetrico": True},
+            # Forma 21 (mejilla en 3/4): en la referencia la mejilla es llena y continua hasta la
+            # mandíbula; acá un plano hundido iba del pómulo a la quijada. Se llena adelante de
+            # la mejilla (4 mm) y la esquina entre el frente y el costado (8 mm), y el costado
+            # debajo del pómulo entra 9 mm para que de frente el ancho quede en 0,57 E (0,56).
+            # (Con 4 mm en la esquina el plano casi no cambiaba; con cheek-volume-incr 0.4 la
+            # mejilla se llenaba al lado de la boca y no en el plano.)
+            {"zona": "mejilla llena", "hueso": "head", "desde": (0.042, -0.066, -0.022), "radio": (0.022, 0.03, 0.03),
+             "direccion": "normal", "mirando": (0.6, -0.8, 0.0), "cantidad": 0.004, "simetrico": True},
+            {"zona": "costado angosto", "hueso": "head", "desde": (0.066, -0.02, -0.016), "radio": (0.02, 0.035, 0.03),
+             "direccion": (-1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.009, "simetrico": True},
+            {"zona": "esquina de la mejilla", "hueso": "head", "desde": (0.056, -0.042, -0.022),
+             "radio": (0.022, 0.03, 0.045), "direccion": "normal", "mirando": (0.7, -0.7, 0.0), "cantidad": 0.008,
              "simetrico": True},
             # Forma 20: más grande y más abajo (era desde z -0.015, radio 0.027/0.04/0.04, 10 pasadas).
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.06, -0.028), "radio": (0.03, 0.045, 0.055),
