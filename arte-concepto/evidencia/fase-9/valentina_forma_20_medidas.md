@@ -62,3 +62,20 @@ Hojas: `valentina_forma_21_a.jpg` y recortes `valentina_forma_21_{frente,tres_cu
 Cambios: punta de la nariz hacia abajo, tres empujes en la mejilla, ángulo de la quijada 3 mm adentro, ojo 12 mm atrás y reborde de la ceja 4,5 mm adelante. medir_forma.py: 2 de 26 contornos y 2 de 12 rasgos fuera, igual que la 20.
 
 Sin resolver: de perfil el ojo se ve como un hueco sin párpado; de frente los ojos no tienen la forma almendrada ni el pliegue del párpado; labios planos y anchos frente a los de la referencia; transición del pómulo a la quijada todavía visible en 3/4; la espalda empeoró de 0,17 a 0,20 sin tocarla.
+
+# Vuelta 22
+
+Hojas: `valentina_forma_22_a.jpg` y recortes `valentina_forma_22_{frente,tres_cuartos,perfil}.jpg` (referencia | forma 21 | forma 22).
+
+| Medida | Referencia | Forma 21 | Forma 22 |
+|---|---|---|---|
+| Párpado detrás del nasion (malla) | ~0,17 | 0,152 | 0,159 |
+| Punta de la nariz sobre la unión con el labio (imagen) | 0,152 | 0,144 | 0,132 |
+| Ángulo nasolabial (imagen) | 100° | 104° | 112° |
+| Medio ancho en el ángulo de la quijada | 0,562 | 0,566 | 0,578 |
+| Proyección de labios | 0,11 | 0,11 | 0,12 |
+| Espalda, desvío máximo fila por fila | 0 a 0,06 | 0,20 | 0,18 |
+
+Cambios: ojo 10 mm atrás en una zona más ancha, párpados menos hundidos y pliegue marcado, más volumen y arco de cupido en los labios, más suavizado en la mejilla, "costado angosto" corrido adelante. medir_forma.py: 2 de 26 contornos y 2 de 12 rasgos fuera.
+
+Sin resolver: el ángulo nasolabial retrocedió sin tocar la nariz (volumen del labio y cambio en los puntos de alineación); de frente los labios siguen anchos y en banda; de perfil hay un bulto bajo el ojo.

@@ -186,10 +186,14 @@ PERSONAJES = {
             "eyebrows-trans-forward": 0.1, # (Vuelta 16: con push1 0.53 y eyefold-concave 0.5, órbitas poco hondas y párpado de arriba
             # poco marcado; con forehead-temple-incr 0.3, sienes llenas. Vuelta 15: con
             # neck-double 0.3, la garganta entraba 0,08 de más.)
-            # Forma 20: párpados un poco más hundidos (de 0.65 y 0.4); no corren el ojo
-            # hacia atrás, eso lo hace "ojo hacia atrás" en formas_propias.
-            "l-eye-push1-in": 1.0, "r-eye-push1-in": 1.0,
-            "l-eye-push2-in": 0.8, "r-eye-push2-in": 0.8,
+            # Forma 22: párpados menos hundidos (con 1.0/0.8 de la forma 20 y el ojo 12 mm
+            # atrás, de perfil el ojo era un hueco oscuro, sin párpado); el pliegue arriba del
+            # párpado más marcado (eyefold-concave 1.0, eyefold-down 0.3) y el ojo un poco
+            # más bajo (height2-decr) para que de frente quede almendrado y no ovalado.
+            # (Con push 0.8/0.6, eyefold-down 0.4 y height2-decr 0.3 casi igual a 0.6/0.4.)
+            "l-eye-push1-in": 0.6, "r-eye-push1-in": 0.6,
+            "l-eye-push2-in": 0.4, "r-eye-push2-in": 0.4,
+            "l-eye-height2-decr": 0.2, "r-eye-height2-decr": 0.2,
             # La frente sube casi vertical, como en el perfil de la referencia (caía hacia atrás).
             "forehead-trans-forward": 0.1,
             # Ojos almendrados grandes y abiertos, apenas más separados, como en
@@ -208,12 +212,12 @@ PERSONAJES = {
             # ojos eran chicos y sin párpados.)
             # (Vuelta 4: con 0.5 y sin pliegue no se leían los párpados; con eyefold-convex o
             # eyefold-up el borde del párpado se marcaba menos que con concave.)
-            "l-eye-scale-incr": 0.32, "r-eye-scale-incr": 0.32, "l-eye-eyefold-concave": 0.7, "r-eye-eyefold-concave": 0.7,
+            "l-eye-scale-incr": 0.32, "r-eye-scale-incr": 0.32, "l-eye-eyefold-concave": 1.0, "r-eye-eyefold-concave": 1.0,
             "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-height1-incr": 0.0, "r-eye-height1-incr": 0.0, "l-eye-trans-in": 0.0, "r-eye-trans-in": 0.0,
             # (Forma en arcilla, vuelta 2: con eyefold 0.65 y height2-decr 0.6 los ojos se veían
             # como ranuras planas; en la referencia, abiertos y almendrados.)
-            "l-eye-eyefold-down": 0.52, "r-eye-eyefold-down": 0.52, 
-            "l-eye-corner1-up": 0.0, "r-eye-corner1-up": 0.0, "l-eye-corner2-up": 0.2, "r-eye-corner2-up": 0.2,
+            "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, 
+            "l-eye-corner1-up": 0.0, "r-eye-corner1-up": 0.0, "l-eye-corner2-up": 0.0, "r-eye-corner2-up": 0.0,
             # Nariz recta, la punta redondeada (más fina, se veía pellizcada).
             "nose-point-width-incr": 0.3, "nose-trans-forward": 0.0, "nose-width1-decr": 0.35,
             # (Vuelta 2: con scale-vert-decr 0.061 el tercio medio quedaba corto.)
@@ -271,7 +275,12 @@ PERSONAJES = {
             # (Vuelta 2: con el de abajo en +0.05, carnoso de frente.)
             # (Forma vuelta 4: con upperlip-decr 0.25 y lowerlip-decr 0.2, de frente la boca era
             # chica y fina contra la referencia gris.)
-            "mouth-cupidsbow-incr": 0.8,
+            # Forma 22: en la referencia el labio de arriba tiene volumen y el arco marcado y el
+            # de abajo es lleno y redondo; acá eran dos bandas planas. Volumen en los dos, arco
+            # 1.0 (era 0.8) y la boca 0.2 adelante (era 0.34) para que la proyección siga en
+            # 0,11–0,12. (Con philtrum-volume-incr 0.3 y volumen 0.4/0.5 los labios salían a
+            # 0,13; con trans-forward 0.15 el labio de arriba quedaba hundido bajo la nariz.)
+            "mouth-cupidsbow-incr": 1.0, "mouth-upperlip-volume-incr": 0.3, "mouth-lowerlip-volume-incr": 0.5,
             "mouth-angles-up": 0.0,  # (vuelta 15: con 0.35, comisuras pellizcadas y hacia arriba)
             # (Forma en arcilla, vuelta 2: con scale-depth-decr 0.3 y trans-backward 0.5
             # los labios eran chatos de perfil.)
@@ -311,7 +320,7 @@ PERSONAJES = {
             # (Vuelta 15: con neck-double 0.6, de perfil un bulto bajo la mandíbula cerca del
             # mentón. Vuelta 13: con head-square 0.25, mejillas +0,06 y la parte de abajo de
             # la cara ancha.)
-            "mouth-trans-forward": 0.34, "neck-double-incr": 0.5, "head-square": 0.1,
+            "mouth-trans-forward": 0.2, "neck-double-incr": 0.5, "head-square": 0.1,
             "nose-scale-depth-incr": 0.5, "chin-prognathism-incr": 0.85, "chin-jaw-drop-incr": 0.0,
             # (Caras en 6 vistas, vuelta 1: con chin-bones 0.5 y height-decr 0.42
             # el mentón era chico y redondo; en la referencia, definido.)
@@ -467,12 +476,18 @@ PERSONAJES = {
             # estaba 0,07 E detrás del nasion (en la referencia, 0,17 E). El ojo entero (globo,
             # párpados y pestañas, por eso con_ayudas) va 9 mm atrás, sin deformarse en el
             # centro (nucleo), y el reborde de la ceja 3,5 mm adelante. (Con 6 mm, 0,10 E.)
-            # Forma 21: 12 mm atrás y el reborde 4,5 mm adelante (eran 9 y 3,5): en la
-            # referencia el ojo queda más hundido bajo la ceja que en la forma 20.
+            # Forma 22: 10 mm atrás y el reborde 3,5 mm, con la zona más ancha y más alta y el
+            # centro corrido 4 mm afuera: con 12 mm en una zona chica el ojo quedaba en un pozo
+            # y de perfil se leía como un hueco oscuro, sin párpado. Así la cuenca baja en
+            # pendiente y el párpado queda 0,16 E detrás del nasion (referencia 0,17; forma 21
+            # 0,15, medido en la malla, línea de pestañas). (Forma 21: 12 mm y 4,5 mm. Con la
+            # zona centrada en el ojo y 4 cm de ancho quedaba un pliegue vertical entre las
+            # cejas; empujar la piel al costado del ojo hacia adentro o atrás, de 4 a 10 mm,
+            # casi no cambiaba el perfil y de frente dejaba una muesca.)
             {"zona": "reborde de la ceja", "hueso": "head", "desde": (0.03, -0.093, 0.055),
-             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.0045, "simetrico": True},
-            {"zona": "ojo hacia atrás", "hueso": "head", "desde": (0.03, -0.078, 0.0334), "radio": (0.03, 0.032, 0.026),
-             "nucleo": 0.5, "direccion": (0.0, 1.0, 0.0), "cantidad": 0.012, "simetrico": True, "con_ayudas": True},
+             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.0035, "simetrico": True},
+            {"zona": "ojo hacia atrás", "hueso": "head", "desde": (0.034, -0.078, 0.0334), "radio": (0.035, 0.04, 0.032),
+             "nucleo": 0.6, "direccion": (0.0, 1.0, 0.0), "cantidad": 0.010, "simetrico": True, "con_ayudas": True},
             # Forma 21: el ángulo de la quijada 3 mm adentro (en la forma 20 iba 5 mm afuera):
             # de frente la cara medía 0,61 E de medio ancho debajo de las orejas contra 0,56.
             # (Forma 20: con 3 mm afuera no se notaba.)
@@ -487,14 +502,19 @@ PERSONAJES = {
             # mejilla se llenaba al lado de la boca y no en el plano.)
             {"zona": "mejilla llena", "hueso": "head", "desde": (0.042, -0.066, -0.022), "radio": (0.022, 0.03, 0.03),
              "direccion": "normal", "mirando": (0.6, -0.8, 0.0), "cantidad": 0.004, "simetrico": True},
-            {"zona": "costado angosto", "hueso": "head", "desde": (0.066, -0.02, -0.016), "radio": (0.02, 0.035, 0.03),
-             "direccion": (-1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.009, "simetrico": True},
+            # Forma 22: el costado más adelante y 11 mm (era desde y -0.02, radio 0.035, 9 mm): llegaba a
+            # la rama de la mandíbula y de espaldas la cara quedaba 0,20 angosta a 0,47 E bajo
+            # los ojos. Ahora la espalda vuelve a 0,18 y el medio ancho de frente queda en 0,58.
+            # (Con 9 mm y y -0.035, 0,60.)
+            {"zona": "costado angosto", "hueso": "head", "desde": (0.066, -0.028, -0.016), "radio": (0.02, 0.028, 0.03),
+             "direccion": (-1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.011, "simetrico": True},
             {"zona": "esquina de la mejilla", "hueso": "head", "desde": (0.056, -0.042, -0.022),
              "radio": (0.022, 0.03, 0.045), "direccion": "normal", "mirando": (0.7, -0.7, 0.0), "cantidad": 0.008,
              "simetrico": True},
             # Forma 20: más grande y más abajo (era desde z -0.015, radio 0.027/0.04/0.04, 10 pasadas).
+            # Forma 22: 22 pasadas (eran 14): en 3/4 seguía la transición del pómulo a la quijada.
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.06, -0.028), "radio": (0.03, 0.045, 0.055),
-             "suavizar": 14, "fuerza": 0.5, "simetrico": True},
+             "suavizar": 22, "fuerza": 0.5, "simetrico": True},
         ],
         # Trapecio (metros en el pico, ver _trapecio): en la vista LADO de la
         # referencia, la línea del cuello al hombro está ~3,5 cm más alta que

@@ -130,3 +130,11 @@ Ed, sobre la forma 19: faltaban "la quijada, posición de los ojos y forma de la
 - Quijada: el ángulo pasa de 5 mm afuera a 3 mm adentro. Medio ancho debajo de las orejas 0,566 E (referencia 0,562, forma 20 0,606).
 - Ojos: 12 mm atrás (eran 9) y el reborde de la ceja 4,5 mm adelante (era 3,5).
 - Queda: el plano de la mejilla en 3/4 se suavizó pero no desapareció; medir_forma sigue con 2 contornos (espalda) y 2 rasgos (esquina del ojo, ancho de las alas) fuera, como en la 20.
+
+## Forma 22: ojos, labios, mejilla y espalda (2026-11-20)
+
+- Ojos: el ojo va 10 mm atrás (eran 12) en una zona más ancha, con el centro 4 mm afuera, y el reborde de la ceja 3,5 mm. Párpados menos hundidos (push 0.6/0.4), pliegue más marcado (eyefold-concave 1.0, eyefold-down 0.3), height2-decr 0.2 y corner2-up 0. Párpado 0,159 E detrás del nasion, medido en la malla (referencia ~0,17, forma 21 0,152). De frente quedan almendrados; de perfil el ojo todavía se lee como una ranura.
+- Labios: upperlip-volume 0.3, lowerlip-volume 0.5, arco 1.0 y la boca 0.2 adelante (era 0.34). Proyección 0,12 (0,11), ancho 0,44.
+- Mejilla: 22 pasadas de suavizado (eran 14).
+- Espalda: "costado angosto" más adelante y en 11 mm. Desvío máximo 0,18 (forma 21 0,20, forma 20 0,17). Medio ancho de frente 0,578 (0,562).
+- Queda: el ángulo nasolabial en la imagen sube a 112° y la punta a 0,132 (forma 21 104° y 0,144) sin tocar la nariz. Viene del volumen del labio de arriba y del cambio de los puntos de los ojos que alinean la imagen.
