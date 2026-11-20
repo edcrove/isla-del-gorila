@@ -215,3 +215,15 @@ De 10 bandas fuera a 3: cabeza estilizada, brazo de frente +0,006 y cintura de p
 - Gemelos: cabezas más marcadas y juntas, con un surco entre las dos (`GEMELO`). De espaldas se leen algo más, todavía menos que en la referencia.
 - Cintura de perfil: panza 0.3; 0,094 contra 0,101, sigue fuera.
 - Siguen 3 bandas fuera (cabeza, brazo de frente, cintura de perfil). Cara, ropa y altura (176,7 cm) igual.
+
+## Cuerpo 4, en gris (2026-11-20)
+
+Relieve muscular, no silueta. Revisado con luz rasante en Cycles (lateral a 55° y 25° de alto, y de arriba a 50°, sin sombras proyectadas porque en la malla decimada dan picos falsos), en recortes de cerca contra la referencia (`.medir/forma/ras_c4f_*.png`).
+
+- La malla no sostiene surcos: en las piernas las aristas miden de 2 a 4 cm antes de subdividir. Nueva pasada `_definicion` (opción `definicion` 1.0, solo Valentina) que devuelve dos partes:
+  - grueso, a la forma (`Ajuste.musculos`): tres cabezas del deltoides, pico del bíceps, dos cabezas del tríceps, recto y vasto externo, la gota del vasto interno, la rótula, el pliegue del glúteo con la cola del glúteo arriba, cabezas del gemelo y sóleo;
+  - fino, al normal map de la piel (`_musculos_y_tono`): los surcos entre las cabezas del deltoides, su borde en V, bíceps y tríceps, recto y vastos, el sartorio, los costados del tendón rotuliano, el pliegue del glúteo y el surco del gemelo.
+- Constantes en `DEF_BRAZO`, `DEF_MUSLO`, `DEF_RODILLA`, `PLIEGUE` y `DEF_GEMELO`. Los bordes usan `_borde` (como `_bulto`, con exponente 0,6: el músculo sube rápido desde su contorno).
+- En gris sin normal map el cambio es suave; con el normal map (lo que se ve en el juego) se leen el deltoides, la separación bíceps/tríceps, los vastos y el pliegue del glúteo.
+- medir_cuerpo: 2 bandas fuera (cabeza y cintura de perfil). El brazo de frente pasó a ok. Muslo de frente +0,006 y gemelo +0,004 están cerca del límite, por eso los gemelos no se ensancharon más; todavía son más angostos que en la referencia.
+- Cara igual a la del cuerpo 3 (medir_forma idéntico). Ropa vestida bien en 3 vistas. Altura 176,7 cm. Brazo 32,6 cm, pantorrilla 42,1 cm.

@@ -466,6 +466,8 @@ PERSONAJES = {
         # 0,488 (estaba a 0,448; 0,494 en el cuerpo 2, pero con la cara de atrás chata). (Con 1.0 casi no se veían.) Abdominales 0.8 (eran 0.35): debajo de
         # la musculosa casi no se leían.
         "musculos_piernas": 2.0, "abdominales_geometria": 0.8,
+        # Cuerpo 4: separación entre músculos (_definicion), con luz rasante contra la referencia.
+        "definicion": 1.0,
         # Formas propias (ver _formas_propias), contra referencia-caras-valentina-gris.png:
         # medido fila por fila con .medir/filas_atras.py. Forma vuelta 7: la nuca bajo el
         # cráneo entraba 6–10 mm de más (un escalón de espaldas y de perfil) con
@@ -2395,6 +2397,97 @@ def _piernas(Q, huesos):
     )
 
 
+def _borde(t, phi, t0, ancho_t, phi0, ancho_phi, e=0.6):
+    """Como _bulto, pero con el borde marcado (exponente menor que 1): el
+    músculo sube rápido desde su contorno, así se lee el corte con el vecino."""
+    dphi = (phi - phi0 + 180.0) % 360.0 - 180.0
+    q = 1.0 - ((t - t0) / ancho_t) ** 2 - (dphi / ancho_phi) ** 2
+    return np.clip(q, 0.0, 1.0) ** e
+
+
+def _definicion(Q, huesos):
+    """Cuerpo 4 (fase 9): la separación entre músculos, en metros, aparte de
+    _relieve_muscular (que da el volumen). Devuelve (grueso, fino): grueso son
+    formas del ancho de la malla (aristas de 2 a 4 cm en las piernas: la rótula,
+    la gota del vasto interno, las cabezas del gemelo, el pico del bíceps), y
+    va a la forma; fino son los surcos entre músculos (1 a 2 cm de ancho), que
+    la malla no sostiene y van al normal map (_musculos_y_tono)."""
+    x, z = Q[..., 0], Q[..., 2]
+    t, phi, radio = _coordenadas_hueso(Q, huesos, "upperarm_l")
+    brazo = np.clip((0.085 - radio) / 0.02, 0, 1) * (t > -0.35) * (t < 1.1)
+    dphi = (phi - 90.0 + 180.0) % 360.0 - 180.0
+    borde_v = 0.47 - 0.0022 * np.abs(dphi)     # borde de abajo del deltoides, en V hacia afuera
+    grueso = brazo * (
+        DEF_BRAZO[2] * _borde(t, phi, 0.15, 0.2, 30.0, 32.0)     # deltoides, cabeza anterior
+        + DEF_BRAZO[2] * _borde(t, phi, 0.2, 0.24, 95.0, 34.0)   # cabeza media
+        + DEF_BRAZO[2] * _borde(t, phi, 0.17, 0.2, 160.0, 32.0)  # cabeza posterior
+        + DEF_BRAZO[2] * _borde(t, phi, 0.64, 0.2, -15.0, 42.0)  # bíceps
+        + DEF_BRAZO[2] * _borde(t, phi, 0.5, 0.2, 135.0, 32.0)   # tríceps, cabeza lateral
+        + DEF_BRAZO[2] * _borde(t, phi, 0.45, 0.24, -160.0, 35.0)  # tríceps, cabeza larga
+    )
+    fino = brazo * (
+        - DEF_BRAZO[0] * _bulto(t, phi, 0.17, 0.17, 62.0, 12.0)   # surco: cabeza anterior / media
+        - DEF_BRAZO[0] * _bulto(t, phi, 0.17, 0.17, 128.0, 12.0)  # surco: cabeza media / posterior
+        - DEF_BRAZO[1] * np.exp(-((t - borde_v) / 0.035) ** 2) * (np.abs(dphi) < 95)  # borde del deltoides
+        - DEF_BRAZO[0] * _bulto(t, phi, 0.72, 0.18, 95.0, 12.0)   # surco bíceps / tríceps, afuera
+        - DEF_BRAZO[0] * _bulto(t, phi, 0.68, 0.2, -95.0, 12.0)   # surco bíceps / tríceps, adentro
+        - DEF_BRAZO[0] * _bulto(t, phi, 0.85, 0.12, 175.0, 30.0)  # tendón plano del tríceps
+    )
+    t, phi, radio = _coordenadas_hueso(Q, huesos, "thigh_l")
+    lado = np.clip((x - 0.01) / 0.02, 0, 1)
+    muslo = np.clip((0.16 - radio) / 0.03, 0, 1) * (t > -0.15) * (t < 1.05) * lado
+    grueso = grueso + muslo * (
+        DEF_MUSLO[0] * _borde(t, phi, 0.5, 0.33, 8.0, 24.0)       # recto anterior
+        + DEF_MUSLO[0] * _borde(t, phi, 0.55, 0.36, 65.0, 30.0)   # vasto externo
+        + DEF_MUSLO[1] * _borde(t, phi, 0.84, 0.12, -45.0, 35.0)  # vasto interno (la gota)
+    )
+    fino = fino + muslo * (
+        - DEF_MUSLO[2] * _bulto(t, phi, 0.62, 0.28, 35.0, 12.0)   # surco recto / vasto externo
+        - DEF_MUSLO[2] * _bulto(t, phi, 0.76, 0.16, -20.0, 12.0)  # surco recto / vasto interno
+        - 0.6 * DEF_MUSLO[2] * _bulto(t, phi, 0.45, 0.35, -62.0, 12.0)  # sartorio, adentro
+    )
+    rodilla = np.clip((0.1 - radio) / 0.02, 0, 1) * (t > 0.85) * (t < 1.22) * lado
+    grueso = grueso + rodilla * DEF_RODILLA[0] * _borde(t, phi, 1.0, 0.06, 2.0, 35.0)   # rótula
+    fino = fino - rodilla * DEF_RODILLA[1] * (
+        _bulto(t, phi, 0.92, 0.03, 0.0, 35.0)                    # sobre la rótula (tendón)
+        + _bulto(t, phi, 1.09, 0.05, 38.0, 15.0)                 # costados del tendón rotuliano
+        + _bulto(t, phi, 1.09, 0.05, -38.0, 15.0)
+    )
+    # Pliegue del glúteo: sube de adentro hacia afuera, solo atrás. Ancho en la forma
+    # (con la cola del glúteo arriba), angosto en el normal map.
+    atras = (np.abs((phi + 360.0) % 360.0 - 180.0) < 70) * 1.0
+    z_pliegue = PLIEGUE[1] + 0.35 * np.clip(x - 0.03, 0, None)
+    hacia_afuera = np.clip((0.15 - x) / 0.04, 0, 1) * np.clip((x - 0.012) / 0.012, 0, 1)
+    zona = atras * hacia_afuera * (t > -0.2) * (t < 0.4)
+    grueso = grueso + zona * (PLIEGUE[3] * np.exp(-((z - z_pliegue - 0.035) / 0.03) ** 2)
+                              - PLIEGUE[0] * np.exp(-((z - z_pliegue) / 0.025) ** 2))
+    fino = fino - zona * 0.7 * PLIEGUE[0] * np.exp(-((z - z_pliegue) / PLIEGUE[2]) ** 2)
+    t2, phi2, radio2 = _coordenadas_hueso(Q, huesos, "calf_l")
+    pierna = np.clip((0.08 - radio2) / 0.02, 0, 1) * (t2 > -0.05) * (t2 < 0.9)
+    grueso = grueso + pierna * (
+        DEF_GEMELO[0] * _borde(t2, phi2, 0.31, 0.21, -138.0, 42.0)  # cabeza interna, borde marcado
+        + DEF_GEMELO[0] * _borde(t2, phi2, 0.27, 0.18, 130.0, 40.0)  # cabeza externa
+        + DEF_GEMELO[2] * _borde(t2, phi2, 0.5, 0.2, -110.0, 25.0)  # sóleo, adentro
+        + DEF_GEMELO[2] * _borde(t2, phi2, 0.48, 0.2, 105.0, 25.0)  # sóleo, afuera
+    )
+    fino = fino - pierna * DEF_GEMELO[1] * _bulto(t2, phi2, 0.3, 0.2, 180.0, 12.0)  # surco entre las cabezas
+    return grueso, fino
+
+
+# Cuerpo 4 (_definicion), en metros. Brazo: surcos, borde del deltoides, cabezas del deltoides,
+# bíceps y tríceps.
+DEF_BRAZO = (0.002, 0.004, 0.004)
+# Muslo: recto y vasto externo, gota del vasto interno, surcos.
+DEF_MUSLO = (0.004, 0.008, 0.003)
+# Rodilla: rótula, hundidos alrededor.
+DEF_RODILLA = (0.008, 0.002)
+# Pliegue del glúteo: profundidad, altura (m) adentro, medio ancho en el normal map (m),
+# la cola del glúteo arriba del pliegue.
+PLIEGUE = (0.006, 0.84, 0.012, 0.005)
+# Gemelos: cabezas con borde, surco, sóleo a los costados.
+DEF_GEMELO = (0.008, 0.003, 0.005)
+
+
 def _trapecio(Q, huesos):
     """El trapecio de arriba (0 a 1): el bulto entre la base del cuello y el
     hombro, arriba y algo hacia atrás, más alto cerca del cuello (a un tercio
@@ -2559,6 +2652,10 @@ def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
     # (Los abdominales, apenas: si no se marcaban a través de la musculosa.)
     piernas = PERSONAJES.get(cuerpo.name.lower(), {}).get("musculos_piernas", 0.0)
     relieve = _relieve_muscular(Q, huesos, abdominales, piernas)[0] * fuerza
+    definicion = PERSONAJES.get(cuerpo.name.lower(), {}).get("definicion", 0.0)
+    if definicion:
+        grueso, fino = _definicion(Q, huesos)
+        relieve = relieve + definicion * (grueso + fino)
     trapecio = PERSONAJES.get(cuerpo.name.lower(), {}).get("trapecio", 0.0)
     if trapecio:
         relieve = relieve + trapecio * _trapecio(Q, huesos)
@@ -2721,6 +2818,10 @@ def _musculos_y_tono(cuerpo, musculos=1.0, sol=1.0, codos=1.0, pecas_hombros=0.0
 
     relieve, (t, phi, brazo), (t2, phi2, antebrazo) = _relieve_muscular(Q, huesos)
     relieve *= musculos * hay
+    # Cuerpo 4: los surcos entre músculos que la malla no sostiene (_definicion, fino).
+    definicion = PERSONAJES.get(cuerpo.name.lower(), {}).get("definicion", 0.0)
+    if definicion:
+        relieve = relieve + definicion * _definicion(Q, huesos)[1] * hay
     _MUSCULOS[cuerpo.name] = (relieve, P, hay)
 
     def suavizar(a, pasos, d=1):
