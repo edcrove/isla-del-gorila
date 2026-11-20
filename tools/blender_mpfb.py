@@ -178,9 +178,9 @@ PERSONAJES = {
             # (Caras en 6 vistas, vuelta 1: con trans-down 0.25 la ceja quedaba
             # alta sobre el ojo; en la referencia está pegada al párpado.)
             # (Vuelta 2: con trans-down 0.35, bajas y rectas, en Godot daban cara de enojo.)
-            # Forma 23: ceja horizontal (angle-down 0.15, era angle-up 0.1): en la referencia el
-            # reborde es recto y pesado sobre el ojo, y da el ceño.
-            "eyebrows-trans-down": 0.28, "eyebrows-angle-down": 0.15,
+            # Textura 2: ceja sin ángulo, entre la forma 22 (angle-up 0.1) y la 23. (Forma 23: con
+            # angle-down 0.15, en el juego el ceño era exagerado y la cara se leía masculina.)
+            "eyebrows-trans-down": 0.28,
             # Hueso de la ceja y ojos más hundidos en la cuenca (en arcilla los ojos eran
             # ranuras planas, sin párpado ni arco de la ceja).
             # (Vuelta 2: con trans-forward 0.4 el hueso de la ceja era una visera y la cara se
@@ -289,8 +289,10 @@ PERSONAJES = {
             # y las comisuras hundidas (dimples-in), como en la referencia; el de abajo queda como
             # en la forma 22. (Con lowerlip-middle-down 0.6 y ext-up 1.0 el de abajo se afinaba en
             # el medio; con middle-up 0.6 o ext-down 0.8 quedaba un rectángulo.)
-            "mouth-cupidsbow-incr": 1.0, "mouth-upperlip-volume-incr": 0.5, "mouth-lowerlip-volume-incr": 0.5,
-            "mouth-upperlip-middle-down": 1.0, "mouth-cupidsbow-width-decr": 0.5, "mouth-upperlip-height-incr": 0.3,
+            # Textura 2: menos volumen (0.2 y 0.25, eran 0.5 y 0.5) y el de arriba sin height-incr: en
+            # el juego los labios se veían hinchados y eran lo primero que se veía.
+            "mouth-cupidsbow-incr": 1.0, "mouth-upperlip-volume-incr": 0.2, "mouth-lowerlip-volume-incr": 0.25,
+            "mouth-upperlip-middle-down": 1.0, "mouth-cupidsbow-width-decr": 0.5,
             # (Forma 23: con dimples-in 0.5 las comisuras se veían pellizcadas, con un corte hacia
             # la mejilla; los tres jueces lo marcaron como defecto.)
             "mouth-upperlip-ext-up": 0.6,
@@ -363,7 +365,8 @@ PERSONAJES = {
         # mitad de camino, para medirlo en el juego. (Con (0.61, 0.6, 0.6), naranja.)
         "bronceado": (0.61, 0.65, 0.72),
         # Textura 1: mejillas y punta de la nariz rosadas, como en la referencia en color.
-        "rubor": 1.0,
+        # (Textura 2: 0.6; con 1.0 y la cara sin apagar, manchas rojas en las mejillas.)
+        "rubor": 0.6,
         # Labios rosado oscuro: con el rosado de siempre, sobre la piel más
         # tostada parecían pintados de un labial claro.
         # (Medido en Godot contra el recuadro ROSTRO: con (0.68, 0.52, 0.52)
@@ -373,10 +376,15 @@ PERSONAJES = {
         # (Caras en 6 vistas, vuelta 1: con (0.57, 0.45, 0.47) se veían rosados.)
         # Textura 1: menos rojo-naranja, más rosado apagado: labio/mejilla (0,85, 0,65, 0,69)
         # contra (0,83, 0,70, 0,77) en la referencia en color. (Con (0.55, 0.43, 0.41), rojizos.)
-        "labios": (0.55, 0.47, 0.47),
+        # Textura 2: más cerca del tono de la piel (en el juego, anaranjados y lo primero que se veía).
+        # (Con (0.58, 0.5, 0.5) y la cara sin apagar, labio/mejilla (0,96, 0,65, 0,68): rojos.)
+        "labios": (0.5, 0.53, 0.55),
         # Piel algo más mate que la de Nicolás: con 0.55 la frente brillaba
         # como plástico bajo la luz de estudio.
         "rugosidad_piel": 0.64,
+        # Textura 2: la zona T (frente, nariz, pómulos) brilla 30 % de lo de antes: en el juego
+        # la frente y el puente de la nariz tenían un brillo que la referencia no tiene.
+        "brillo_zona_t": 0.3,
         # Poros apenas marcados: con 0.22 la frente se veía granulada, como
         # piel de naranja, y la de la referencia es lisa con poros finos.
         "relieve_poros": 0.08,
@@ -389,7 +397,8 @@ PERSONAJES = {
         # de la referencia en color, donde son finas y claras).
         "pecas": 0.2, "pecas_cara": 0.6,
         # La piel de la cara, menos naranja (fracción hacia el gris).
-        "apagar_cara": 0.3,
+        # Textura 2: 0 (con 0.3, en el juego la cara se veía gris y pálida al lado del cuello).
+        "apagar_cara": 0.0,
         # Brazos definidos (deltoides, bíceps, tríceps) y tono: hombros más
         # tostados, codos rojizos, interior de los brazos más claro y pecas en
         # los hombros, como en la referencia.
@@ -403,7 +412,8 @@ PERSONAJES = {
         # 18 % y la cuenca se oscurecía 39 %, y quedaba un antifaz (cuenca 0,65 de la mejilla;
         # en la referencia en color la ojera es 0,8). (Con 3.0 y tope 18 %, seguía el antifaz.)
         "modelado_cara": 1.5,
-        "sombra_max_cara": 0.12,
+        # (Textura 2: tope 6 %; con 12 % las cuencas quedaban muy oscuras en el juego.)
+        "sombra_max_cara": 0.06,
         # Tierra en manchas (más en antebrazos, codos y hombros) y raspones
         # finos en los brazos, como en la referencia.
         "tierra": {"tierra": 1.0, "raspones": 12},
@@ -516,7 +526,8 @@ PERSONAJES = {
             # la nariz. Reborde de la ceja 5 mm (ceja pesada, como en la referencia).
             # (Con el centro en x 0.038 los lagrimales quedaban juntos, 0,28 contra 0,32.)
             {"zona": "reborde de la ceja", "hueso": "head", "desde": (0.03, -0.093, 0.055),
-             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.005, "simetrico": True},
+             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.00425, "simetrico": True},
+            # (Textura 2: 4,25 mm, entre la forma 22 y la 23; con 5 mm el ceño era duro en el juego.)
             {"zona": "ojo hacia atrás", "hueso": "head", "desde": (0.034, -0.078, 0.0334), "radio": (0.03, 0.04, 0.032),
              "nucleo": 0.6, "direccion": (0.0, 1.0, 0.0), "cantidad": 0.010, "simetrico": True, "con_ayudas": True},
             # Forma 21: el ángulo de la quijada 3 mm adentro (en la forma 20 iba 5 mm afuera):
@@ -612,7 +623,8 @@ PERSONAJES = {
         # Textura 1: cuencas 0.3 (con 0.6 y el ojo más hundido de la forma 20-23 quedaba un
         # antifaz oscuro alrededor de los ojos, 0,6 del tono de la mejilla; en la
         # referencia en color la ojera es 0,8 y angosta).
-        "arrugas": {"surcos": 0.0, "cuencas": 0.3, "parpados": 0.8},
+        # Textura 2: cuencas 0.1: en el juego la forma ya las oscurece y los ojos quedaban en sombra.
+        "arrugas": {"surcos": 0.0, "cuencas": 0.1, "parpados": 0.8},
         # Cejas castaño oscuro llenas y casi rectas, como en el recuadro ROSTRO.
         # (Con opacidad 0.75 y arco se veían pesadas, con el ceño fruncido.)
         # ("arco" va en metros: con 0.1 la ceja se estiraba hasta el nacimiento
@@ -627,7 +639,10 @@ PERSONAJES = {
         # Textura 1: más horizontal y más gruesa adentro, sobre el reborde nuevo (forma 23),
         # como en la referencia en color, donde la ceja es recta, pesada y da el ceño.
         # (Con arco 0.004 y grosor 0.0078 adentro, la ceja subía hacia la cola.)
-        "ceja_pintada": {"color": (0.075, 0.05, 0.038), "grosor": (0.0088, 0.0045), "opacidad": 0.86, "arco": 0.002},
+        # Textura 2: castaño medio, más finas y con un arco suave hacia afuera, como en la
+        # referencia en color. (Textura 1: con color (0.075, 0.05, 0.038), grosor 8,8 mm,
+        # opacidad 0.86 y arco 0.002, en el juego eran muy gruesas, oscuras y con ceño.)
+        "ceja_pintada": {"color": (0.13, 0.085, 0.06), "grosor": (0.0068, 0.0034), "opacidad": 0.66, "arco": 0.004},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -1162,7 +1177,7 @@ def crear(quien):
         _tierra_y_raspones(cuerpo, **datos["tierra"])
     _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22),
            datos.get("pecas_cara", 0.0), datos.get("apagar_cara", 0.0))
-    _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55))
+    _rugosidad_piel(cuerpo, datos.get("rugosidad_piel", 0.55), datos.get("brillo_zona_t", 1.0))
     if datos.get("escote_abierto"):
         _escote_abierto(cuerpo)
     if datos.get("sin_dedos"):
@@ -2933,11 +2948,12 @@ def _poros(cuerpo, pecas=0.0, relieve_poros=0.22, pecas_cara=0.0, apagar_cara=0.
     arbol.links.new(mapa.outputs["Normal"], bsdf.inputs["Normal"])
 
 
-def _rugosidad_piel(cuerpo, base=0.55):
+def _rugosidad_piel(cuerpo, base=0.55, zona_t=1.0):
     """Rugosidad por zonas, como la piel real: zona T (frente y nariz),
     pómulos y labios más brillantes; la barba y las cejas, mates; y un poco de
     ruido de poros. Va como textura de rugosidad (el exportador la pasa al
-    canal verde de metallicRoughness, que Godot sí lee)."""
+    canal verde de metallicRoughness, que Godot sí lee). "zona_t" escala cuánto
+    más brillan la frente, la nariz y los pómulos."""
     posiciones = _posiciones(cuerpo)
     grupos = {g.name: g.index for g in cuerpo.vertex_groups}
     vs = cuerpo.data.vertices
@@ -2956,12 +2972,12 @@ def _rugosidad_piel(cuerpo, base=0.55):
     rug = np.full((tam_y, tam_x), base, dtype=np.float32)
     # Frente (zona T): al medio, entre las cejas y el nacimiento del pelo.
     # (Más brillante, la frente de Valentina parecía de plástico en Godot.)
-    rug -= 0.08 * np.exp(-(X / 0.03) ** 2) * np.clip((Z - ceja + 0.005) / 0.01, 0, 1) * np.clip((ceja + 0.06 - Z) / 0.015, 0, 1) * adelante
+    rug -= zona_t * 0.08 * np.exp(-(X / 0.03) ** 2) * np.clip((Z - ceja + 0.005) / 0.01, 0, 1) * np.clip((ceja + 0.06 - Z) / 0.015, 0, 1) * adelante
     # Nariz: el puente y la punta.
-    rug -= 0.1 * np.exp(-(X / 0.012) ** 2) * np.clip((Z - ojo_z + 0.05) / 0.01, 0, 1) * np.clip((ojo_z + 0.012 - Z) / 0.01, 0, 1) * adelante
+    rug -= zona_t * 0.1 * np.exp(-(X / 0.012) ** 2) * np.clip((Z - ojo_z + 0.05) / 0.01, 0, 1) * np.clip((ojo_z + 0.012 - Z) / 0.01, 0, 1) * adelante
     # Pómulos.
     for s in (-1, 1):
-        rug -= 0.08 * np.exp(-(((X - s * (ojo_x + 0.006)) / 0.016) ** 2 + ((Z - ojo_z + 0.028) / 0.012) ** 2)) * adelante
+        rug -= zona_t * 0.08 * np.exp(-(((X - s * (ojo_x + 0.006)) / 0.016) ** 2 + ((Z - ojo_z + 0.028) / 0.012) ** 2)) * adelante
     # Labios (apenas húmedos: más, parecían con brillo labial).
     labios = np.zeros((tam_y, tam_x), dtype=np.float32)
     uv = cuerpo.data.uv_layers.active.data

@@ -3,13 +3,18 @@ extends SceneTree
 ## arma una por personaje, con el color de los recuadros ROSTRO de la referencia:
 ##   godot --headless -s tools/ojos.gd
 ## Deja en assets/modelos/personajes_realistas/texturas/ ojos_marrones.png
-## (Valentina: castaño oscuro) y ojos_grises.png (Nicolás: gris azulado).
+## (castaño oscuro), ojos_grises.png (Nicolás: gris azulado) y ojos_valentina.png
+## (avellana verdoso).
 
 const CARPETA := "res://assets/modelos/personajes_realistas/texturas/"
 ## Iris: tono, factor de saturación y de brillo sobre el original.
 const IRIS := {
 	"ojos_marrones.png": [0.065, 0.75, 0.62],
 	"ojos_grises.png": [0.56, 0.11, 0.75],
+	# Valentina, textura 2: avellana verdoso apagado, como en la referencia en color.
+	# (Con el gris oscuro de antes, bajo la luz del juego los ojos se veían casi negros.
+	# Con saturación 0.6 y brillo 1.7, amarillo verdoso.)
+	"ojos_valentina.png": [0.11, 0.42, 1.5],
 }
 
 

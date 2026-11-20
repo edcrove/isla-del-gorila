@@ -160,3 +160,12 @@ Contra `referencia-caras-valentina.png` (en color):
 - Cejas: arco 0.002 y 8,8 mm adentro. Pecas de la cara 0.6.
 - Queda: un rastro de la banda a la altura de los ojos, en las sienes, y la malla de la ceja con pelos grises claros en Blender. Hay que confirmarlo en Godot.
 - La luz de estudio de Blender quema la cara: el color se juzga en el juego.
+
+## Textura 2 de la cara (2026-11-20)
+
+Sobre la hoja del juego de la textura 1 (cara masculina y dura):
+- Cejas: sin eyebrows-angle (antes angle-down 0.15), reborde 4,25 mm (antes 5). Ceja pintada castaño medio (0.13, 0.085, 0.06), 6,8 mm adentro, opacidad 0.66 y arco 0.004.
+- Labios: volumen 0.2 arriba y 0.25 abajo (antes 0.5 y 0.5), sin upperlip-height-incr. Color (0.5, 0.53, 0.55): labio/mejilla (0,85, 0,69, 0,74) contra (0,83, 0,70, 0,77). Proyección 0,11.
+- Ojos: iris nuevo avellana verdoso apagado (`ojos_valentina.png` desde `tools/ojos.gd`; antes gris oscuro), cuencas 0.1 y tope de sombra 6 %.
+- Piel: apagar_cara 0 (con 0.3 la cara quedaba gris al lado del cuello), rubor 0.6, zona T con 30 % del brillo (opción nueva "brillo_zona_t").
+- Pelo: los mechones de la cara siguen como tiras planas; no hay un arreglo de una línea, queda para una vuelta de pelo.
