@@ -227,3 +227,15 @@ Relieve muscular, no silueta. Revisado con luz rasante en Cycles (lateral a 55°
 - En gris sin normal map el cambio es suave; con el normal map (lo que se ve en el juego) se leen el deltoides, la separación bíceps/tríceps, los vastos y el pliegue del glúteo.
 - medir_cuerpo: 2 bandas fuera (cabeza y cintura de perfil). El brazo de frente pasó a ok. Muslo de frente +0,006 y gemelo +0,004 están cerca del límite, por eso los gemelos no se ensancharon más; todavía son más angostos que en la referencia.
 - Cara igual a la del cuerpo 3 (medir_forma idéntico). Ropa vestida bien en 3 vistas. Altura 176,7 cm. Brazo 32,6 cm, pantorrilla 42,1 cm.
+
+## Cabeza envuelta en el cráneo (2026-11-20)
+
+- Nueva pasada `_envolver_craneo` (opción `craneo_ref3d`), shape key `Ajuste.craneo`, después de las formas propias y antes del pelo y la ropa. Fuente: `.medir/forma/ref3d/ajustada/cabeza_ajustada.glb` (vuelta 4, 08:42), diezmada al 10 % y recortada de los hombros para arriba en `tools/datos/valentina_craneo_ref3d.npz` (34 mil vértices). El `valentina_cabeza_ref3d.npz` de las vueltas 17-18 sigue siendo el de la proyección de la cara.
+- Alineación: escala por ojos-mentón (encuadre de medir_forma: ojo_z 0,397, menton_z -0,17), x centrada, y por la frente en la línea media (siete alturas, 5 mm de dispersión).
+- Rayos desde el centro del cráneo arriba del lóbulo y horizontales desde el eje del cuello abajo; los que caen a más de 3 cm (la oreja de la cabeza 3D) se descartan y se rellenan de los vecinos. Las orejas siguen al cráneo. Suavizado de 12 pasadas.
+- La cara se mueve 0 mm: peso 0 delante de la oreja, entre la línea de la mandíbula y la línea del pelo (0,7 de ojos-mentón sobre los ojos), con caída de 2 cm en la línea del pelo y 1,2 cm delante de la oreja y bajo la mandíbula.
+- El cuello, solo la nuca (detrás del medio de la oreja) y hasta su parte más fina. Con el cuello entero el ancho de frente pasaba a 0,96 (ref 0,88) y la mandíbula a 0,94: la cabeza 3D se abre abajo en un cuello de hombre. Con la nuca hasta 1,45 de ojos-mentón el fondo del cuello mejoraba (0,85) pero el ancho de frente subía a 0,93.
+- La geometría auxiliar copia el desplazamiento de la piel más cercana: el pelo (ponytail01 se ajusta sobre helper-hair) calza sobre el cráneo nuevo.
+- Resultado: medir_forma 2 de 26 contornos y 2 de 12 rasgos, como en el cuerpo 4. Cambian el alto sobre los ojos (1,00 a 0,98; ref 0,97), el fondo del cráneo (1,84 a 1,90; ref 1,86), el ancho de la nuca de espaldas (0,86 a 0,88; ref 0,90) y el cuello de frente (0,86 a 0,88; ref 0,88). Siguen fuera las dos filas de espaldas a la altura de la mandíbula (la mandíbula no se toca) y los mismos rasgos.
+- medir_cuerpo: la banda de la cabeza no cambia con el envolvimiento (0,118 con y sin, contra 0,130): el cráneo de la cabeza 3D sigue a la hoja de caras, y la hoja del cuerpo tiene la cabeza estilizada, más grande.
+- Ojo: el "ancho de la mandíbula, sobre el mentón" de frente pasa de 0,89 a 0,91 (ref 0,89) aunque la mandíbula no se mueve: en esa fila la silueta de frente la da la nuca, que quedó más ancha. El fondo del cuello sigue en el límite (0,83 contra 0,89).

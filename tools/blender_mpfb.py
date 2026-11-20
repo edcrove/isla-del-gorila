@@ -468,6 +468,13 @@ PERSONAJES = {
         "musculos_piernas": 2.0, "abdominales_geometria": 0.8,
         # Cuerpo 4: separación entre músculos (_definicion), con luz rasante contra la referencia.
         "definicion": 1.0,
+        # Cabeza envuelta (después del cuerpo 4): cráneo, nuca, la mitad de atrás del cuello y las
+        # orejas sobre la cabeza 3D ajustada a las 6 vistas (.medir/forma/ref3d/ajustada, vuelta 4),
+        # sin tocar la cara (se mueve 0 mm). El cuello se apaga entre 1,05 y 1,25 de ojos-mentón bajo
+        # los ojos. (Con el cuello entero, la cabeza 3D, que se abre en un cuello de hombre, lo
+        # ensanchaba a 0,96 contra 0,88; con la nuca hasta 1,45 el fondo del cuello pasaba de 0,83 a
+        # 0,85 pero el ancho de frente subía a 0,93 y la mandíbula a 0,93.)
+        "craneo_ref3d": {"archivo": "tools/datos/valentina_craneo_ref3d.npz"},
         # Formas propias (ver _formas_propias), contra referencia-caras-valentina-gris.png:
         # medido fila por fila con .medir/filas_atras.py. Forma vuelta 7: la nuca bajo el
         # cráneo entraba 6–10 mm de más (un escalón de espaldas y de perfil) con
@@ -1172,6 +1179,9 @@ def crear(quien):
     if "formas_propias" in datos:
         # Después de los músculos y antes de la ropa: las prendas se ajustan sobre esta forma.
         _formas_propias(cuerpo, datos["formas_propias"])
+    if "craneo_ref3d" in datos:
+        # Después de la cara y antes del pelo y la ropa, que se ajustan sobre el cráneo nuevo.
+        _envolver_craneo(cuerpo, **datos["craneo_ref3d"])
     if "subir_busto" in datos:
         # Antes del pliegue en U (que se mide desde la punta del busto).
         _subir_busto(cuerpo, *datos["subir_busto"])
@@ -2663,6 +2673,141 @@ def _musculos_en_la_malla(cuerpo, fuerza=1.0, abdominales=0.35):
     for i in np.nonzero(np.abs(relieve) > 1e-5)[0]:
         clave.data[i].co += Vector(normales[i] * relieve[i])
     clave.value = 1.0
+
+
+def _envolver_craneo(cuerpo, archivo, linea_pelo=0.7, transicion=0.02, mandibula=0.012, tolerancia=0.03, suavizado=12,
+                     cuello_abajo=(1.05, 1.25)):
+    """Envuelve el cráneo, la nuca, el cuello y las orejas sobre la cabeza 3D
+    ajustada a las 6 vistas (.medir/forma/ref3d/ajustada, 0 de 26 contornos
+    fuera), sin tocar la cara: frente, cejas, ojos, nariz, boca, mejillas y
+    mandíbula (la cara de esa cabeza es la de Hunyuan). Shape key
+    "Ajuste.craneo", después de las formas propias y antes del pelo y la ropa.
+      archivo: npz con la malla (v, t, en unidades de Hunyuan, cara hacia -Y)
+      y el encuadre de medir_forma (ojo_z, menton_z: la fila de los ojos y la
+      del mentón). Se escala por ojos-mentón y se alinea por la frente.
+      linea_pelo: altura (fracción de ojos-mentón sobre los ojos) donde la
+      frente pasa al cráneo; transicion y mandibula: ancho de la caída (m) en
+      la línea del pelo y delante de la oreja, y bajo la mandíbula.
+      cuello_abajo: entre estas dos alturas (fracción de ojos-mentón bajo los
+      ojos) el envolvimiento se apaga en el cuello.
+      tolerancia: un rayo que cae más lejos que esto (m) no se usa (la oreja
+      de la cabeza 3D, por ejemplo): el desplazamiento se rellena de los vecinos.
+    Las orejas no se proyectan: siguen al cráneo alrededor. La geometría
+    auxiliar (sobre la que se ajustan el pelo y la ropa) copia el
+    desplazamiento de la piel más cercana."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    esqueleto = cuerpo.find_armature()
+    P = np.array([tuple(p) for p in _posiciones(cuerpo)], dtype=np.float64)
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+
+    def grupo(nombre, umbral=0.5):
+        i = grupos.get(nombre, -1)
+        return np.array([any(g.group == i and g.weight > umbral for g in v.groups) for v in cuerpo.data.vertices])
+
+    piel = grupo("body")
+    orejas = grupo("ears", 0.1)
+    ojos = grupo("helper-l-eye") | grupo("helper-r-eye")
+    oz, oy = P[ojos][:, 2].mean(), P[ojos][:, 1].min()
+    B = P[piel]
+    medio = B[(np.abs(B[:, 0]) < 0.004) & (B[:, 2] > oz - 0.16) & (B[:, 2] < oz) & (B[:, 1] < oy + 0.03)]
+    z_menton = medio[:, 2].min()
+    y_menton = medio[np.argmin(medio[:, 2]), 1]
+    d = oz - z_menton
+    # La cabeza 3D en el mundo: escala por ojos-mentón, x centrada, y por la frente.
+    datos = np.load(os.path.join(RAIZ, archivo))
+    V, T = datos["v"].astype(np.float64), datos["t"]
+    escala = d / float(datos["ojo_z"] - datos["menton_z"])
+    cabeza = V[V[:, 2] > datos["menton_z"]]
+    V = (V - np.array([(cabeza[:, 0].min() + cabeza[:, 0].max()) / 2, 0.0, float(datos["ojo_z"])])) * escala
+    V[:, 2] += oz
+    corrimientos = []
+    for f in np.linspace(0.25, 0.55, 7):
+        z = oz + f * d
+        nuestra = B[(np.abs(B[:, 0]) < 0.006) & (np.abs(B[:, 2] - z) < 0.004)]
+        suya = V[(np.abs(V[:, 0]) < 0.006) & (np.abs(V[:, 2] - z) < 0.004)]
+        if len(nuestra) and len(suya):
+            corrimientos.append(nuestra[:, 1].min() - suya[:, 1].min())
+    corrimiento_y = float(np.median(corrimientos))
+    V[:, 1] += corrimiento_y
+    arbol = BVHTree.FromPolygons([tuple(v) for v in V], [tuple(int(i) for i in t) for t in T])
+
+    # Peso: 0 en la cara (delante de la oreja, entre la mandíbula y la línea del pelo), 1 atrás.
+    def rampa(u, ancho):
+        x = np.clip(u / ancho + 0.5, 0.0, 1.0)
+        return x * x * (3 - 2 * x)
+    O = P[orejas]
+    y_oreja, z_lobulo = O[:, 1].min(), O[:, 2].min()
+    z_angulo = z_lobulo - 0.025                   # ángulo de la mandíbula, debajo del lóbulo
+    y, z = P[:, 1], P[:, 2]
+    z_mandibula = z_menton + (z_angulo - z_menton) * np.clip((y - y_menton) / (y_oreja - y_menton), 0, 1)
+    cara = (rampa(oz + linea_pelo * d - z, transicion) * rampa(y_oreja - 0.004 - y, mandibula)
+            * rampa(z - z_mandibula + 0.004, mandibula))
+    clavicula = (esqueleto.matrix_world @ esqueleto.data.bones["clavicle_l"].head_local).z
+    # El cuello: solo hasta su parte más fina (más abajo la cabeza 3D se abre en un cuello de
+    # hombre hacia los hombros) y, debajo del lóbulo, solo la mitad de atrás (la nuca): adelante
+    # y a los costados el ancho del cuello y de la mandíbula quedan como están.
+    abajo = rampa(z - (oz - (cuello_abajo[0] + cuello_abajo[1]) / 2 * d), (cuello_abajo[1] - cuello_abajo[0]) * d)
+    atras = np.maximum(rampa(y - O[:, 1].mean(), 0.025), rampa(z - z_lobulo, 0.02))
+    peso = (1 - cara) * abajo * atras * (z > clavicula - 0.05)
+
+    # Rayos: del centro del cráneo arriba del lóbulo, horizontales desde el eje del cuello abajo.
+    cuello0 = np.array(tuple(esqueleto.matrix_world @ esqueleto.data.bones["neck_01"].head_local))
+    cuello1 = np.array(tuple(esqueleto.matrix_world @ esqueleto.data.bones["head"].head_local))
+    centro = np.array([0.0, O[:, 1].mean(), oz])
+    D = np.zeros_like(P)
+    valido = np.zeros(len(P), dtype=bool)
+    lejos_oreja = KDTree(len(O))
+    for i, v in enumerate(O):
+        lejos_oreja.insert(Vector(v), i)
+    lejos_oreja.balance()
+    for i in np.nonzero(piel & (peso > 1e-4) & ~orejas)[0]:
+        p = P[i]
+        if lejos_oreja.find(Vector(p))[2] < 0.012:
+            continue
+        if p[2] > z_lobulo:
+            origen = centro
+        else:
+            a = (p[2] - cuello0[2]) / (cuello1[2] - cuello0[2])
+            origen = cuello0 + a * (cuello1 - cuello0)
+            origen = np.array([0.0, origen[1], p[2]])
+        direccion = p - origen
+        if np.linalg.norm(direccion) < 1e-4:
+            continue
+        golpe = arbol.ray_cast(Vector(origen), Vector(direccion / np.linalg.norm(direccion)), 0.4)[0]
+        if golpe is not None and np.linalg.norm(np.array(golpe) - p) < tolerancia:
+            D[i] = np.array(golpe) - p
+            valido[i] = True
+    # Vecinos de la malla: rellenar lo que no tiene rayo (orejas, junto a las orejas) y suavizar.
+    aristas = np.array([e.vertices[:] for e in cuerpo.data.edges])
+    aristas = aristas[piel[aristas].all(axis=1)]
+    zona = piel & (peso > 1e-4)
+    def promedio(A):
+        suma = np.zeros_like(A); n = np.zeros(len(A))
+        np.add.at(suma, aristas[:, 0], A[aristas[:, 1]]); np.add.at(suma, aristas[:, 1], A[aristas[:, 0]])
+        np.add.at(n, aristas[:, 0], 1); np.add.at(n, aristas[:, 1], 1)
+        return suma / np.maximum(n, 1)[:, None]
+    falta = zona & ~valido
+    for _ in range(200):
+        D[falta] = promedio(D)[falta]
+    for _ in range(suavizado):
+        D[zona] = 0.5 * D[zona] + 0.5 * promedio(D)[zona]
+    D *= peso[:, None]
+    # La geometría auxiliar copia a la piel más cercana.
+    indices_piel = np.nonzero(piel)[0]
+    arbol_piel = KDTree(len(indices_piel))
+    for k, i in enumerate(indices_piel):
+        arbol_piel.insert(Vector(P[i]), k)
+    arbol_piel.balance()
+    for i in np.nonzero(~piel & (P[:, 2] > clavicula - 0.05))[0]:
+        D[i] = D[indices_piel[arbol_piel.find(Vector(P[i]))[1]]]
+    clave = cuerpo.shape_key_add(name="Ajuste.craneo", from_mix=False)
+    inversa = cuerpo.matrix_world.inverted().to_3x3()
+    for i in np.nonzero(np.abs(D).sum(axis=1) > 1e-6)[0]:
+        clave.data[i].co += inversa @ Vector(D[i])
+    clave.value = 1.0
+    return {"ojos_menton": d, "escala": escala, "corrimiento_y": corrimiento_y, "frente": [float(c) for c in corrimientos],
+            "rayos": int(valido.sum()), "sin_rayo": int((zona & ~valido).sum()), "desplazamiento_max": float(np.abs(D).max())}
 
 
 def _formas_propias(cuerpo, formas):
