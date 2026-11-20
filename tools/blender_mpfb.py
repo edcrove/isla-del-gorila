@@ -65,7 +65,7 @@ PERSONAJES = {
             # hombros anchos y altos y torso largo).
             # (Altura: 176 desde el cuerpo 1 y 177 desde el cuerpo 2, con el cuello más largo; ver "height".)
             "altura": 177, "hombros_biacromial": 36.4, "busto": 100, "bajo_busto": 75, "cintura": 66,
-            "cadera": 108.5, "brazo": 31, "muslo": 64.5, "pantorrilla": 41.5, "entrepierna": 86,
+            "cadera": 106, "brazo": 31, "muslo": 63, "pantorrilla": 41.5, "entrepierna": 86,
         },
         # Como en la referencia: espalda en V hacia una cintura fina, vientre
         # plano, glúteos altos y redondos, busto alto, deltoides redondeados y
@@ -110,13 +110,14 @@ PERSONAJES = {
             # tobillo (busto adelante 0,110 contra 0,121; glúteos atrás 0,081 contra 0,056): cadera
             # y torso adelante. De frente el muslo se abría a la altura de la entrepierna (0,120
             # contra 0,106 a 0,58 de la altura): cadera y muslo más angostos y el muslo más profundo
-            # (de perfil 0,111 contra 0,122). Panza 0.6 (era 1.0): la cintura de perfil medía 0,087
-            # contra 0,101. (Con hip-trans 1.0 y torso 0.6 el busto pasaba a 0,129.)
+            # (de perfil 0,111 contra 0,122). Panza 0.3 (era 1.0; 0.6 en el cuerpo 2): la cintura de
+            # perfil medía 0,087 contra 0,101. (Con hip-trans 1.0 y torso 0.6 el busto pasaba a 0,129.)
             "hip-trans-forward": 0.8, "torso-trans-forward": 0.45, "hip-scale-horiz-decr": 0.25,
             "l-upperleg-scale-depth-incr": 0.6, "r-upperleg-scale-depth-incr": 0.6,
             "l-upperleg-scale-horiz-decr": 0.4, "r-upperleg-scale-horiz-decr": 0.4,
-            "stomach-pregnant-decr": 0.6, "torso-vshape-incr": 0.25,
-            "buttocks-volume-incr": 1.0, "pelvis-tone-incr": 0.6,
+            "stomach-pregnant-decr": 0.3, "torso-vshape-incr": 0.25,
+            # (Cuerpo 3: 0.7, era 1.0; el volumen redondo y bajo del glúteo va en _piernas.)
+            "buttocks-volume-incr": 0.7, "pelvis-tone-incr": 0.6,
             "l-upperleg-muscle-incr": 1.0, "r-upperleg-muscle-incr": 1.0,
             # (Cuerpo 2: 0.6, con los gemelos en la geometría; con 0.75 el gemelo de perfil medía 0,082 contra 0,076.)
             "l-lowerleg-muscle-incr": 0.6, "r-lowerleg-muscle-incr": 0.6,
@@ -461,8 +462,8 @@ PERSONAJES = {
         # Los mismos músculos en la forma (shape key), para que se vean en el contorno.
         "musculos_geometria": 2.5,
         # Cuerpo 2: cuádriceps, isquiotibiales, gemelos y la parte de abajo del glúteo en la forma
-        # (_piernas); de perfil el punto más saliente del glúteo queda a 0,494 de la altura contra
-        # 0,488 (estaba a 0,448). (Con 1.0 casi no se veían.) Abdominales 0.8 (eran 0.35): debajo de
+        # (_piernas); de perfil el punto más saliente del glúteo queda a 0,470 de la altura contra
+        # 0,488 (estaba a 0,448; 0,494 en el cuerpo 2, pero con la cara de atrás chata). (Con 1.0 casi no se veían.) Abdominales 0.8 (eran 0.35): debajo de
         # la musculosa casi no se leían.
         "musculos_piernas": 2.0, "abdominales_geometria": 0.8,
         # Formas propias (ver _formas_propias), contra referencia-caras-valentina-gris.png:
@@ -2358,6 +2359,16 @@ def _relieve_muscular(Q, huesos, abdominales=1.0, piernas=0.0):
     return relieve, (t, phi, brazo), (t2, phi2, antebrazo)
 
 
+# Glúteo en _piernas: (m, t del centro, ancho en t, ancho en grados). Cuerpo 3: un volumen
+# redondo y ancho, centrado abajo. (Cuerpo 2: con 6 mm abajo y 3 mm menos arriba la cara de atrás
+# quedaba chata y vertical, con un quiebre abajo, como una caja.) (Con 5 mm a t 0.05 salía 0,067
+# atrás del tobillo contra 0,056; con 3 mm el punto más saliente subía a 0,452.)
+GLUTEO = (0.0045, 0.13, 0.2, 70.0)
+# Gemelo: cabeza interna, externa (m), ancho en grados y surco entre las dos (m). Cuerpo 3: más
+# marcadas, más juntas y con el surco; de espaldas casi no se separaban. (Cuerpo 2: 3,5, 3, 40°.)
+GEMELO = (0.0065, 0.0055, 30.0, 0.003)
+
+
 def _piernas(Q, huesos):
     """Músculos de las piernas como en la referencia corporal (cuerpo 2): de
     MakeHuman salen lisas, como tubos. Cuádriceps (recto, vasto lateral y la
@@ -2372,14 +2383,14 @@ def _piernas(Q, huesos):
         + 0.0025 * _bulto(t, phi, 0.5, 0.45, 75.0, 40.0)    # vasto lateral
         + 0.003 * _bulto(t, phi, 0.82, 0.16, -40.0, 35.0)   # vasto medial (la gota)
         + 0.002 * _bulto(t, phi, 0.5, 0.4, -175.0, 45.0)    # isquiotibiales
-        + 0.006 * _bulto(t, phi, 0.14, 0.16, 175.0, 55.0)   # glúteo, abajo
-        - 0.003 * _bulto(t, phi, -0.08, 0.12, 175.0, 60.0)  # glúteo, arriba (menos)
+        + GLUTEO[0] * _bulto(t, phi, GLUTEO[1], GLUTEO[2], 178.0, GLUTEO[3])   # glúteo
     )
     t2, phi2, radio2 = _coordenadas_hueso(Q, huesos, "calf_l")
     pierna = np.clip((0.08 - radio2) / 0.02, 0, 1) * (t2 > -0.05) * (t2 < 0.9)
     return relieve + pierna * (
-        0.0035 * _bulto(t2, phi2, 0.3, 0.22, -150.0, 40.0)  # gemelo, cabeza interna
-        + 0.003 * _bulto(t2, phi2, 0.27, 0.2, 150.0, 35.0)  # gemelo, cabeza externa
+        GEMELO[0] * _bulto(t2, phi2, 0.3, 0.22, -150.0, GEMELO[2])  # gemelo, cabeza interna
+        + GEMELO[1] * _bulto(t2, phi2, 0.27, 0.2, 150.0, GEMELO[2])  # gemelo, cabeza externa
+        - GEMELO[3] * _bulto(t2, phi2, 0.3, 0.2, 180.0, 14.0)        # surco entre las dos cabezas
         + 0.0015 * _bulto(t2, phi2, 0.3, 0.35, 20.0, 25.0)  # tibial anterior
     )
 

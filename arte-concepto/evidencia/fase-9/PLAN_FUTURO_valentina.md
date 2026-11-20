@@ -207,3 +207,11 @@ De 10 bandas fuera a 3: cabeza estilizada, brazo de frente +0,006 y cintura de p
 - Hombros: con el trapecio la línea medida subía (0,150 con 0.025), así que trapecio 0 y cuello 0.8: 0,164 contra 0,172. Ojo: en la medición un número más chico es más arriba, la línea estaba alta, no baja.
 - Abdominales: `abdominales_geometria` 0.8 (eran 0.35). Debajo de la musculosa del juego, que llega casi al ombligo, solo asoma la parte baja del recto, apenas. Panza 0.6.
 - La cara sigue igual: medir_forma 2 y 2, nariz 0,23, labios 0,11, párpado 0,159. El fondo del cuello de perfil queda en el límite (0,83 contra 0,89). Altura 176,7 cm.
+
+## Cuerpo 3, en gris (2026-11-20)
+
+- Glúteo de perfil: en el cuerpo 2 la cara de atrás quedaba chata y vertical, con un quiebre abajo, por el empuje de abajo (6 mm) más el de arriba hacia adentro (3 mm). Ahora es un volumen redondo y ancho, centrado abajo (`GLUTEO` en `_piernas`: 4,5 mm, t 0.13, ancho 0.2 y 70°), con buttocks-volume 0.7. Curva continua de la cintura al pliegue. Atrás del tobillo 0,060 (ref 0,056); punto más saliente a 0,470 (ref 0,488; estaba a 0,494 con la caja).
+- El bulto de espaldas al costado del glúteo era la luz de costado: con luz de frente no está.
+- Gemelos: cabezas más marcadas y juntas, con un surco entre las dos (`GEMELO`). De espaldas se leen algo más, todavía menos que en la referencia.
+- Cintura de perfil: panza 0.3; 0,094 contra 0,101, sigue fuera.
+- Siguen 3 bandas fuera (cabeza, brazo de frente, cintura de perfil). Cara, ropa y altura (176,7 cm) igual.
