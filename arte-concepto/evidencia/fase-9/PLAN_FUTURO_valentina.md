@@ -147,3 +147,16 @@ Ed, sobre la forma 19: faltaban "la quijada, posición de los ojos y forma de la
 - Quijada: la medida de 0,58 caía en el lóbulo de la oreja. Fila por fila, "costado angosto" en 5 mm coincide con la referencia (0,554 contra 0,550 a 0,52 E). Espalda 0,17.
 - Ceja: angle-down 0.15 y reborde 5 mm.
 - Codex, tres corridas (.medir/forma/opinion23/): 5/10, "misma persona: no" en las tres. Coinciden al menos dos en: labios salidos (atrás 3–5 mm, menos volumen), surco diagonal de la mejilla (llenar 2–5 mm), mandíbula angosta (ensanchar), comisuras pellizcadas, paso brusco del labio de abajo al mentón, cuello alto ancho (5–8 %), orejas simplificadas, escalón en la base del cráneo (2 de 3) y reborde de la ceja más marcado a los costados (2 de 3).
+
+## Textura 1 de la cara (2026-11-20)
+
+Antes, dos arreglos de forma: sin `mouth-dimples-in` (pellizcaba las comisuras) y "surco de la mejilla", 4 mm hacia afuera. medir_forma igual que la forma 23.
+
+Contra `referencia-caras-valentina.png` (en color):
+- Antifaz alrededor de los ojos: lo hacía `modelado_cara` 3.0, que aclaraba la mejilla 18 % y oscurecía las cuencas (ahora hondas) hasta 39 %. Ahora 1.5, con un tope de 12 % para lo hundido (`sombra_max_cara`), y `cuencas` 0.3.
+- Piel menos naranja: `bronceado` (0.61, 0.65, 0.72). En la referencia, verde/rojo 0,72 y azul/rojo 0,57; la textura quedó en 0,74 y 0,60 en la frente.
+- Rubor nuevo (`_rubor`) en mejillas y punta de la nariz: la mejilla queda en verde/rojo 0,64, como en la referencia.
+- Labios (0.55, 0.47, 0.47): rosado apagado. Labio/mejilla (0,85, 0,71, 0,80) contra (0,83, 0,70, 0,77).
+- Cejas: arco 0.002 y 8,8 mm adentro. Pecas de la cara 0.6.
+- Queda: un rastro de la banda a la altura de los ojos, en las sienes, y la malla de la ceja con pelos grises claros en Blender. Hay que confirmarlo en Godot.
+- La luz de estudio de Blender quema la cara: el color se juzga en el juego.

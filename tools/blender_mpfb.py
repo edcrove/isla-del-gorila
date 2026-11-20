@@ -291,7 +291,9 @@ PERSONAJES = {
             # el medio; con middle-up 0.6 o ext-down 0.8 quedaba un rectángulo.)
             "mouth-cupidsbow-incr": 1.0, "mouth-upperlip-volume-incr": 0.5, "mouth-lowerlip-volume-incr": 0.5,
             "mouth-upperlip-middle-down": 1.0, "mouth-cupidsbow-width-decr": 0.5, "mouth-upperlip-height-incr": 0.3,
-            "mouth-upperlip-ext-up": 0.6, "mouth-dimples-in": 0.5,
+            # (Forma 23: con dimples-in 0.5 las comisuras se veían pellizcadas, con un corte hacia
+            # la mejilla; los tres jueces lo marcaron como defecto.)
+            "mouth-upperlip-ext-up": 0.6,
             "mouth-angles-up": 0.0,  # (vuelta 15: con 0.35, comisuras pellizcadas y hacia arriba)
             # (Forma en arcilla, vuelta 2: con scale-depth-decr 0.3 y trans-backward 0.5
             # los labios eran chatos de perfil.)
@@ -356,7 +358,12 @@ PERSONAJES = {
         },
         # Piel tostada, medida contra el recuadro ROSTRO en Godot: más oscura que la
         # de MakeHuman y menos naranja (el naranja venía del color, no del SSS).
-        "bronceado": (0.61, 0.6, 0.6),
+        # Textura 1: contra la referencia en color, menos naranja (verde/rojo 0,72 y
+        # azul/rojo 0,57 en la piel de la referencia; en la textura, 0,67 y 0,48). A
+        # mitad de camino, para medirlo en el juego. (Con (0.61, 0.6, 0.6), naranja.)
+        "bronceado": (0.61, 0.65, 0.72),
+        # Textura 1: mejillas y punta de la nariz rosadas, como en la referencia en color.
+        "rubor": 1.0,
         # Labios rosado oscuro: con el rosado de siempre, sobre la piel más
         # tostada parecían pintados de un labial claro.
         # (Medido en Godot contra el recuadro ROSTRO: con (0.68, 0.52, 0.52)
@@ -364,7 +371,9 @@ PERSONAJES = {
         # (Con (0.62, 0.52, 0.52) seguían naranjas y claros en Godot: tono 11°
         # contra 6° en la referencia.)
         # (Caras en 6 vistas, vuelta 1: con (0.57, 0.45, 0.47) se veían rosados.)
-        "labios": (0.55, 0.43, 0.41),
+        # Textura 1: menos rojo-naranja, más rosado apagado: labio/mejilla (0,85, 0,65, 0,69)
+        # contra (0,83, 0,70, 0,77) en la referencia en color. (Con (0.55, 0.43, 0.41), rojizos.)
+        "labios": (0.55, 0.47, 0.47),
         # Piel algo más mate que la de Nicolás: con 0.55 la frente brillaba
         # como plástico bajo la luz de estudio.
         "rugosidad_piel": 0.64,
@@ -376,7 +385,9 @@ PERSONAJES = {
         # (Vuelta 4: con 0.9 se veían puntos oscuros en grilla en el cuello.)
         # (Caras en 6 vistas, vuelta 2: pecas parejas en todo el cuerpo y la cara lisa;
         # ahora pocas en el cuerpo y más en nariz y mejillas, como en la referencia.)
-        "pecas": 0.2, "pecas_cara": 0.9,
+        # Textura 1: pecas de la cara más suaves (con 0.9, puntos oscuros gruesos al lado
+        # de la referencia en color, donde son finas y claras).
+        "pecas": 0.2, "pecas_cara": 0.6,
         # La piel de la cara, menos naranja (fracción hacia el gris).
         "apagar_cara": 0.3,
         # Brazos definidos (deltoides, bíceps, tríceps) y tono: hombros más
@@ -387,7 +398,12 @@ PERSONAJES = {
         # más claro), como en el recuadro ROSTRO: pareja, se veía plana.
         # (Fase 9: con 1.5 seguía plana en el juego.)
         # (Vuelta 2: con 2.2, sin la sombra bajo el pómulo y la mandíbula.)
-        "modelado_cara": 3.0,
+        # Textura 1: 1.5 y lo hundido oscurece como mucho 12 %. Desde la forma 20 la cara tiene
+        # la forma de la referencia (cuencas hondas, pómulos): con 3.0 la mejilla se aclaraba
+        # 18 % y la cuenca se oscurecía 39 %, y quedaba un antifaz (cuenca 0,65 de la mejilla;
+        # en la referencia en color la ojera es 0,8). (Con 3.0 y tope 18 %, seguía el antifaz.)
+        "modelado_cara": 1.5,
+        "sombra_max_cara": 0.12,
         # Tierra en manchas (más en antebrazos, codos y hombros) y raspones
         # finos en los brazos, como en la referencia.
         "tierra": {"tierra": 1.0, "raspones": 12},
@@ -531,6 +547,11 @@ PERSONAJES = {
              "radio": (0.022, 0.03, 0.045), "direccion": "normal", "mirando": (0.7, -0.7, 0.0), "cantidad": 0.008,
              "simetrico": True},
             # Forma 20: más grande y más abajo (era desde z -0.015, radio 0.027/0.04/0.04, 10 pasadas).
+            # Después de la forma 23: el surco diagonal del pómulo a la boca, 4 mm hacia afuera
+            # (los tres jueces lo veían como un surco tallado). (Con 3 y 5 mm en una zona más
+            # chica, centrada 4 mm más abajo, el surco seguía marcado.)
+            {"zona": "surco de la mejilla", "hueso": "head", "desde": (0.042, -0.068, -0.004),
+             "radio": (0.02, 0.025, 0.035), "direccion": "normal", "cantidad": 0.004, "simetrico": True},
             # Forma 22: 22 pasadas (eran 14): en 3/4 seguía la transición del pómulo a la quijada.
             {"zona": "relajar mejilla", "hueso": "head", "desde": (0.046, -0.06, -0.028), "radio": (0.03, 0.045, 0.055),
              "suavizar": 22, "fuerza": 0.5, "simetrico": True},
@@ -588,7 +609,10 @@ PERSONAJES = {
         "escala_cabeza": 1.0,
         # Sin arrugas (es joven), pero con las cuencas de los ojos algo más
         # oscuras y sin la sombra de ojos anaranjada de la piel de MakeHuman.
-        "arrugas": {"surcos": 0.0, "cuencas": 0.6, "parpados": 0.8},
+        # Textura 1: cuencas 0.3 (con 0.6 y el ojo más hundido de la forma 20-23 quedaba un
+        # antifaz oscuro alrededor de los ojos, 0,6 del tono de la mejilla; en la
+        # referencia en color la ojera es 0,8 y angosta).
+        "arrugas": {"surcos": 0.0, "cuencas": 0.3, "parpados": 0.8},
         # Cejas castaño oscuro llenas y casi rectas, como en el recuadro ROSTRO.
         # (Con opacidad 0.75 y arco se veían pesadas, con el ceño fruncido.)
         # ("arco" va en metros: con 0.1 la ceja se estiraba hasta el nacimiento
@@ -600,7 +624,10 @@ PERSONAJES = {
         # opacidad 0.74 se veían claras al lado de la referencia.)
         # (Y con grosor (0.0058, 0.0033), finas: en la referencia, el doble.)
         # (Vuelta 2: con arco 0.002, rectas; con más arco, menos enojo.)
-        "ceja_pintada": {"color": (0.075, 0.05, 0.038), "grosor": (0.0078, 0.0045), "opacidad": 0.86, "arco": 0.004},
+        # Textura 1: más horizontal y más gruesa adentro, sobre el reborde nuevo (forma 23),
+        # como en la referencia en color, donde la ceja es recta, pesada y da el ceño.
+        # (Con arco 0.004 y grosor 0.0078 adentro, la ceja subía hacia la cola.)
+        "ceja_pintada": {"color": (0.075, 0.05, 0.038), "grosor": (0.0088, 0.0045), "opacidad": 0.86, "arco": 0.002},
         # Como en la referencia: mechones sueltos junto a la cara, una cola más
         # llena y ondulada, y arriba peinado hacia atrás con algo de volumen y
         # la raya apenas a su izquierda, con tarjetas sobre ponytail01 (castaño
@@ -1128,7 +1155,9 @@ def crear(quien):
     if "musculos_y_tono" in datos:
         _musculos_y_tono(cuerpo, **datos["musculos_y_tono"])
     if "modelado_cara" in datos:
-        _modelado_cara(cuerpo, datos["modelado_cara"])
+        _modelado_cara(cuerpo, datos["modelado_cara"], sombra_max=datos.get("sombra_max_cara", 1.0))
+    if "rubor" in datos:
+        _rubor(cuerpo, datos["rubor"])
     if "tierra" in datos:
         _tierra_y_raspones(cuerpo, **datos["tierra"])
     _poros(cuerpo, datos.get("pecas", 0.0), datos.get("relieve_poros", 0.22),
@@ -2642,13 +2671,15 @@ def _normales_y_pliegues(cuerpo, pasos=40):
     return posiciones, normales, np.einsum("ij,ij->i", posiciones - suave, normales)
 
 
-def _modelado_cara(cuerpo, fuerza=1.0, z_cuello=1.49):
+def _modelado_cara(cuerpo, fuerza=1.0, z_cuello=1.49, sombra_max=1.0):
     """Luces y sombras de la cara en la textura, como en el recuadro ROSTRO:
     con la piel pareja de MakeHuman la cara se veía plana, de muñeca. Lo que
     sobresale (pómulos, puente de la nariz, frente, mentón) se aclara; lo
     hundido (debajo de los pómulos, costados de la nariz, sienes, debajo del
     labio) y lo que mira hacia abajo (debajo de la mandíbula y de la nariz) se
-    oscurece. Más suave en el cuello y nada debajo de "z_cuello" - 0.1."""
+    oscurece. Más suave en el cuello y nada debajo de "z_cuello" - 0.1.
+    "sombra_max" limita cuánto oscurece (fracción): en las cuencas hondas, sin
+    límite, quedaba un antifaz."""
     posiciones, normales, pliegue = _normales_y_pliegues(cuerpo)
     hay, mapa = _mapa_de_vertices(cuerpo, np.column_stack([posiciones, normales, pliegue]), z_cuello - 0.12)
     P, N, H = mapa[..., :3], mapa[..., 3:6], mapa[..., 6]
@@ -2662,7 +2693,34 @@ def _modelado_cara(cuerpo, fuerza=1.0, z_cuello=1.49):
     luz = np.where(forma > 0, 0.06 * forma, 0.13 * forma)
     abajo = np.clip((-N[..., 2] - 0.25) / 0.5, 0, 1)
     luz -= 0.08 * abajo
-    px[..., :3] *= (1.0 + fuerza * luz * zona)[..., None]
+    px[..., :3] *= np.maximum(1.0 + fuerza * luz * zona, 1.0 - sombra_max)[..., None]
+    nodo.image.pixels = np.clip(px, 0, 1).ravel()
+    nodo.image.save()
+
+
+def _rubor(cuerpo, fuerza=1.0):
+    """Rubor en las mejillas y la punta de la nariz, como en la referencia en
+    color: ahí la piel es más rosada que en la frente (verde/rojo 0,64 contra
+    0,72). Baja el verde y el azul con una mancha suave en 3D; "fuerza" 1
+    los baja 11 % y 13 % en el centro de la mejilla."""
+    posiciones = _posiciones(cuerpo)
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+    puntos = [p for v, p in zip(cuerpo.data.vertices, posiciones)
+              if any(g.group == grupos["joint-l-eye"] and g.weight > 0.5 for g in v.groups)]
+    ojo = sum(puntos, Vector()) / len(puntos)
+    ojo_x, ojo_z = abs(ojo.x), ojo.z
+    nodo, hay, X, Y, Z = _mapa_de_posiciones(cuerpo, posiciones, ojo_z - 0.12)
+    tam_x, tam_y = nodo.image.size
+    adelante = hay & (Y < Y[hay].min() + 0.06)
+    m = np.zeros(X.shape, dtype=np.float32)
+    for s in (-1, 1):
+        m = np.maximum(m, np.exp(-(((X - s * (ojo_x + 0.006)) / 0.022) ** 2 + ((Z - ojo_z + 0.032) / 0.018) ** 2)))
+    # La punta y las alas de la nariz, más suave.
+    m = np.maximum(m, 0.7 * np.exp(-((X / 0.014) ** 2 + ((Z - ojo_z + 0.045) / 0.012) ** 2)))
+    m *= adelante * fuerza
+    px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(tam_y, tam_x, 4)
+    px[..., 1] *= 1 - 0.11 * m
+    px[..., 2] *= 1 - 0.13 * m
     nodo.image.pixels = np.clip(px, 0, 1).ravel()
     nodo.image.save()
 
