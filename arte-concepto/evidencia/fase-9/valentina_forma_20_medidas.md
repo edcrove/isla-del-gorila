@@ -79,3 +79,19 @@ Hojas: `valentina_forma_22_a.jpg` y recortes `valentina_forma_22_{frente,tres_cu
 Cambios: ojo 10 mm atrás en una zona más ancha, párpados menos hundidos y pliegue marcado, más volumen y arco de cupido en los labios, más suavizado en la mejilla, "costado angosto" corrido adelante. medir_forma.py: 2 de 26 contornos y 2 de 12 rasgos fuera.
 
 Sin resolver: el ángulo nasolabial retrocedió sin tocar la nariz (volumen del labio y cambio en los puntos de alineación); de frente los labios siguen anchos y en banda; de perfil hay un bulto bajo el ojo.
+
+# Vuelta 23 (última en gris de esta tanda)
+
+Hojas: `valentina_forma_23_a.jpg` y recortes `valentina_forma_23_{frente,tres_cuartos,perfil}.jpg` (referencia | forma 22 | forma 23).
+
+| Medida | Referencia | Forma 22 | Forma 23 |
+|---|---|---|---|
+| Punta de la nariz sobre la unión con el labio (imagen) | 0,152 | 0,132 | 0,144 |
+| Ángulo nasolabial (imagen) | 100° | 112° | 111° |
+| Párpado detrás del nasion (malla) | ~0,17 | 0,159 | 0,16 |
+| Medio ancho a 0,52 E bajo los ojos (fila por fila) | 0,550 | — | 0,554 |
+| Espalda, desvío máximo fila por fila | 0 a 0,06 | 0,18 | 0,17 |
+
+Cambios: zona de "ojo hacia atrás" más angosta (corría el puente de la nariz), labio de arriba con tubérculo y picos, comisuras hundidas, sin bolsa bajo el ojo, "costado angosto" en 5 mm, ceja más pesada. medir_forma.py: 2 de 26 contornos y 2 de 12 rasgos fuera, los mismos de siempre.
+
+Opinión de codex (3 corridas, `.medir/forma/opinion23/`): 5/10 y "misma persona: no" en las tres. Coinciden 3 de 3 en: labios salidos de perfil, surco diagonal de la mejilla, mandíbula angosta, comisuras pellizcadas, paso brusco del labio de abajo al mentón, cuello alto ancho y orejas simplificadas. El ángulo nasolabial sigue 11° arriba de la referencia.

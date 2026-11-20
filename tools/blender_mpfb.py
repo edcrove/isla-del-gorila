@@ -178,7 +178,9 @@ PERSONAJES = {
             # (Caras en 6 vistas, vuelta 1: con trans-down 0.25 la ceja quedaba
             # alta sobre el ojo; en la referencia está pegada al párpado.)
             # (Vuelta 2: con trans-down 0.35, bajas y rectas, en Godot daban cara de enojo.)
-            "eyebrows-trans-down": 0.28, "eyebrows-angle-up": 0.1,
+            # Forma 23: ceja horizontal (angle-down 0.15, era angle-up 0.1): en la referencia el
+            # reborde es recto y pesado sobre el ojo, y da el ceño.
+            "eyebrows-trans-down": 0.28, "eyebrows-angle-down": 0.15,
             # Hueso de la ceja y ojos más hundidos en la cuenca (en arcilla los ojos eran
             # ranuras planas, sin párpado ni arco de la ceja).
             # (Vuelta 2: con trans-forward 0.4 el hueso de la ceja era una visera y la cara se
@@ -213,7 +215,9 @@ PERSONAJES = {
             # (Vuelta 4: con 0.5 y sin pliegue no se leían los párpados; con eyefold-convex o
             # eyefold-up el borde del párpado se marcaba menos que con concave.)
             "l-eye-scale-incr": 0.32, "r-eye-scale-incr": 0.32, "l-eye-eyefold-concave": 1.0, "r-eye-eyefold-concave": 1.0,
-            "l-eye-bag-incr": 0.3, "r-eye-bag-incr": 0.3, "l-eye-height1-incr": 0.0, "r-eye-height1-incr": 0.0, "l-eye-trans-in": 0.0, "r-eye-trans-in": 0.0,
+            # Forma 23: sin bolsa bajo el ojo (bag-decr 0.3, era bag-incr 0.3): de perfil y en
+            # 3/4 se veía un bulto entre el párpado de abajo y el pómulo que la referencia no tiene.
+            "l-eye-bag-decr": 0.3, "r-eye-bag-decr": 0.3, "l-eye-height1-incr": 0.0, "r-eye-height1-incr": 0.0, "l-eye-trans-in": 0.0, "r-eye-trans-in": 0.0,
             # (Forma en arcilla, vuelta 2: con eyefold 0.65 y height2-decr 0.6 los ojos se veían
             # como ranuras planas; en la referencia, abiertos y almendrados.)
             "l-eye-eyefold-down": 0.3, "r-eye-eyefold-down": 0.3, 
@@ -228,7 +232,7 @@ PERSONAJES = {
             # alas medían 0,37 contra 0,30 y la nariz 0,46 de largo contra 0,42, una vez que
             # el punto bajo la nariz se tomó en la unión con el labio.)
             # (Vuelta 13: con scale-vert 0.12, 0,38 de largo contra 0,42.)
-            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18, "nose-point-down": 0.25, "nose-volume-decr": 0.0, "nose-flaring-incr": 1.0,
+            "nose-hump-decr": 0.5, "nose-scale-vert-incr": 0.18, "nose-point-down": 0.2, "nose-volume-decr": 0.0, "nose-flaring-incr": 1.0,
             # Forma 20 (Ed: "forma de la nariz"): de frente la punta colgaba debajo de las alas
             # y se veían las fosas como ranuras; en la referencia las alas son redondas y anchas,
             # a la altura de una punta corta y redonda. Alas abiertas (flaring-incr, antes
@@ -280,7 +284,14 @@ PERSONAJES = {
             # 1.0 (era 0.8) y la boca 0.2 adelante (era 0.34) para que la proyección siga en
             # 0,11–0,12. (Con philtrum-volume-incr 0.3 y volumen 0.4/0.5 los labios salían a
             # 0,13; con trans-forward 0.15 el labio de arriba quedaba hundido bajo la nariz.)
-            "mouth-cupidsbow-incr": 1.0, "mouth-upperlip-volume-incr": 0.3, "mouth-lowerlip-volume-incr": 0.5,
+            # Forma 23: el labio de arriba con tubérculo (middle-down 1.0), los picos más juntos
+            # (cupidsbow-width-decr), más alto y lleno en el medio y fino a los costados (ext-up),
+            # y las comisuras hundidas (dimples-in), como en la referencia; el de abajo queda como
+            # en la forma 22. (Con lowerlip-middle-down 0.6 y ext-up 1.0 el de abajo se afinaba en
+            # el medio; con middle-up 0.6 o ext-down 0.8 quedaba un rectángulo.)
+            "mouth-cupidsbow-incr": 1.0, "mouth-upperlip-volume-incr": 0.5, "mouth-lowerlip-volume-incr": 0.5,
+            "mouth-upperlip-middle-down": 1.0, "mouth-cupidsbow-width-decr": 0.5, "mouth-upperlip-height-incr": 0.3,
+            "mouth-upperlip-ext-up": 0.6, "mouth-dimples-in": 0.5,
             "mouth-angles-up": 0.0,  # (vuelta 15: con 0.35, comisuras pellizcadas y hacia arriba)
             # (Forma en arcilla, vuelta 2: con scale-depth-decr 0.3 y trans-backward 0.5
             # los labios eran chatos de perfil.)
@@ -484,9 +495,13 @@ PERSONAJES = {
             # zona centrada en el ojo y 4 cm de ancho quedaba un pliegue vertical entre las
             # cejas; empujar la piel al costado del ojo hacia adentro o atrás, de 4 a 10 mm,
             # casi no cambiaba el perfil y de frente dejaba una muesca.)
+            # Forma 23: la zona 3 cm de ancho (era 3,5): llegaba al puente de la nariz y lo
+            # corría atrás; de perfil la punta medía 0,13 y el ángulo nasolabial 112° sin tocar
+            # la nariz. Reborde de la ceja 5 mm (ceja pesada, como en la referencia).
+            # (Con el centro en x 0.038 los lagrimales quedaban juntos, 0,28 contra 0,32.)
             {"zona": "reborde de la ceja", "hueso": "head", "desde": (0.03, -0.093, 0.055),
-             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.0035, "simetrico": True},
-            {"zona": "ojo hacia atrás", "hueso": "head", "desde": (0.034, -0.078, 0.0334), "radio": (0.035, 0.04, 0.032),
+             "radio": (0.03, 0.02, 0.012), "direccion": (0.0, -1.0, 0.0), "cantidad": 0.005, "simetrico": True},
+            {"zona": "ojo hacia atrás", "hueso": "head", "desde": (0.034, -0.078, 0.0334), "radio": (0.03, 0.04, 0.032),
              "nucleo": 0.6, "direccion": (0.0, 1.0, 0.0), "cantidad": 0.010, "simetrico": True, "con_ayudas": True},
             # Forma 21: el ángulo de la quijada 3 mm adentro (en la forma 20 iba 5 mm afuera):
             # de frente la cara medía 0,61 E de medio ancho debajo de las orejas contra 0,56.
@@ -506,8 +521,12 @@ PERSONAJES = {
             # la rama de la mandíbula y de espaldas la cara quedaba 0,20 angosta a 0,47 E bajo
             # los ojos. Ahora la espalda vuelve a 0,18 y el medio ancho de frente queda en 0,58.
             # (Con 9 mm y y -0.035, 0,60.)
+            # Forma 23: 5 mm. La medida de 0,58 caía en el lóbulo de la oreja; fila por fila,
+            # de 0,48 a 0,68 E bajo los ojos la cara con 11 mm quedaba 0,02–0,04 más angosta que
+            # la referencia, y la espalda 0,18. Con 5 mm coincide (0,554 contra 0,550 a 0,52 E)
+            # y la espalda vuelve a 0,17. (Sin el empuje, 0,02–0,03 ancha.)
             {"zona": "costado angosto", "hueso": "head", "desde": (0.066, -0.028, -0.016), "radio": (0.02, 0.028, 0.03),
-             "direccion": (-1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.011, "simetrico": True},
+             "direccion": (-1.0, 0.0, 0.0), "mirando": (1.0, 0.0, 0.0), "cantidad": 0.005, "simetrico": True},
             {"zona": "esquina de la mejilla", "hueso": "head", "desde": (0.056, -0.042, -0.022),
              "radio": (0.022, 0.03, 0.045), "direccion": "normal", "mirando": (0.7, -0.7, 0.0), "cantidad": 0.008,
              "simetrico": True},

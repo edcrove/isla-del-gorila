@@ -138,3 +138,12 @@ Ed, sobre la forma 19: faltaban "la quijada, posición de los ojos y forma de la
 - Mejilla: 22 pasadas de suavizado (eran 14).
 - Espalda: "costado angosto" más adelante y en 11 mm. Desvío máximo 0,18 (forma 21 0,20, forma 20 0,17). Medio ancho de frente 0,578 (0,562).
 - Queda: el ángulo nasolabial en la imagen sube a 112° y la punta a 0,132 (forma 21 104° y 0,144) sin tocar la nariz. Viene del volumen del labio de arriba y del cambio de los puntos de los ojos que alinean la imagen.
+
+## Forma 23: última vuelta en gris (2026-11-20)
+
+- Nariz: point-down 0.2 y la zona de "ojo hacia atrás" 3 cm de ancho (con 3,5 corría el puente de la nariz). Punta 0,144 E en la imagen (ref 0,152) y 0,119 en la malla (forma 22 0,112). El ángulo nasolabial sigue en 111° en la imagen: viene del labio de arriba más lleno.
+- Labios: tubérculo, picos más juntos, labio de arriba más alto y fino a los costados, comisuras hundidas. El de abajo, como en la 22.
+- Bajo el ojo: bag-decr 0.3 (era bag-incr 0.3).
+- Quijada: la medida de 0,58 caía en el lóbulo de la oreja. Fila por fila, "costado angosto" en 5 mm coincide con la referencia (0,554 contra 0,550 a 0,52 E). Espalda 0,17.
+- Ceja: angle-down 0.15 y reborde 5 mm.
+- Codex, tres corridas (.medir/forma/opinion23/): 5/10, "misma persona: no" en las tres. Coinciden al menos dos en: labios salidos (atrás 3–5 mm, menos volumen), surco diagonal de la mejilla (llenar 2–5 mm), mandíbula angosta (ensanchar), comisuras pellizcadas, paso brusco del labio de abajo al mentón, cuello alto ancho (5–8 %), orejas simplificadas, escalón en la base del cráneo (2 de 3) y reborde de la ceja más marcado a los costados (2 de 3).
