@@ -108,3 +108,24 @@ Cuatro medidas dependen de dónde termina la mejilla y empieza la oreja de frent
 
 ### Brillo a lo largo de cortes: probado y descartado
 Se comparó el brillo de la referencia en 4 cortes horizontales (ojos, pómulo, base de la nariz, boca) y 2 verticales (centro de cada ojo) con renders de frente bajo 7 luces distintas, normalizando cada corte. La prueba de control fue la misma cabeza con relieve y alisada (60 pasadas de Laplace: ojos, labios y alas borrados). No distingue: con la mejor luz, Hunyuan b daba 0,828 y su versión alisada 0,815, y la cabeza final 0,829 contra 0,826; con otras luces el orden se invierte. La diferencia entre cabezas (0,02) es menor que el cambio por mover la luz (0,15), porque la luz de la referencia no se conoce y la sombra del pelo de los costados y la piel con poros no están en las mallas. No se sumó.
+
+## Fase D: perfil y 3/4 (2026-11-21)
+
+11 medidas nuevas en el grupo "perfil y 3/4": 10 cuentan y 1 es informativa. Las 105 de antes no cambiaron: medidas, puntajes y totales de las 11 cabezas son idénticos a los de `mediciones_c/` (comprobado). Misma fórmula de puntaje (ángulos: 1 − |Δ|/90°). Resultados en `ranking_d.md`, mediciones en `mediciones_d/`.
+
+Uso: `medir_cabeza.py <glb> --puntos ... --centro ... --lado <puntos/lado_<malla>.json> ...` (o `medir_todas.sh mediciones_d`, que ya lo incluye). Sin `--lado` se miden las 6 que no usan la oreja.
+
+### Qué miden
+- Perfil, de la silueta (automáticas): inclinación del dorso de la nariz (del nasion al punto del borde a 0,7 del camino a la punta, sobre la vertical); convexidad de la cara (glabela-subnasal-mentón); ángulo mentón-garganta-cuello (en la garganta, entre el mentón de abajo y el borde del cuello 0,2 E más abajo); inclinación del cuello adelante (de la garganta a 0,2 E más abajo).
+- Perfil, con la oreja: largo (de lo más alto del hélix a lo más bajo del lóbulo) e inclinación sobre la vertical (positivo = el lóbulo más hacia la cara).
+- 3/4 (35°): de la punta de la nariz al contorno lejano en su fila; oreja del lado cercano: largo e inclinación; de la comisura externa del ojo cercano al centro de la oreja.
+- Informativa: inclinación de la mandíbula en el 3/4 (del ángulo al mentón). En la referencia el ángulo se lee de una sombra; en el modelo sale del gonion detectado en el mapa de lado. Es la misma razón por la que el ángulo de la mandíbula en el perfil ya era informativo. Se decidió antes de medir.
+- Ya estaban y no se repitieron: ángulos nasofrontal y nasolabial, largo y proyección de la nariz, labios contra subnasal-mentón, inclinación de la frente, ángulo de la mandíbula en el perfil, borde de atrás de la oreja, contorno lejano y pómulo del 3/4, garganta.
+- No se agregó el ancho del mentón en el 3/4: en esa vista el mentón no tiene bordes que se puedan leer igual en la referencia y en la malla; de frente ya está ("ancho del mentón, 0,04 E sobre su borde de abajo").
+
+### Lectura
+- Referencia (`referencia_d.py`, fijada antes de medir modelos): perfil, oreja leída dos veces (grilla de 25 px a 2x y de 5 px a 4x); 3/4, oreja, punta de la nariz, ángulo de la mandíbula y mentón, dos veces; la comisura del ojo del 3/4 es "ex_cerca" de `referencia.py` (no se volvió a leer). Otro perfil y otro 3/4: una lectura sobre la imagen espejada. Hoja: `hoja_puntos_perfil34.png` y `leyenda_hoja_puntos_perfil34.txt`.
+- Modelos: la oreja del lado derecho del personaje se leyó una vez por malla en el render de perfil de 4096 (`zoom_lado/<malla>/zoom_perfil.png`, grilla de 5 px; `puntos/lecturas_lado_<malla>.json`) y se fijó como índice de vértice con `--fijar-lado` (`puntos/lado_<malla>.json`; error 0,4 a 1,5 px, 2,6 px en la oreja de arriba del juego). Familias como en la fase C: ajustada v1–v4 usan la de hunyuan_b y la final la de codex_v3. La punta de la nariz y el mentón del 3/4 salen de la silueta del perfil (en la línea media) y se proyectan; el ojo, del punto "ex_i" de cada malla.
+
+### Piso de ruido
+Ruido = la mayor pérdida entre segunda lectura y la otra vista (otro perfil u otro 3/4). Comprobables (ruido ≤ 2 %): 2 de 10, el dorso de la nariz (1,2 %) y el largo de la oreja en 3/4 (1,1 %). Las más ruidosas: punta de la nariz al contorno lejano (43,8 %: el otro 3/4 está dibujado con menos giro), del ojo a la oreja en 3/4 (16,6 %), ángulo mentón-garganta-cuello e inclinación del cuello (9,2 y 9,6 %: los dos perfiles dibujan el cuello distinto), inclinación de la oreja en 3/4 (5,8 %).
