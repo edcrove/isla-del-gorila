@@ -77,3 +77,34 @@ La hoja son seis dibujos, no seis vistas de un mismo objeto. La misma cantidad t
 ## Fase B
 
 Las vueltas sobre codex_v3 están en `vueltas/` (`vueltas.md`, `cabeza_final.glb`, `hoja_vueltas.png`). Resultado: 98,83 % (63 medidas), 98,86 % solo con las comprobables.
+
+## Fase C: centro de la cara (2026-11-21)
+
+42 medidas nuevas en el grupo "centro" (de la línea de las cejas a la boca, de pómulo a pómulo). Las 63 de antes no cambiaron; su total se sigue informando aparte. Misma fórmula de puntaje. Resultados en `ranking_c.md`, mediciones en `mediciones_c/`.
+
+Uso: `medir_cabeza.py <glb> --puntos <puntos.json> --centro <puntos/centro_<malla>.json> ...` (o `medir_todas.sh mediciones_c`, que ya incluye la cabeza final de la fase B).
+
+### Qué miden
+- Nariz por dentro: ancho del dorso en 3 alturas (entre los lagrimales, a mitad, sobre la punta), ancho de la punta, alto y ancho del ala, ancho y alto de la narina, separación entre narinas (columela).
+- Entre la nariz y la boca: largo y ancho del filtro, separación y altura de los picos del arco de Cupido, hueco del labio de arriba en el perfil.
+- Bajo los ojos: altura y distancia a la línea media del punto más saliente del pómulo, del párpado de abajo al pómulo, del párpado de abajo al surco bajo el ojo (ojera).
+- Anchos de la cara en 5 filas: párpado de abajo, mitad de la nariz, base de la nariz (bordes leídos), boca y entre boca y mentón (silueta); comisura del ojo y de la boca al borde de la cara.
+- Triángulos: lagrimal-ala, ala-comisura, lagrimal-comisura, comisura del ojo-ala, comisura del ojo-comisura de la boca, y simetría izquierda menos derecha de dos de ellos.
+- Relieve: perfil del dorso contra la cuerda nasion-punta en 3 puntos, inclinación de la columela, altura de la punta sobre el subnasal, contorno lejano del 3/4 a 5 alturas medido desde la vertical de la ceja.
+- No se agregó el surco nasolabial: en la referencia gris apenas se insinúa y no se pudo leer dos veces en el mismo lugar.
+
+### Lectura
+- Referencia: 34 puntos de frente leídos dos veces (zoom 8 con grilla de 5 px; zoom 7 con grilla de 4 px corrida 1 px). Las medidas de perfil y de 3/4 salen de la silueta, como antes. Hoja: `hoja_puntos_centro.png` y `leyenda_hoja_puntos_centro.txt` (en el 3/4 el quinto corte, entre la boca y el mentón, queda fuera del recorte; está en la leyenda).
+- Modelos: los 34 puntos se leyeron una vez por malla sobre el render de frente de 4096 px con grilla de 4 px (`puntos/lecturas_centro_<malla>.json`) y se fijaron como índices de vértice (`puntos/centro_<malla>.json`): el vértice visible más cercano en la vista de frente. Error proyectado medio 0,7 a 1,2 px; máximo 1,3 a 2,2 px, salvo la malla del juego (pocos vértices): 8 px en el borde de la cara a la altura de la base de la nariz.
+- Familias: hunyuan_b y ajustada v1–v4 comparten malla y puntos; codex_v3 y la final de la fase B también.
+- Rasgo ausente: si la malla no tiene filtro, arco de Cupido o surco bajo el ojo, el punto se marca "ausente" y esa medida vale 0. Ausentes: arco de Cupido en todas menos la del juego; filtro en hunyuan_a, hunyuan_b y codex_v2; ojera en hunyuan_b.
+- Repetición: las 11 cabezas medidas dos veces dan exactamente lo mismo.
+
+### Piso de ruido
+- 23 de las 42 son comprobables (ruido ≤ 2 %); 19 pasan del 2 %. Las más ruidosas: contorno lejano del 3/4 en la boca y bajo ella (10 a 12 %, los dos 3/4 no coinciden), base de la nariz en el 3/4 (5,2 %), narina y punta de la nariz (5 a 5,5 %), dorso en el perfil (2,5 a 4,4 %).
+
+### Inestables
+Cuatro medidas dependen de dónde termina la mejilla y empieza la oreja de frente: comisura del ojo al borde de la cara y los anchos de la cara al párpado de abajo, a mitad de la nariz y en la base de la nariz. En las mallas ese límite no tiene una definición estable (la misma ambigüedad que en la fase B dejó informativa "ancho de la cara delante de las orejas"; en codex el reborde de la oreja se confunde con la mejilla). Cuentan en el total; `ranking_c.md` da también los totales sin ellas.
+
+### Brillo a lo largo de cortes: probado y descartado
+Se comparó el brillo de la referencia en 4 cortes horizontales (ojos, pómulo, base de la nariz, boca) y 2 verticales (centro de cada ojo) con renders de frente bajo 7 luces distintas, normalizando cada corte. La prueba de control fue la misma cabeza con relieve y alisada (60 pasadas de Laplace: ojos, labios y alas borrados). No distingue: con la mejor luz, Hunyuan b daba 0,828 y su versión alisada 0,815, y la cabeza final 0,829 contra 0,826; con otras luces el orden se invierte. La diferencia entre cabezas (0,02) es menor que el cambio por mover la luz (0,15), porque la luz de la referencia no se conoce y la sombra del pelo de los costados y la piel con poros no están en las mallas. No se sumó.
