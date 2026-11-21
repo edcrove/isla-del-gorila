@@ -1,0 +1,75 @@
+cabeza_final.glb   (72062 vértices, escala del perfil 1.0000, con puntos de puntos_codex_v3.json)
+grupo       medida                                                                      ref   modelo puntaje  ruido ref
+nariz       largo en el perfil (nasion a subnasal)                                    0.496    0.486    98.0  6.9 %
+nariz       proyección de la punta desde el puente                                    0.233    0.232    99.8  7.7 %
+nariz       punta por delante del subnasal                                            0.145    0.151    97.7  4.1 %
+nariz       ángulo nasolabial (punta-subnasal-labio)                                115.724  115.632    99.9  1.7 %
+nariz       ángulo nasofrontal (glabela-nasion-punta)                               138.553  137.452    98.8  7.8 %
+boca        labio de arriba: proyección sobre la línea subnasal-mentón                0.042    0.043    99.4  0.1 %
+boca        labio de abajo: proyección sobre la línea subnasal-mentón                 0.024    0.030    97.9  1.0 %
+boca        de la nariz a la boca (subnasal a la unión de los labios)                 0.182    0.186    98.4  2.4 %
+boca        de la boca al mentón                                                      0.382    0.378    99.0  1.1 %
+boca        labio de arriba: de su punto más salido a la unión de los labios          0.074    0.074   100.0  0.0 %
+boca        labio de abajo: de la unión de los labios a su punto más salido           0.060    0.054    97.6  1.6 %
+boca        surco bajo el labio: hundimiento                                         -0.043   -0.042    99.5  1.5 %
+quijada     mentón: proyección desde el puente                                        0.032    0.032   100.0  5.0 %
+quijada     mentón: alto (del surco al borde de abajo)                                0.220    0.220   100.0  2.4 %
+profundidad glabela: cuánto sale sobre el puente                                      0.022    0.020    99.2  8.4 %
+profundidad largo de la cabeza (glabela a lo más atrás)                               1.854    1.848    99.7  3.3 %
+profundidad garganta: cuánto entra bajo el mentón                                    -0.621   -0.620    99.8  4.3 %
+profundidad cuello: fondo en su parte más fina                                        0.890    0.888    99.8  0.1 %
+craneo      coronilla: alto sobre la punta de la nariz                                1.316    1.308    99.4  0.1 %
+craneo      frente: inclinación hacia atrás                                          20.081   17.911    97.6  1.3 %
+craneo      nuca: altura de lo más atrás del cráneo (bajo la coronilla)               0.824    0.824   100.0  0.5 %
+craneo      nuca: cuánto entra el cuello por atrás                                    0.401    0.400    99.8  13.1 %
+craneo      ancho medio del cráneo (0,16 a 0,6 E bajo la coronilla)                   1.186    1.195    99.3  1.1 %
+craneo      ancho en la sien (0,8 E bajo la coronilla)                                1.363    1.370    99.4  
+craneo      ancho máximo sobre las orejas                                             1.367    1.402    97.4  
+craneo      ancho con orejas                                                          1.545    1.551    99.6  0.9 %
+craneo      oreja: borde de arriba sobre el mentón                                    1.112    1.116    99.6  
+craneo      oreja: alto                                                               0.520    0.532    97.7  
+mejillas    ancho de las mejillas bajo las orejas                                     1.119    1.115    99.6  
+quijada     ancho en el ángulo de la mandíbula                                        1.077    1.071    99.4  
+quijada     altura del ángulo de la mandíbula sobre el mentón                         0.402    0.394    98.0  
+quijada     altura donde la mandíbula entra al cuello                                 0.218    0.210    96.8  
+quijada     ancho de la mandíbula sobre el mentón                                     0.895    0.895   100.0  
+craneo      cuello: ancho mínimo                                                      0.894    0.898    99.6  1.3 %
+craneo      espalda: ancho del cráneo                                                 1.200    1.195    99.6  1.1 %
+craneo      espalda: ancho con orejas                                                 1.530    1.546    99.0  0.9 %
+craneo      espalda: nuca en su parte más fina                                        0.906    0.892    98.5  1.3 %
+mejillas    pómulo: cuánto sale del contorno en 3/4 (sobre la cuerda ceja-mandíbul    0.057    0.062    98.1  1.2 %
+mejillas    mejilla: hundimiento en 3/4 (bajo la cuerda pómulo-mandíbula)            -0.001   -0.006    98.0  2.6 %
+profundidad ojo: cuánto queda hundido bajo la ceja en 3/4                             0.046    0.044    99.2  2.0 %
+mejillas    pómulo: altura en 3/4 (sobre el mentón)                                   0.808    0.776    96.0  0.7 %
+ojos        distancia entre lagrimales                                                0.320    0.319    99.9  1.1 %
+ojos        distancia entre comisuras externas                                        0.911    0.908    99.6  0.4 %
+ojos        ancho del ojo izquierdo (de la imagen)                                    0.303    0.296    98.0  0.8 %
+ojos        ancho del ojo derecho (de la imagen)                                      0.294    0.296    99.1  1.9 %
+ojos        inclinación: cuánto sube la comisura externa                              7.405    7.107    99.7  0.4 %
+ojos        altura de la línea de los ojos sobre el mentón                            1.006    0.997    99.1  0.2 %
+ojos        apertura del ojo izquierdo (de la imagen)                                 0.081    0.080    99.6  0.1 %
+ojos        apertura del ojo derecho (de la imagen)                                   0.081    0.080    99.6  1.7 %
+ojos        altura de la ceja sobre la línea de los ojos                              0.163    0.166    98.7  3.1 %
+nariz       largo de frente (de la línea de los ojos a la base)                       0.426    0.433    98.5  0.7 %
+nariz       ancho de las alas                                                         0.310    0.305    98.3  0.9 %
+nariz       ancho del puente entre los lagrimales                                     0.148    0.026    51.4  1.5 %  (informativa, no cuenta)
+boca        ancho                                                                     0.460    0.457    99.4  0.6 %
+boca        alto del labio de arriba                                                  0.077    0.090    94.6  1.6 %  (informativa, no cuenta)
+boca        alto del labio de abajo                                                   0.105    0.092    94.6  1.7 %  (informativa, no cuenta)
+mejillas    ancho de la cara en el pómulo (delante de las orejas)                     1.230    1.272    96.5  0.9 %  (informativa, no cuenta)
+quijada     ancho del mentón (0,04 E sobre su borde de abajo)                         0.340    0.334    98.3  0.2 %
+profundidad ojo: cuánto queda detrás del puente                                      -0.129   -0.126    98.9  2.4 %
+profundidad ojo: cuánto queda detrás de la glabela                                   -0.151   -0.146    98.1  2.4 %
+profundidad oreja: borde de atrás respecto del puente                                -1.194   -1.224    97.5  1.0 %
+quijada     ángulo de la mandíbula en el perfil (lóbulo-ángulo-cuerpo)              142.904  146.181    96.4  1.2 %  (informativa, no cuenta)
+curvas      contorno de frente (medio ancho fila por fila)                            0.000    0.005    99.1  3.5 %
+curvas      perfil: borde de adelante, de la frente al mentón                         0.000    0.003    99.4  2.8 %
+curvas      perfil: cráneo y nuca por atrás                                           0.000    0.005    99.1  14.2 %
+curvas      espalda: ancho fila por fila                                              0.000    0.030    93.9  6.9 %
+curvas      3/4: contorno lejano                                                      0.000    0.007    98.7  3.7 %
+curvas      línea de la mandíbula de frente                                           0.000    0.013    97.3  0.1 %
+SIMILITUD TOTAL: 98.83 %  (63 medidas)
+por grupo: ojos 99.3  nariz 98.7  boca 98.9  mejillas 97.9  quijada 98.9  profundidad 99.0  craneo 99.0  curvas 97.9
+5 peores: espalda: ancho fila por fila (93.9); pómulo: altura en 3/4 (sobre el mentón) (96.0); altura donde la mandíbula entra al cuello (96.8); línea de la mandíbula de frente (97.3); ancho máximo sobre las orejas (97.4)
+debajo de 95 %: 1
+detectados de lado: {'oreja_atras': (405.0, 341.5), 'ramus': (468.0, 448.0), 'gonion': (483.0, np.float64(508.0)), 'cuerpo': (583.0, np.float64(598.5))}  giro del 3/4: 35.0
