@@ -487,7 +487,11 @@ PERSONAJES = {
                               # Textura 2: más llenos (2 mm), terracota, y el de abajo con brillo.
                               # (Con la relación a la potencia 2.2 quedaban marrón oscuro; con brillo 0.25, blanquecinos.)
                               # (Con "saturar" 1.7 sobre la relación, naranjas.)
-                              "llenar": 0.002, "tono_ref": True, "tinte": (1.04, 0.97, 0.97), "brillo": 0.2},
+                              # Textura 3: el de arriba 1,5 mm más bajo que en la referencia (pintado
+                              # más alto que el labio fino se leía como bigote), más rojos y saturados
+                              # para la luz del juego, el borde de arriba mate.
+                              "llenar": 0.002, "llenar_arriba": -0.0015, "relacion_fija": ((0.74, 0.52, 0.6), (0.9, 0.64, 0.74)),
+                              "brillo": 0.2, "mate_borde": 0.15},
         # Vuelta 1: mejillas y mandíbula más suaves con la luz, y la línea de las pestañas.
         # (Con "relleno" 0.6, el contrario del hueco en el normal map, la boca y el borde de la
         # mandíbula salían oscuros y grises con luz: queda solo la luz pintada.)
@@ -1326,8 +1330,28 @@ def crear(quien):
     # Al final: la oclusión de la ropa cuenta los accesorios y el pelo. (Antes
     # iba _barro_y_polvo: un polvo claro parejo que dejaba el cargo amarillento.)
     _tela(cuerpo)
+    _verificar_pesos(cuerpo.find_armature())
     print(quien, sorted(o.name for o in bpy.data.objects))
     return cuerpo, ojos
+
+
+def _verificar_pesos(esqueleto):
+    """Cada vértice de las mallas del personaje tiene que tener peso de algún
+    hueso: sin peso, el exportador los cuelga de un "neutral_bone" y en el juego
+    quedan quietos (picos en el pantalón). Pasó el 2026-11-22 en la primera
+    construcción después de reabrir Blender (el muslo derecho del pantalón, las
+    correas y la funda); construyendo otra vez en la misma sesión salió bien."""
+    huesos = {b.name for b in esqueleto.data.bones}
+    sin_peso = {}
+    for o in bpy.data.objects:
+        if o.type != "MESH" or o.find_armature() != esqueleto:
+            continue
+        indices = {g.index for g in o.vertex_groups if g.name in huesos}
+        n = sum(1 for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in indices) < 1e-4)
+        if n:
+            sin_peso[o.name] = n
+    if sin_peso:
+        raise RuntimeError("Vértices sin peso de ningún hueso (volver a construir): %s" % sin_peso)
 
 
 def _tenir(objeto, color, opaco=True):
@@ -3358,7 +3382,8 @@ def _puntos_de_cabeza(cuerpo, archivo, posiciones=None):
 
 
 def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.45, fuerza=1.0, intensidad=1.0,
-                          llenar=0.0, tinte=(1.0, 1.0, 1.0), brillo=0.0, saturar=1.0, tono_ref=False):
+                          llenar=0.0, tinte=(1.0, 1.0, 1.0), brillo=0.0, saturar=1.0, tono_ref=False, llenar_arriba=None,
+                          mate_borde=0.0, relacion_fija=None):
     """Pinta los labios donde están en la referencia en color, sobre la cara de
     ahora (la cabeza envuelta tiene el labio de arriba más fino que los labios
     pintados de MakeHuman, que quedaban como un bigote). Toda la zona de la
@@ -3429,7 +3454,8 @@ def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.4
     piel = np.clip(piel, medio_anillo * 0.8, medio_anillo * 1.15)
     peso = np.clip((1.0 - r) / 0.4, 0, 1) * zona
     # "llenar" (m): los labios se pintan más altos (arriba) y más bajos (abajo) que en la referencia.
-    z_ref = np.where(Z > z_union, z_union + (Z - z_union) / (1 + llenar / 0.009), z_union + (Z - z_union) / (1 + llenar / 0.011))
+    arriba_ll = llenar if llenar_arriba is None else llenar_arriba
+    z_ref = np.where(Z > z_union, z_union + (Z - z_union) / (1 + arriba_ll / 0.009), z_union + (Z - z_union) / (1 + llenar / 0.011))
     fila = np.clip(np.round(REF_OJOS + (z_ojos - z_ref) * escala_z).astype(np.int32) - 455, 0, ventana.shape[0] - 1)
     columna = np.clip(np.round(REF_MEDIO + X * escala_x).astype(np.int32) - 470, 0, ventana.shape[1] - 1)
     m = mascara[fila, columna] * fuerza
@@ -3447,11 +3473,21 @@ def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.4
         return np.median(relacion[f0:f1][sel], axis=0)
     rel_medio = np.where((Z > z_union)[..., None], mediana_de(13, 42), mediana_de(46, 90))
     de_frente = np.clip((-NY - 0.3) / 0.4, 0, 1)[..., None]
-    rel = np.minimum(rel, rel_medio) * de_frente + rel_medio * (1 - de_frente)
+    # En las comisuras, sin lo oscuro de la referencia (caían oscuras en el juego).
+    centro = np.clip((0.85 * x_comisura - np.abs(X)) / (0.2 * x_comisura), 0, 1)[..., None]
+    rel = (np.minimum(rel, rel_medio) * centro + rel_medio * (1 - centro)) * de_frente + rel_medio * (1 - de_frente)
     rel = rel ** intensidad      # con la luz del juego, la relación de la referencia quedaba pálida
     rel = rel * (1 + m[..., None] * (np.array(tinte, dtype=np.float32) - 1))   # hacia el terracota de la referencia
     rel = np.maximum(rel, 0.35)   # la línea entre los labios, oscura pero no negra
-    if tono_ref:
+    if relacion_fija:
+        # Textura 3: color fijo por labio, como relación con la piel en sRGB ((arriba), (abajo)):
+        # con el tono de la referencia saturado quedaban naranjas; con más azul que verde, rosados.
+        arriba_f, abajo_f = (np.array(c, dtype=np.float32) ** 2.2 for c in relacion_fija)
+        objetivo = np.where((Z > z_union)[..., None], arriba_f, abajo_f)
+        lum = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        detalle = np.clip((rel @ lum) / (rel_medio @ lum), 0.45, 1.0)[..., None]   # solo lo que oscurece
+        color = piel * (1 + m[..., None] * (objetivo * detalle - 1))
+    elif tono_ref:
         # El color del labio de la referencia (su tono), con la luminancia de nuestra piel: por la
         # relación, el labio heredaba el naranja de la piel. (Textura 2.)
         lum = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
@@ -3470,6 +3506,10 @@ def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.4
         # Solo una franja al medio del labio de abajo (en todo el labio se veía gris con la luz).
         franja = np.exp(-(X / (0.5 * x_comisura)) ** 2) * np.exp(-((Z - z_union + 0.0045) / 0.0022) ** 2)
         _BRILLO_LABIOS[cuerpo.name] = brillo * m * peso * franja * np.clip((-NY - 0.2) / 0.4, 0, 1)
+    if mate_borde:
+        # El borde del labio de arriba, mate: su brillo se leía como una línea clara de bigote.
+        borde_arriba = peso * (Z > z_union + 0.002) * np.clip((z_union + 0.014 - Z) / 0.003, 0, 1)
+        _BRILLO_LABIOS[cuerpo.name] = _BRILLO_LABIOS.get(cuerpo.name, 0) - mate_borde * borde_arriba
     # La boca por dentro (su propia isla en la textura, que va más allá de la zona): toda
     # oscura, del tono del labio; entre los labios entreabiertos se veía roja.
     # Por dentro: los vértices que tienen piel delante (a menos de 2,5 mm en x y z y más de

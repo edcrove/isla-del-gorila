@@ -273,3 +273,12 @@ Forma igual: 95,79 % en las 152.
 - Cara: luz pintada en el hueco del pómulo y la mandíbula 9 % (era 5 %), sombra pintada con tope 1,5 % (era 3 %), nariz y frente 30 % menos saturadas (`naranja`).
 - Cejas: pintadas más oscuras (0.07, 0.045, 0.035) y opacas (0.85); la malla, a 0.3 de su color.
 - En los renders de Blender los labios siguen viéndose pálidos con la luz del estudio; sin luz tienen el tono de la referencia. El juicio de color va en Godot.
+
+## Textura de la cabeza envuelta, vuelta 3 (2026-11-22)
+
+Forma igual: 95,79 % en las 152.
+
+- Labios con color fijo por labio, como relación con la piel en sRGB (`relacion_fija`: arriba 0.74/0.52/0.6, abajo 0.9/0.64/0.74): con el tono de la referencia saturado salían naranjas (la saturación en lineal empuja al naranja); con más azul que verde quedan rosados. De la referencia queda solo lo que oscurece (la línea entre los labios, los bordes), y en las comisuras ni eso (caían oscuras).
+- Bigote: el labio de arriba se pinta 1,5 mm más bajo que en la referencia (`llenar_arriba`), porque el labio de la cabeza envuelta es más fino, y su borde es mate (`mate_borde`, +0.15 de rugosidad), porque su brillo se leía como una línea clara.
+- Cara masculina: con color ya no se puede ablandar más sin que se note pintado (luz en el hueco 9 %, sombra pintada 1,5 %, rubor 0.9, nariz y frente menos saturadas). Lo que la hace masculina es la forma: la mandíbula ancha y marcada, el hueco bajo el pómulo y la ceja ósea de la cabeza de codex. Para cambiarlo hay que tocar la forma.
+- Muslo roto en el export de la vuelta 3 (corregido, 2026-11-22): fue la primera construcción después de que Blender se cerró solo y se reabrió. En esa construcción 10 vértices del pantalón en el muslo derecho quedaron sin ningún grupo (y de ahí las correas, que copian el peso del pantalón: 46, y las hebillas: 7); el exportador los colgó de un "neutral_bone" y en el juego quedaron quietos (picos, funda baja). La rugosidad también salió sin empaquetar (gris 163 en lugar de 255/G/255). Construyendo otra vez en la misma sesión salió bien: pesos y mallas del pantalón, las correas, la funda y las hebillas iguales a la vuelta 2, sin neutral_bone, la textura de color de la piel idéntica byte a byte a la de la vuelta 3 y 95,79 %. `crear()` ahora termina con `_verificar_pesos`, que corta con error si algún vértice del personaje queda sin peso de hueso.
