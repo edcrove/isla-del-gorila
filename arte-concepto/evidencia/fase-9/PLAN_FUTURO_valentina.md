@@ -252,3 +252,14 @@ Fuente: `.medir/forma/ref3d/medidas/vueltas_e/cabeza_final.glb` (codex, 96,59 % 
 - Puntos para medir el juego con esta topología (cambió: 28414 vértices): `.medir/forma/ref3d/medidas/puntos/puntos_juego_cabeza.json`, `centro_juego_cabeza.json`, `lado_juego_cabeza.json` (los de `*_juego.json` quedan para la malla anterior).
 - medir_cuerpo: sin bandas nuevas. Con la clave apagada y prendida en el mismo estado, "frente: brazo" queda fuera por 1 px en las dos (+0,006 a doble resolución); la cabeza solo cambia la banda de la cabeza (0,118 a 0,120) y el cuello.
 - Texturas: cejas, pecas y labios siguen sobre su rasgo. El color del labio de arriba llega un poco por encima del labio nuevo, que es más fino, y la línea roja entre los labios ya estaba en la textura 3, igual que el arco claro sobre la ceja.
+
+## Textura de la cabeza envuelta, vuelta 1 (2026-11-22)
+
+La forma no cambia: 95,79 % en las 152 medidas (igual que ed5caf7).
+
+- Labios (`_labios_de_referencia`, opción `labios_referencia`): se pintan desde la referencia en color. La boca se segmenta por rojo/verde, se lleva a la cara por la línea de los ojos, la unión de los labios y las comisuras, y toda la zona de la boca se repinta con el tono de la piel de alrededor por la relación labio/piel de la referencia (en lineal, ^1.4). Lo que no mira adelante toma el tono medio del labio (si no, la línea oscura entre los labios cubría la cara de arriba del labio de abajo).
+  - La raya roja era la isla de la boca por dentro: el borde de adentro de los labios usa esa isla y se ve entre los labios. Se pinta entera de un rojo oscuro (la isla se encuentra por las caras tapadas por los labios).
+  - Las caras de la unión de los labios son casi líneas en la textura y quedaban con el negro original: se extiende lo pintado a los píxeles vacíos. La piel estimada se acota al tono de un anillo alrededor de la boca (junto a la unión daba casi negro).
+- Mejillas y mandíbula (`_ablandar_mejillas`): aclara lo hundido bajo el pómulo y lo que mira abajo bajo la mandíbula (5 %); sombra pintada con tope 3 % (era 6 %); rubor 0.9 (era 0.6). El relieve contrario en el normal map ("relleno") se probó y se sacó: oscurecía la boca y dejaba una banda en la mandíbula.
+- Ojos (`_contorno_ojos`): línea de las pestañas sobre el borde del agujero del ojo, más suave abajo, y sombra del pliegue. El blanco alrededor del iris sigue: el iris es chico para la abertura nueva y se agranda en `tools/ojos.gd` (pendiente, vuelta 2).
+- Cejas: el arco claro era la malla de la ceja, que tiene pelos en los dos bordes de una banda de ~5 mm. Su textura, más oscura (copia `valentina_cejas.png`, factor 0.5), y la ceja pintada más gruesa (11 a 4,5 mm) y 2,5 mm más arriba, cubriendo la banda. El tono con que se borra la ceja de MakeHuman se toma justo encima (opción `tono_cerca`).
