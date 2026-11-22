@@ -263,3 +263,13 @@ La forma no cambia: 95,79 % en las 152 medidas (igual que ed5caf7).
 - Mejillas y mandíbula (`_ablandar_mejillas`): aclara lo hundido bajo el pómulo y lo que mira abajo bajo la mandíbula (5 %); sombra pintada con tope 3 % (era 6 %); rubor 0.9 (era 0.6). El relieve contrario en el normal map ("relleno") se probó y se sacó: oscurecía la boca y dejaba una banda en la mandíbula.
 - Ojos (`_contorno_ojos`): línea de las pestañas sobre el borde del agujero del ojo, más suave abajo, y sombra del pliegue. El blanco alrededor del iris sigue: el iris es chico para la abertura nueva y se agranda en `tools/ojos.gd` (pendiente, vuelta 2).
 - Cejas: el arco claro era la malla de la ceja, que tiene pelos en los dos bordes de una banda de ~5 mm. Su textura, más oscura (copia `valentina_cejas.png`, factor 0.5), y la ceja pintada más gruesa (11 a 4,5 mm) y 2,5 mm más arriba, cubriendo la banda. El tono con que se borra la ceja de MakeHuman se toma justo encima (opción `tono_cerca`).
+
+## Textura de la cabeza envuelta, vuelta 2 (2026-11-22)
+
+Forma igual: 95,79 % en las 152.
+
+- Ojos: `tools/ojos.gd` agranda el iris 22 % desde su centro (cuarto valor de IRIS) y lo pasa a marrón miel (0.075, 0.62, 1.2). Las texturas de Nicolás y la marrón salen iguales (mismo md5). Párpado de arriba 10 % más oscuro y pliegue más marcado (`contorno_ojos`).
+- Labios: el color es el de los labios de la referencia, con la luminancia de nuestra piel (`tono_ref`); por relación heredaban el naranja de la piel, y con la relación a una potencia quedaban marrón oscuro. Tono parejo por labio (mediana) y de la referencia solo lo más oscuro (sus brillos los dejaban blanquecinos). 2 mm más llenos (`llenar`). Brillo solo en una franja al medio del labio de abajo (en todo el labio se veía gris).
+- Cara: luz pintada en el hueco del pómulo y la mandíbula 9 % (era 5 %), sombra pintada con tope 1,5 % (era 3 %), nariz y frente 30 % menos saturadas (`naranja`).
+- Cejas: pintadas más oscuras (0.07, 0.045, 0.035) y opacas (0.85); la malla, a 0.3 de su color.
+- En los renders de Blender los labios siguen viéndose pálidos con la luz del estudio; sin luz tienen el tono de la referencia. El juicio de color va en Godot.

@@ -456,7 +456,7 @@ PERSONAJES = {
         "modelado_cara": 1.5,
         # (Textura 2: tope 6 %; con 12 % las cuencas quedaban muy oscuras en el juego.)
         # (Cabeza envuelta, textura 1: 3 %; con 6 % la mejilla y la mandíbula se veían duras.)
-        "sombra_max_cara": 0.03,
+        "sombra_max_cara": 0.015,
         # Tierra en manchas (más en antebrazos, codos y hombros) y raspones
         # finos en los brazos, como en la referencia.
         "tierra": {"tierra": 1.0, "raspones": 12},
@@ -484,13 +484,16 @@ PERSONAJES = {
         "cabeza_ref3d": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "cuello": (0.08, 0.2), "ojo": (0.003, 0.007)},
         # Textura de la cabeza nueva, vuelta 1: los labios pintados desde la referencia en color.
         "labios_referencia": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "referencia": "arte-concepto/referencia-caras-valentina.png",
-                              "intensidad": 1.4},
+                              # Textura 2: más llenos (2 mm), terracota, y el de abajo con brillo.
+                              # (Con la relación a la potencia 2.2 quedaban marrón oscuro; con brillo 0.25, blanquecinos.)
+                              # (Con "saturar" 1.7 sobre la relación, naranjas.)
+                              "llenar": 0.002, "tono_ref": True, "tinte": (1.04, 0.97, 0.97), "brillo": 0.2},
         # Vuelta 1: mejillas y mandíbula más suaves con la luz, y la línea de las pestañas.
         # (Con "relleno" 0.6, el contrario del hueco en el normal map, la boca y el borde de la
         # mandíbula salían oscuros y grises con luz: queda solo la luz pintada.)
-        "ablandar_mejillas": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "relleno": 0.0},
-        "contorno_ojos": {"abajo": 0.35},
-        "oscurecer_cejas": 0.5,
+        "ablandar_mejillas": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "relleno": 0.0, "luz": 0.09, "naranja": 0.3},
+        "contorno_ojos": {"abajo": 0.35, "pliegue": 0.15, "parpado": 0.1},
+        "oscurecer_cejas": 0.3,
         # Formas propias (ver _formas_propias), contra referencia-caras-valentina-gris.png:
         # medido fila por fila con .medir/filas_atras.py. Forma vuelta 7: la nuca bajo el
         # cráneo entraba 6–10 mm de más (un escalón de espaldas y de perfil) con
@@ -725,7 +728,7 @@ PERSONAJES = {
         # opacidad 0.86 y arco 0.002, en el juego eran muy gruesas, oscuras y con ceño.)
         # Textura 3: cola más fina (2,2 mm) y el arco más alto afuera; en el juego seguían gruesas.
         # (Textura 2: con grosor (0.0068, 0.0034), opacidad 0.66 y arco 0.004.)
-        "ceja_pintada": {"color": (0.13, 0.085, 0.06), "grosor": (0.011, 0.0045), "opacidad": 0.65, "arco": 0.006, "tono_cerca": True,
+        "ceja_pintada": {"color": (0.07, 0.045, 0.035), "grosor": (0.011, 0.0045), "opacidad": 0.85, "arco": 0.006, "tono_cerca": True,
                          # (Cabeza envuelta, textura 1: más gruesa y 2,5 mm arriba, cubriendo toda la banda de los
                          # pelitos de la malla de la ceja (tiene pelos en los dos bordes: quedaba un arco encima o una línea debajo).)
                          "subir": 0.0025},
@@ -3342,6 +3345,9 @@ def _modelado_cara(cuerpo, fuerza=1.0, z_cuello=1.49, sombra_max=1.0):
     nodo.image.save()
 
 
+_BRILLO_LABIOS = {}
+
+
 def _puntos_de_cabeza(cuerpo, archivo, posiciones=None):
     """Los puntos de medición de la cabeza (ojos, nariz, boca) sobre la malla de
     ahora, con las baricéntricas guardadas en el npz de cabeza_ref3d."""
@@ -3351,7 +3357,8 @@ def _puntos_de_cabeza(cuerpo, archivo, posiciones=None):
     return {str(n): L[i] for i, n in enumerate(datos["lm_nombres"])}, P
 
 
-def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.45, fuerza=1.0, intensidad=1.0):
+def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.45, fuerza=1.0, intensidad=1.0,
+                          llenar=0.0, tinte=(1.0, 1.0, 1.0), brillo=0.0, saturar=1.0, tono_ref=False):
     """Pinta los labios donde están en la referencia en color, sobre la cara de
     ahora (la cabeza envuelta tiene el labio de arriba más fino que los labios
     pintados de MakeHuman, que quedaban como un bigote). Toda la zona de la
@@ -3421,7 +3428,9 @@ def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.4
     medio_anillo = np.median(lineal[anillo], axis=0)
     piel = np.clip(piel, medio_anillo * 0.8, medio_anillo * 1.15)
     peso = np.clip((1.0 - r) / 0.4, 0, 1) * zona
-    fila = np.clip(np.round(REF_OJOS + (z_ojos - Z) * escala_z).astype(np.int32) - 455, 0, ventana.shape[0] - 1)
+    # "llenar" (m): los labios se pintan más altos (arriba) y más bajos (abajo) que en la referencia.
+    z_ref = np.where(Z > z_union, z_union + (Z - z_union) / (1 + llenar / 0.009), z_union + (Z - z_union) / (1 + llenar / 0.011))
+    fila = np.clip(np.round(REF_OJOS + (z_ojos - z_ref) * escala_z).astype(np.int32) - 455, 0, ventana.shape[0] - 1)
     columna = np.clip(np.round(REF_MEDIO + X * escala_x).astype(np.int32) - 470, 0, ventana.shape[1] - 1)
     m = mascara[fila, columna] * fuerza
     rel = relacion[fila, columna]
@@ -3430,13 +3439,37 @@ def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.4
     rel = rel / np.maximum(luz / np.minimum(luz, 1.0), 1.0)
     # La referencia se proyecta de frente: lo que no mira adelante (la cara de arriba del labio
     # de abajo, que mira arriba) tomaba toda la línea oscura entre los labios. Ahí va el tono medio.
-    rel_medio = np.minimum((mascara[:, :, None] * relacion).reshape(-1, 3).sum(axis=0) / (mascara.sum() + 1e-6), 1.0)
+    # (Textura 2: con un solo tono medio el labio de arriba, que mira abajo, quedaba gris.)
+    # Un tono parejo por labio (la mediana de la referencia), y de la referencia solo lo más
+    # oscuro (la línea entre los labios, los bordes): sus brillos dejaban el labio blanquecino.
+    def mediana_de(f0, f1):
+        sel = mascara[f0:f1] > 0.6
+        return np.median(relacion[f0:f1][sel], axis=0)
+    rel_medio = np.where((Z > z_union)[..., None], mediana_de(13, 42), mediana_de(46, 90))
     de_frente = np.clip((-NY - 0.3) / 0.4, 0, 1)[..., None]
-    rel = rel * de_frente + rel_medio * (1 - de_frente)
+    rel = np.minimum(rel, rel_medio) * de_frente + rel_medio * (1 - de_frente)
     rel = rel ** intensidad      # con la luz del juego, la relación de la referencia quedaba pálida
+    rel = rel * (1 + m[..., None] * (np.array(tinte, dtype=np.float32) - 1))   # hacia el terracota de la referencia
     rel = np.maximum(rel, 0.35)   # la línea entre los labios, oscura pero no negra
-    color = piel * (1 + m[..., None] * (rel - 1))
+    if tono_ref:
+        # El color del labio de la referencia (su tono), con la luminancia de nuestra piel: por la
+        # relación, el labio heredaba el naranja de la piel. (Textura 2.)
+        lum = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        labio_ref = rel * piel_ref
+        labio = labio_ref * ((piel @ lum) / float(piel_ref @ lum))[..., None]
+        color = piel * (1 - m[..., None]) + labio * m[..., None]
+    else:
+        color = piel * (1 + m[..., None] * (rel - 1))
+    if saturar != 1.0:
+        # Más color en el labio, sin oscurecerlo (con la relación a una potencia quedaba marrón).
+        gris = (color @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[..., None]
+        color = gris + (color - gris) * (1 + (saturar - 1) * m[..., None])
     lineal = lineal * (1 - peso[..., None]) + color * peso[..., None]
+    if brillo:
+        # El labio de abajo, húmedo: más brillo (lo usa _rugosidad_piel).
+        # Solo una franja al medio del labio de abajo (en todo el labio se veía gris con la luz).
+        franja = np.exp(-(X / (0.5 * x_comisura)) ** 2) * np.exp(-((Z - z_union + 0.0045) / 0.0022) ** 2)
+        _BRILLO_LABIOS[cuerpo.name] = brillo * m * peso * franja * np.clip((-NY - 0.2) / 0.4, 0, 1)
     # La boca por dentro (su propia isla en la textura, que va más allá de la zona): toda
     # oscura, del tono del labio; entre los labios entreabiertos se veía roja.
     # Por dentro: los vértices que tienen piel delante (a menos de 2,5 mm en x y z y más de
@@ -3504,7 +3537,7 @@ def _labios_de_referencia(cuerpo, archivo, referencia, borde=0.0015, adentro=0.4
     nodo.image.save()
 
 
-def _ablandar_mejillas(cuerpo, archivo, luz=0.05, relleno=0.6):
+def _ablandar_mejillas(cuerpo, archivo, luz=0.05, relleno=0.6, naranja=0.0):
     """La cabeza envuelta tiene el hueco bajo el pómulo y el borde de la
     mandíbula marcados, y con la luz del juego la cara se leía chupada y
     masculina. Sin tocar la forma: aclara lo hundido de la mejilla y lo que
@@ -3531,6 +3564,16 @@ def _ablandar_mejillas(cuerpo, archivo, luz=0.05, relleno=0.6):
     alto, ancho = hay.shape
     px = np.array(nodo.image.pixels[:], dtype=np.float32).reshape(alto, ancho, 4)
     px[..., :3] *= (1.0 + luz * zona * np.maximum(hueco, mandibula))[..., None]
+    if naranja:
+        # Nariz y frente menos naranjas (textura 2): hacia el gris de la misma luminancia.
+        z_ojos = (puntos["ps_i"][2] + puntos["pi_i"][2]) / 2
+        z_alas = (puntos["al_i"][2] + puntos["al_d"][2]) / 2
+        adelante = N[..., 1] < -0.3
+        nariz = np.exp(-(P[..., 0] / 0.012) ** 2) * np.clip((P[..., 2] - z_alas + 0.006) / 0.006, 0, 1) * np.clip((z_ojos + 0.012 - P[..., 2]) / 0.008, 0, 1)
+        frente = np.exp(-(P[..., 0] / 0.045) ** 2) * np.clip((P[..., 2] - z_ojos - 0.025) / 0.01, 0, 1) * np.clip((z_ojos + 0.075 - P[..., 2]) / 0.015, 0, 1)
+        a = (np.clip(nariz + frente, 0, 1) * adelante * hay * naranja)[..., None]
+        gris = (px[..., :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[..., None]
+        px[..., :3] = px[..., :3] * (1 - a) + gris * a
     nodo.image.pixels = np.clip(px, 0, 1).ravel()
     nodo.image.save()
     if cuerpo.name in _MUSCULOS:
@@ -3538,7 +3581,7 @@ def _ablandar_mejillas(cuerpo, archivo, luz=0.05, relleno=0.6):
         _MUSCULOS[cuerpo.name] = (relieve - relleno * np.minimum(H, 0.0) * zona, Pm, haym)
 
 
-def _contorno_ojos(cuerpo, oscuro=0.45, ancho=0.0018, abajo=0.2, pliegue=0.1, alto_pliegue=0.0065):
+def _contorno_ojos(cuerpo, oscuro=0.45, ancho=0.0018, abajo=0.2, pliegue=0.1, alto_pliegue=0.0065, parpado=0.0):
     """Los ojos de la cabeza envuelta se leían muy abiertos, con blanco
     alrededor: pinta la línea de las pestañas sobre el borde del párpado de
     arriba ("oscuro", en "ancho" m), una más suave abajo ("abajo") y la sombra
@@ -3574,7 +3617,8 @@ def _contorno_ojos(cuerpo, oscuro=0.45, ancho=0.0018, abajo=0.2, pliegue=0.1, al
         d = np.linalg.norm(Q[:, None] - aro[None], axis=-1)
         k = d.argmin(axis=1); dist = d.min(axis=1)
         arriba = aro[k, 2] > centro[2]
-        f = np.where(arriba, 1 - oscuro * np.exp(-(dist / ancho) ** 2) - pliegue * np.exp(-((dist - alto_pliegue) / 0.0025) ** 2),
+        f = np.where(arriba, 1 - oscuro * np.exp(-(dist / ancho) ** 2) - pliegue * np.exp(-((dist - alto_pliegue) / 0.0025) ** 2)
+                     - parpado * np.clip((alto_pliegue - dist) / 0.002, 0, 1),
                      1 - abajo * np.exp(-(dist / (ancho * 0.6)) ** 2))
         factor[idx] = np.minimum(factor[idx], f)
     px[..., :3] *= factor[..., None]
@@ -3875,6 +3919,8 @@ def _rugosidad_piel(cuerpo, base=0.55, zona_t=1.0):
             for k in range(1, len(esquinas) - 1):
                 _rellenar_triangulo(labios, esquinas[0], esquinas[k], esquinas[k + 1])
     rug -= 0.05 * labios
+    if cuerpo.name in _BRILLO_LABIOS:
+        rug -= _BRILLO_LABIOS[cuerpo.name]
     if cuerpo.name in _BARBAS:
         mascara, pelitos = _BARBAS[cuerpo.name]
         rug += 0.2 * mascara
