@@ -482,6 +482,36 @@ PERSONAJES = {
         # El cuello, hasta 0,2 de coronilla-mentón bajo el mentón (con 0,13: 95,36 %; con 0,2: 95,53 %),
         # y la piel pegada hasta 3-7 mm del globo del ojo (con 4-10 mm: 95,53 %; así, 95,74 %).
         "cabeza_ref3d": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "cuello": (0.08, 0.2), "ojo": (0.003, 0.007)},
+        # Cara menos masculina sobre la cabeza envuelta (2026-11-22, forma en gris; medido con
+        # medir_cabeza.py y los puntos *_juego_cabeza, 152 medidas, partiendo de 95,79 %).
+        # Probado y descartado:
+        # - mandíbula empujada contra la normal en el ángulo (4 mm): la esquina de frente
+        #   desaparecía, el ángulo medido saltaba de 0,37 a 0,59 E y quijada bajaba 7 puntos;
+        #   angostarla con una fracción pareja (del mentón al lóbulo) la deja en su lugar.
+        # - frente alisada contra la superficie suavizada 30 veces: la achicaba hasta 8 mm
+        #   (el pelo de la frente se iba con ella); ahora se alisa solo el detalle chico.
+        # - normales de cada vértice: una dada vuelta junto a la oreja hacía una púa.
+        # - mandíbula 0.04 + mentón 0.08 (y 0.035 + 0.06): quijada bajaba 1,2 a 1,4 puntos.
+        # Versión 1 (95,61 %): mejilla 0.002, llenar_mejilla 0.8, ceja 0.003, sin alisar.
+        # Versión 2, "más fuerte" (pedido de Ed; piso ~94 %, ningún grupo -3 puntos):
+        # - alisar con laplaciano común: encogía mandíbula y mentón (quijada -9,5); con
+        #   Taubin, y sin la esquina de la mandíbula, quijada queda igual.
+        # - un vértice bajo la oreja salía como mota brillante: recorte de desvíos de 0,3 mm.
+        # - mejilla 0.005 y hueco hasta 7 mm: mejillas -3,5 puntos (pasa el límite).
+        # Quedó (95,36 % en vivo): mejillas 98,6 -> 95,8, nariz 97,5 -> 96,8, resto -1 o menos.
+        # Versión 3, ojos y boca (pedido de Ed, "más todavía"; mismos topes):
+        # - órbita: con la protección del globo no se movía (la piel del párpado está a
+        #   1-4 mm de él); sin ella, el surco bajo la ceja se rellena hasta el pliegue.
+        # - el anillo alrededor del ojo es un pliegue de la malla base más fino que estas
+        #   deformaciones: ni rellenar la ojera ni suavizar una banda de 4 a 20 mm del globo
+        #   lo movieron, y el suavizado bajaba nariz 2 puntos. Se dejó.
+        # - labio de abajo: más grueso hacia abajo; "de la unión de los labios a su punto
+        #   más salido" pasa de 0,042 a 0,054 E (la referencia, 0,060).
+        "cara_femenina": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "mandibula": 0.03, "redondear": 0.004,
+                          "menton": 0.05, "mejilla": 0.0045, "llenar_mejilla": 1.0, "hueco_max": 0.006, "ceja": 0.006,
+                          "bajar_ceja": 0.002, "frente": 1.0, "alisar": {"mandibula": 1.0, "pomulo": 1.0, "ceja": 1.0},
+                          "pasadas_alisar": 50, "orbita": 0.005, "hueco_orbita": 1.0, "labio_abajo": 0.001,
+                          "labio_bajar": 0.002, "labio_arriba": 0.0008, "borde_labio": 0.0006},
         # Textura de la cabeza nueva, vuelta 1: los labios pintados desde la referencia en color.
         "labios_referencia": {"archivo": "tools/datos/valentina_cabeza_codex.npz", "referencia": "arte-concepto/referencia-caras-valentina.png",
                               # Textura 2: más llenos (2 mm), terracota, y el de abajo con brillo.
@@ -1211,6 +1241,9 @@ def crear(quien):
     if "cabeza_ref3d" in datos:
         # La cabeza entera, cara incluida (reemplaza a craneo_ref3d). Antes del pelo y la ropa.
         _envolver_cabeza(cuerpo, **datos["cabeza_ref3d"])
+    if "cara_femenina" in datos:
+        # Sobre la cabeza envuelta, antes del pelo y la ropa.
+        _cara_femenina(cuerpo, **datos["cara_femenina"])
     if "subir_busto" in datos:
         # Antes del pliegue en U (que se mide desde la punta del busto).
         _subir_busto(cuerpo, *datos["subir_busto"])
@@ -3121,6 +3154,246 @@ def _envolver_cabeza(cuerpo, archivo, cuello=(0.03, 0.13), anclas=220, ojo=(0.00
     clave.value = 1.0
     return {"escala": escala, "H": H, "corrimiento_y": corrimiento_y, "anclas": n, "pegados": int((s > 0).sum()),
             "max_mm": float(np.linalg.norm(D, axis=1).max() * 1000), "puntos_antes_mm": float(np.linalg.norm(L - Ld, axis=1).mean() * 1000)}
+
+
+def _cara_femenina(cuerpo, archivo, mandibula=0.0, redondear=0.0, radio_mandibula=0.25, menton=0.0, mejilla=0.0, llenar_mejilla=0.0,
+                   ceja=0.0, bajar_ceja=0.0, frente=0.0, suavizado=4,
+                   alisar=None, pasadas_alisar=20, hueco_max=0.003,
+                   orbita=0.0, labio_abajo=0.0, labio_arriba=0.0, labio_bajar=0.0,
+                   borde_labio=0.0, hueco_orbita=0.5):
+    """Cara menos masculina sobre la cabeza ya envuelta (fase 9, forma en gris,
+    2026-11-22): la envoltura copia la cabeza medida, que se leía de varón por la
+    mandíbula cuadrada, el hueco bajo el pómulo y el hueso de la ceja.
+    Shape key "Ajuste.cara_femenina", después de "Ajuste.cabeza3d" y antes del pelo
+    y la ropa. Las medidas van en fracciones de E (línea de los ojos al mentón) o en m:
+      mandibula: fracción en que se angostan los costados de la mandíbula (x hacia la
+        línea media, entre el mentón y la boca, delante de la oreja).
+      redondear: m que la esquina de perfil (el ángulo) se mete hacia adelante y
+        arriba, con caída en radio_mandibula E.
+      menton: fracción en que se angosta el mentón (x hacia la línea media).
+      mejilla: m hacia afuera en el hueco bajo el pómulo; llenar_mejilla: fracción
+        del hueco (contra la superficie suavizada) que se rellena ahí.
+      ceja: m hacia atrás en el hueso de la ceja y la glabela; bajar_ceja: m hacia
+        abajo en la misma zona.
+      frente: fracción del detalle chico de la frente que se alisa (sin achicarla).
+      alisar: {"mandibula": f, "pomulo": f, "ceja": f}: suavizado laplaciano de la
+        posición (pasadas_alisar veces, f por pasada) solo en esas zonas, para ablandar
+        las aristas (el borde de la mandíbula, el pómulo y el hueso de la ceja).
+      hueco_max: lo más que cuenta un hueco para rellenar (m).
+      orbita: m hacia afuera en el surco bajo la ceja y el párpado de arriba (los ojos
+        menos hundidos); el borde del párpado no se mueve.
+      labio_abajo, labio_arriba: m hacia adelante de cada labio (más en su parte
+        carnosa que en la unión); labio_bajar: m que baja el borde de abajo del labio
+        inferior (labio más grueso).
+      borde_labio: m hacia afuera en el borde del grupo "lips" (el borde marcado);
+      hueco_orbita: fracción del hueco de la órbita que se rellena además de "orbita".
+    No se mueven los ojos, la nariz, la boca, el cráneo ni las orejas: cada zona
+    tiene su caída y se apaga cerca del globo, de la nariz, de la boca y de la oreja.
+    La geometría auxiliar (salvo ojos, dientes, lengua y pestañas) copia la piel
+    más cercana."""
+    from mathutils.kdtree import KDTree
+    puntos, P = _puntos_de_cabeza(cuerpo, archivo)
+    grupos = {g.name: g.index for g in cuerpo.vertex_groups}
+
+    def grupo(nombre, umbral=0.5):
+        i = grupos.get(nombre, -1)
+        return np.array([any(g.group == i and g.weight > umbral for g in v.groups) for v in cuerpo.data.vertices])
+
+    piel = grupo("body")
+    orejas = grupo("ears", 0.1)
+    fijos = np.zeros(len(P), dtype=bool)
+    for nombre in grupos:
+        if any(k in nombre for k in ("eye", "teeth", "tongue", "eyelashes")) and nombre.startswith("helper"):
+            fijos |= grupo(nombre, 0.1)
+    bm = bmesh.new(); bm.from_mesh(cuerpo.data); bm.verts.ensure_lookup_table()
+    inversa = cuerpo.matrix_world.inverted()
+    for v, p in zip(bm.verts, P):
+        v.co = inversa @ Vector(p)
+    bm.normal_update()
+    N = np.array([tuple((cuerpo.matrix_world.to_3x3() @ v.normal).normalized()) for v in bm.verts])
+    bm.free()
+    z_ojos = float(np.mean([puntos[k][2] for k in ("ps_i", "pi_i", "ps_d", "pi_d")]))
+    corona = P[piel][:, 2].max()
+    z_menton, y_menton = _menton_y_labio(P[piel], 0.0, corona, puntos["li"][2])
+    E = z_ojos - z_menton
+
+    def campana(X, centro, radios):
+        r = np.sqrt((((X - centro) / np.array(radios)) ** 2).sum(axis=1))
+        return np.where(r < 1, 0.5 * (1 + np.cos(np.pi * np.clip(r, 0, 1))), 0.0)
+
+    # Protecciones: globos, nariz, boca y orejas.
+    libre = np.ones(len(P))
+    for n_ in ("helper-l-eye", "helper-r-eye"):
+        g = P[grupo(n_)]; c = g.mean(axis=0); r = np.linalg.norm(g - c, axis=1).max()
+        libre *= np.clip((np.linalg.norm(P - c, axis=1) - r - 0.003) / 0.012, 0, 1)
+    nariz = np.array([0.0, (puntos["d1_i"][1] + puntos["nr_i_int"][1]) / 2, (puntos["en_i"][2] + puntos["al_i"][2]) / 2])
+    libre *= 1 - campana(P, nariz, (abs(puntos["al_i"][0]) + 0.012, 0.045, (puntos["en_i"][2] - puntos["al_i"][2]) / 2 + 0.012))
+    boca = np.array([0.0, puntos["ls"][1], (puntos["ls"][2] + puntos["li"][2]) / 2])
+    libre *= 1 - campana(P, boca, (abs(puntos["ch_i"][0]) + 0.008, 0.04, 0.022))
+    indices_oreja = np.nonzero(orejas)[0]
+    kd_oreja = KDTree(len(indices_oreja))
+    for k, i in enumerate(indices_oreja):
+        kd_oreja.insert(Vector(P[i]), k)
+    kd_oreja.balance()
+    lejos_oreja = np.array([kd_oreja.find(Vector(p))[2] for p in P])
+    libre *= np.clip(lejos_oreja / 0.015, 0, 1)
+    mover = piel & ~orejas & ~fijos
+    libre *= mover
+
+    aristas = np.array([tuple(e.vertices) for e in cuerpo.data.edges])
+    grado = np.maximum(np.bincount(aristas.ravel(), minlength=len(P)), 1).astype(np.float64)
+
+    def promedio(X):
+        suma = np.zeros_like(X)
+        np.add.at(suma, aristas[:, 0], X[aristas[:, 1]]); np.add.at(suma, aristas[:, 1], X[aristas[:, 0]])
+        return suma / (grado[:, None] if X.ndim > 1 else grado)
+
+    # Normales suavizadas: con las de cada vértice, uno con la normal dada vuelta (junto a
+    # la oreja) salía como una púa.
+    for _ in range(6):
+        N = promedio(N)
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]
+    suave = P.copy()
+    for _ in range(30):
+        suave = promedio(suave)
+    hueco = np.einsum("ij,ij->i", suave - P, N)          # + hundido, - saliente
+    # Detalle chico (lo que se aparta de su entorno de unos 2 cm): para alisar sin achicar.
+    detalle = hueco.copy()
+    for _ in range(12):
+        detalle = promedio(detalle)
+    detalle = hueco - detalle
+    D = np.zeros_like(P)
+    lados = (-1.0, 1.0)
+    # 1. Mandíbula: los costados de la mandíbula hacia la línea media (x por una
+    #    fracción pareja desde debajo del mentón hasta el lóbulo, para que la esquina
+    #    de frente quede: angostando más abajo que arriba la esquina desaparecía y el
+    #    ángulo medido saltaba de 0,37 a 0,59 E); y la esquina de perfil (el ángulo,
+    #    atrás y abajo) hacia adentro de su bisectriz, adelante y arriba.
+    lobulo = puntos["oreja_abajo"]
+    if mandibula:
+        sube = np.clip((z_menton + 0.9 * E - P[:, 2]) / (0.25 * E), 0, 1)
+        baja = np.clip((P[:, 2] - (z_menton - 0.05 * E)) / (0.2 * E), 0, 1)
+        atras = np.clip((lobulo[1] + 0.3 * E - P[:, 1]) / (0.2 * E), 0, 1)
+        w = sube * sube * (3 - 2 * sube) * baja * baja * (3 - 2 * baja) * atras * atras * (3 - 2 * atras)
+        D[:, 0] -= mandibula * w * P[:, 0]
+    if redondear:
+        for s in lados:
+            objetivo = np.array([s * abs(lobulo[0]), lobulo[1] - 0.12 * E, z_menton + 0.36 * E])
+            costado = mover & (P[:, 0] * s > 0.25 * E) & (np.abs(P[:, 2] - objetivo[2]) < 0.06 * E) & (np.abs(P[:, 1] - objetivo[1]) < 0.15 * E)
+            i_g = np.nonzero(costado)[0][np.argmax(np.abs(P[costado][:, 0]))]
+            # La esquina de perfil: lo más atrás y abajo de la mandíbula en ese costado.
+            g = P[i_g]
+            esquina = mover & (P[:, 0] * s > 0.3 * E) & (P[:, 2] > z_menton) & (P[:, 2] < g[2] + 0.1 * E) & (P[:, 1] < lobulo[1] + 0.05 * E) & (N[:, 2] < -0.2)
+            k = np.nonzero(esquina)[0]
+            c = P[k[np.argmax(P[k][:, 1] - P[k][:, 2])]]
+            w = campana(P, c, (radio_mandibula * E,) * 3)
+            D += (redondear * w)[:, None] * np.array([0.0, -0.6, 0.8])
+    # 2. Mentón más fino: x hacia la línea media.
+    if menton:
+        c = np.array([0.0, y_menton, z_menton + 0.12 * E])
+        w = campana(P, c, (0.45 * E, 0.35 * E, 0.3 * E))
+        D[:, 0] -= menton * w * P[:, 0]
+    # 3. Mejilla: rellenar el hueco bajo el pómulo.
+    if mejilla or llenar_mejilla:
+        for s in lados:
+            objetivo_z = z_ojos - 0.36 * E
+            banda = mover & (P[:, 0] * s > 0.4 * E) & (P[:, 0] * s < 0.6 * E) & (np.abs(P[:, 2] - objetivo_z) < 0.04 * E) & (N[:, 1] < -0.2)
+            i_c = np.nonzero(banda)[0][np.argmin(P[banda][:, 1])]
+            w = campana(P, P[i_c], (0.38 * E, 0.38 * E, 0.32 * E))
+            D += ((mejilla + llenar_mejilla * np.clip(hueco, 0, hueco_max)) * w)[:, None] * N
+    # 4. Hueso de la ceja: atrás y abajo, solo lo que sobresale.
+    if ceja or bajar_ceja:
+        c = np.array([0.0, puntos["ps_i"][1], z_ojos + 0.2 * E])
+        w = campana(P, c, (0.55 * E, 0.4 * E, 0.16 * E)) * (N[:, 1] < -0.1)
+        D -= (ceja * w * np.clip(-hueco / 0.002, 0, 1))[:, None] * N
+        D[:, 2] -= bajar_ceja * w
+    # 5. Frente más lisa.
+    if frente:
+        c = np.array([0.0, puntos["ps_i"][1], z_ojos + 0.55 * E])
+        w = campana(P, c, (0.6 * E, 0.5 * E, 0.35 * E)) * (N[:, 1] < -0.1)
+        D += (frente * w * np.clip(detalle, -0.002, 0.002))[:, None] * N
+    # 6. Aristas más blandas: suavizado de la posición, por zonas.
+    if alisar:
+        w = np.zeros(len(P))
+        if alisar.get("mandibula"):
+            lob = puntos["oreja_abajo"]
+            banda = np.clip((P[:, 2] - (z_menton - 0.2 * E)) / (0.1 * E), 0, 1) * np.clip((z_menton + 0.55 * E - P[:, 2]) / (0.1 * E), 0, 1)
+            # Sin la esquina (detrás de lob - 0,3 E): suavizada, la esquina de frente
+            # desaparecía y el ángulo medido saltaba de 0,37 a 0,59 E.
+            banda *= np.clip((np.abs(P[:, 0]) - 0.12 * E) / (0.1 * E), 0, 1) * np.clip((lob[1] - 0.3 * E - P[:, 1]) / (0.15 * E), 0, 1)
+            w = np.maximum(w, alisar["mandibula"] * banda)
+        if alisar.get("pomulo"):
+            for k_ in ("pom_i", "pom_d"):
+                w = np.maximum(w, alisar["pomulo"] * campana(P, puntos[k_] + np.array([np.sign(puntos[k_][0]) * 0.08 * E, 0.05 * E, 0.0]), (0.4 * E, 0.4 * E, 0.32 * E)))
+        if alisar.get("ceja"):
+            c = np.array([0.0, puntos["ps_i"][1], z_ojos + 0.2 * E])
+            w = np.maximum(w, alisar["ceja"] * campana(P, c, (0.6 * E, 0.45 * E, 0.2 * E)))
+        w *= libre
+        Q = P + D
+        # Taubin (un paso que suaviza y otro que infla): el laplaciano solo encogía la
+        # mandíbula y el mentón (quijada -9,5 puntos) y borraba la esquina de frente.
+        for _ in range(pasadas_alisar):
+            Q = Q + (w * 0.5)[:, None] * (promedio(Q) - Q)
+            Q = Q - (w * 0.53)[:, None] * (promedio(Q) - Q)
+        D = Q - P
+    D *= libre[:, None]
+    for _ in range(suavizado):
+        D[mover] = 0.5 * D[mover] + 0.5 * promedio(D)[mover]
+    D *= libre[:, None] > 0
+    # Sin púas: ningún vértice se aparta más de 0,3 mm del promedio de sus vecinos.
+    for _ in range(6):
+        prom = promedio(D)
+        desvio = np.linalg.norm(D - prom, axis=1)
+        exceso = mover & (desvio > 0.0003)
+        D[exceso] = prom[exceso] + (D - prom)[exceso] * (0.0003 / desvio[exceso])[:, None]
+    # 7. Ojos y boca (versión 3): fuera de las protecciones de arriba, con las suyas.
+    if orbita or labio_abajo or labio_arriba or labio_bajar or borde_labio:
+        D2 = np.zeros_like(P)
+        if orbita:
+            for k_ in ("i", "d"):
+                c = np.array([(puntos["en_" + k_][0] + puntos["ex_" + k_][0]) / 2, puntos["ps_" + k_][1], puntos["ps_" + k_][2] + 0.09 * E])
+                w = campana(P, c, (0.2 * E, 0.2 * E, 0.11 * E))
+                w *= np.clip((P[:, 2] - (puntos["ps_" + k_][2] + 0.01 * E)) / (0.03 * E), 0, 1)   # el borde del párpado queda
+                D2 += ((orbita + hueco_orbita * np.clip(hueco, 0, 0.006)) * w)[:, None] * N
+        z_sto = (puntos["ch_i"][2] + puntos["ch_d"][2]) / 2
+        ancho = (abs(puntos["ch_i"][0]) + abs(puntos["ch_d"][0])) / 2
+        if labio_abajo or labio_bajar:
+            c = np.array([0.0, puntos["li"][1], puntos["li"][2]])
+            w = campana(P, c, (ancho * 1.05, 0.03, 0.12 * E)) * (P[:, 2] < z_sto)
+            lejos = np.clip((z_sto - P[:, 2]) / (0.05 * E), 0, 1)      # nada en la unión de los labios
+            D2 += (labio_abajo * w * lejos)[:, None] * np.array([0.0, -1.0, 0.0])
+            D2[:, 2] -= labio_bajar * w * lejos
+        if labio_arriba:
+            c = np.array([0.0, puntos["ls"][1], puntos["ls"][2]])
+            w = campana(P, c, (ancho * 1.05, 0.03, 0.1 * E)) * (P[:, 2] > z_sto)
+            lejos = np.clip((P[:, 2] - z_sto) / (0.04 * E), 0, 1)
+            D2 += (labio_arriba * w * lejos)[:, None] * np.array([0.0, -1.0, 0.0])
+        if borde_labio:
+            labios = grupo("lips", 0.5).astype(np.float64)
+            borde = labios * (promedio(labios) < 0.999)
+            borde = np.maximum(borde, promedio(borde))
+            c = np.array([0.0, puntos["ls"][1], (puntos["ls"][2] + puntos["li"][2]) / 2])
+            D2 += (borde_labio * borde * campana(P, c, (ancho * 1.4, 0.04, 0.3 * E)))[:, None] * N
+        # Sin la protección del globo: la piel del párpado está a 1-4 mm de él y la apagaba
+        # entera; como todo empuja hacia afuera, no lo atraviesa.
+        D2 *= mover[:, None]
+        for _ in range(3):
+            D2[mover] = 0.5 * D2[mover] + 0.5 * promedio(D2)[mover]
+        D += D2 * mover[:, None]
+    # La geometría auxiliar copia la piel más cercana.
+    indices_piel = np.nonzero(piel)[0]
+    kd = KDTree(len(indices_piel))
+    for k, i in enumerate(indices_piel):
+        kd.insert(Vector(P[i]), k)
+    kd.balance()
+    for i in np.nonzero(~piel & ~fijos & (P[:, 2] > z_menton - 0.5 * E))[0]:
+        D[i] = D[indices_piel[kd.find(Vector(P[i]))[1]]]
+    clave = cuerpo.shape_key_add(name="Ajuste.cara_femenina", from_mix=False)
+    inv3 = cuerpo.matrix_world.inverted().to_3x3()
+    for i in np.nonzero(np.abs(D).sum(axis=1) > 1e-7)[0]:
+        clave.data[i].co += inv3 @ Vector(D[i])
+    clave.value = 1.0
+    return {"E": E, "max_mm": float(np.linalg.norm(D, axis=1).max() * 1000)}
 
 
 def _formas_propias(cuerpo, formas):
