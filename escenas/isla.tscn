@@ -16,6 +16,7 @@ script = ExtResource("3_camara")
 objetivo = NodePath("../Jugador")
 distancia = 5.0
 current = true
+far = 400.0
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("4_hud")
