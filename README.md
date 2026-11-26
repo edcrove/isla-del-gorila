@@ -36,8 +36,10 @@ La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el �
 4. A mitad de camino, un río cruza la isla: solo se pasa por el puente, y en la orilla esperan dos cocodrilos.
 5. A un costado del sendero, un caminito con antorchas lleva a unas ruinas de piedra: dos panteras cuidan 6 balas de premio (es un desvío opcional).
 6. Al norte, un claro con antorchas: el gorila gigante. De lejos tira cocos (hay que agacharse) y de cerca golpea. Ahí van apareciendo balas y corazones.
-7. Al vencerlo aparecen el cofre con el oro y el barco en la orilla norte. Con el oro, subir al barco → "¡Ganaste!".
-8. Sin corazones → "Inténtalo de nuevo" y se vuelve a empezar desde cero.
+7. Al vencerlo aparecen el cofre con el oro y el barco en la orilla norte. Con el oro, subir al barco lleva al nivel 2, la montaña, con los puntos, los corazones y las balas que queden.
+8. La montaña está en su primera versión y sigue el mapa de `arte-concepto/mapa-nivel-2-montana.png`: la orilla con el barco, el bosque de pinos, tres escalones de roca, la cornisa sobre el barranco (de 2 a 10 m de ancho), la pared, el puente colgante sobre la quebrada y la cima. Son unos 390 m de recorrido y 51 m de subida. Todavía no tiene animales, yeti ni escalada (los escalones y la pared se suben caminando); llegar a la señal de la cima → "¡Ganaste!".
+9. Al llegar a la montaña la partida queda guardada: el menú ofrece "Continuar" para seguir desde ahí.
+10. Sin corazones → "Inténtalo de nuevo": en la isla se vuelve a empezar desde cero; en la montaña, desde su inicio con lo guardado.
 
 ## Reglas (en `scripts/reglas.gd`)
 
@@ -72,8 +74,9 @@ godot --headless --fixed-fps 60 res://pruebas/bot.tscn     # un bot juega la par
 godot res://pruebas/capturas.tscn                          # regenera las capturas (necesita pantalla)
 ```
 
-- `prueba_juego` revisa las reglas y los menús (120 comprobaciones): tiros y machetazos por animal, empuje de los golpes, turnos de ataque, inicio seguro, cámara con teclado, cocos, gorila, cofre, barco, ajustes, pausa, créditos, victoria y derrota. Termina con `TODO OK`. Usa sus propios archivos de récords y ajustes, así que se pueden correr varias a la vez.
+- `prueba_juego` revisa las reglas y los menús (150 comprobaciones): tiros y machetazos por animal, empuje de los golpes, turnos de ataque, inicio seguro, cámara con teclado, cocos, gorila, cofre, barco, ajustes, pausa, créditos, victoria y derrota. Termina con `TODO OK`. Usa sus propios archivos de récords y ajustes, así que se pueden correr varias a la vez.
 - `prueba_juego` también revisa que el río no se pueda cruzar nadando y que el puente sí.
+- `prueba_juego` también revisa el nivel 2: el paso de la isla a la montaña, el guardado y "Continuar", que el sendero tenga piso y límites en todo el recorrido, el puente colgante, y el final en la cima.
 - `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo, siempre con los ajustes por defecto. Referencia actual (Mac, Godot 4.7.2): gana en 116 segundos de juego, terminando con 3 corazones. Una persona tarda más y recibe más golpes.
 - Si una prueba se queda colgada sin terminar, suele ser un error de script: Godot frena esperando al depurador. Conviene correrlas con un límite de tiempo, por ejemplo `perl -e 'alarm 300; exec @ARGV' godot --headless ...`.
 

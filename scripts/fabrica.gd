@@ -87,6 +87,22 @@ static func colision_esfera(radio: float, posicion := Vector3.ZERO) -> Collision
 	return colision
 
 
+## Antorcha clavada en el piso, con su luz.
+static func antorcha(punto: Vector3) -> Node3D:
+	var nodo := Node3D.new()
+	nodo.position = punto
+	nodo.add_child(cilindro(0.08, 1.6, Color(0.2, 0.12, 0.05), Vector3.UP * 0.8))
+	nodo.add_child(esfera(0.18, Color(1.0, 0.55, 0.15), Vector3.UP * 1.7, 6.0))
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1.0, 0.55, 0.2)
+	# Focos cálidos chicos: con más alcance teñían de rojo todo el claro.
+	luz.light_energy = 2.2
+	luz.omni_range = 4.5
+	luz.position = Vector3.UP * 1.9
+	nodo.add_child(luz)
+	return nodo
+
+
 ## Mira hacia una dirección horizontal (los modelos miran hacia -Z).
 static func angulo_hacia(direccion: Vector3) -> float:
 	return atan2(-direccion.x, -direccion.z)

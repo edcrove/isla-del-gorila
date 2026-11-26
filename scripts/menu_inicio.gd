@@ -5,6 +5,8 @@ var _records: Control
 var _ajustes: PantallaAjustes
 var _creditos: PantallaCreditos
 var _jugar: Button
+## Solo si hay una partida guardada.
+var _continuar: Button
 ## Título y botones: se ocultan mientras están abiertos los ajustes.
 var _contenido: Control
 
@@ -25,6 +27,11 @@ func _ready() -> void:
 	var botones := VBoxContainer.new()
 	botones.add_theme_constant_override("separation", 12)
 	fila.add_child(botones)
+	# Con una partida guardada (se guarda al llegar a la montaña), se puede
+	# seguir desde ahí sin pasar otra vez por la isla.
+	if Partida.hay_guardado():
+		_continuar = Pantallas.boton("Continuar", Partida.continuar)
+		botones.add_child(_continuar)
 	_jugar = Pantallas.boton("Jugar", Partida.ir_a.bind(Partida.ESCENA_SELECCION))
 	botones.add_child(_jugar)
 	botones.add_child(Pantallas.boton("Récords", _mostrar_records))
@@ -33,7 +40,7 @@ func _ready() -> void:
 	botones.add_child(Pantallas.boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
 	botones.add_child(Pantallas.boton("Sonido sí/no (M)", Sonido.alternar_silencio))
 	botones.add_child(Pantallas.boton("Salir", get_tree().quit))
-	_jugar.grab_focus()
+	(_continuar if _continuar else _jugar).grab_focus()
 	_records = Pantallas.tabla_records(Records.lista())
 	_records.visible = false
 	_records.size_flags_vertical = Control.SIZE_SHRINK_CENTER

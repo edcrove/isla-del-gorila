@@ -32,6 +32,10 @@ func _ready() -> void:
 	# Con los ajustes de siempre, no con los que tenga guardados el jugador.
 	Ajustes.ruta = "user://ajustes_bot.cfg"
 	Ajustes.borrar()
+	# Al zarpar con el oro la isla pasa a la montaña: acá alcanza con saber
+	# que lo pidió, sin cambiar de escena ni pisar la partida guardada.
+	Partida.cambia_escenas = false
+	Partida.ruta_guardado = "user://partida_bot.json"
 	_isla = ESCENA_ISLA.instantiate()
 	add_child(_isla)
 	_jugador = _isla.get_node("Jugador")
@@ -63,8 +67,11 @@ func _physics_process(delta: float) -> void:
 			_recien_apretadas[accion] = Input.is_action_pressed(accion)
 		Input.action_release(accion)
 
+	if Partida.destino == Partida.ESCENA_MONTANA:
+		_terminar(true)
+		return
 	if _hud._final.visible:
-		_terminar(_hud._titulo_final.text == "¡Ganaste!")
+		_terminar(false)
 		return
 	if _tiempo > TIEMPO_MAXIMO:
 		print("Se trabó en la fase ", _fase, " en ", _jugador.global_position)

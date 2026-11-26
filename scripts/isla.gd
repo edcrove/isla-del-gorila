@@ -214,7 +214,14 @@ func _victoria(jugador: Jugador, barco: Barco) -> void:
 	_camara.objetivo = barco
 	Sonido.parar_musica()
 	Sonido.efecto("victoria")
-	barco.zarpar(7.0).tween_callback(_terminar_partida.bind(true))
+	barco.zarpar(7.0).tween_callback(_pasar_a_la_montana)
+
+
+## Con el oro a bordo, el barco lleva a la montaña (nivel 2). Los puntos, los
+## corazones y las balas viajan con el jugador; el récord se anota al terminar
+## la montaña (o al morir).
+func _pasar_a_la_montana() -> void:
+	Partida.llegar_a_la_montana(_jugador.puntos, _jugador.corazones, _jugador.balas)
 
 
 func _al_morir_jugador() -> void:
@@ -891,18 +898,7 @@ func _crear_luciernagas() -> void:
 
 
 func _antorcha(punto: Vector3) -> Node3D:
-	var antorcha := Node3D.new()
-	antorcha.position = punto
-	antorcha.add_child(Fabrica.cilindro(0.08, 1.6, Color(0.2, 0.12, 0.05), Vector3.UP * 0.8))
-	antorcha.add_child(Fabrica.esfera(0.18, Color(1.0, 0.55, 0.15), Vector3.UP * 1.7, 6.0))
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(1.0, 0.55, 0.2)
-	# Focos cálidos chicos: con más alcance teñían de rojo todo el claro.
-	luz.light_energy = 2.2
-	luz.omni_range = 4.5
-	luz.position = Vector3.UP * 1.9
-	antorcha.add_child(luz)
-	return antorcha
+	return Fabrica.antorcha(punto)
 
 
 func _recolectable(tipo: Recolectable.Tipo, punto: Vector3) -> Recolectable:

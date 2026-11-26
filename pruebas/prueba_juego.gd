@@ -4,6 +4,7 @@ extends Node
 ## Termina con código 0 si todo pasó y 1 si algo falló.
 
 const ESCENA_ISLA := preload("res://escenas/isla.tscn")
+const ESCENA_MONTANA := preload("res://escenas/montana.tscn")
 
 var _fallas := 0
 
@@ -16,10 +17,17 @@ func _ready() -> void:
 	Records.borrar()
 	Ajustes.ruta = "user://ajustes_prueba_%d.cfg" % corrida
 	Ajustes.borrar()
+	# Los niveles piden cambiar de escena (la isla, al zarpar hacia la montaña):
+	# acá queda anotado en Partida.destino, sin reemplazar a la prueba.
+	Partida.cambia_escenas = false
+	Partida.ruta_guardado = "user://partida_prueba_%d.json" % corrida
+	Partida.borrar_guardado()
 	await _probar_pantallas()
 	await _probar_cantidad_animales()
 	await _probar_silencio()
 	await _probar_partida_ganada()
+	await _probar_montana()
+	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
 	await _probar_de_a_uno()
@@ -38,6 +46,7 @@ func _ready() -> void:
 	await _probar_partida_perdida()
 	Records.borrar()
 	Ajustes.borrar()
+	Partida.borrar_guardado()
 	print("\n=== %s ===" % ("TODO OK" if _fallas == 0 else "%d FALLAS" % _fallas))
 	get_tree().quit(0 if _fallas == 0 else 1)
 
@@ -190,16 +199,220 @@ func _probar_partida_ganada() -> void:
 	_revisar(not jugador.controlable, "con el oro se sube al barco")
 	_revisar(not hud._panel.visible and not hud._radar.visible, "navegando, el panel y la brújula se ocultan")
 	await _segundos(8.0)
+	_revisar(Partida.destino == Partida.ESCENA_MONTANA, "al zarpar, el barco lleva a la montaña")
+	_revisar(not hud._final.visible, "la isla ya no muestra el cartel final")
 	_revisar(
-		hud._final.visible and hud._titulo_final.text == "¡Ganaste!", "aparece el cartel ¡Ganaste!"
+		Partida.equipaje
+		== {"puntos": jugador.puntos, "corazones": jugador.corazones, "balas": jugador.balas},
+		"los puntos, los corazones y las balas viajan con el jugador (%s)" % Partida.equipaje
+	)
+	_revisar(Partida.hay_guardado(), "la partida queda guardada al llegar a la montaña")
+	_revisar(Records.lista().is_empty(), "el récord todavía no se anota")
+	isla.queue_free()
+	await _cuadros(2)
+
+
+## El nivel 2, en su primera versión: se llega con lo de la isla, se sube por el
+## sendero entre paredes y la señal de la cima termina la partida.
+func _probar_montana() -> void:
+	print("\n-- Montaña")
+	# Llega con lo que traía de la isla (lo dejó la partida ganada de recién).
+	var traia: Dictionary = Partida.equipaje.duplicate()
+	var montana := await _nueva_montana()
+	var jugador: Jugador = montana.get_node("Jugador")
+	var hud: Hud = montana.get_node("Hud")
+	_revisar(
+		jugador.puntos == traia["puntos"] and jugador.corazones == traia["corazones"]
+		and jugador.balas == traia["balas"],
+		"llega con los puntos, los corazones y las balas de la isla (%d, %d, %d)"
+		% [jugador.puntos, jugador.corazones, jugador.balas]
+	)
+	_revisar(hud._radar.objetivo == montana.get_node("Meta"), "la brújula apunta a la señal de la cima")
+	_revisar(get_tree().get_nodes_in_group("enemigos").is_empty(), "todavía no hay animales")
+	await _segundos(0.5)
+	_revisar(
+		jugador.is_on_floor() and absf(jugador.global_position.y) < 0.1
+		and jugador.global_position.distance_to(montana.INICIO) < 0.5,
+		"arranca parado en la nieve, en el inicio"
+	)
+
+	await _caminar("adelante", 4.0)
+	await _cuadros(2)
+	_revisar(
+		jugador.global_position.y > 1.0 and jugador.is_on_floor(),
+		"caminando hacia adelante sube la pendiente (altura %.1f m)" % jugador.global_position.y
+	)
+	_poner_en_la_montana(jugador, montana.INICIO)
+	await _caminar("derecha", 3.0)
+	_revisar(
+		absf(jugador.global_position.x) < montana.ANCHO_PASO * 0.5,
+		"el límite del paso no deja salir por el costado (x = %.1f)" % jugador.global_position.x
+	)
+	_poner_en_la_montana(jugador, montana.INICIO)
+	await _caminar("atras", 3.0)
+	_revisar(
+		jugador.global_position.z < montana.SENDERO[0].z,
+		"ni por atrás del inicio (z = %.1f)" % jugador.global_position.z
+	)
+	var sin_piso := []
+	for i in montana.SENDERO.size():
+		var punto: Vector3 = montana.SENDERO[i]
+		if i == 0:
+			# El primer punto es la pared del fondo: un metro más adentro.
+			punto = punto.move_toward(montana.SENDERO[1], 1.0)
+		_poner_en_la_montana(jugador, punto)
+		await _segundos(0.4)
+		if not jugador.is_on_floor() or absf(jugador.global_position.y - punto.y) > 0.5:
+			sin_piso.append(jugador.global_position.round())
+	_revisar(
+		sin_piso.is_empty(),
+		"hay piso en los %d puntos del sendero (sin piso en %s)" % [montana.SENDERO.size(), sin_piso]
+	)
+	# El puente colgante: se pisa en el medio y las barandas no dejan caerse.
+	var cabecera: Vector3 = montana.SENDERO[montana.PUENTE_DESDE]
+	var otra_cabecera: Vector3 = montana.SENDERO[montana.PUENTE_DESDE + 1]
+	var medio := cabecera.lerp(otra_cabecera, 0.5)
+	_poner_en_la_montana(jugador, medio)
+	await _segundos(0.4)
+	_revisar(
+		jugador.is_on_floor() and absf(jugador.global_position.y - medio.y) < 0.2,
+		"en el medio del puente se pisa sobre las tablas (altura %.1f m)" % jugador.global_position.y
+	)
+	_revisar(
+		montana.altura(medio.x, medio.z) < medio.y - 15.0,
+		"debajo del puente está la quebrada (%.0f m más abajo)" % (medio.y - montana.altura(medio.x, medio.z))
+	)
+	await _caminar("derecha", 2.0)
+	await _caminar("atras", 1.0)
+	_revisar(
+		jugador.is_on_floor() and absf(jugador.global_position.y - medio.y) < 0.2,
+		"caminando de costado en el puente no se cae a la quebrada (altura %.1f m)" % jugador.global_position.y
+	)
+	# Red de seguridad: si igual se cae al vacío, vuelve al inicio.
+	jugador.global_position = montana.SENDERO[0] + Vector3(0, -30, 20)
+	await _cuadros(3)
+	_revisar(
+		jugador.global_position.distance_to(montana.INICIO) < 1.0,
+		"si se cae de la montaña, reaparece en el inicio"
+	)
+	# Y si queda fuera del paso más arriba, vuelve al punto más cercano del sendero.
+	var cornisa: Vector3 = montana.SENDERO[14]
+	jugador.global_position = cornisa + Vector3(12, 0, 12)
+	await _cuadros(3)
+	_revisar(
+		jugador.global_position.distance_to(cornisa) < 12.0 and montana._fuera_del_recorrido(jugador.global_position.x, jugador.global_position.z) < 0.5,
+		"si queda fuera del paso, vuelve al sendero (a %.1f m de la cornisa)" % jugador.global_position.distance_to(cornisa)
+	)
+
+	# Morir en la montaña: se reintenta desde su inicio con lo guardado, no desde la isla.
+	Records.borrar()
+	_poner_en_la_montana(jugador, montana.INICIO)
+	jugador.corazones = 1
+	jugador.balas = 0
+	jugador.recibir_danio(1, Vector3.ZERO)
+	await _segundos(2.0)
+	_revisar(
+		hud._final.visible and hud._titulo_final.text == "Inténtalo de nuevo",
+		"al morir aparece el cartel Inténtalo de nuevo"
+	)
+	_revisar(Records.lista().size() == 1 and not Records.lista()[0]["gano"], "y la partida perdida queda en los récords")
+	Partida.destino = ""
+	Partida.equipaje = {}
+	hud.jugar_de_nuevo.emit()
+	_revisar(
+		Partida.destino == Partida.ESCENA_MONTANA and Partida.equipaje == traia,
+		"Jugar de nuevo vuelve a la montaña con lo guardado al llegar (%s)" % Partida.equipaje
+	)
+	montana.queue_free()
+	await _cuadros(2)
+
+	# Llegar a la cima gana.
+	Records.borrar()
+	montana = await _nueva_montana()
+	jugador = montana.get_node("Jugador")
+	hud = montana.get_node("Hud")
+	_poner_en_la_montana(jugador, montana.CIMA + Vector3(0, 0, 8))
+	await _segundos(0.4)
+	_revisar(
+		jugador.is_on_floor() and not hud._final.visible,
+		"en la cima se pisa, y lejos de la señal no pasa nada"
+	)
+	_poner_en_la_montana(jugador, montana.CIMA + Vector3(0, 0, 1))
+	await _segundos(0.4)
+	_revisar(
+		hud._final.visible and hud._titulo_final.text == "¡Ganaste!",
+		"llegar a la señal de la cima muestra el cartel ¡Ganaste!"
 	)
 	var records := Records.lista()
 	_revisar(
 		records.size() == 1 and int(records[0]["puntos"]) == jugador.puntos and records[0]["gano"],
-		"la partida queda en los récords"
+		"la partida ganada queda en los récords con los puntos de los dos niveles"
 	)
-	isla.queue_free()
+	_revisar(
+		not Partida.hay_guardado() and Partida.equipaje.is_empty(),
+		"al ganar se borra la partida guardada"
+	)
+	Partida.destino = ""
+	hud.jugar_de_nuevo.emit()
+	_revisar(Partida.destino == Partida.ESCENA_ISLA, "después de ganar, Jugar de nuevo empieza otra vez en la isla")
+	montana.queue_free()
+	Records.borrar()
 	await _cuadros(2)
+
+	# Sin equipaje (nadie llegó en barco) arranca como una partida nueva.
+	montana = await _nueva_montana()
+	jugador = montana.get_node("Jugador")
+	_revisar(
+		jugador.puntos == 0 and jugador.corazones == Reglas.CORAZONES_MAX
+		and jugador.balas == Reglas.BALAS_INICIALES,
+		"sin equipaje arranca con 0 puntos, 3 corazones y 5 balas"
+	)
+	montana.queue_free()
+	await _cuadros(2)
+
+
+## El guardado y el botón Continuar del menú.
+func _probar_continuar() -> void:
+	print("\n-- Continuar")
+	Partida.borrar_guardado()
+	var menu: Node = load(Partida.ESCENA_MENU).instantiate()
+	add_child(menu)
+	await _cuadros(2)
+	_revisar(menu._continuar == null, "sin partida guardada, el menú no ofrece Continuar")
+	menu.queue_free()
+	await _cuadros(2)
+
+	Partida.personaje = Partida.Personaje.NENA
+	Partida.nombre = "Guardada"
+	Partida.llegar_a_la_montana(42, 2, 9)
+	# Como en otra sesión de juego: otro personaje elegido y nada en la mano.
+	Partida.personaje = Partida.Personaje.VARON
+	Partida.nombre = "Otro"
+	Partida.equipaje = {}
+	Partida.destino = ""
+	menu = load(Partida.ESCENA_MENU).instantiate()
+	add_child(menu)
+	await _cuadros(2)
+	_revisar(menu._continuar != null, "con partida guardada, el menú ofrece Continuar")
+	if menu._continuar != null:
+		menu._continuar.pressed.emit()
+	_revisar(
+		Partida.destino == Partida.ESCENA_MONTANA
+		and Partida.personaje == Partida.Personaje.NENA and Partida.nombre == "Guardada"
+		and Partida.equipaje == {"puntos": 42, "corazones": 2, "balas": 9},
+		"Continuar vuelve a la montaña con el personaje, el nombre y lo guardado (%s)" % Partida.equipaje
+	)
+	menu.queue_free()
+	await _cuadros(2)
+
+	for contenido in ["[1, 2]", '{"nivel": "otro"}']:
+		var archivo := FileAccess.open(Partida.ruta_guardado, FileAccess.WRITE)
+		archivo.store_string(contenido)
+		archivo.close()
+		_revisar(not Partida.hay_guardado(), "un guardado que no es de la montaña se ignora: %s" % contenido)
+	Partida.borrar_guardado()
+	Partida.personaje = Partida.Personaje.VARON
+	Partida.nombre = "Prueba"
 
 
 func _probar_cocos() -> void:
@@ -859,6 +1072,20 @@ func _nueva_isla() -> Node3D:
 	add_child(isla)
 	await _cuadros(3)
 	return isla
+
+
+func _nueva_montana() -> Node3D:
+	var montana: Node3D = ESCENA_MONTANA.instantiate()
+	add_child(montana)
+	await _cuadros(3)
+	return montana
+
+
+## En la montaña el piso no está a una sola altura: se lo deja apenas arriba
+## del punto pedido.
+func _poner_en_la_montana(jugador: Jugador, lugar: Vector3) -> void:
+	jugador.global_position = lugar + Vector3.UP * 0.1
+	jugador.velocity = Vector3.ZERO
 
 
 func _tirar_coco(isla: Node3D, jugador: Jugador) -> void:

@@ -6,6 +6,13 @@ enum Personaje { NENA, VARON }
 const ESCENA_MENU := "res://escenas/menu_inicio.tscn"
 const ESCENA_SELECCION := "res://escenas/seleccion.tscn"
 const ESCENA_ISLA := "res://escenas/isla.tscn"
+const ESCENA_MONTANA := "res://escenas/montana.tscn"
+## Los niveles tardan un par de segundos en armarse: mientras tanto se muestra
+## un cartel con este texto.
+const CARTELES_DE_CARGA := {
+	ESCENA_ISLA: "Cruzando a la isla…",
+	ESCENA_MONTANA: "Navegando hacia la montaña…",
+}
 
 var personaje := Personaje.NENA
 var nombre := "Explorador"
@@ -14,21 +21,35 @@ var nombre := "Explorador"
 ## texturas sigan cargadas al cambiar de escena.
 var reserva_personajes: Array = []
 var personajes_precalentados := false
-## El cartel de carga, mientras se está armando la isla.
+## El cartel de carga, mientras se está armando un nivel.
 var cargando: CanvasLayer
+## Lo que el jugador trae del nivel anterior: "puntos", "corazones" y "balas".
+## Vacío: empieza de cero.
+var equipaje := {}
+## Partida guardada al llegar a la montaña. Las pruebas y el bot usan otro
+## archivo para no pisar la del jugador.
+var ruta_guardado := "user://partida.json"
+## La última pantalla a la que se pidió ir.
+var destino := ""
+## Las pruebas lo apagan: queda anotado en "destino" a dónde se iba, sin
+## cambiar de escena (reemplazaría a la prueba).
+var cambia_escenas := true
 
 
-## Cambia de pantalla. La isla tarda un par de segundos en armarse: antes se
+## Cambia de pantalla. Un nivel tarda un par de segundos en armarse: antes se
 ## muestra un cartel, así no parece que el juego se colgó.
 func ir_a(escena: String) -> void:
 	get_tree().paused = false
-	if escena != ESCENA_ISLA or DisplayServer.get_name() == "headless":
+	destino = escena
+	if not cambia_escenas:
+		return
+	if not CARTELES_DE_CARGA.has(escena) or DisplayServer.get_name() == "headless":
 		get_tree().change_scene_to_file.call_deferred(escena)
 		return
 	if cargando != null:
 		return
-	cargando = _cartel_de_carga()
-	# Dos cuadros para que el cartel llegue a dibujarse antes de trabarse armando la isla.
+	cargando = _cartel_de_carga(CARTELES_DE_CARGA[escena])
+	# Dos cuadros para que el cartel llegue a dibujarse antes de trabarse armando el nivel.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	get_tree().change_scene_to_file(escena)
@@ -38,7 +59,66 @@ func ir_a(escena: String) -> void:
 	cargando = null
 
 
-func _cartel_de_carga() -> CanvasLayer:
+## El barco llegó a la montaña (nivel 2): lo que el jugador trae viaja con él y
+## la partida queda guardada, para poder seguir desde acá otro día.
+func llegar_a_la_montana(puntos: int, corazones: int, balas: int) -> void:
+	equipaje = {"puntos": puntos, "corazones": corazones, "balas": balas}
+	var datos := equipaje.duplicate()
+	datos["nivel"] = "montana"
+	datos["personaje"] = personaje
+	datos["nombre"] = nombre
+	var archivo := FileAccess.open(ruta_guardado, FileAccess.WRITE)
+	if archivo:
+		archivo.store_string(JSON.stringify(datos, "\t"))
+	ir_a(ESCENA_MONTANA)
+
+
+func hay_guardado() -> bool:
+	return not _leer_guardado().is_empty()
+
+
+## Sigue la partida guardada: vuelve al inicio de la montaña con el personaje,
+## los puntos, los corazones y las balas con que llegó.
+func continuar() -> void:
+	var datos := _leer_guardado()
+	if datos.is_empty():
+		return
+	personaje = clampi(int(datos.get("personaje", 0)), 0, Personaje.size() - 1) as Personaje
+	nombre = str(datos.get("nombre", nombre))
+	equipaje = {
+		"puntos": maxi(int(datos.get("puntos", 0)), 0),
+		"corazones": clampi(int(datos.get("corazones", Reglas.CORAZONES_MAX)), 1, Reglas.CORAZONES_MAX),
+		"balas": clampi(int(datos.get("balas", Reglas.BALAS_INICIALES)), 0, Reglas.BALAS_MAX),
+	}
+	ir_a(ESCENA_MONTANA)
+
+
+## Empezar la montaña otra vez (al morir o al reiniciar desde la pausa): con lo
+## guardado al llegar, no con lo que quedaba al morir.
+func reintentar_montana() -> void:
+	if hay_guardado():
+		continuar()
+	else:
+		ir_a(ESCENA_MONTANA)
+
+
+## Al terminar el juego ya no hay nada que continuar.
+func borrar_guardado() -> void:
+	equipaje = {}
+	if FileAccess.file_exists(ruta_guardado):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ruta_guardado))
+
+
+func _leer_guardado() -> Dictionary:
+	if not FileAccess.file_exists(ruta_guardado):
+		return {}
+	var datos = JSON.parse_string(FileAccess.get_file_as_string(ruta_guardado))
+	if datos is Dictionary and datos.get("nivel", "") == "montana":
+		return datos
+	return {}
+
+
+func _cartel_de_carga(texto: String) -> CanvasLayer:
 	var capa := CanvasLayer.new()
 	capa.layer = 90
 	var fondo := Pantallas.imagen_de_fondo(Pantallas.FONDO_MENU, 0.7)
@@ -46,6 +126,6 @@ func _cartel_de_carga() -> CanvasLayer:
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	capa.add_child(centro)
-	centro.add_child(Pantallas.titulo("Cruzando a la isla…", 48))
+	centro.add_child(Pantallas.titulo(texto, 48))
 	add_child(capa)
 	return capa
