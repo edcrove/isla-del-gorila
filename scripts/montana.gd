@@ -4,9 +4,9 @@ extends Node3D
 ## orilla, bosque, tres escalones de roca, cornisa sobre el barranco, pared,
 ## puente colgante sobre la quebrada y cima. Corre de sur a norte (hacia -Z) y
 ## después hacia el este.
-## Primera versión: todavía no hay animales, yeti ni escalada. Los escalones y
-## la pared son rampas de roca que se suben caminando, y llegar a la señal de
-## la cima termina la partida.
+## Los escalones y la pared son rocas que se pasan trepando (RocaTrepable).
+## Todavía no hay animales ni yeti: llegar a la señal de la cima termina la
+## partida.
 
 ## Qué hay en cada tramo del sendero (del punto i al i + 1).
 enum Zona { ORILLA, BOSQUE, ESCALON, TERRAZA, CORNISA, PARED, PUENTE }
@@ -64,6 +64,18 @@ const BARRANCO: Array[float] = [
 	0.2, 0.25, 0.3, 0.35, 0.4, 0.4, 0.45, 0.5, 0.6, 0.6, 0.7, 0.7, 0.9,
 	1.8, 3.0, 3.0, 3.0, 2.5, 2.0, 2.0, 2.0, 1.5, 1.2,
 ]
+## Los escalones y la pared: el sendero sube de golpe en el medio del tramo y
+## ahí va una roca trepable. La cara queda FRENTE_ROCA antes del salto y la
+## roca sigue FONDO_ROCA hacia adentro (tapa la rampa que deja la grilla del
+## terreno, que como mucho ocupa una celda a cada lado del salto).
+const FRENTE_ROCA := 2.5
+const FONDO_ROCA := 5.0
+## Cuánto más ancha que el paso es la roca (lo que sobra es adorno) y cuánto
+## menos que el paso mide la parte por donde se trepa.
+const SOBRA_ROCA := 10.0
+const MARGEN_ROCA := 1.0
+## La roca sobresale apenas del terreno de arriba, para que no titilen juntos.
+const REBORDE_ROCA := 0.04
 ## La huella pisada en la nieve, en el medio del paso.
 const ANCHO_SENDERO := 6.0
 const INICIO := Vector3(0.0, 0.0, 184.0)
@@ -127,6 +139,7 @@ func _ready() -> void:
 	_crear_limites()
 	_crear_orilla()
 	_crear_puente()
+	_crear_rocas_trepables()
 	_crear_rocas()
 	_crear_pinos()
 	_crear_antorchas()
@@ -247,8 +260,21 @@ func _sobre_el_sendero(x: float, z: float) -> Dictionary:
 		"distancia": sqrt(distancia),
 		"lado": signf((punto - cerca).dot(derecha)),
 		"atras": atras,
-		"punto": Vector3(cerca.x, lerpf(SENDERO[tramo].y, SENDERO[tramo + 1].y, parte), cerca.y),
+		"punto": Vector3(cerca.x, _altura_del_sendero(tramo, parte), cerca.y),
 	}
+
+
+## Si en ese tramo el sendero sube de golpe (se pasa trepando una roca).
+func _es_salto(tramo: int) -> bool:
+	return ZONAS[tramo] == Zona.ESCALON or ZONAS[tramo] == Zona.PARED
+
+
+## A qué altura va el sendero en una parte (de 0 a 1) de un tramo: sube parejo,
+## salvo en los escalones y la pared, donde salta en el medio.
+func _altura_del_sendero(tramo: int, parte: float) -> float:
+	if _es_salto(tramo):
+		return SENDERO[tramo].y if parte < 0.5 else SENDERO[tramo + 1].y
+	return lerpf(SENDERO[tramo].y, SENDERO[tramo + 1].y, parte)
 
 
 ## A cuántos metros queda un punto del paso o de la cima (negativo: adentro).
@@ -461,7 +487,9 @@ func _crear_limites() -> void:
 
 ## El borde izquierdo y el derecho del paso en cada punto (el corte queda a
 ## mitad de camino entre el tramo que llega y el que sale, para que no haya
-## huecos en las curvas).
+## huecos en las curvas). Donde el sendero salta (una roca trepable) hay dos
+## cortes más, uno abajo y otro arriba: si no, el límite quedaría en rampa,
+## con un hueco por debajo al pie de la roca.
 func _cortes() -> Array:
 	var cortes := []
 	for i in SENDERO.size():
@@ -471,6 +499,14 @@ func _cortes() -> Array:
 		# Yendo hacia -Z, esto apunta hacia +X: la derecha del que sube.
 		var costado := avance.cross(Vector3.UP) * (ANCHOS[i] * 0.5)
 		cortes.append([SENDERO[i] - costado, SENDERO[i] + costado])
+		if i < ZONAS.size() and _es_salto(i):
+			var tramo := (SENDERO[i + 1] - SENDERO[i]) * Vector3(1.0, 0.0, 1.0)
+			var hacia := tramo.normalized()
+			var al_lado := hacia.cross(Vector3.UP) * ((ANCHOS[i] + ANCHOS[i + 1]) * 0.25)
+			for paso: float in [-0.05, 0.05]:
+				var medio := SENDERO[i] + tramo * 0.5 + hacia * paso
+				medio.y = SENDERO[i].y if paso < 0.0 else SENDERO[i + 1].y
+				cortes.append([medio - al_lado, medio + al_lado])
 	return cortes
 
 
@@ -531,6 +567,26 @@ func _crear_puente() -> void:
 			var poste := Vector3(lado * (ANCHO_PUENTE * 0.5 + 0.5), 0.0, punta * (largo * 0.5 + 0.2))
 			puente.add_child(Fabrica.cilindro(0.16, 1.6, Color(0.22, 0.15, 0.09), poste + Vector3.UP * 0.8))
 			puente.add_child(Fabrica.antorcha(poste + Vector3(lado * 0.7, 0.0, 0.0)))
+
+
+## Las rocas que cortan el camino y se pasan trepando: una por escalón y la
+## pared. Ocupan todo el ancho del paso (y algo más, de adorno): no hay forma
+## de rodearlas.
+func _crear_rocas_trepables() -> void:
+	var material := Fabrica.material_textura("piedra", 0.2, Color(0.6, 0.66, 0.76))
+	for i in ZONAS.size():
+		if not _es_salto(i):
+			continue
+		var tramo := (SENDERO[i + 1] - SENDERO[i]) * Vector3(1.0, 0.0, 1.0)
+		var hacia := tramo.normalized()
+		var ancho := (ANCHOS[i] + ANCHOS[i + 1]) * 0.5
+		var pie := SENDERO[i] + tramo * 0.5 - hacia * FRENTE_ROCA
+		var roca := RocaTrepable.new()
+		roca.name = "Roca%d" % i
+		add_child(roca)
+		# La roca se extiende hacia su -Z: hacia donde sigue el sendero.
+		roca.look_at_from_position(pie, pie + hacia, Vector3.UP)
+		roca.armar(ancho + SOBRA_ROCA, ancho - MARGEN_ROCA, SENDERO[i + 1].y - SENDERO[i].y + REBORDE_ROCA, FONDO_ROCA, material)
 
 
 ## Rocas a los dos lados del paso y alrededor de la cima (del lado de afuera de
@@ -654,12 +710,17 @@ func _crear_antorchas() -> void:
 		var cuantas := maxi(roundi(_largo[i] / SEPARACION_ANTORCHAS), 1)
 		for n in cuantas:
 			var parte := (n + 0.5) / cuantas
+			# Donde está la roca trepable no va: se corre al pie de la cara.
+			if _es_salto(i) and absf(parte - 0.5) * _largo[i] < FONDO_ROCA:
+				parte = maxf(0.5 - (FRENTE_ROCA + 1.5) / _largo[i], 0.0)
 			var ancho := lerpf(ANCHOS[i], ANCHOS[i + 1], parte)
 			# Donde el paso se angosta no entra: quedaría en el medio del camino.
 			if ancho < ANCHO_MINIMO_CON_ANTORCHA:
 				continue
 			var al_costado := minf(ANCHO_SENDERO * 0.5 + 1.2, ancho * 0.5 - 0.8)
-			add_child(Fabrica.antorcha(SENDERO[i] + avance * parte + derecha * al_costado * lado))
+			var lugar := SENDERO[i] + avance * parte + derecha * al_costado * lado
+			lugar.y = _altura_del_sendero(i, parte)
+			add_child(Fabrica.antorcha(lugar))
 			lado = -lado
 	for i in ANTORCHAS_CIMA:
 		add_child(Fabrica.antorcha(_punto_de_la_cima(TAU * (i + 0.5) / ANTORCHAS_CIMA, RADIO_CIMA - 1.5)))

@@ -37,6 +37,29 @@ const ESPERA_MACHETE := 0.4
 const VELOCIDAD_ANIMACION_MACHETE := 3.0
 const TIEMPO_INVULNERABLE := 1.3
 const FUERZA_EMPUJE := 7.0
+## Trepar una roca: metros por segundo, cuánto queda despegado de la cara y
+## hasta dónde llega a los costados (del borde de la parte trepable).
+const VELOCIDAD_TREPAR := 2.2
+const SEPARACION_AL_TREPAR := 0.5
+const MARGEN_AL_TREPAR := 0.5
+## Desde qué distancia de la cara (al pie) o del borde (arriba) se agarra.
+const ALCANCE_AL_PIE := 1.0
+const ALCANCE_ARRIBA := 1.3
+## Al agarrarse desde arriba queda con los pies a esta distancia del borde.
+const BAJADA_INICIAL := 1.4
+## Colgado, con los pies a esta distancia del borde de arriba (la cabeza ya
+## asoma), se sube a la roca. Menor que BAJADA_INICIAL: si no, al agarrarse
+## desde arriba volvería a subirse.
+const ALTURA_PARA_SUBIRSE := 1.0
+## Cuánto tarda en pasar de colgado a parado arriba, o al revés.
+const TIEMPO_DE_PASO := 0.35
+## La animación de trepar es la de nadar, con el cuerpo levantado contra la
+## roca (hasta tener una de trepar): cuánto se lo levanta, en radianes, y
+## cuánto se lo sube. La de nadar tiene la cadera en el origen; medido con
+## .medir/trepar_medir.tscn, así quedan los pies a la altura de la cápsula, la
+## cabeza a 1,45 m y las manos tocando la roca.
+const INCLINACION_AL_TREPAR := 1.25
+const ALTURA_DEL_CUERPO_AL_TREPAR := 0.9
 
 @export var velocidad_caminar := 4.5
 @export var velocidad_correr := 8.0
@@ -63,6 +86,8 @@ var tiene_oro := false
 var puntos := 0
 var vivo := true
 var controlable := true
+## La roca que está trepando (nada si camina). Mientras trepa no dispara.
+var trepando: RocaTrepable
 ## Distancia máxima al centro de la isla (la pone la isla).
 var limite_radio := INF
 
@@ -73,6 +98,18 @@ var _invulnerable := 0.0
 var _empuje := Vector3.ZERO
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _modelo: ModeloHumano
+## Dónde está en la cara de la roca que trepa: al costado del medio y altura.
+var _costado_en_la_roca := 0.0
+var _altura_en_la_roca := 0.0
+var _aviso_de_trepar_dado := false
+## La pasada entre colgado y parado arriba: de dónde sale, cuánto falta y si
+## termina colgado (se agarró desde arriba) o parado (llegó arriba).
+var _paso_desde := Vector3.ZERO
+var _paso_falta := 0.0
+var _paso_a_colgado := false
+## Se agarró desde arriba caminando hacia el borde: mientras no suelte
+## "adelante", sigue bajando (si no, la misma tecla lo volvería a subir).
+var _sigue_bajando := false
 
 @onready var _colision: CollisionShape3D = $Colision
 @onready var _cuerpo: Node3D = $Cuerpo
@@ -99,6 +136,9 @@ func _physics_process(delta: float) -> void:
 	_tiempo_desde_mouse += delta
 	_espera_ataque = maxf(_espera_ataque - delta, 0.0)
 	_actualizar_invulnerable(delta)
+	if trepando != null:
+		_trepar(delta)
+		return
 
 	var direccion := Vector3.ZERO
 	var corriendo := false
@@ -131,6 +171,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_animar(direccion != Vector3.ZERO, corriendo)
 	_mantener_en_la_isla()
+	if controlable and direccion != Vector3.ZERO:
+		_agarrarse_a_una_roca(direccion.normalized())
 
 	if controlable:
 		_actualizar_mirada(direccion, delta)
@@ -202,6 +244,7 @@ func subir_al_barco(asiento: Node3D) -> void:
 
 
 func _morir() -> void:
+	_soltar_la_roca()
 	vivo = false
 	controlable = false
 	_cuerpo.visible = true
@@ -377,6 +420,124 @@ func _actualizar_agachado(quiere: bool) -> void:
 	var capsula := _colision.shape as CapsuleShape3D
 	capsula.height = altura
 	_colision.position.y = altura / 2.0
+
+
+# --- Trepar -----------------------------------------------------------------
+
+
+## Si camina contra la cara de una roca trepable (al pie), o hacia el borde
+## estando arriba, se agarra y empieza a trepar.
+func _agarrarse_a_una_roca(direccion: Vector3) -> void:
+	for nodo in get_tree().get_nodes_in_group("trepables"):
+		var roca := nodo as RocaTrepable
+		var lugar := roca.to_local(global_position)
+		var limite := roca.medio_ancho_trepable - MARGEN_AL_TREPAR
+		if absf(lugar.x) > roca.medio_ancho_trepable + 0.6:
+			continue
+		var hacia_la_cara := -direccion.dot(roca.frente())
+		var al_pie := lugar.z > 0.0 and lugar.z < ALCANCE_AL_PIE and lugar.y > -0.5 and lugar.y < roca.alto - 1.0
+		var arriba := lugar.y > roca.alto - 0.5 and lugar.z < 0.3 and lugar.z > -ALCANCE_ARRIBA
+		if al_pie and hacia_la_cara > 0.5:
+			_empezar_a_trepar(roca, clampf(lugar.x, -limite, limite), maxf(lugar.y, 0.0), false)
+			return
+		if arriba and hacia_la_cara < -0.2 and roca.alto > BAJADA_INICIAL:
+			_empezar_a_trepar(roca, clampf(lugar.x, -limite, limite), roca.alto - BAJADA_INICIAL, true)
+			return
+
+
+func _empezar_a_trepar(roca: RocaTrepable, costado: float, altura: float, desde_arriba: bool) -> void:
+	trepando = roca
+	_costado_en_la_roca = costado
+	_altura_en_la_roca = altura
+	_paso_desde = global_position
+	_paso_falta = TIEMPO_DE_PASO
+	_paso_a_colgado = true
+	_sigue_bajando = desde_arriba and Input.is_action_pressed("adelante")
+	velocity = Vector3.ZERO
+	_empuje = Vector3.ZERO
+	_actualizar_agachado(false)
+	_hacia_atras = false
+	_modelo.girar_torso(0.0)
+	_modelo.mostrar_arma("")
+	_modelo.mover("trepar")
+	if not _aviso_de_trepar_dado:
+		_aviso_de_trepar_dado = true
+		aviso.emit("Trepando: adelante sube y atrás baja. Colgado no podés disparar")
+
+
+## Colgado de la roca: se mueve libre por la cara, mirando hacia ella. Llegar
+## arriba lo deja parado en la roca; bajar hasta el pie y seguir, en el piso.
+func _trepar(delta: float) -> void:
+	_actualizar_aguante(false, delta)
+	var roca := trepando
+	velocity = Vector3.ZERO
+	direccion_mirada = -roca.frente()
+	rotation.y = Fabrica.angulo_hacia(direccion_mirada)
+	_acomodar_la_camara(roca, delta)
+	if _paso_falta > 0.0:
+		_pasar(roca, delta)
+		return
+	var entrada := Vector2.ZERO
+	if controlable:
+		entrada = Input.get_vector("izquierda", "derecha", "adelante", "atras")
+	if _sigue_bajando:
+		if Input.is_action_pressed("adelante"):
+			entrada.y = 1.0
+		else:
+			_sigue_bajando = false
+	var limite := roca.medio_ancho_trepable - MARGEN_AL_TREPAR
+	_costado_en_la_roca = clampf(_costado_en_la_roca + entrada.x * VELOCIDAD_TREPAR * delta, -limite, limite)
+	_altura_en_la_roca -= entrada.y * VELOCIDAD_TREPAR * delta
+	if _altura_en_la_roca >= roca.alto - ALTURA_PARA_SUBIRSE:
+		_paso_desde = global_position
+		_paso_falta = TIEMPO_DE_PASO
+		_paso_a_colgado = false
+		return
+	if _altura_en_la_roca <= 0.0:
+		_altura_en_la_roca = 0.0
+		# Llegó al pie: con "atrás" se suelta. Si venía bajando con "adelante"
+		# espera colgado a que la suelte (si no, volvería a subir).
+		if entrada.y > 0.0 and not _sigue_bajando:
+			_soltar_la_roca()
+			global_position = roca.punto_de_la_cara(_costado_en_la_roca, 0.05, SEPARACION_AL_TREPAR + 0.3)
+			return
+	global_position = roca.punto_de_la_cara(_costado_en_la_roca, _altura_en_la_roca, SEPARACION_AL_TREPAR)
+
+
+## La pasada entre colgado y parado arriba de la roca (o al revés): el cuerpo
+## va de un lugar al otro y se endereza o se inclina, sin saltos.
+func _pasar(roca: RocaTrepable, delta: float) -> void:
+	_paso_falta = maxf(_paso_falta - delta, 0.0)
+	var avance := smoothstep(0.0, 1.0, 1.0 - _paso_falta / TIEMPO_DE_PASO)
+	var colgado := avance if _paso_a_colgado else 1.0 - avance
+	var hasta := roca.punto_de_arriba(_costado_en_la_roca)
+	if _paso_a_colgado:
+		hasta = roca.punto_de_la_cara(_costado_en_la_roca, _altura_en_la_roca, SEPARACION_AL_TREPAR)
+	global_position = _paso_desde.lerp(hasta, avance)
+	_cuerpo.rotation.x = INCLINACION_AL_TREPAR * colgado
+	_cuerpo.position.y = ALTURA_DEL_CUERPO_AL_TREPAR * colgado
+	if _paso_falta == 0.0 and not _paso_a_colgado:
+		_soltar_la_roca()
+
+
+func _acomodar_la_camara(roca: RocaTrepable, delta: float) -> void:
+	# La cámara se acomoda detrás, mirando la roca.
+	var camara := get_viewport().get_camera_3d() as CamaraSeguimiento
+	if camara:
+		var detras := atan2(roca.frente().x, roca.frente().z)
+		camara.giro = lerp_angle(camara.giro, detras, minf(4.0 * delta, 1.0))
+
+
+func _soltar_la_roca() -> void:
+	if trepando == null:
+		return
+	trepando = null
+	_paso_falta = 0.0
+	_sigue_bajando = false
+	velocity = Vector3.ZERO
+	_cuerpo.rotation.x = 0.0
+	_cuerpo.position.y = 0.0
+	_mostrar_arma()
 
 
 func _mantener_en_la_isla() -> void:

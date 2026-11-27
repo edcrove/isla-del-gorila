@@ -41,6 +41,9 @@ const MOVIMIENTOS := {
 	"agachado": "Crouch_Idle",
 	"agachado_mov": "Crouch_Fwd",
 	"muerto": "Death01",
+	# No hay animación de trepar: se usa la de nadar, con el cuerpo levantado
+	# contra la roca (lo hace el jugador).
+	"trepar": "Swim_Fwd",
 }
 ## Movimientos en los que los hombros se bambolean de más (ver GiroTorso).
 const MOVIMIENTOS_CON_VAIVEN := ["trotar", "correr", "agachado_mov"]

@@ -17,6 +17,9 @@ func _ready() -> void:
 	Records.borrar()
 	Ajustes.ruta = "user://ajustes_prueba_%d.cfg" % corrida
 	Ajustes.borrar()
+	# El sonido ya aplicó los ajustes del jugador al arrancar: si había dejado
+	# el juego en silencio, la prueba de la M empezaba al revés.
+	Sonido.aplicar_ajustes()
 	# Los niveles piden cambiar de escena (la isla, al zarpar hacia la montaña):
 	# acá queda anotado en Partida.destino, sin reemplazar a la prueba.
 	Partida.cambia_escenas = false
@@ -27,6 +30,7 @@ func _ready() -> void:
 	await _probar_silencio()
 	await _probar_partida_ganada()
 	await _probar_montana()
+	await _probar_escalada()
 	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
@@ -372,6 +376,132 @@ func _probar_montana() -> void:
 
 
 ## El guardado y el botón Continuar del menú.
+## Los tres escalones y la pared de la montaña se pasan trepando: escalada
+## libre por la cara de la roca, sin disparar, y se sube y se baja.
+func _probar_escalada() -> void:
+	print("\n-- Escalada")
+	var montana := await _nueva_montana()
+	var jugador: Jugador = montana.get_node("Jugador")
+	var camara: CamaraSeguimiento = montana.get_node("Camara")
+	var rocas := get_tree().get_nodes_in_group("trepables")
+	_revisar(rocas.size() == 4, "hay cuatro rocas trepables: tres escalones y la pared (%d)" % rocas.size())
+	var roca: RocaTrepable = montana.get_node("Roca7")
+	var base: float = montana.SENDERO[7].y
+	var arriba: float = montana.SENDERO[8].y
+	var hacia_la_roca := atan2(roca.frente().x, roca.frente().z)
+
+	# Caminando contra la cara se agarra solo.
+	_poner_en_la_montana(jugador, roca.punto_de_la_cara(0.0, 0.0, 2.0))
+	camara.giro = hacia_la_roca
+	await _segundos(0.3)
+	await _caminar("adelante", 1.2)
+	_revisar(jugador.trepando == roca, "caminando contra la roca se agarra y empieza a trepar")
+	var en_la_roca := roca.to_local(jugador.global_position)
+	_revisar(
+		en_la_roca.y > 0.5 and absf(en_la_roca.z - Jugador.SEPARACION_AL_TREPAR) < 0.05,
+		"con adelante sube pegado a la cara (a %.1f m del pie)" % en_la_roca.y
+	)
+	# La animación de nadar, levantada: la cabeza arriba y las manos en la roca.
+	var esqueleto := jugador._modelo.esqueleto
+	var cabeza := roca.to_local(esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("Head")).origin)
+	var cadera := roca.to_local(esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("Hips")).origin)
+	_revisar(
+		cabeza.y > cadera.y + 0.5 and cadera.y > en_la_roca.y + 0.5 and cabeza.z > 0.0 and cabeza.z < 0.6,
+		"colgado queda derecho contra la roca (cadera a %.1f m de los pies, cabeza %.1f m más arriba)"
+		% [cadera.y - en_la_roca.y, cabeza.y - cadera.y]
+	)
+	var balas := jugador.balas
+	await _apretar("disparar")
+	_revisar(jugador.balas == balas, "colgado no dispara")
+	await _caminar("derecha", 6.0)
+	en_la_roca = roca.to_local(jugador.global_position)
+	_revisar(
+		jugador.trepando == roca and en_la_roca.x > 3.0 and en_la_roca.x <= roca.medio_ancho_trepable,
+		"se mueve de costado por la cara y no se sale de la roca (%.1f m del medio)" % en_la_roca.x
+	)
+
+	# Llega arriba y sigue caminando.
+	await _caminar("adelante", 3.5)
+	_revisar(
+		jugador.trepando == null and jugador.is_on_floor() and absf(jugador.global_position.y - arriba) < 0.3
+		and roca.to_local(jugador.global_position).z < 0.0,
+		"con adelante llega arriba y queda parado (altura %.1f m, el escalón termina en %.0f)"
+		% [jugador.global_position.y, arriba]
+	)
+	var cuerpo: Node3D = jugador.get_node("Cuerpo")
+	_revisar(
+		cuerpo.rotation.x == 0.0 and cuerpo.position.y == 0.0 and jugador._modelo.armas["escopeta"].visible,
+		"arriba vuelve a estar derecho y con el arma en la mano"
+	)
+
+	# Baja caminando hacia atrás: se agarra del borde, baja y se suelta al pie.
+	await _caminar("atras", 5.0)
+	await _cuadros(5)
+	_revisar(
+		jugador.trepando == null and jugador.is_on_floor() and jugador.global_position.y < base + 0.3
+		and roca.to_local(jugador.global_position).z > 0.0,
+		"con atrás se agarra del borde, baja y se suelta al pie (altura %.1f m)" % jugador.global_position.y
+	)
+
+	# Baja caminando de frente hacia el borde: mientras no suelte adelante, sigue
+	# bajando y espera colgado al pie (no vuelve a subir).
+	_poner_en_la_montana(jugador, roca.punto_de_arriba(0.0) - roca.frente() * 1.5)
+	camara.giro = hacia_la_roca + PI
+	await _segundos(0.3)
+	Input.action_press("adelante")
+	await _segundos(1.0)
+	_revisar(jugador.trepando == roca, "caminando de frente hacia el borde se agarra para bajar")
+	await _segundos(3.5)
+	_revisar(
+		jugador.trepando == roca and roca.to_local(jugador.global_position).y < 0.1,
+		"sin soltar adelante baja hasta el pie y espera colgado (a %.1f m del pie)" % roca.to_local(jugador.global_position).y
+	)
+	Input.action_release("adelante")
+	await _cuadros(3)
+	await _caminar("atras", 0.5)
+	_revisar(jugador.trepando == null and jugador.is_on_floor(), "y con atrás se suelta")
+
+	# La pared: 18 m. Al pie, de costado, el límite del paso sigue estando.
+	var pared: RocaTrepable = montana.get_node("Roca18")
+	_poner_en_la_montana(jugador, pared.punto_de_la_cara(0.0, 0.0, 1.5))
+	camara.giro = atan2(pared.frente().x, pared.frente().z)
+	await _segundos(0.3)
+	await _caminar("derecha", 4.0)
+	var lugar := jugador.global_position
+	_revisar(
+		jugador.trepando == null and montana._fuera_del_recorrido(lugar.x, lugar.z) < 0.6
+		and absf(lugar.y - montana.SENDERO[18].y) < 0.3,
+		"al pie de la pared no se puede salir por el costado (a %.1f m del borde del paso)"
+		% montana._fuera_del_recorrido(lugar.x, lugar.z)
+	)
+	_poner_en_la_montana(jugador, pared.punto_de_la_cara(0.0, 0.0, 1.5))
+	camara.giro = atan2(pared.frente().x, pared.frente().z)
+	await _segundos(0.3)
+	await _caminar("adelante", 10.5)
+	_revisar(
+		jugador.trepando == null and jugador.is_on_floor()
+		and absf(jugador.global_position.y - montana.SENDERO[19].y) < 0.3,
+		"trepando la pared se llega arriba (altura %.1f m)" % jugador.global_position.y
+	)
+
+	# Morir colgado: se suelta y cae.
+	_poner_en_la_montana(jugador, roca.punto_de_la_cara(0.0, 0.0, 1.0))
+	camara.giro = hacia_la_roca
+	await _segundos(0.3)
+	await _caminar("adelante", 1.5)
+	var colgado := jugador.trepando == roca
+	jugador.corazones = 1
+	jugador.recibir_danio(1, jugador.global_position + roca.frente())
+	await _segundos(2.0)
+	_revisar(
+		colgado and jugador.trepando == null and not jugador.vivo and jugador.global_position.y < base + 0.3,
+		"si muere colgado, se suelta y cae al pie"
+	)
+	Records.borrar()
+	montana.queue_free()
+	await _cuadros(2)
+
+
 func _probar_continuar() -> void:
 	print("\n-- Continuar")
 	Partida.borrar_guardado()
