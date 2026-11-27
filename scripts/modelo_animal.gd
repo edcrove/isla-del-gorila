@@ -11,8 +11,13 @@ extends Node3D
 ##              se le veían las rayas y tenía las patas como bloques.)
 ##   serpiente: repta por código: su cadena de 98 huesos sigue el camino por
 ##              donde pasó la cabeza, que va zigzagueando.
+##   lobo:      animaciones propias (quieto, caminar, correr, acechar; Godot
+##              les saca el "cycle" del nombre al importar). No trae mordida:
+##              ataca con un salto hecho por código.
 
 const CARPETA := "res://assets/modelos/animales/%s/scene.gltf"
+## Los que no vienen como scene.gltf.
+const ARCHIVOS := {"lobo": "res://assets/modelos/animales/lobo/lobo.glb"}
 ## Huesos para saber hacia dónde mira cada archivo: de la pelvis (o la mitad
 ## del cuerpo) a la cabeza.
 const HUESOS_FRENTE := {
@@ -20,6 +25,17 @@ const HUESOS_FRENTE := {
 	"pantera": ["Bip01_Head", "Bip01_Pelvis"],
 	"cocodrilo": ["Bip01 Head", "Bip01 Pelvis"],
 	"serpiente": ["head_1", "head.050"],
+	"lobo": ["Kopf_Wolf", "Becken_Wolf"],
+}
+## Pantera y lobo: sus animaciones de quieto, caminar, correr y atacar ("" si
+## no trae), y la de acechar.
+const ANDAR := {
+	"pantera": {"quieto": "Idle", "caminar": "Walk", "correr": "Run", "atacar": "Attack"},
+	"lobo":
+	{
+		"quieto": "Wolf_Idle_", "caminar": "Wolf_Walk_", "correr": "Wolf_Run_", "atacar": "",
+		"acechar": "Wolf_creep",
+	},
 }
 ## Pantera: color que tiñe el pelaje del leopardo y rapidez a la que sus
 ## animaciones de caminar y correr avanzan sin patinar, en unidades del
@@ -29,6 +45,11 @@ const COLOR_PANTERA := Color(0.11, 0.1, 0.1)
 const PANTERA_PASO_CAMINAR := 0.45
 const PANTERA_PASO_CORRER := 2.98
 const PANTERA_VELOCIDAD_ATAQUE := 3.3
+## Lobo: lo mismo, medido con .medir/lobo_medir.tscn.
+const LOBO_PASO_CAMINAR := 0.42
+const LOBO_PASO_CORRER := 2.6
+## El salto del ataque: cuánto avanza y cuánto se levanta (metros).
+const LOBO_SALTO := Vector2(1.0, 0.3)
 ## Gorila y cocodrilo: prefijo de sus animaciones ("gorillarun", "crocodileidle"...)
 ## y rapidez (m/s) a la que la de correr avanza sin patinar.
 const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
@@ -75,6 +96,9 @@ const OJOS := {
 	{"hueso": "Bip01 Head", "adelante": 0.12, "arriba": 0.165, "separacion": 0.095, "radio": 0.02},
 	"serpiente":
 	{"hueso": "head_1", "adelante": 0.035, "arriba": 0.0, "separacion": 0.016, "radio": 0.0055},
+	# Sobre los ojos del modelo (medidos con .medir/lobo_medir.tscn), que miden
+	# menos de 1 cm y de noche no se verían.
+	"lobo": {"hueso": "Kopf_Wolf", "adelante": 0.114, "arriba": 0.057, "separacion": 0.037, "radio": 0.016},
 }
 
 var especie := ""
@@ -104,13 +128,13 @@ func armar(nombre: String, largo: float) -> void:
 	especie = nombre
 	_pivote = Node3D.new()
 	add_child(_pivote)
-	_modelo = load(CARPETA % nombre).instantiate()
+	_modelo = load(ARCHIVOS.get(nombre, CARPETA % nombre)).instantiate()
 	_pivote.add_child(_modelo)
 	var esqueletos := _modelo.find_children("*", "Skeleton3D", true, false)
 	_esqueleto = esqueletos[0] if not esqueletos.is_empty() else null
 	_animaciones = _modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _animaciones:
-		var quieto: String = "Idle" if nombre == "pantera" else PREFIJO.get(nombre, "") + "idle"
+		var quieto: String = ANDAR[nombre]["quieto"] if ANDAR.has(nombre) else PREFIJO.get(nombre, "") + "idle"
 		if not _animaciones.has_animation(quieto):
 			quieto = _animaciones.get_animation_list()[0]
 		_animaciones.play(quieto)
@@ -124,6 +148,8 @@ func armar(nombre: String, largo: float) -> void:
 			_repetir(["Idle", "Walk", "Run"])
 		"cocodrilo":
 			_repetir(["crocodileidle", "crocodilerun"])
+		"lobo":
+			_repetir(["Wolf_Idle_", "Wolf_Walk_", "Wolf_Run_", "Wolf_creep"])
 		"serpiente":
 			_animaciones.stop()
 			# Se apoya en el piso por un hueso raíz suelto: la columna quedaba
@@ -148,19 +174,27 @@ func mover(rapidez: float) -> void:
 			else:
 				_animaciones.play(prefijo + "idle", 0.3)
 		"pantera":
-			if _preparando or _animaciones.current_animation == "Attack":
-				return
-			# Camina o corre según la rapidez, y ajusta el paso para no patinar.
-			var caminar := PANTERA_PASO_CAMINAR * _escala
-			if rapidez > caminar * 2.0:
-				_animaciones.play("Run", 0.2, rapidez / (PANTERA_PASO_CORRER * _escala))
-			elif rapidez > 0.3:
-				_animaciones.play("Walk", 0.2, rapidez / caminar)
-			elif rapidez < -0.3:
-				# Retrocede caminando para atrás (sin pasarse de rápido).
-				_animaciones.play("Walk", 0.2, maxf(rapidez / caminar, -6.0))
-			else:
-				_animaciones.play("Idle", 0.3)
+			_andar(rapidez, PANTERA_PASO_CAMINAR * _escala, PANTERA_PASO_CORRER * _escala)
+		"lobo":
+			_andar(rapidez, LOBO_PASO_CAMINAR * _escala, LOBO_PASO_CORRER * _escala)
+
+
+## Pantera y lobo: camina o corre según la rapidez, y ajusta el paso para no
+## patinar. "caminar" y "correr" son los metros por segundo a los que avanza
+## cada animación.
+func _andar(rapidez: float, caminar: float, correr: float) -> void:
+	var nombres: Dictionary = ANDAR[especie]
+	if _preparando or (nombres["atacar"] != "" and _animaciones.current_animation == nombres["atacar"]):
+		return
+	if rapidez > caminar * 2.0:
+		_animaciones.play(nombres["correr"], 0.2, rapidez / correr)
+	elif rapidez > 0.3:
+		_animaciones.play(nombres["caminar"], 0.2, rapidez / caminar)
+	elif rapidez < -0.3:
+		# Retrocede caminando para atrás (sin pasarse de rápido).
+		_animaciones.play(nombres["caminar"], 0.2, maxf(rapidez / caminar, -6.0))
+	else:
+		_animaciones.play(nombres["quieto"], 0.3)
 
 
 ## Aviso antes de atacar: ojos rojos y una pose de "me preparo".
@@ -179,6 +213,9 @@ func preparar(si: bool) -> void:
 			var tween := create_tween()
 			tween.tween_property(_pivote, "position:y", -0.12, 0.2)
 			tween.parallel().tween_property(_pivote, "position:z", 0.2, 0.2)
+		"lobo":
+			# Se agazapa, como cuando acecha.
+			_animaciones.play(ANDAR["lobo"]["acechar"], 0.15, 0.6)
 		# La serpiente levanta la parte de adelante al reptar (inclinar todo el
 		# modelo le hundía la cola en la tierra).
 
@@ -200,8 +237,16 @@ func atacar() -> void:
 		_animaciones.queue("Idle")
 	var inclinacion := 0.0 if especie == "serpiente" else deg_to_rad(-4.0)
 	var tween := create_tween()
-	tween.tween_property(_pivote, "position:z", -0.7, 0.08)
-	tween.parallel().tween_property(_pivote, "rotation:x", inclinacion, 0.08)
+	if especie == "lobo":
+		# Sin animación de mordida: salta sobre el jugador con las patas estiradas.
+		_animaciones.play(ANDAR["lobo"]["correr"], 0.05, 1.5)
+		_animaciones.queue(ANDAR["lobo"]["quieto"])
+		tween.tween_property(_pivote, "position:z", -LOBO_SALTO.x, 0.12)
+		tween.parallel().tween_property(_pivote, "position:y", LOBO_SALTO.y, 0.12)
+		tween.parallel().tween_property(_pivote, "rotation:x", deg_to_rad(12.0), 0.12)
+	else:
+		tween.tween_property(_pivote, "position:z", -0.7, 0.08)
+		tween.parallel().tween_property(_pivote, "rotation:x", inclinacion, 0.08)
 	tween.tween_property(_pivote, "position:z", 0.0, 0.2)
 	tween.parallel().tween_property(_pivote, "rotation:x", 0.0, 0.2)
 	tween.parallel().tween_property(_pivote, "position:y", 0.0, 0.2)

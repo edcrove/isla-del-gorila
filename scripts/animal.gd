@@ -1,6 +1,6 @@
 class_name Animal
 extends Enemigo
-## Serpiente, pantera o cocodrilo. Ciclo de ataque:
+## Serpiente, pantera o cocodrilo (la isla) o lobo (la montaña). Ciclo de ataque:
 ## persigue -> se prepara (ojos rojos) -> ataca -> retrocede unos pasos -> espera -> vuelve.
 ## Atacan de a uno (o de a los que diga "a_la_vez"): mientras uno persigue al
 ## jugador, los demás esperan quietos aunque lo vean, hasta que ese muera o lo
@@ -44,6 +44,20 @@ const ESPECIES := {
 		"tamano": Vector3(0.9, 0.5, 2.4),
 		"largo_modelo": 3.2,
 		"giro": 4.0,
+	},
+	# Nivel 2. Más rápido que el jugador caminando (4,5 m/s) y más lento que
+	# corriendo (8). No trae animación de mordida: salta (ver ModeloAnimal).
+	"lobo":
+	{
+		"vida": Reglas.VIDA_LOBO,
+		"velocidad": 5.5,
+		"rango_ataque": 1.7,
+		"tiempo_preparacion": 0.5,
+		"tamano": Vector3(0.5, 0.8, 1.3),
+		# Del hocico al último hueso de la cola; con la punta de la cola mide
+		# 1,6 m, y 0,9 m de alto en la cabeza.
+		"largo_modelo": 1.22,
+		"giro": 7.0,
 	},
 }
 

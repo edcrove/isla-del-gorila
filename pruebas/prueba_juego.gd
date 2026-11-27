@@ -31,6 +31,7 @@ func _ready() -> void:
 	await _probar_partida_ganada()
 	await _probar_montana()
 	await _probar_escalada()
+	await _probar_lobos()
 	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
@@ -222,7 +223,7 @@ func _probar_montana() -> void:
 	print("\n-- Montaña")
 	# Llega con lo que traía de la isla (lo dejó la partida ganada de recién).
 	var traia: Dictionary = Partida.equipaje.duplicate()
-	var montana := await _nueva_montana()
+	var montana := await _nueva_montana(true)
 	var jugador: Jugador = montana.get_node("Jugador")
 	var hud: Hud = montana.get_node("Hud")
 	_revisar(
@@ -232,7 +233,14 @@ func _probar_montana() -> void:
 		% [jugador.puntos, jugador.corazones, jugador.balas]
 	)
 	_revisar(hud._radar.objetivo == montana.get_node("Meta"), "la brújula apunta a la señal de la cima")
-	_revisar(get_tree().get_nodes_in_group("enemigos").is_empty(), "todavía no hay animales")
+	var lobos := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "lobo")
+	_revisar(
+		lobos.size() == montana.MANADAS_DE_LOBOS.size() * montana.LOBOS_POR_MANADA
+		and lobos.size() == get_tree().get_nodes_in_group("enemigos").size(),
+		"en la montaña hay %d lobos y ningún otro animal" % lobos.size()
+	)
+	# Lo que sigue prueba el recorrido: sin lobos que se metan.
+	_sacar_animales()
 	await _segundos(0.5)
 	_revisar(
 		jugador.is_on_floor() and absf(jugador.global_position.y) < 0.1
@@ -498,6 +506,75 @@ func _probar_escalada() -> void:
 		"si muere colgado, se suelta y cae al pie"
 	)
 	Records.borrar()
+	montana.queue_free()
+	await _cuadros(2)
+
+
+## Los lobos del bosque de la montaña: persiguen de a uno, corriendo, muerden,
+## y dos tiros los vencen.
+func _probar_lobos() -> void:
+	print("\n-- Lobos")
+	var montana := await _nueva_montana(true)
+	var jugador: Jugador = montana.get_node("Jugador")
+	var lobos: Array = get_tree().get_nodes_in_group("enemigos")
+	var tramo: int = montana.MANADAS_DE_LOBOS[0][0]
+	var centro: Vector3 = montana.SENDERO[tramo].lerp(montana.SENDERO[tramo + 1], montana.MANADAS_DE_LOBOS[0][1])
+	var manada := lobos.filter(func(l): return l.global_position.distance_to(centro) < montana.RADIO_MANADA + 1.0)
+	_revisar(manada.size() == montana.LOBOS_POR_MANADA, "la primera manada tiene %d lobos juntos" % manada.size())
+	await _segundos(0.5)
+	var lobo: Animal = manada[0]
+	var modelo: ModeloAnimal = lobo._modelo
+	var caja: AABB = modelo._caja()
+	var cabeza := modelo._pivote.to_local(modelo._hueso("Kopf_Wolf"))
+	var cadera := modelo._pivote.to_local(modelo._hueso("Becken_Wolf"))
+	_revisar(
+		absf(caja.size.z - 1.22) < 0.15 and cabeza.z < cadera.z - 0.5 and cabeza.y > 0.6,
+		"el lobo mira hacia adelante y tiene su tamaño (%.2f m de hocico a cola, cabeza a %.2f m)" % [caja.size.z, cabeza.y]
+	)
+	_revisar(
+		manada.all(func(l): return l.is_on_floor() and l._estado == Animal.Estado.QUIETO),
+		"lejos del jugador esperan quietos, parados en la nieve"
+	)
+
+	# El jugador se acerca: lo persigue uno solo, corriendo.
+	var cuesta_abajo: Vector3 = (montana.SENDERO[tramo] - montana.SENDERO[tramo + 1]).normalized()
+	_poner_en_la_montana(jugador, centro + cuesta_abajo * 10.0)
+	await _segundos(0.6)
+	var cazando := lobos.filter(func(l): return l._estado != Animal.Estado.QUIETO)
+	_revisar(cazando.size() == 1 and cazando[0] in manada, "cuando el jugador se acerca lo persigue un solo lobo (%d)" % cazando.size())
+	var cazador: Animal = cazando[0] if not cazando.is_empty() else lobo
+	_revisar(
+		cazador._modelo._animaciones.current_animation == "Wolf_Run_",
+		"y va corriendo (animación %s)" % cazador._modelo._animaciones.current_animation
+	)
+	# Llega hasta el jugador, avisa (ojos rojos) y lo muerde.
+	var corazones := jugador.corazones
+	var espera := 0.0
+	var aviso := false
+	while jugador.corazones == corazones and espera < 6.0:
+		await _segundos(0.1)
+		espera += 0.1
+		aviso = aviso or cazador._estado == Animal.Estado.PREPARANDO
+	_revisar(
+		jugador.corazones == corazones - 1 and aviso,
+		"llega hasta el jugador, avisa y lo muerde (en %.1f s)" % espera
+	)
+	_revisar(
+		lobos.all(func(l): return montana._fuera_del_recorrido(l.global_position.x, l.global_position.z) < 0.5),
+		"ningún lobo sale del paso"
+	)
+
+	# Dos tiros lo vencen y dan sus puntos.
+	var puntos := jugador.puntos
+	cazador.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	var vivo_con_un_tiro := cazador.esta_vivo()
+	cazador.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	_revisar(vivo_con_un_tiro and not cazador.esta_vivo(), "dos tiros de escopeta vencen a un lobo")
+	_revisar(jugador.puntos == puntos + Reglas.PUNTOS["lobo"], "y da %d puntos" % Reglas.PUNTOS["lobo"])
+	await _segundos(1.0)
+	var siguiente := lobos.filter(func(l): return is_instance_valid(l) and l.esta_vivo() and l._estado != Animal.Estado.QUIETO)
+	_revisar(siguiente.size() == 1 and siguiente[0] != cazador, "muerto ese, toma el turno otro de la manada")
+	_sacar_animales()
 	montana.queue_free()
 	await _cuadros(2)
 
@@ -1204,11 +1281,21 @@ func _nueva_isla() -> Node3D:
 	return isla
 
 
-func _nueva_montana() -> Node3D:
+## Las pruebas del recorrido van sin animales (se meterían en el medio); las
+## que los prueban piden "con_animales".
+func _nueva_montana(con_animales := false) -> Node3D:
 	var montana: Node3D = ESCENA_MONTANA.instantiate()
 	add_child(montana)
 	await _cuadros(3)
+	if not con_animales:
+		_sacar_animales()
 	return montana
+
+
+func _sacar_animales() -> void:
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		enemigo.remove_from_group("enemigos")
+		enemigo.queue_free()
 
 
 ## En la montaña el piso no está a una sola altura: se lo deja apenas arriba

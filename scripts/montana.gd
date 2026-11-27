@@ -5,8 +5,8 @@ extends Node3D
 ## puente colgante sobre la quebrada y cima. Corre de sur a norte (hacia -Z) y
 ## después hacia el este.
 ## Los escalones y la pared son rocas que se pasan trepando (RocaTrepable).
-## Todavía no hay animales ni yeti: llegar a la señal de la cima termina la
-## partida.
+## En el bosque hay manadas de lobos. Todavía no hay cabras, águilas ni yeti:
+## llegar a la señal de la cima termina la partida.
 
 ## Qué hay en cada tramo del sendero (del punto i al i + 1).
 enum Zona { ORILLA, BOSQUE, ESCALON, TERRAZA, CORNISA, PARED, PUENTE }
@@ -110,6 +110,12 @@ const PINOS := 650
 const ULTIMO_TRAMO_CON_PINOS := 12
 const ROCAS := 280
 const SEMILLA := 7
+## Las manadas de lobos del bosque: en qué tramo del sendero está cada una y
+## en qué parte de él (de 0 a 1). La primera queda a unos 45 m del inicio.
+const MANADAS_DE_LOBOS := [[2, 0.6], [4, 0.5]]
+const LOBOS_POR_MANADA := 3
+## A cuántos metros del centro de la manada se para cada lobo.
+const RADIO_MANADA := 2.5
 
 var _ruido := FastNoiseLite.new()
 var _azar := RandomNumberGenerator.new()
@@ -144,6 +150,8 @@ func _ready() -> void:
 	_crear_pinos()
 	_crear_antorchas()
 	_crear_meta()
+	# Al final: usan el azar del nivel y, antes, cambiarían de lugar rocas y pinos.
+	_crear_animales()
 
 	_jugador.get_node("Linterna").add_to_group("linterna")
 	Calidad.aplicar(get_tree())
@@ -183,6 +191,12 @@ func _traer_equipaje() -> void:
 	_jugador.corazones = Partida.equipaje["corazones"]
 	_jugador.balas = Partida.equipaje["balas"]
 	_jugador.estado_cambiado.emit()
+
+
+func _al_vencer_animal(enemigo: Enemigo) -> void:
+	var puntos: int = Reglas.PUNTOS[(enemigo as Animal).especie]
+	_jugador.sumar_puntos(puntos)
+	_hud.mostrar_puntos_ganados(puntos)
 
 
 ## Final provisorio: llegar a la señal de la cima gana la partida.
@@ -587,6 +601,28 @@ func _crear_rocas_trepables() -> void:
 		# La roca se extiende hacia su -Z: hacia donde sigue el sendero.
 		roca.look_at_from_position(pie, pie + hacia, Vector3.UP)
 		roca.armar(ancho + SOBRA_ROCA, ancho - MARGEN_ROCA, SENDERO[i + 1].y - SENDERO[i].y + REBORDE_ROCA, FONDO_ROCA, material)
+
+
+## Los lobos del bosque, de a manadas: cada uno parado alrededor del centro de
+## la suya. No trepan ni cruzan los límites del paso, así que cada manada
+## queda en su tramo.
+func _crear_animales() -> void:
+	Animal.a_la_vez = Ajustes.numero("atacan_a_la_vez")
+	for manada: Array in MANADAS_DE_LOBOS:
+		var tramo: int = manada[0]
+		var centro := SENDERO[tramo].lerp(SENDERO[tramo + 1], manada[1])
+		var giro := _azar.randf() * TAU
+		for i in LOBOS_POR_MANADA:
+			var angulo := giro + TAU * i / LOBOS_POR_MANADA
+			var lugar := centro + Vector3(sin(angulo), 0.0, cos(angulo)) * RADIO_MANADA
+			lugar.y = altura(lugar.x, lugar.z) + 0.1
+			var lobo := Animal.new()
+			lobo.especie = "lobo"
+			lobo.objetivo = _jugador
+			lobo.murio.connect(_al_vencer_animal)
+			add_child(lobo)
+			lobo.global_position = lugar
+			lobo.rotation.y = _azar.randf() * TAU
 
 
 ## Rocas a los dos lados del paso y alrededor de la cima (del lado de afuera de
