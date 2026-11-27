@@ -116,6 +116,9 @@ const MANADAS_DE_LOBOS := [[2, 0.6], [4, 0.5]]
 const LOBOS_POR_MANADA := 3
 ## A cuántos metros del centro de la manada se para cada lobo.
 const RADIO_MANADA := 2.5
+## Las cabras monteses, de a una: en la segunda terraza, en la tercera y en la
+## parte ancha del medio de la cornisa (tramo y parte, como los lobos).
+const CABRAS := [[10, 0.7], [12, 0.75], [14, 0.9]]
 
 var _ruido := FastNoiseLite.new()
 var _azar := RandomNumberGenerator.new()
@@ -605,9 +608,22 @@ func _crear_rocas_trepables() -> void:
 
 ## Los lobos del bosque, de a manadas: cada uno parado alrededor del centro de
 ## la suya. No trepan ni cruzan los límites del paso, así que cada manada
-## queda en su tramo.
+## queda en su tramo. Más arriba, las cabras: cada una en su terraza, mirando
+## hacia abajo, por donde llega el jugador.
 func _crear_animales() -> void:
 	Animal.a_la_vez = Ajustes.numero("atacan_a_la_vez")
+	for cabra_en: Array in CABRAS:
+		var tramo: int = cabra_en[0]
+		var lugar := SENDERO[tramo].lerp(SENDERO[tramo + 1], cabra_en[1])
+		lugar.y = altura(lugar.x, lugar.z) + 0.1
+		var cabra := Animal.new()
+		cabra.especie = "cabra"
+		cabra.en_terrazas = true
+		cabra.objetivo = _jugador
+		cabra.murio.connect(_al_vencer_animal)
+		add_child(cabra)
+		cabra.global_position = lugar
+		cabra.rotation.y = Fabrica.angulo_hacia(SENDERO[tramo] - SENDERO[tramo + 1])
 	for manada: Array in MANADAS_DE_LOBOS:
 		var tramo: int = manada[0]
 		var centro := SENDERO[tramo].lerp(SENDERO[tramo + 1], manada[1])

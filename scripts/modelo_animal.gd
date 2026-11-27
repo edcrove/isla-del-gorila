@@ -14,10 +14,16 @@ extends Node3D
 ##   lobo:      animaciones propias (quieto, caminar, correr, acechar; Godot
 ##              les saca el "cycle" del nombre al importar). No trae mordida:
 ##              ataca con un salto hecho por código.
+##   cabra:     animaciones propias (quieta, pastar, caminar, correr, topetazo,
+##              golpe y muerte). Embiste corriendo (ver Animal) y al llegar
+##              da el topetazo.
 
 const CARPETA := "res://assets/modelos/animales/%s/scene.gltf"
 ## Los que no vienen como scene.gltf.
-const ARCHIVOS := {"lobo": "res://assets/modelos/animales/lobo/lobo.glb"}
+const ARCHIVOS := {
+	"lobo": "res://assets/modelos/animales/lobo/lobo.glb",
+	"cabra": "res://assets/modelos/animales/cabra/cabra.glb",
+}
 ## Huesos para saber hacia dónde mira cada archivo: de la pelvis (o la mitad
 ## del cuerpo) a la cabeza.
 const HUESOS_FRENTE := {
@@ -26,15 +32,22 @@ const HUESOS_FRENTE := {
 	"cocodrilo": ["Bip01 Head", "Bip01 Pelvis"],
 	"serpiente": ["head_1", "head.050"],
 	"lobo": ["Kopf_Wolf", "Becken_Wolf"],
+	"cabra": ["Head_020", "Pelvis_01"],
 }
-## Pantera y lobo: sus animaciones de quieto, caminar, correr y atacar ("" si
-## no trae), y la de acechar.
+## Pantera, lobo y cabra: sus animaciones de quieto, caminar, correr y atacar
+## ("" si no trae), y las que solo tienen algunos: acechar, pastar (quieto
+## cuando nadie lo molesta), avisar (antes de atacar), golpe y morir.
 const ANDAR := {
 	"pantera": {"quieto": "Idle", "caminar": "Walk", "correr": "Run", "atacar": "Attack"},
 	"lobo":
 	{
 		"quieto": "Wolf_Idle_", "caminar": "Wolf_Walk_", "correr": "Wolf_Run_", "atacar": "",
 		"acechar": "Wolf_creep",
+	},
+	"cabra":
+	{
+		"quieto": "idle", "caminar": "walk", "correr": "run", "atacar": "attack",
+		"pastar": "Idle02", "avisar": "Attack01", "golpe": "hit", "morir": "Death",
 	},
 }
 ## Pantera: color que tiñe el pelaje del leopardo y rapidez a la que sus
@@ -50,6 +63,16 @@ const LOBO_PASO_CAMINAR := 0.42
 const LOBO_PASO_CORRER := 2.6
 ## El salto del ataque: cuánto avanza y cuánto se levanta (metros).
 const LOBO_SALTO := Vector2(1.0, 0.3)
+## Cabra: lo mismo, medido con .medir/cabra_medir.tscn. El topetazo dura
+## 1,13 s y el golpe 0,83: se aceleran. El aviso (sacude la cabeza) se ajusta a
+## lo que dure la preparación.
+const CABRA_PASO_CAMINAR := 0.0102
+const CABRA_PASO_CORRER := 0.051
+## Al embestir va tres veces más rápido que su galope: las patas no lo siguen
+## (se verían frenéticas), aceleran hasta acá y el resto lo patina.
+const CABRA_TOPE_AL_CORRER := 2.2
+const CABRA_VELOCIDAD_TOPETAZO := 2.5
+const CABRA_VELOCIDAD_GOLPE := 2.0
 ## Gorila y cocodrilo: prefijo de sus animaciones ("gorillarun", "crocodileidle"...)
 ## y rapidez (m/s) a la que la de correr avanza sin patinar.
 const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
@@ -99,9 +122,13 @@ const OJOS := {
 	# Sobre los ojos del modelo (medidos con .medir/lobo_medir.tscn), que miden
 	# menos de 1 cm y de noche no se verían.
 	"lobo": {"hueso": "Kopf_Wolf", "adelante": 0.114, "arriba": 0.057, "separacion": 0.037, "radio": 0.016},
+	# Sobre los ojos pintados del modelo, a los costados de la cabeza.
+	"cabra": {"hueso": "Head_020", "adelante": 0.134, "arriba": 0.013, "separacion": 0.1, "radio": 0.022},
 }
 
 var especie := ""
+## Nadie lo molesta: la cabra pasta en vez de quedarse parada (lo dice Animal).
+var tranquilo := false
 ## Escala que se le aplicó al archivo original.
 var _escala := 1.0
 var _pivote: Node3D
@@ -150,6 +177,8 @@ func armar(nombre: String, largo: float) -> void:
 			_repetir(["crocodileidle", "crocodilerun"])
 		"lobo":
 			_repetir(["Wolf_Idle_", "Wolf_Walk_", "Wolf_Run_", "Wolf_creep"])
+		"cabra":
+			_repetir(["idle", "walk", "run", "Idle02"])
 		"serpiente":
 			_animaciones.stop()
 			# Se apoya en el piso por un hueso raíz suelto: la columna quedaba
@@ -177,31 +206,34 @@ func mover(rapidez: float) -> void:
 			_andar(rapidez, PANTERA_PASO_CAMINAR * _escala, PANTERA_PASO_CORRER * _escala)
 		"lobo":
 			_andar(rapidez, LOBO_PASO_CAMINAR * _escala, LOBO_PASO_CORRER * _escala)
+		"cabra":
+			_andar(rapidez, CABRA_PASO_CAMINAR * _escala, CABRA_PASO_CORRER * _escala, CABRA_TOPE_AL_CORRER)
 
 
-## Pantera y lobo: camina o corre según la rapidez, y ajusta el paso para no
+## Pantera, lobo y cabra: camina o corre según la rapidez, y ajusta el paso para no
 ## patinar. "caminar" y "correr" son los metros por segundo a los que avanza
-## cada animación.
-func _andar(rapidez: float, caminar: float, correr: float) -> void:
+## cada animación; "tope", cuánto se puede acelerar la de correr.
+func _andar(rapidez: float, caminar: float, correr: float, tope := INF) -> void:
 	var nombres: Dictionary = ANDAR[especie]
-	if _preparando or (nombres["atacar"] != "" and _animaciones.current_animation == nombres["atacar"]):
+	# No corta el aviso, ni el ataque o el golpe que se están viendo.
+	if _preparando or (_animaciones.current_animation != "" and _animaciones.current_animation in [nombres["atacar"], nombres.get("golpe", "")]):
 		return
 	if rapidez > caminar * 2.0:
-		_animaciones.play(nombres["correr"], 0.2, rapidez / correr)
+		_animaciones.play(nombres["correr"], 0.2, minf(rapidez / correr, tope))
 	elif rapidez > 0.3:
 		_animaciones.play(nombres["caminar"], 0.2, rapidez / caminar)
 	elif rapidez < -0.3:
 		# Retrocede caminando para atrás (sin pasarse de rápido).
 		_animaciones.play(nombres["caminar"], 0.2, maxf(rapidez / caminar, -6.0))
 	else:
-		_animaciones.play(nombres["quieto"], 0.3)
+		_animaciones.play(nombres["pastar"] if tranquilo and nombres.has("pastar") else nombres["quieto"], 0.3)
 
 
-## Aviso antes de atacar: ojos rojos y una pose de "me preparo".
-func preparar(si: bool) -> void:
+## Aviso antes de atacar: ojos rojos y una pose de "me preparo". "tiempo" es
+## lo que dura el aviso (segundos), para los que tienen una animación de aviso.
+func preparar(si: bool, tiempo := 0.5) -> void:
 	_preparando = si
-	_ojos.emission = COLOR_OJOS_ENOJADO if si else COLOR_OJOS
-	_ojos.albedo_color = _ojos.emission
+	ojos_rojos(si)
 	if not si or _muerto:
 		return
 	match especie:
@@ -216,11 +248,21 @@ func preparar(si: bool) -> void:
 		"lobo":
 			# Se agazapa, como cuando acecha.
 			_animaciones.play(ANDAR["lobo"]["acechar"], 0.15, 0.6)
+		"cabra":
+			# Sacude la cabeza, una vez, en lo que dura el aviso.
+			var aviso: String = ANDAR["cabra"]["avisar"]
+			_animaciones.play(aviso, 0.1, _animaciones.get_animation(aviso).length / maxf(tiempo, 0.1))
 		# La serpiente levanta la parte de adelante al reptar (inclinar todo el
 		# modelo le hundía la cola en la tierra).
 
 
-## Mordida, zarpazo o golpe: se lanza hacia adelante y vuelve.
+## Los ojos se quedan rojos mientras la cabra embiste, aunque ya no avise.
+func ojos_rojos(si: bool) -> void:
+	_ojos.emission = COLOR_OJOS_ENOJADO if si else COLOR_OJOS
+	_ojos.albedo_color = _ojos.emission
+
+
+## Mordida, zarpazo, topetazo o golpe: se lanza hacia adelante y vuelve.
 func atacar() -> void:
 	preparar(false)
 	if _muerto:
@@ -235,6 +277,9 @@ func atacar() -> void:
 	if especie == "pantera":
 		_animaciones.play("Attack", 0.05, PANTERA_VELOCIDAD_ATAQUE)
 		_animaciones.queue("Idle")
+	if especie == "cabra":
+		_animaciones.play(ANDAR["cabra"]["atacar"], 0.05, CABRA_VELOCIDAD_TOPETAZO)
+		_animaciones.queue(ANDAR["cabra"]["quieto"])
 	var inclinacion := 0.0 if especie == "serpiente" else deg_to_rad(-4.0)
 	var tween := create_tween()
 	if especie == "lobo":
@@ -263,12 +308,21 @@ func pisoton() -> void:
 func destello() -> void:
 	_destello.albedo_color.a = 0.6
 	create_tween().tween_property(_destello, "albedo_color:a", 0.0, 0.25)
+	# La cabra acusa el golpe (si no está avisando: no se le corta el aviso).
+	if especie == "cabra" and not _muerto and not _preparando:
+		_animaciones.play(ANDAR["cabra"]["golpe"], 0.05, CABRA_VELOCIDAD_GOLPE)
+		_animaciones.queue(ANDAR["cabra"]["quieto"])
 
 
-## Cae de costado (el cocodrilo y la serpiente quedan panza arriba).
+## Cae de costado (el cocodrilo y la serpiente quedan panza arriba). La cabra
+## trae su propia caída.
 func morir() -> void:
 	_muerto = true
 	_ojos.emission_enabled = false
+	if ANDAR.get(especie, {}).has("morir"):
+		_animaciones.clear_queue()
+		_animaciones.play(ANDAR[especie]["morir"], 0.1)
+		return
 	if _animaciones and especie != "serpiente":
 		_animaciones.pause()
 	var giro := PI if especie in ["cocodrilo", "serpiente"] else PI / 2.0

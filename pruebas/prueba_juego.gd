@@ -32,6 +32,7 @@ func _ready() -> void:
 	await _probar_montana()
 	await _probar_escalada()
 	await _probar_lobos()
+	await _probar_cabras()
 	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
@@ -234,12 +235,14 @@ func _probar_montana() -> void:
 	)
 	_revisar(hud._radar.objetivo == montana.get_node("Meta"), "la brújula apunta a la señal de la cima")
 	var lobos := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "lobo")
+	var cabras := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "cabra")
 	_revisar(
 		lobos.size() == montana.MANADAS_DE_LOBOS.size() * montana.LOBOS_POR_MANADA
-		and lobos.size() == get_tree().get_nodes_in_group("enemigos").size(),
-		"en la montaña hay %d lobos y ningún otro animal" % lobos.size()
+		and cabras.size() == montana.CABRAS.size()
+		and lobos.size() + cabras.size() == get_tree().get_nodes_in_group("enemigos").size(),
+		"en la montaña hay %d lobos, %d cabras y ningún otro animal" % [lobos.size(), cabras.size()]
 	)
-	# Lo que sigue prueba el recorrido: sin lobos que se metan.
+	# Lo que sigue prueba el recorrido: sin animales que se metan.
 	_sacar_animales()
 	await _segundos(0.5)
 	_revisar(
@@ -574,6 +577,139 @@ func _probar_lobos() -> void:
 	await _segundos(1.0)
 	var siguiente := lobos.filter(func(l): return is_instance_valid(l) and l.esta_vivo() and l._estado != Animal.Estado.QUIETO)
 	_revisar(siguiente.size() == 1 and siguiente[0] != cazador, "muerto ese, toma el turno otro de la manada")
+	_sacar_animales()
+	montana.queue_free()
+	await _cuadros(2)
+
+
+func _probar_cabras() -> void:
+	print("\n-- Cabras monteses")
+	var montana := await _nueva_montana(true)
+	var jugador: Jugador = montana.get_node("Jugador")
+	for lobo in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e.especie == "lobo"):
+		lobo.remove_from_group("enemigos")
+		lobo.queue_free()
+	var cabras: Array = get_tree().get_nodes_in_group("enemigos").filter(func(e): return e.especie == "cabra")
+	await _segundos(0.8)
+	var cabra: Animal = cabras[0]
+	var modelo: ModeloAnimal = cabra._modelo
+	var caja: AABB = modelo._caja()
+	var cabeza := modelo._pivote.to_local(modelo._hueso("Head_020"))
+	var cadera := modelo._pivote.to_local(modelo._hueso("Pelvis_01"))
+	_revisar(
+		# (Pastando, con la cabeza baja, los huesos ocupan menos que parada: 1,1 m.)
+		absf(caja.size.z - 1.0) < 0.15 and cabeza.z < cadera.z - 0.5 and cabeza.y > 0.25,
+		"la cabra mira hacia adelante y tiene su tamaño (%.2f m de hocico a cola)" % caja.size.z
+	)
+	_revisar(
+		cabras.all(func(c): return c.is_on_floor() and c._estado == Animal.Estado.QUIETO)
+		and cabras.all(func(c): return montana._fuera_del_recorrido(c.global_position.x, c.global_position.z) < 0.5),
+		"las %d esperan cada una en su lugar, dentro del paso" % cabras.size()
+	)
+	_revisar(
+		modelo._animaciones.current_animation == "Idle02" and cabeza.y < 0.9,
+		"mientras nadie la molesta, pasta (animación %s)" % modelo._animaciones.current_animation
+	)
+
+	# El jugador llega a su terraza: se acerca, avisa y embiste.
+	var tramo: int = montana.CABRAS[0][0]
+	var cuesta_abajo: Vector3 = (montana.SENDERO[tramo] - montana.SENDERO[tramo + 1]).normalized()
+	var terraza := cabra.global_position.y
+	_poner_en_la_montana(jugador, cabra.global_position + cuesta_abajo * 10.0)
+	await _cuadros(3)
+	var antes := jugador.global_position
+	var corazones := jugador.corazones
+	var espera := 0.0
+	var aviso := false
+	var corrio := false
+	var desde_lejos := 0.0
+	while jugador.corazones == corazones and espera < 8.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+		if cabra._estado == Animal.Estado.PREPARANDO and not aviso:
+			aviso = true
+			desde_lejos = cabra._distancia_al_objetivo()
+		corrio = corrio or (cabra._estado == Animal.Estado.EMBISTIENDO and modelo._animaciones.current_animation == "run")
+	_revisar(aviso and desde_lejos > 5.0, "se acerca y avisa desde lejos (a %.1f m)" % desde_lejos)
+	_revisar(
+		corrio and jugador.corazones == corazones - 1,
+		"embiste corriendo y al que se queda quieto le saca un corazón (en %.1f s)" % espera
+	)
+	await _segundos(0.9)
+	var corrido := (jugador.global_position - antes).dot(cuesta_abajo)
+	_revisar(corrido > 2.5, "el topetazo lo manda lejos (%.1f m)" % corrido)
+
+	# Segunda embestida: el jugador se corre al costado y pasa de largo.
+	corazones = jugador.corazones
+	espera = 0.0
+	while cabra._estado != Animal.Estado.EMBISTIENDO and espera < 8.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	var costado := cabra._rumbo_embestida.cross(Vector3.UP).normalized()
+	_poner_en_la_montana(jugador, jugador.global_position + costado * 3.0)
+	espera = 0.0
+	while cabra._estado == Animal.Estado.EMBISTIENDO and espera < 3.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	_revisar(
+		jugador.corazones == corazones and cabra._estado == Animal.Estado.ESPERANDO,
+		"si el jugador se corre de su camino, pasa de largo y no le pega"
+	)
+	_revisar(
+		absf(cabra.global_position.y - terraza) < 1.0
+		and montana._fuera_del_recorrido(cabra.global_position.x, cabra.global_position.z) < 0.5,
+		"y no se cae de la terraza ni sale del paso"
+	)
+
+	# Un tiro en plena carrera la frena; con el segundo cae.
+	espera = 0.0
+	while cabra._estado != Animal.Estado.EMBISTIENDO and espera < 8.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	var puntos := jugador.puntos
+	cabra.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	cabra.empujar(cabra.global_position - jugador.global_position, Reglas.EMPUJE_TIRO["cabra"])
+	_revisar(cabra.esta_vivo() and cabra._estado == Animal.Estado.ESPERANDO, "un tiro en plena carrera la frena")
+	cabra.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	_revisar(
+		not cabra.esta_vivo() and modelo._animaciones.current_animation == "Death",
+		"dos tiros de escopeta la vencen y cae (animación %s)" % modelo._animaciones.current_animation
+	)
+	_revisar(jugador.puntos == puntos + Reglas.PUNTOS["cabra"], "y da %d puntos" % Reglas.PUNTOS["cabra"])
+
+	# En el borde del escalón: el topetazo tira al jugador para abajo y ella se
+	# queda arriba, sin perseguirlo.
+	await _segundos(1.4)
+	var segunda: Animal = cabras[1]
+	var roca: RocaTrepable = montana.get_node("Roca11")
+	var borde := roca.punto_de_arriba(0.0)
+	_poner_en_la_montana(jugador, borde)
+	var hacia_adentro := -roca.frente()
+	segunda.global_position = borde + hacia_adentro * 9.5 + Vector3.UP * 0.2
+	corazones = jugador.corazones
+	espera = 0.0
+	while jugador.corazones == corazones and espera < 8.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	await _segundos(2.0)
+	_revisar(
+		jugador.corazones == corazones - 1 and jugador.global_position.y < borde.y - 3.0,
+		"en el borde del escalón, el topetazo tira al jugador para abajo (quedó %.1f m más abajo)" % (borde.y - jugador.global_position.y)
+	)
+	_revisar(
+		absf(segunda.global_position.y - borde.y) < 1.0 and segunda._estado == Animal.Estado.QUIETO,
+		"la cabra se queda arriba y deja de perseguirlo"
+	)
+	# Abajo, otra cabra a su altura lo ataca aunque la de arriba esté más cerca
+	# en el mapa: la que no puede bajar no le saca el turno.
+	var tercera: Animal = cabras[2]
+	var mas_cerca_arriba := segunda._distancia_al_objetivo()
+	tercera.global_position = jugador.global_position + roca.frente() * (mas_cerca_arriba + 3.0) + Vector3.UP * 0.2
+	await _segundos(0.5)
+	_revisar(
+		tercera._estado != Animal.Estado.QUIETO and segunda._estado == Animal.Estado.QUIETO,
+		"otra cabra que esté a su altura lo ataca, aunque la de arriba quede más cerca (%.1f m)" % mas_cerca_arriba
+	)
 	_sacar_animales()
 	montana.queue_free()
 	await _cuadros(2)

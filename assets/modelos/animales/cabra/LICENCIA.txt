@@ -1,0 +1,12 @@
+Model Information:
+* title:	fantasy ram animation
+* source:	https://sketchfab.com/3d-models/fantasy-ram-animation-4961d2ac3ad84420881e4aab5dee3940
+* author:	blam (https://sketchfab.com/Blam577895)
+* note:	the downloaded file names the author as "hino (https://sketchfab.com/Slava251114)"; downloaded 2026-11-27
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "fantasy ram animation" (https://sketchfab.com/3d-models/fantasy-ram-animation-4961d2ac3ad84420881e4aab5dee3940) by blam (https://sketchfab.com/Blam577895) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

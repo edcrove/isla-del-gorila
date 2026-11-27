@@ -1,14 +1,17 @@
 class_name Animal
 extends Enemigo
-## Serpiente, pantera o cocodrilo (la isla) o lobo (la montaña). Ciclo de ataque:
+## Serpiente, pantera o cocodrilo (la isla), lobo o cabra montés (la montaña).
+## Ciclo de ataque:
 ## persigue -> se prepara (ojos rojos) -> ataca -> retrocede unos pasos -> espera -> vuelve.
+## La cabra no muerde de cerca: se prepara desde lejos y embiste en línea recta
+## (se la esquiva saliendo de su camino, o se la frena con un tiro).
 ## Atacan de a uno (o de a los que diga "a_la_vez"): mientras uno persigue al
 ## jugador, los demás esperan quietos aunque lo vean, hasta que ese muera o lo
 ## pierda. Si el jugador se le escapa (le saca unos metros más allá de donde lo
 ## ve), deja de perseguirlo y toma el turno el que esté más cerca de los que
 ## lo ven. Uno que recibe un golpe toma el turno aunque no le tocara.
 
-enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO }
+enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO, EMBISTIENDO }
 
 ## Datos de cada especie. "tiempo_preparacion" es el aviso antes del mordiscón:
 ## si el jugador se aleja en ese tiempo, el ataque falla. "giro" es cuánto puede
@@ -59,6 +62,23 @@ const ESPECIES := {
 		"largo_modelo": 1.22,
 		"giro": 7.0,
 	},
+	# Nivel 2. Se acerca al trote y, desde "rango_ataque", avisa y embiste: más
+	# rápido que el jugador corriendo (8 m/s), pero derecho, sin doblar.
+	# "embestida": rapidez, metros que corre como mucho, con cuánto empuja al
+	# jugador si lo topa (un golpe común empuja con 7) y cuánto descansa después.
+	"cabra":
+	{
+		"vida": Reglas.VIDA_CABRA,
+		"velocidad": 4.5,
+		"rango_ataque": 8.0,
+		"tiempo_preparacion": 0.8,
+		"tamano": Vector3(0.6, 1.2, 1.4),
+		# Del hocico al último hueso de la cola; la malla mide 1,36 m de largo,
+		# 1,27 m de alto en la cabeza y 1,56 m con los cuernos.
+		"largo_modelo": 1.1,
+		"giro": 5.0,
+		"embestida": {"velocidad": 10.0, "metros": 13.0, "empuje": 13.0, "descanso": 1.3},
+	},
 }
 
 const RANGO_DETECCION := 13.0
@@ -71,6 +91,18 @@ const TIEMPO_RETROCESO := 0.6
 const TIEMPO_ENTRE_ATAQUES := 0.9
 ## Distancia a la que todavía sirve el ataque si el jugador se alejó un poco.
 const TOLERANCIA_ATAQUE := 0.5
+## Embestida: topa al jugador si lo tiene a esta distancia adelante (o menos),
+## a no más de esto del medio de su camino y a no más de esto de alto.
+const ALCANCE_TOPETAZO := 0.8
+const ANCHO_TOPETAZO := 0.9
+const ALTO_TOPETAZO := 1.5
+## Los de las terrazas: no ven al jugador si está en otro nivel (más de esto de
+## diferencia de altura) y no pisan donde el suelo baja más que CAIDA_MAXIMA.
+const ALTO_DE_VISTA := 2.5
+const CAIDA_MAXIMA := 1.5
+## Y suben solos un reborde de hasta esta altura (las rocas trepables
+## sobresalen 4 cm del suelo de la terraza: su cuerpo, una caja, se trababa).
+const ALTO_REBORDE := 0.3
 
 @export var especie := "serpiente"
 
@@ -86,6 +118,9 @@ var objetivo: Jugador
 var limite_radio := INF
 ## Para cruzar el río por el puente cuando el jugador está del otro lado.
 var rio: Rio
+## Vive en una terraza de la montaña: no baja los escalones de roca ni persigue
+## al que está en otro nivel.
+var en_terrazas := false
 
 var _estado := Estado.QUIETO
 var _temporizador := 0.0
@@ -103,6 +138,12 @@ var _empuje := Vector3.ZERO
 ## Si un empujón lo sacó mientras se preparaba para morder, lo que le faltaba
 ## de esa preparación: al volver a llegar muerde con ese resto, no de cero.
 var _preparacion_pendiente := -1.0
+## Datos de la embestida de su especie (vacío si no embiste) y hacia dónde va
+## la que está haciendo.
+var _embestida := {}
+var _rumbo_embestida := Vector3.FORWARD
+## Chocó contra algo que no pudo pasar (un árbol, un límite del paso).
+var _chocado := false
 
 
 func _ready() -> void:
@@ -115,6 +156,7 @@ func _ready() -> void:
 	_tiempo_preparacion = datos["tiempo_preparacion"]
 	_giro = datos["giro"]
 	_tamano = datos["tamano"]
+	_embestida = datos.get("embestida", {})
 	_armar_cuerpo(datos["largo_modelo"])
 
 
@@ -148,6 +190,9 @@ func empujar(direccion: Vector3, metros: float) -> void:
 	if not esta_vivo() or metros <= 0.0 or direccion.length() < 0.01:
 		return
 	_empuje = direccion.normalized() * metros
+	if _estado == Estado.EMBISTIENDO:
+		# Un golpe en plena carrera la frena.
+		_terminar_embestida()
 	if _estado == Estado.PREPARANDO:
 		_preparacion_pendiente = maxf(_temporizador, 0.0)
 		_estado = Estado.PERSIGUIENDO
@@ -198,6 +243,7 @@ func _distancia_al_objetivo() -> float:
 
 ## Cuando nadie persigue al jugador, el turno es del que está más cerca de los
 ## que lo ven (si no, lo agarraba cualquiera, según el orden en que se procesan).
+## Los de otra terraza no cuentan: en el mapa pueden estar más cerca, pero no bajan.
 func _soy_el_mas_cercano(distancia: float) -> bool:
 	for otro in get_tree().get_nodes_in_group("enemigos"):
 		if (
@@ -205,6 +251,7 @@ func _soy_el_mas_cercano(distancia: float) -> bool:
 			and otro is Animal
 			and otro._estado == Estado.QUIETO
 			and otro.objetivo == objetivo
+			and not otro._en_otro_nivel()
 			and otro._distancia_al_objetivo() < distancia
 		):
 			return false
@@ -235,12 +282,13 @@ func _physics_process(delta: float) -> void:
 			if (
 				objetivo.vivo
 				and distancia < RANGO_DETECCION
+				and not _en_otro_nivel()
 				and _es_mi_turno()
 				and _soy_el_mas_cercano(distancia)
 			):
 				alertar()
 		Estado.PERSIGUIENDO:
-			if not objetivo.vivo or distancia > RANGO_OLVIDO:
+			if not objetivo.vivo or distancia > RANGO_OLVIDO or _en_otro_nivel():
 				_estado = Estado.QUIETO
 				_preparacion_pendiente = -1.0
 				_soltar_turno()
@@ -250,7 +298,7 @@ func _physics_process(delta: float) -> void:
 				if _preparacion_pendiente >= 0.0:
 					_temporizador = _preparacion_pendiente
 				_preparacion_pendiente = -1.0
-				_modelo.preparar(true)
+				_modelo.preparar(true, _temporizador)
 			else:
 				var camino := _por_donde_ir() - global_position
 				camino.y = 0.0
@@ -258,7 +306,20 @@ func _physics_process(delta: float) -> void:
 				rapidez = _velocidad
 		Estado.PREPARANDO:
 			if _temporizador <= 0.0:
-				_morder(distancia)
+				if _embestida.is_empty():
+					_morder(distancia)
+				else:
+					_embestir()
+		Estado.EMBISTIENDO:
+			# Derecho hacia donde apuntó, sin corregir: quien se corre, la esquiva.
+			rumbo = _rumbo_embestida
+			rapidez = _embestida["velocidad"]
+			if _topa_al_jugador(al_jugador):
+				_topar()
+				rapidez = 0.0
+			elif _temporizador <= 0.0 or _chocado:
+				_terminar_embestida()
+				rapidez = 0.0
 		Estado.RETROCEDIENDO:
 			# Unos pasos para atrás, sin darse vuelta.
 			rumbo = -transform.basis.z
@@ -276,11 +337,19 @@ func _physics_process(delta: float) -> void:
 		var paso := minf(VELOCIDAD_EMPUJE * delta, _empuje.length())
 		mover = _empuje.normalized() * (paso / delta)
 		_empuje = _empuje.move_toward(Vector3.ZERO, paso)
+	# En el borde de su terraza se planta (y ahí termina la embestida).
+	if en_terrazas and mover.length() > 0.01 and not _hay_piso_hacia(mover):
+		mover = Vector3.ZERO
+		_empuje = Vector3.ZERO
+		if _estado == Estado.EMBISTIENDO:
+			_terminar_embestida()
 	velocity.x = mover.x
 	velocity.z = mover.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
 	move_and_slide()
+	_chocado = is_on_wall() and not (en_terrazas and _subir_el_reborde(mover))
 	var real := Vector2(velocity.x, velocity.z).length()
+	_modelo.tranquilo = _estado == Estado.QUIETO
 	_modelo.mover(-real if rapidez < 0.0 else real)
 	_mantener_en_la_isla()
 
@@ -301,6 +370,73 @@ func _morder(distancia: float) -> void:
 		objetivo.recibir_danio(1, global_position)
 	_estado = Estado.RETROCEDIENDO
 	_temporizador = TIEMPO_RETROCESO
+
+
+## Sale corriendo hacia donde está mirando (estuvo apuntando al jugador mientras
+## se preparaba).
+func _embestir() -> void:
+	_estado = Estado.EMBISTIENDO
+	_rumbo_embestida = -transform.basis.z
+	_temporizador = _embestida["metros"] / _embestida["velocidad"]
+	_modelo.preparar(false)
+	_modelo.ojos_rojos(true)
+
+
+## Lo tiene adelante, pegado, en su camino y más o menos a su altura.
+func _topa_al_jugador(al_jugador: Vector3) -> bool:
+	var adelante := al_jugador.dot(_rumbo_embestida)
+	var de_costado := (al_jugador - _rumbo_embestida * adelante).length()
+	return (
+		objetivo.vivo
+		and adelante > 0.0
+		and adelante <= radio() + ALCANCE_TOPETAZO
+		and de_costado <= ANCHO_TOPETAZO
+		and absf(objetivo.global_position.y - global_position.y) < ALTO_TOPETAZO
+	)
+
+
+## El topetazo: saca un corazón y manda al jugador lejos, hacia donde iba ella.
+func _topar() -> void:
+	_modelo.atacar()
+	objetivo.recibir_danio(1, objetivo.global_position - _rumbo_embestida, _embestida["empuje"])
+	_estado = Estado.RETROCEDIENDO
+	_temporizador = TIEMPO_RETROCESO
+
+
+## Erró, chocó o la frenaron: se queda un momento parada antes de volver.
+func _terminar_embestida() -> void:
+	_modelo.ojos_rojos(false)
+	_estado = Estado.ESPERANDO
+	_temporizador = _embestida["descanso"]
+
+
+## Si lo que lo frena es un reborde bajo, se sube a él.
+func _subir_el_reborde(mover: Vector3) -> bool:
+	mover.y = 0.0
+	if mover.length() < 0.01:
+		return false
+	var desde := global_position + mover.normalized() * (_tamano.z * 0.5 + 0.2) + Vector3.UP * ALTO_REBORDE
+	var hasta := desde + Vector3.DOWN * ALTO_REBORDE
+	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta, Reglas.CAPA_MUNDO, [get_rid()])
+	var piso := get_world_3d().direct_space_state.intersect_ray(consulta)
+	if piso.is_empty() or piso["position"].y <= global_position.y + 0.005:
+		return false
+	global_position.y = piso["position"].y + 0.02
+	return true
+
+
+func _en_otro_nivel() -> bool:
+	return en_terrazas and absf(objetivo.global_position.y - global_position.y) > ALTO_DE_VISTA
+
+
+## Si hay suelo donde va a pisar (un paso más allá de su cuerpo), sin un
+## escalón para abajo.
+func _hay_piso_hacia(direccion: Vector3) -> bool:
+	direccion.y = 0.0
+	var desde := global_position + direccion.normalized() * (radio() + 0.5) + Vector3.UP * 0.5
+	var hasta := desde + Vector3.DOWN * (0.5 + CAIDA_MAXIMA)
+	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta, Reglas.CAPA_MUNDO, [get_rid()])
+	return not get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
 
 
 ## Que no haya nada en el medio (una baranda, la pared del río): sin esto
@@ -337,7 +473,7 @@ func _por_donde_ir() -> Vector3:
 
 ## Si choca contra un árbol, rodea un rato hacia un costado.
 func _esquivar_obstaculos(direccion: Vector3, delta: float) -> Vector3:
-	if is_on_wall() and _desvio <= 0.0:
+	if _chocado and _desvio <= 0.0:
 		_desvio = 0.6
 		_lado_desvio = 1.0 if randf() < 0.5 else -1.0
 	if _desvio > 0.0:

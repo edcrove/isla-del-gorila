@@ -181,7 +181,8 @@ func _physics_process(delta: float) -> void:
 # --- Vida y objetos ---------------------------------------------------------
 
 
-func recibir_danio(cantidad: int, desde: Vector3) -> void:
+## "fuerza" es con cuánto lo corre el golpe (el topetazo de la cabra, más).
+func recibir_danio(cantidad: int, desde: Vector3, fuerza := FUERZA_EMPUJE) -> void:
 	if not vivo or _invulnerable > 0.0:
 		return
 	corazones = maxi(corazones - cantidad, 0)
@@ -189,7 +190,7 @@ func recibir_danio(cantidad: int, desde: Vector3) -> void:
 	var alejarse := global_position - desde
 	alejarse.y = 0.0
 	if alejarse.length() > 0.01:
-		_empuje = alejarse.normalized() * FUERZA_EMPUJE
+		_empuje = alejarse.normalized() * fuerza
 	Sonido.efecto("dano")
 	_modelo.golpeado()
 	Efectos.sacudir(self, 0.35, 0.3)

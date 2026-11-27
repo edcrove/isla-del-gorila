@@ -11,7 +11,7 @@ const DANIO_MACHETE := 1
 ## 0,44 s). El machete empuja la mitad.
 ## (Antes cada tiro sumaba medio segundo fijo a la mordida, le pegara o no al
 ## cuerpo en ese momento: con balas, ningún animal llegaba a morder.)
-const EMPUJE_TIRO := {"serpiente": 1.6, "pantera": 1.2, "cocodrilo": 0.8, "gorila": 0.4, "lobo": 1.0}
+const EMPUJE_TIRO := {"serpiente": 1.6, "pantera": 1.2, "cocodrilo": 0.8, "gorila": 0.4, "lobo": 1.0, "cabra": 1.2}
 const EMPUJE_MACHETE := 0.5
 
 const VIDA_SERPIENTE := 1
@@ -20,13 +20,15 @@ const VIDA_COCODRILO := 4
 const VIDA_GORILA := 40
 ## Nivel 2: el lobo toma el lugar del cocodrilo (misma vida y puntos).
 const VIDA_LOBO := 4
+## La cabra montés toma el lugar de la pantera.
+const VIDA_CABRA := 4
 
 const CORAZONES_MAX := 3
 const BALAS_INICIALES := 5
 const BALAS_MAX := 15
 
 ## Puntos por cada animal que se vence.
-const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100, "lobo": 5}
+const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100, "lobo": 5, "cabra": 10}
 
 # Capas de física (valores de bit).
 const CAPA_MUNDO := 1

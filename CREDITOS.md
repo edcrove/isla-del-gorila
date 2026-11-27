@@ -41,6 +41,7 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Cocodrilo: "Crocodile" | planeta-elefante (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/crocodile-172fe452ff70488191ba92779e5f4c31 | `assets/modelos/animales/cocodrilo/` |
 | Serpiente: "CC0 シマヘビ Striped Snake, Elaphe quadrivirgata" | ffish.asia / floraZia.com (Sketchfab) | CC0 | https://sketchfab.com/3d-models/cc0-striped-snake-elaphe-quadrivirgata-0f4f583d5e3842eca1152c0bb021ec32 | `assets/modelos/animales/serpiente/` |
 | Lobo gris (nivel 2): "Animated Wolf Scene" | Roo (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/animated-wolf-scene-5d55506494e5460eaadf04370e07cd5c | `assets/modelos/animales/lobo/` |
+| Cabra montés (nivel 2): "fantasy ram animation" | blam (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/fantasy-ram-animation-4961d2ac3ad84420881e4aab5dee3940 | `assets/modelos/animales/cabra/` |
 | Texturas de las ruinas y el puente: Mossy Stone Wall, Weathered Planks | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/mossy_stone_wall/`, `assets/texturas/weathered_planks/` |
 | Cofre del tesoro: "Treasure Chest" | Poly Haven | CC0 | https://polyhaven.com/a/treasure_chest | `assets/modelos/tesoro/` |
 | Barco de escape: "Gislinge Viking Boat" | OpusPoly (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/gislinge-viking-boat-01098ad7973647a9b558f41d2ebc5193 | `assets/modelos/barco/` |
