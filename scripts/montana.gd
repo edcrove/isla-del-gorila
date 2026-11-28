@@ -119,6 +119,10 @@ const RADIO_MANADA := 2.5
 ## Las cabras monteses, de a una: en la segunda terraza, en la tercera y en la
 ## parte ancha del medio de la cornisa (tramo y parte, como los lobos).
 const CABRAS := [[10, 0.7], [12, 0.75], [14, 0.9]]
+## Las águilas reales: sobre qué tramo vuela cada una, en qué parte de él y a
+## cuántos metros del sendero. Una cuida la pared (vuela por encima de su
+## borde, que está a 18 m) y la otra el puente colgante.
+const AGUILAS := [[17, 0.9, 22.0], [20, 0.5, 12.0]]
 
 var _ruido := FastNoiseLite.new()
 var _azar := RandomNumberGenerator.new()
@@ -197,7 +201,7 @@ func _traer_equipaje() -> void:
 
 
 func _al_vencer_animal(enemigo: Enemigo) -> void:
-	var puntos: int = Reglas.PUNTOS[(enemigo as Animal).especie]
+	var puntos: int = Reglas.PUNTOS[enemigo.get("especie")]
 	_jugador.sumar_puntos(puntos)
 	_hud.mostrar_puntos_ganados(puntos)
 
@@ -609,9 +613,17 @@ func _crear_rocas_trepables() -> void:
 ## Los lobos del bosque, de a manadas: cada uno parado alrededor del centro de
 ## la suya. No trepan ni cruzan los límites del paso, así que cada manada
 ## queda en su tramo. Más arriba, las cabras: cada una en su terraza, mirando
-## hacia abajo, por donde llega el jugador.
+## hacia abajo, por donde llega el jugador. Y en el aire, las águilas.
 func _crear_animales() -> void:
 	Animal.a_la_vez = Ajustes.numero("atacan_a_la_vez")
+	for aguila_en: Array in AGUILAS:
+		var tramo: int = aguila_en[0]
+		var aguila := Aguila.new()
+		aguila.casa = SENDERO[tramo].lerp(SENDERO[tramo + 1], aguila_en[1])
+		aguila.altura_de_vuelo = aguila_en[2]
+		aguila.objetivo = _jugador
+		aguila.murio.connect(_al_vencer_animal)
+		add_child(aguila)
 	for cabra_en: Array in CABRAS:
 		var tramo: int = cabra_en[0]
 		var lugar := SENDERO[tramo].lerp(SENDERO[tramo + 1], cabra_en[1])

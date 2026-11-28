@@ -33,6 +33,7 @@ func _ready() -> void:
 	await _probar_escalada()
 	await _probar_lobos()
 	await _probar_cabras()
+	await _probar_aguilas()
 	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
@@ -236,11 +237,13 @@ func _probar_montana() -> void:
 	_revisar(hud._radar.objetivo == montana.get_node("Meta"), "la brújula apunta a la señal de la cima")
 	var lobos := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "lobo")
 	var cabras := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "cabra")
+	var aguilas := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Aguila)
 	_revisar(
 		lobos.size() == montana.MANADAS_DE_LOBOS.size() * montana.LOBOS_POR_MANADA
 		and cabras.size() == montana.CABRAS.size()
-		and lobos.size() + cabras.size() == get_tree().get_nodes_in_group("enemigos").size(),
-		"en la montaña hay %d lobos, %d cabras y ningún otro animal" % [lobos.size(), cabras.size()]
+		and aguilas.size() == montana.AGUILAS.size()
+		and lobos.size() + cabras.size() + aguilas.size() == get_tree().get_nodes_in_group("enemigos").size(),
+		"en la montaña hay %d lobos, %d cabras, %d águilas y ningún otro animal" % [lobos.size(), cabras.size(), aguilas.size()]
 	)
 	# Lo que sigue prueba el recorrido: sin animales que se metan.
 	_sacar_animales()
@@ -709,6 +712,119 @@ func _probar_cabras() -> void:
 	_revisar(
 		tercera._estado != Animal.Estado.QUIETO and segunda._estado == Animal.Estado.QUIETO,
 		"otra cabra que esté a su altura lo ataca, aunque la de arriba quede más cerca (%.1f m)" % mas_cerca_arriba
+	)
+	_sacar_animales()
+	montana.queue_free()
+	await _cuadros(2)
+
+
+func _probar_aguilas() -> void:
+	print("\n-- Águilas reales")
+	var montana := await _nueva_montana(true)
+	var jugador: Jugador = montana.get_node("Jugador")
+	for otro in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e.especie != "aguila"):
+		otro.remove_from_group("enemigos")
+		otro.queue_free()
+	var aguilas: Array = get_tree().get_nodes_in_group("enemigos")
+	var aguila: Aguila = aguilas[0]
+	var en_su_circulo := func(a: Aguila) -> bool:
+		var desde_casa := a.global_position - a.casa
+		return (
+			absf(desde_casa.y - a.altura_de_vuelo) < 0.3
+			and absf(Vector2(desde_casa.x, desde_casa.z).length() - Aguila.RADIO_DE_VUELO) < 0.3
+		)
+	await _segundos(0.5)
+	var antes := aguila.global_position
+	await _segundos(0.5)
+	_revisar(
+		aguilas.size() == montana.AGUILAS.size()
+		and aguilas.all(en_su_circulo)
+		and aguilas.all(func(a): return a._estado == Aguila.Estado.PLANEANDO),
+		"las %d vuelan en círculos sobre su lugar mientras el jugador está lejos" % aguilas.size()
+	)
+	var avance := aguila.global_position - antes
+	var esqueleto: Skeleton3D = aguila._modelo.find_children("*", "Skeleton3D", true, false)[0]
+	var de_cola_a_cabeza := aguila._hueso(esqueleto, Aguila.HUESO_CABEZA) - aguila._hueso(esqueleto, Aguila.HUESO_COLA)
+	_revisar(
+		avance.length() > 2.0
+		and (-aguila.global_basis.z).dot(avance.normalized()) > 0.8
+		and de_cola_a_cabeza.normalized().dot(-aguila.global_basis.z) > 0.9
+		and absf(de_cola_a_cabeza.length() - Aguila.LARGO) < 0.05,
+		"avanza de frente y tiene su tamaño (%.1f m en medio segundo, %.2f m de cabeza a cola)" % [avance.length(), de_cola_a_cabeza.length()]
+	)
+	_revisar(
+		aguila.casa.distance_to(montana.SENDERO[18]) < 3.0 and aguila.global_position.y > montana.SENDERO[19].y + 2.0,
+		"la primera cuida la pared y vuela por encima de su borde"
+	)
+
+	# El jugador llega al pie de la pared: se le puede apuntar, y ella ataca.
+	_poner_en_la_montana(jugador, aguila.casa)
+	await _cuadros(2)
+	jugador.direccion_mirada = ((aguila.global_position - jugador.global_position) * Vector3(1, 0, 1)).normalized()
+	_revisar(jugador._enemigo_en_la_mira() == aguila, "desde abajo se le puede apuntar en vuelo")
+	var corazones := jugador.corazones
+	var espera := 0.0
+	var aviso := false
+	var pico := false
+	while jugador.corazones == corazones and espera < 8.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+		aviso = aviso or aguila._estado == Aguila.Estado.AVISANDO
+		pico = pico or aguila._estado == Aguila.Estado.PICANDO
+	_revisar(
+		aviso and pico and jugador.corazones == corazones - 1,
+		"avisa, baja en picada y al que se queda quieto le saca un corazón (en %.1f s)" % espera
+	)
+	espera = 0.0
+	while aguila._estado != Aguila.Estado.PLANEANDO and espera < 6.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	_revisar(en_su_circulo.call(aguila), "después vuelve a subir a su círculo (en %.1f s)" % espera)
+
+	# Segunda picada: el jugador se corre y pasa de largo.
+	corazones = jugador.corazones
+	espera = 0.0
+	while aguila._estado != Aguila.Estado.PICANDO and espera < 8.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	var hacia_la_cornisa: Vector3 = (montana.SENDERO[17] - montana.SENDERO[18]).normalized()
+	_poner_en_la_montana(jugador, jugador.global_position + hacia_la_cornisa * 4.0)
+	espera = 0.0
+	while aguila._estado == Aguila.Estado.PICANDO and espera < 4.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	_revisar(
+		jugador.corazones == corazones and aguila._estado == Aguila.Estado.SUBIENDO,
+		"si el jugador se corre, la picada pasa de largo y vuelve a subir"
+	)
+
+	# Colgado de la pared no puede disparar ni correrse: lo ataca igual.
+	var pared: RocaTrepable = montana.get_node("Roca18")
+	jugador._empezar_a_trepar(pared, 0.0, 8.0, false)
+	espera = 0.0
+	while jugador.corazones == corazones and espera < 14.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	await _cuadros(2)
+	_revisar(
+		jugador.corazones == corazones - 1 and jugador.trepando == pared and jugador._empuje == Vector3.ZERO,
+		"al que está trepando también lo ataca, y sigue agarrado (en %.1f s)" % espera
+	)
+	jugador._soltar_la_roca()
+	_poner_en_la_montana(jugador, aguila.casa)
+
+	# Un tiro la baja.
+	var puntos := jugador.puntos
+	var altura := aguila.global_position.y
+	aguila.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	_revisar(
+		not aguila.esta_vivo() and jugador.puntos == puntos + Reglas.PUNTOS["aguila"],
+		"un tiro la baja y da %d puntos" % Reglas.PUNTOS["aguila"]
+	)
+	await _segundos(3.0)
+	_revisar(
+		aguila.is_on_floor() or aguila.global_position.y < altura - 5.0,
+		"y cae al suelo (bajó %.1f m)" % (altura - aguila.global_position.y)
 	)
 	_sacar_animales()
 	montana.queue_free()

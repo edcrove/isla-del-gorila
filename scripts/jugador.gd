@@ -472,6 +472,9 @@ func _trepar(delta: float) -> void:
 	_actualizar_aguante(false, delta)
 	var roca := trepando
 	velocity = Vector3.ZERO
+	# Un golpe recibido colgado (el águila) no lo corre: sin esto el empujón
+	# quedaba guardado y lo tiraba recién al soltarse, ya arriba.
+	_empuje = Vector3.ZERO
 	direccion_mirada = -roca.frente()
 	rotation.y = Fabrica.angulo_hacia(direccion_mirada)
 	_acomodar_la_camara(roca, delta)

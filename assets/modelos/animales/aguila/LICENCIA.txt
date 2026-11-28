@@ -1,0 +1,12 @@
+Model Information:
+* title:	animated EAGLE
+* source:	https://sketchfab.com/3d-models/animated-eagle-8fb150270adb45aa9653e857f3fa351b
+* author:	Asim3d (https://sketchfab.com/Asim3d)
+* changes:	texture recoloured for this game (white head and tail turned golden and dark brown, to make a golden eagle) and alpha mode changed from blend to mask; see recursos-nivel-2/herramientas/retocar_aguila.py
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "animated EAGLE" (https://sketchfab.com/3d-models/animated-eagle-8fb150270adb45aa9653e857f3fa351b) by Asim3d (https://sketchfab.com/Asim3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

@@ -22,13 +22,15 @@ const VIDA_GORILA := 40
 const VIDA_LOBO := 4
 ## La cabra montés toma el lugar de la pantera.
 const VIDA_CABRA := 4
+## El águila real cae con un tiro y da lo que la serpiente.
+const VIDA_AGUILA := 1
 
 const CORAZONES_MAX := 3
 const BALAS_INICIALES := 5
 const BALAS_MAX := 15
 
 ## Puntos por cada animal que se vence.
-const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100, "lobo": 5, "cabra": 10}
+const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100, "lobo": 5, "cabra": 10, "aguila": 2}
 
 # Capas de física (valores de bit).
 const CAPA_MUNDO := 1
