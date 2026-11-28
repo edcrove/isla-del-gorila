@@ -58,6 +58,10 @@ const COLOR_PANTERA := Color(0.11, 0.1, 0.1)
 const PANTERA_PASO_CAMINAR := 0.45
 const PANTERA_PASO_CORRER := 2.98
 const PANTERA_VELOCIDAD_ATAQUE := 3.3
+## Lobo: el archivo trae, además del cuerpo, láminas de pelo suelto en el
+## cuello y la panza, con este material. En el juego se veían como jirones
+## rotos (son semitransparentes sobre un color casi negro): no se muestran.
+const PELO_SUELTO_DEL_LOBO := "Wolf_Fur"
 ## Lobo: lo mismo, medido con .medir/lobo_medir.tscn.
 const LOBO_PASO_CAMINAR := 0.42
 const LOBO_PASO_CORRER := 2.6
@@ -177,6 +181,7 @@ func armar(nombre: String, largo: float) -> void:
 			_repetir(["crocodileidle", "crocodilerun"])
 		"lobo":
 			_repetir(["Wolf_Idle_", "Wolf_Walk_", "Wolf_Run_", "Wolf_creep"])
+			_ocultar_material(PELO_SUELTO_DEL_LOBO)
 		"cabra":
 			_repetir(["idle", "walk", "run", "Idle02"])
 		"serpiente":
@@ -435,6 +440,14 @@ func _tenir(color: Color) -> void:
 			var material := malla.get_active_material(superficie) as StandardMaterial3D
 			if material:
 				material.albedo_color = color
+
+
+## Esconde las mallas que usan ese material.
+func _ocultar_material(nombre: String) -> void:
+	for malla: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		var material := malla.mesh.surface_get_material(0) if malla.mesh.get_surface_count() > 0 else null
+		if material and material.resource_name == nombre:
+			malla.visible = false
 
 
 ## Capa blanca encima de todo el modelo para el destello al recibir un golpe.
