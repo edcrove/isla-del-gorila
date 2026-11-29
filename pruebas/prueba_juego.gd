@@ -260,6 +260,17 @@ func _probar_montana() -> void:
 		jugador.global_position.y > 1.0 and jugador.is_on_floor(),
 		"caminando hacia adelante sube la pendiente (altura %.1f m)" % jugador.global_position.y
 	)
+	# Caminando quedan huellas en la nieve; en el puente, no.
+	var huellas: Huellas = montana._huellas
+	_revisar(
+		huellas.visibles() >= 4,
+		"caminando quedan huellas en la nieve (%d)" % huellas.visibles()
+	)
+	_revisar(
+		not montana._hay_nieve_para_pisar(montana.SENDERO[montana.PUENTE_DESDE].lerp(montana.SENDERO[montana.PUENTE_DESDE + 1], 0.5))
+		and montana._hay_nieve_para_pisar(montana.SENDERO[5]),
+		"en el puente no quedan huellas"
+	)
 	# Nieva en toda la montaña; la ventisca, solo en lo alto.
 	var nevada: Nevada = montana._nevada
 	var niebla_calma: float = nevada.ambiente.fog_density

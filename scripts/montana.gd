@@ -160,6 +160,7 @@ var _largo_total := 0.0
 var _meta: Node3D
 var _gano := false
 var _nevada: Nevada
+var _huellas: Huellas
 
 @onready var _jugador: Jugador = $Jugador
 @onready var _camara: CamaraSeguimiento = $Camara
@@ -454,13 +455,23 @@ func _crear_ambiente() -> void:
 
 
 ## El suelo de toda la montaña, en una sola malla.
-## La nieve que cae, y la ventisca en lo alto (ver "nevada.gd").
+## La nieve que cae, la ventisca en lo alto (ver "nevada.gd") y las huellas.
 func _crear_nevada() -> void:
 	_nevada = Nevada.new()
 	_nevada.seguir = _jugador
 	var mundo: WorldEnvironment = get_tree().get_first_node_in_group("ambiente")
 	_nevada.ambiente = mundo.environment
 	add_child(_nevada)
+	_huellas = Huellas.new()
+	_huellas.jugador = _jugador
+	_huellas.hay_nieve = _hay_nieve_para_pisar
+	add_child(_huellas)
+
+
+## En el puente se pisan tablas: ahí no quedan huellas.
+func _hay_nieve_para_pisar(lugar: Vector3) -> bool:
+	var sendero := _sobre_el_sendero(lugar.x, lugar.z)
+	return sendero["tramo"] != PUENTE_DESDE or sendero["parte"] <= 0.0 or sendero["parte"] >= 1.0
 
 
 func _crear_terreno() -> void:
