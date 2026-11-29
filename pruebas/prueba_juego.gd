@@ -290,6 +290,12 @@ func _probar_montana() -> void:
 	var cabecera: Vector3 = montana.SENDERO[montana.PUENTE_DESDE]
 	var otra_cabecera: Vector3 = montana.SENDERO[montana.PUENTE_DESDE + 1]
 	var medio := cabecera.lerp(otra_cabecera, 0.5)
+	# Cuelga en curva: en el medio las tablas están más abajo que en las cabeceras.
+	medio.y = montana.altura_del_puente(0.5)
+	_revisar(
+		medio.y < cabecera.y - 2.0,
+		"el puente cuelga en curva (en el medio baja %.1f m)" % (cabecera.y - medio.y)
+	)
 	_poner_en_la_montana(jugador, medio)
 	await _segundos(0.4)
 	_revisar(
@@ -303,9 +309,34 @@ func _probar_montana() -> void:
 	await _caminar("derecha", 2.0)
 	await _caminar("atras", 1.0)
 	_revisar(
-		jugador.is_on_floor() and absf(jugador.global_position.y - medio.y) < 0.2,
+		jugador.is_on_floor() and absf(jugador.global_position.y - medio.y) < 0.4,
 		"caminando de costado en el puente no se cae a la quebrada (altura %.1f m)" % jugador.global_position.y
 	)
+	# Se cruza caminando de punta a punta, bajando y subiendo la curva (sin
+	# las águilas, que acá lo empujarían).
+	var aguilas_del_puente := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Aguila)
+	for aguila: Aguila in aguilas_del_puente:
+		aguila.objetivo = null
+	var al_otro_lado := otra_cabecera - cabecera
+	_poner_en_la_montana(jugador, cabecera + al_otro_lado.normalized() * -1.0)
+	var camara: CamaraSeguimiento = montana.get_node("Camara")
+	camara.giro = atan2(-al_otro_lado.x, -al_otro_lado.z)
+	await _segundos(0.3)
+	var mas_bajo := INF
+	Input.action_press("adelante")
+	var espera := 0.0
+	while espera < 16.0 and (jugador.global_position - cabecera).dot(al_otro_lado.normalized()) < al_otro_lado.length() + 1.0:
+		await get_tree().physics_frame
+		espera += 1.0 / 60.0
+		mas_bajo = minf(mas_bajo, jugador.global_position.y)
+	Input.action_release("adelante")
+	_revisar(
+		(jugador.global_position - cabecera).dot(al_otro_lado.normalized()) >= al_otro_lado.length() + 1.0
+			and mas_bajo > montana.altura_del_puente(0.5) - 0.3,
+		"el puente se cruza caminando de punta a punta (en %.1f s; lo más bajo, %.1f m)" % [espera, mas_bajo]
+	)
+	for aguila: Aguila in aguilas_del_puente:
+		aguila.objetivo = jugador
 	# Red de seguridad: si igual se cae al vacío, vuelve al inicio.
 	jugador.global_position = montana.SENDERO[0] + Vector3(0, -30, 20)
 	await _cuadros(3)

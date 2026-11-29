@@ -105,10 +105,26 @@ const HONDO_QUEBRADA := 30.0
 ## El puente colgante: tablas, sogas de baranda y postes en las cabeceras.
 const PUENTE_DESDE := 20
 const ANCHO_PUENTE := 2.6
+## Cuánto baja el puente en el medio, colgado de sus sogas (como en el mapa).
+const COMBA_PUENTE := 2.8
+## Tablas: cada cuánto va una (lo que sobra es la rendija entre tablas).
+const PASO_TABLAS := 0.36
+## A qué altura de las tablas va la soga de la baranda.
+const ALTO_BARANDA := 1.05
 const PINOS := 650
 ## Hasta este tramo crecen pinos: tupidos en el bosque, ralos en los escalones.
 const ULTIMO_TRAMO_CON_PINOS := 12
 const ROCAS := 280
+## Texturas del suelo (Poly Haven, CC0): la nieve, la cara de roca para lo
+## vertical y la roca vista desde el aire para lo que mira al cielo.
+const TEXTURAS_DEL_SUELO := {
+	"nieve": "res://assets/texturas/snow_02/snow_02_%s_2k.jpg",
+	"roca": "res://assets/texturas/rock_face_03/rock_face_03_%s_2k.jpg",
+	"roca_arriba": "res://assets/texturas/aerial_rocks_02/aerial_rocks_02_%s_2k.jpg",
+}
+## Los pinos nevados (EFX, CC-BY 4.0): tres pinos y un arbusto, con las ramas
+## en láminas recortadas.
+const ARCHIVO_PINOS := "res://assets/modelos/plantas/pinos_nevados/pinos_nevados.glb"
 const SEMILLA := 7
 ## Las manadas de lobos del bosque: en qué tramo del sendero está cada una y
 ## en qué parte de él (de 0 a 1). La primera queda a unos 45 m del inicio.
@@ -125,6 +141,9 @@ const CABRAS := [[10, 0.7], [12, 0.75], [14, 0.9]]
 const AGUILAS := [[17, 0.9, 22.0], [20, 0.5, 12.0]]
 
 var _ruido := FastNoiseLite.new()
+var _suelo: ShaderMaterial
+var _contados := {}
+var _rocas_sueltas: ShaderMaterial
 var _azar := RandomNumberGenerator.new()
 ## El sendero visto de arriba, tramo por tramo: de dónde sale, hacia dónde va,
 ## cuánto mide y cuánto se lleva recorrido al empezarlo.
@@ -293,6 +312,8 @@ func _es_salto(tramo: int) -> bool:
 ## A qué altura va el sendero en una parte (de 0 a 1) de un tramo: sube parejo,
 ## salvo en los escalones y la pared, donde salta en el medio.
 func _altura_del_sendero(tramo: int, parte: float) -> float:
+	if ZONAS[tramo] == Zona.PUENTE:
+		return altura_del_puente(parte)
 	if _es_salto(tramo):
 		return SENDERO[tramo].y if parte < 0.5 else SENDERO[tramo + 1].y
 	return lerpf(SENDERO[tramo].y, SENDERO[tramo + 1].y, parte)
@@ -452,15 +473,33 @@ func _crear_terreno() -> void:
 				mallas.add_index(indice)
 	mallas.generate_normals()
 
-	var ruido := FastNoiseLite.new()
-	ruido.frequency = 0.03
-	var textura := NoiseTexture2D.new()
-	textura.noise = ruido
-	textura.seamless = true
-	var material := ShaderMaterial.new()
-	material.shader = load("res://shaders/montana_suelo.gdshader")
-	material.set_shader_parameter("ruido", textura)
-	_solido("Terreno", mallas.commit(), material)
+	_solido("Terreno", mallas.commit(), _material_del_suelo())
+
+
+## Nieve y roca con texturas (Poly Haven, CC0), según la pendiente. El suelo
+## usa el color de sus vértices para marcar el sendero, la roca y el hielo; las
+## rocas sueltas y las trepables, que no lo tienen, van como roca con manchas
+## de nieve arriba. Se arma una sola vez y lo comparten todos.
+func _material_del_suelo(con_color_del_vertice := true) -> ShaderMaterial:
+	if _suelo == null:
+		var ruido := FastNoiseLite.new()
+		ruido.frequency = 0.03
+		var textura := NoiseTexture2D.new()
+		textura.noise = ruido
+		textura.seamless = true
+		_suelo = ShaderMaterial.new()
+		_suelo.shader = load("res://shaders/montana_suelo.gdshader")
+		_suelo.set_shader_parameter("ruido", textura)
+		for parte: String in TEXTURAS_DEL_SUELO:
+			var ruta: String = TEXTURAS_DEL_SUELO[parte]
+			_suelo.set_shader_parameter(parte + "_color", load(ruta % "diff"))
+			_suelo.set_shader_parameter(parte + "_relieve", load(ruta % "nor_gl"))
+			_suelo.set_shader_parameter(parte + "_rugosidad", load(ruta % "rough"))
+		_rocas_sueltas = _suelo.duplicate()
+		_rocas_sueltas.set_shader_parameter("usar_color_del_vertice", false)
+		# Las rocas son chicas: la textura más apretada.
+		_rocas_sueltas.set_shader_parameter("metros_roca", 2.5)
+	return _suelo if con_color_del_vertice else _rocas_sueltas
 
 
 ## Los puntos de la grilla que caen cerca del borde del paso se corren justo
@@ -520,6 +559,16 @@ func _cortes() -> Array:
 		# Yendo hacia -Z, esto apunta hacia +X: la derecha del que sube.
 		var costado := avance.cross(Vector3.UP) * (ANCHOS[i] * 0.5)
 		cortes.append([SENDERO[i] - costado, SENDERO[i] + costado])
+		# En el puente el límite sigue la curva de las tablas: si fuera recto,
+		# en el medio quedaría un hueco por debajo.
+		if i < ZONAS.size() and ZONAS[i] == Zona.PUENTE:
+			var tramos_del_puente := 12
+			for k in range(1, tramos_del_puente):
+				var parte := float(k) / tramos_del_puente
+				var medio := SENDERO[i].lerp(SENDERO[i + 1], parte)
+				medio.y = altura_del_puente(parte)
+				var al_lado := costado.normalized() * lerpf(ANCHOS[i], ANCHOS[i + 1], parte) * 0.5
+				cortes.append([medio - al_lado, medio + al_lado])
 		if i < ZONAS.size() and _es_salto(i):
 			var tramo := (SENDERO[i + 1] - SENDERO[i]) * Vector3(1.0, 0.0, 1.0)
 			var hacia := tramo.normalized()
@@ -529,6 +578,14 @@ func _cortes() -> Array:
 				medio.y = SENDERO[i].y if paso < 0.0 else SENDERO[i + 1].y
 				cortes.append([medio - al_lado, medio + al_lado])
 	return cortes
+
+
+## La altura de las tablas del puente; "parte" va de 0 (una cabecera) a 1 (la
+## otra). Cuelga en curva: más bajo en el medio.
+func altura_del_puente(parte: float) -> float:
+	var desde := SENDERO[PUENTE_DESDE].y
+	var hasta := SENDERO[PUENTE_DESDE + 1].y
+	return lerpf(desde, hasta, parte) - COMBA_PUENTE * 4.0 * parte * (1.0 - parte)
 
 
 ## Un punto del borde de la cima; el ángulo se mide desde el sur (+Z).
@@ -559,42 +616,436 @@ func _crear_orilla() -> void:
 	barco.rotation.y = PI
 
 
-## El puente colgante sobre la quebrada: tablas, dos sogas de baranda y un
-## poste con antorcha a cada lado de las dos cabeceras.
+## El puente colgante sobre la quebrada, como en la referencia: cuelga en
+## curva de cuatro postes gruesos atados con soga; tablas gastadas y
+## desparejas, con rendijas y algo de nieve; dos sogas abajo que las sostienen,
+## dos de baranda y, entre ellas, tirantes cruzados; carámbanos colgando.
+## Se pisa sobre tramos rectos que siguen la curva.
 func _crear_puente() -> void:
 	var desde := SENDERO[PUENTE_DESDE]
 	var hasta := SENDERO[PUENTE_DESDE + 1]
-	var largo := desde.distance_to(hasta)
+	var largo := (hasta - desde).length()
+	var azar := RandomNumberGenerator.new()
+	azar.seed = SEMILLA + 7
 	var puente := StaticBody3D.new()
 	puente.name = "Puente"
 	puente.collision_layer = Reglas.CAPA_MUNDO
 	add_child(puente)
-	puente.look_at_from_position((desde + hasta) * 0.5, hasta, Vector3.UP)
+	# El nodo queda en la primera cabecera, mirando hacia la otra: en él, el
+	# puente va hacia -Z y "z" es cuánto se avanzó.
+	var al_frente := (hasta - desde) * Vector3(1.0, 0.0, 1.0)
+	puente.look_at_from_position(desde, desde + al_frente, Vector3.UP)
+	var largo_plano := al_frente.length()
+	var punto := func(avance: float, x: float, alto: float) -> Vector3:
+		var parte := clampf(avance / largo_plano, 0.0, 1.0)
+		return Vector3(x, altura_del_puente(parte) - desde.y + alto, -avance)
 
-	var tablas := Fabrica.material_textura("tablas", 0.6)
-	var piso := Fabrica.caja(Vector3(ANCHO_PUENTE, 0.2, largo + 1.0), Color.WHITE, Vector3.DOWN * 0.1)
-	piso.material_override = tablas
-	puente.add_child(piso)
-	puente.add_child(Fabrica.colision_caja(Vector3(ANCHO_PUENTE, 0.2, largo + 1.0), Vector3.DOWN * 0.1))
-	var color_soga := Color(0.32, 0.24, 0.14)
+	# El piso que se pisa: tramos rectos que siguen la curva.
+	var tramos := 12
+	for k in tramos:
+		var a: Vector3 = punto.call(largo_plano * k / tramos - 0.3, 0.0, 0.0)
+		var b: Vector3 = punto.call(largo_plano * (k + 1) / tramos + 0.3, 0.0, 0.0)
+		var colision := Fabrica.colision_caja(Vector3(ANCHO_PUENTE, 0.2, a.distance_to(b)), Vector3.ZERO)
+		colision.transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), (a + b) * 0.5 + Vector3.DOWN * 0.1)
+		puente.add_child(colision)
+
+	# Las tablas: tablones viejos de puntas desparejas y algo combados, cada
+	# uno con su veta, torcidos, de grosor y tono distintos; algunos partidos y
+	# alguno que falta. Contra las sogas, montoncitos de nieve.
+	var tablas := StandardMaterial3D.new()
+	tablas.albedo_texture = load(Fabrica.TEXTURAS["tablas"] % "diff")
+	tablas.normal_enabled = true
+	tablas.normal_texture = load(Fabrica.TEXTURAS["tablas"] % "nor_gl")
+	tablas.roughness_texture = load(Fabrica.TEXTURAS["tablas"] % "rough")
+	tablas.vertex_color_use_as_albedo = true
+	# La textura es de madera oscura: aclarada, queda gastada y gris como en la
+	# referencia (el tono de cada tabla la oscurece de a poco).
+	tablas.albedo_color = Color(1.9, 1.8, 1.65)
+	var modelos_de_tabla := []
+	var por_modelo := []
+	for m in 8:
+		modelos_de_tabla.append(_malla_de_tabla(azar, m % 9))
+		por_modelo.append({"lugares": [] as Array[Transform3D], "tonos": [] as Array[Color]})
+	var nevadas: Array[Transform3D] = []
+	var cuantas := int(largo_plano / PASO_TABLAS)
+	for n in cuantas:
+		# Alguna falta (debajo igual se pisa: es el piso de los tramos).
+		if n > 2 and n < cuantas - 3 and azar.randf() < 0.05:
+			continue
+		var avance := (n + 0.5) * largo_plano / cuantas + azar.randf_range(-0.07, 0.07)
+		var largo_tabla := ANCHO_PUENTE * azar.randf_range(0.8, 1.12)
+		var corrida_lado := azar.randf_range(-0.16, 0.16)
+		# Partida: más corta y pegada a un costado.
+		if azar.randf() < 0.13:
+			var queda := azar.randf_range(0.5, 0.75)
+			corrida_lado = (1.0 - queda) * largo_tabla * 0.5 * (-1.0 if azar.randf() < 0.5 else 1.0)
+			largo_tabla *= queda
+		var centro: Vector3 = punto.call(avance, corrida_lado, -0.05 + azar.randf_range(-0.02, 0.03))
+		var adelante: Vector3 = (punto.call(avance + 0.2, 0.0, 0.0) - punto.call(avance - 0.2, 0.0, 0.0)).normalized()
+		var base := Basis.looking_at(adelante, Vector3.UP)
+		base = base.rotated(Vector3.UP, azar.randf_range(-0.15, 0.15))
+		base = base * Basis(Vector3.FORWARD, azar.randf_range(-0.07, 0.07))
+		base = base * Basis(Vector3.RIGHT, azar.randf_range(-0.09, 0.09))
+		var tamano := Vector3(largo_tabla, azar.randf_range(0.05, 0.09), azar.randf_range(0.2, 0.32))
+		var cual: Dictionary = por_modelo[azar.randi() % por_modelo.size()]
+		cual["lugares"].append(Transform3D(base.scaled_local(tamano), centro))
+		# Madera gastada y clara, como en la referencia, y alguna más oscura.
+		var gris := azar.randf_range(0.7, 1.0) if azar.randf() < 0.8 else azar.randf_range(0.4, 0.6)
+		cual["tonos"].append(Color(gris, gris * azar.randf_range(0.93, 1.0), gris * azar.randf_range(0.86, 0.97)))
+		# Nieve suelta encima: manchitas en cualquier parte de la tabla.
+		for m in azar.randi_range(0, 3):
+			var mancha := Vector3(azar.randf_range(0.06, 0.28), 0.012, tamano.z * azar.randf_range(0.3, 0.8))
+			var donde := base * Vector3(azar.randf_range(-0.45, 0.45) * tamano.x, tamano.y * 0.5, azar.randf_range(-0.2, 0.2) * tamano.z)
+			nevadas.append(Transform3D(base.scaled_local(mancha), centro + donde))
+		for lado: float in [-1.0, 1.0]:
+			if azar.randf() < 0.55:
+				var nieve := Vector3(azar.randf_range(0.15, 0.4), 0.05, tamano.z * azar.randf_range(0.6, 1.0))
+				var corrida := base * Vector3(lado * (ANCHO_PUENTE * 0.5 - nieve.x * 0.5 - 0.06) - corrida_lado, tamano.y * 0.5 + 0.01, 0.0)
+				nevadas.append(Transform3D(base.scaled_local(nieve), centro + corrida))
+	for m in modelos_de_tabla.size():
+		if not por_modelo[m]["lugares"].is_empty():
+			puente.add_child(_varias(modelos_de_tabla[m], por_modelo[m]["lugares"], tablas, por_modelo[m]["tonos"]))
+	# Montoncitos redondeados, no placas.
+	var montoncito := SphereMesh.new()
+	montoncito.radial_segments = 8
+	montoncito.rings = 4
+	var blanco := Fabrica.material(Color(0.58, 0.6, 0.66))
+	puente.add_child(_varias(montoncito, nevadas, blanco))
+
+	# Las sogas, gruesas y trenzadas: dos abajo, en los bordes de las tablas,
+	# y dos de baranda, que salen de lo alto de los postes y cuelgan más que
+	# las tablas. Ninguna va pareja: tienen ondas y se ladean. Entre ellas, una
+	# red despareja de tirantes ondulados, con nudos, y una soga a media altura
+	# que se comba entre tirante y tirante. De las barandas cuelgan carámbanos.
+	var sogas := SurfaceTool.new()
+	sogas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nudos: Array[Transform3D] = []
+	var hielo_de_sogas: Array[Transform3D] = []
+	var medio_ancho := ANCHO_PUENTE * 0.5
+	var onda := func(avance: float, fase: float, cuanto: float) -> float:
+		return cuanto * (sin(avance * 0.9 + fase) * 0.6 + sin(avance * 2.3 + fase * 1.7) * 0.4)
 	for lado: float in [-1.0, 1.0]:
-		var x := lado * ANCHO_PUENTE * 0.5
-		puente.add_child(Fabrica.caja(Vector3(0.07, 0.07, largo), color_soga, Vector3(x, 1.0, 0.0)))
-		# Tirantes de la baranda a las tablas, cada metro y medio.
-		for i in int(largo / 1.5) + 1:
-			var z := -largo * 0.5 + i * 1.5
-			puente.add_child(Fabrica.caja(Vector3(0.04, 1.0, 0.04), color_soga, Vector3(x, 0.5, z)))
-		for punta: float in [-1.0, 1.0]:
-			var poste := Vector3(lado * (ANCHO_PUENTE * 0.5 + 0.5), 0.0, punta * (largo * 0.5 + 0.2))
-			puente.add_child(Fabrica.cilindro(0.16, 1.6, Color(0.22, 0.15, 0.09), poste + Vector3.UP * 0.8))
-			puente.add_child(Fabrica.antorcha(poste + Vector3(lado * 0.7, 0.0, 0.0)))
+		var x := lado * (medio_ancho + 0.04)
+		var fase := azar.randf() * TAU
+		var de_baranda := func(avance: float) -> Vector3:
+			var p := clampf(avance / largo_plano, 0.0, 1.0)
+			var cuelga := 0.4 * (1.0 - 4.0 * p * (1.0 - p))
+			var corrida: float = onda.call(avance, fase, 0.035)
+			return punto.call(avance, x + lado * corrida, ALTO_BARANDA + cuelga + onda.call(avance, fase + 2.0, 0.04))
+		var de_abajo := func(avance: float) -> Vector3:
+			return punto.call(avance, x + lado * onda.call(avance, fase + 4.0, 0.02), -0.06 + onda.call(avance, fase + 1.0, 0.015))
+		var baranda: Array[Vector3] = []
+		var abajo: Array[Vector3] = []
+		var avance := -0.7
+		while avance <= largo_plano + 0.7:
+			baranda.append(de_baranda.call(avance))
+			abajo.append(de_abajo.call(avance))
+			avance += 0.3
+		_soga_trenzada(sogas, baranda, 0.05)
+		_soga_trenzada(sogas, abajo, 0.04)
+		# Los tirantes: separaciones desparejas, alguno que falta.
+		var medios: Array[Vector3] = []
+		avance = azar.randf_range(0.2, 0.5)
+		while avance < largo_plano - 0.2:
+			if azar.randf() > 0.07:
+				var de_arriba: Vector3 = de_baranda.call(avance)
+				var al_pie: Vector3 = de_abajo.call(avance + azar.randf_range(-0.15, 0.15))
+				var ladeo := (al_pie - de_arriba).cross(Vector3.UP).normalized() * azar.randf_range(-0.05, 0.05)
+				var tirante: Array[Vector3] = []
+				for k in 6:
+					var parte := k / 5.0
+					tirante.append(de_arriba.lerp(al_pie, parte) + ladeo * sin(PI * parte))
+				_soga_continua(sogas, tirante, azar.randf_range(0.013, 0.02))
+				nudos.append(Transform3D(Basis.from_scale(Vector3.ONE * azar.randf_range(0.8, 1.3)), de_arriba))
+				nudos.append(Transform3D(Basis.from_scale(Vector3.ONE * azar.randf_range(0.6, 1.0)), al_pie))
+				medios.append(de_arriba.lerp(al_pie, azar.randf_range(0.45, 0.6)))
+				# Carámbanos colgando de la baranda.
+				if azar.randf() < 0.35:
+					for c in azar.randi_range(1, 3):
+						var largo_hielo := azar.randf_range(0.08, 0.3)
+						var de_donde: Vector3 = de_baranda.call(avance + azar.randf_range(0.1, 0.4))
+						hielo_de_sogas.append(Transform3D(Basis.from_scale(Vector3(1.0, largo_hielo, 1.0)), de_donde + Vector3.DOWN * (0.04 + largo_hielo * 0.5)))
+			avance += azar.randf_range(0.45, 0.8)
+		# La soga del medio se comba entre tirante y tirante.
+		var red: Array[Vector3] = []
+		for k in medios.size():
+			red.append(medios[k])
+			if k + 1 < medios.size():
+				red.append((medios[k] + medios[k + 1]) * 0.5 + Vector3.DOWN * azar.randf_range(0.02, 0.06))
+		_soga_continua(sogas, red, 0.018)
+	sogas.generate_normals()
+	var instancia_sogas := MeshInstance3D.new()
+	instancia_sogas.mesh = sogas.commit()
+	# La corteza, en chiquito, da a la soga la fibra y la mugre.
+	var de_soga := Fabrica.material_textura("corteza", 7.0, Color(0.95, 0.8, 0.62))
+	de_soga.roughness = 1.0
+	instancia_sogas.material_override = de_soga
+	puente.add_child(instancia_sogas)
+	var nudo := SphereMesh.new()
+	nudo.radius = 0.035
+	nudo.height = 0.06
+	nudo.radial_segments = 6
+	nudo.rings = 3
+	puente.add_child(_varias(nudo, nudos, de_soga))
+
+	# Los postes: troncos gruesos y gastados, chuecos, con nudos, cortados en
+	# bisel, con vueltas de soga y nieve arriba.
+	var corteza := Fabrica.material_textura("corteza", 0.8, Color(0.62, 0.52, 0.42))
+	var de_soga_poste := Fabrica.material_textura("corteza", 7.0, Color(0.95, 0.8, 0.62))
+	de_soga_poste.roughness = 1.0
+	var nieve_poste := Fabrica.material(Color(0.6, 0.66, 0.78))
+	for punta: float in [0.0, 1.0]:
+		var avance := -0.8 if punta == 0.0 else largo_plano + 0.8
+		for lado: float in [-1.0, 1.0]:
+			var pie: Vector3 = punto.call(avance, lado * (medio_ancho + 0.3), 0.0)
+			var poste := Node3D.new()
+			poste.position = pie
+			poste.rotation = Vector3(azar.randf_range(-0.09, 0.09), azar.randf() * TAU, azar.randf_range(-0.09, 0.09))
+			puente.add_child(poste)
+			var tronco := MeshInstance3D.new()
+			var alto_tronco := azar.randf_range(2.3, 2.7)
+			tronco.mesh = _tronco_rustico(azar, alto_tronco)
+			tronco.material_override = corteza
+			poste.add_child(tronco)
+			var vueltas := SurfaceTool.new()
+			vueltas.begin(Mesh.PRIMITIVE_TRIANGLES)
+			# Apretadas contra el tronco: el radio es el del tronco a esa altura.
+			for tramo_soga: Vector2 in [Vector2(0.12, 0.42), Vector2(1.25, 1.62)]:
+				var radio_ahi := lerpf(0.28, 0.2, (tramo_soga.x + 0.5) / alto_tronco) + 0.025
+				_vueltas_de_soga(vueltas, azar, tramo_soga.x, tramo_soga.y, radio_ahi)
+			vueltas.generate_normals()
+			var sogas_del_poste := MeshInstance3D.new()
+			sogas_del_poste.mesh = vueltas.commit()
+			sogas_del_poste.material_override = de_soga_poste
+			poste.add_child(sogas_del_poste)
+			var monton := SphereMesh.new()
+			monton.radius = 0.2
+			monton.height = 0.14
+			var nieve := MeshInstance3D.new()
+			nieve.mesh = monton
+			nieve.material_override = nieve_poste
+			nieve.position = Vector3(0.0, alto_tronco - 0.54, 0.0)
+			poste.add_child(nieve)
+			# La antorcha va afuera del poste, como antes.
+			puente.add_child(Fabrica.antorcha(punto.call(avance, lado * (medio_ancho + 1.0), 0.0)))
+
+	# Carámbanos colgando del borde de las tablas.
+	var carambanos: Array[Transform3D] = hielo_de_sogas
+	for n in 70:
+		var avance := azar.randf_range(0.5, largo_plano - 0.5)
+		var lado := -1.0 if azar.randf() < 0.5 else 1.0
+		var largo_hielo := azar.randf_range(0.15, 0.55)
+		var arriba: Vector3 = punto.call(avance, lado * azar.randf_range(medio_ancho - 0.25, medio_ancho), -0.08)
+		var base := Basis.from_scale(Vector3(1.0, largo_hielo, 1.0))
+		carambanos.append(Transform3D(base, arriba + Vector3.DOWN * largo_hielo * 0.5))
+	var cono := CylinderMesh.new()
+	cono.top_radius = 0.03
+	cono.bottom_radius = 0.0
+	cono.height = 1.0
+	cono.radial_segments = 6
+	var hielo := Fabrica.material(Color(0.7, 0.76, 0.82))
+	hielo.roughness = 0.1
+	hielo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hielo.albedo_color.a = 0.75
+	puente.add_child(_varias(cono, carambanos, hielo))
+
+
+## Un tronco de "alto" metros (desde medio metro bajo el suelo): más grueso
+## abajo, con la sección despareja, nudos, algo chueco y la punta cortada en
+## bisel.
+func _tronco_rustico(azar: RandomNumberGenerator, alto: float) -> ArrayMesh:
+	var lados := 12
+	var pisos := 16
+	var desfase := [azar.randf() * TAU, azar.randf() * TAU, azar.randf() * TAU]
+	var nudos := []
+	for n in 3:
+		nudos.append(Vector2(azar.randf() * TAU, azar.randf_range(0.2, alto - 0.9)))
+	var bisel := azar.randf() * TAU
+	var mallas := SurfaceTool.new()
+	mallas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var anillos := []
+	for j in pisos + 1:
+		var parte := float(j) / pisos
+		var y := -0.5 + parte * alto
+		var centro := Vector3(sin(parte * 2.3 + desfase[0]) * 0.04, y, cos(parte * 1.7 + desfase[1]) * 0.04)
+		var radio := lerpf(0.28, 0.2, parte) * azar.randf_range(0.97, 1.03)
+		var anillo := []
+		for i in lados:
+			var a := TAU * i / lados
+			var r := radio * (1.0 + 0.07 * sin(3.0 * a + desfase[2]) + 0.04 * sin(5.0 * a + desfase[0]) + azar.randf_range(-0.025, 0.025))
+			for nudo: Vector2 in nudos:
+				var cerca := exp(-pow(angle_difference(a, nudo.x) / 0.35, 2.0) - pow((y - nudo.y) / 0.12, 2.0))
+				r += 0.06 * cerca
+			var punto := centro + Vector3(cos(a) * r, 0.0, sin(a) * r)
+			# La punta cortada en bisel, más alta de un lado.
+			if j == pisos:
+				punto.y += 0.05 * cos(a - bisel)
+			anillo.append(punto)
+		anillos.append(anillo)
+	for j in pisos:
+		for i in lados:
+			var a: Vector3 = anillos[j][i]
+			var b: Vector3 = anillos[j][(i + 1) % lados]
+			var c: Vector3 = anillos[j + 1][(i + 1) % lados]
+			var d: Vector3 = anillos[j + 1][i]
+			for esquina: Vector3 in [a, c, b, a, d, c]:
+				mallas.add_vertex(esquina)
+	# La tapa de arriba.
+	var tapa := Vector3.ZERO
+	for punto: Vector3 in anillos[pisos]:
+		tapa += punto / lados
+	for i in lados:
+		for esquina: Vector3 in [tapa, anillos[pisos][(i + 1) % lados], anillos[pisos][i]]:
+			mallas.add_vertex(esquina)
+	mallas.generate_normals()
+	return mallas.commit()
+
+
+## Vueltas de soga apretadas alrededor de un poste, de "desde" a "hasta"
+## metros de alto, algo desparejas.
+func _vueltas_de_soga(mallas: SurfaceTool, azar: RandomNumberGenerator, desde: float, hasta: float, radio: float) -> void:
+	var grosor := 0.034
+	var vueltas := (hasta - desde) / (grosor * 2.1)
+	var pasos := int(vueltas * 20)
+	var giro := azar.randf() * TAU
+	var puntos: Array[Vector3] = []
+	for k in pasos + 1:
+		var parte := float(k) / pasos
+		var a := giro + parte * vueltas * TAU
+		var r := radio + 0.01 * sin(a * 2.0)
+		puntos.append(Vector3(cos(a) * r, lerpf(desde, hasta, parte) + 0.012 * sin(a * 0.5), sin(a) * r))
+	_soga_trenzada(mallas, puntos, grosor)
+
+
+## Una soga que sigue los puntos sin cortes (los anillos se comparten, así se
+## ve redonda). Usa índices: va en un SurfaceTool propio.
+func _soga_continua(mallas: SurfaceTool, puntos: Array[Vector3], radio: float, lados := 7) -> void:
+	var primero := _vertices_de(mallas)
+	for k in puntos.size():
+		var adelante := puntos[mini(k + 1, puntos.size() - 1)] - puntos[maxi(k - 1, 0)]
+		var referencia := Vector3.UP if absf(adelante.normalized().y) < 0.9 else Vector3.RIGHT
+		var u := adelante.cross(referencia).normalized() * radio
+		var v := adelante.cross(u).normalized() * radio
+		for i in lados:
+			var a := TAU * i / lados
+			mallas.add_vertex(puntos[k] + u * cos(a) + v * sin(a))
+	for k in puntos.size() - 1:
+		for i in lados:
+			var a := primero + k * lados + i
+			var b := primero + (k + 1) * lados + i
+			var c := primero + (k + 1) * lados + (i + 1) % lados
+			var d := primero + k * lados + (i + 1) % lados
+			for indice in [a, b, c, a, c, d]:
+				mallas.add_index(indice)
+	_contados[mallas] = primero + puntos.size() * lados
+
+
+## Una soga trenzada: tres hebras que se enroscan alrededor de los puntos.
+func _soga_trenzada(mallas: SurfaceTool, puntos: Array[Vector3], radio: float) -> void:
+	# Puntos cada 5 cm, para que la vuelta de las hebras se vea.
+	var finos: Array[Vector3] = []
+	for k in puntos.size() - 1:
+		var pasos := maxi(int(puntos[k].distance_to(puntos[k + 1]) / 0.05), 1)
+		for i in pasos:
+			finos.append(puntos[k].lerp(puntos[k + 1], float(i) / pasos))
+	finos.append(puntos[-1])
+	var vuelta := radio * 9.0
+	for hebra in 3:
+		var hebra_puntos: Array[Vector3] = []
+		var recorrido := 0.0
+		for k in finos.size():
+			if k > 0:
+				recorrido += finos[k].distance_to(finos[k - 1])
+			var adelante := finos[mini(k + 1, finos.size() - 1)] - finos[maxi(k - 1, 0)]
+			var referencia := Vector3.UP if absf(adelante.normalized().y) < 0.9 else Vector3.RIGHT
+			var u := adelante.cross(referencia).normalized()
+			var v := adelante.cross(u).normalized()
+			var a := recorrido / vuelta * TAU + TAU * hebra / 3.0
+			hebra_puntos.append(finos[k] + (u * cos(a) + v * sin(a)) * radio * 0.5)
+		_soga_continua(mallas, hebra_puntos, radio * 0.58, 5)
+
+
+## Cuántos vértices lleva un SurfaceTool armado con _soga_continua.
+func _vertices_de(mallas: SurfaceTool) -> int:
+	return _contados.get(mallas, 0)
+
+
+## Un tablón de 1 x 1 x 1 (se estira al ubicarlo): largo en X, grueso en Y,
+## ancho en Z. Las puntas, desparejas; el tablón, algo combado. Toma una de las
+## nueve tablas de la textura ("columna"), a lo largo.
+func _malla_de_tabla(azar: RandomNumberGenerator, columna: int) -> ArrayMesh:
+	var a_lo_largo := 8
+	var filas := [-0.5, 0.0, 0.5]
+	var comba := azar.randf_range(-0.5, 0.5)
+	var puntas := []
+	for z in filas:
+		puntas.append(Vector2(-0.5 + azar.randf_range(-0.03, 0.04), 0.5 + azar.randf_range(-0.04, 0.03)))
+	var desde_v := azar.randf()
+	var vertice := func(i: int, f: int, arriba: bool) -> Array:
+		var parte := float(i) / a_lo_largo
+		var x := lerpf(puntas[f].x, puntas[f].y, parte)
+		var y := (0.5 if arriba else -0.5) + comba * (x * x * 4.0 - 0.5)
+		var z: float = filas[f]
+		var uv := Vector2((columna + 0.08 + (z + 0.5) * 0.84) / 9.0, desde_v + (x + 0.5) * 0.65)
+		return [Vector3(x, y, z), uv]
+	var mallas := SurfaceTool.new()
+	mallas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for arriba: bool in [true, false]:
+		var frente := Vector3.UP if arriba else Vector3.DOWN
+		for i in a_lo_largo:
+			for f in filas.size() - 1:
+				_cuadro_uv(mallas, [vertice.call(i, f, arriba), vertice.call(i + 1, f, arriba), vertice.call(i + 1, f + 1, arriba), vertice.call(i, f + 1, arriba)], frente)
+	# Los cantos de los costados y de las puntas.
+	for f: int in [0, filas.size() - 1]:
+		var frente := Vector3.BACK if f > 0 else Vector3.FORWARD
+		for i in a_lo_largo:
+			_cuadro_uv(mallas, [vertice.call(i, f, false), vertice.call(i + 1, f, false), vertice.call(i + 1, f, true), vertice.call(i, f, true)], frente)
+	for i: int in [0, a_lo_largo]:
+		var frente := Vector3.RIGHT if i > 0 else Vector3.LEFT
+		for f in filas.size() - 1:
+			_cuadro_uv(mallas, [vertice.call(i, f, false), vertice.call(i, f + 1, false), vertice.call(i, f + 1, true), vertice.call(i, f, true)], frente)
+	mallas.generate_normals()
+	mallas.generate_tangents()
+	return mallas.commit()
+
+
+## Un cuadro con coordenadas de textura: cuatro [punto, uv], mirando a "frente".
+func _cuadro_uv(mallas: SurfaceTool, esquinas: Array, frente: Vector3) -> void:
+	var a: Vector3 = esquinas[0][0]
+	var b: Vector3 = esquinas[1][0]
+	var c: Vector3 = esquinas[2][0]
+	var orden := [0, 1, 2, 0, 2, 3]
+	if (c - a).cross(b - a).dot(frente) < 0.0:
+		orden = [0, 2, 1, 0, 3, 2]
+	for k: int in orden:
+		mallas.set_uv(esquinas[k][1])
+		mallas.add_vertex(esquinas[k][0])
+
+
+## Muchas copias de una malla en una sola pieza (MultiMesh), con un tono por
+## copia si se da.
+func _varias(malla: Mesh, lugares: Array[Transform3D], material: Material, tonos: Array[Color] = []) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_colors = not tonos.is_empty()
+	multi.mesh = malla
+	multi.instance_count = lugares.size()
+	for i in lugares.size():
+		multi.set_instance_transform(i, lugares[i])
+		if not tonos.is_empty():
+			multi.set_instance_color(i, tonos[i])
+	var instancia := MultiMeshInstance3D.new()
+	instancia.multimesh = multi
+	instancia.material_override = material
+	return instancia
 
 
 ## Las rocas que cortan el camino y se pasan trepando: una por escalón y la
 ## pared. Ocupan todo el ancho del paso (y algo más, de adorno): no hay forma
 ## de rodearlas.
 func _crear_rocas_trepables() -> void:
-	var material := Fabrica.material_textura("piedra", 0.2, Color(0.6, 0.66, 0.76))
+	var material := _material_del_suelo(false).duplicate()
+	material.set_shader_parameter("metros_roca", 6.0)
 	for i in ZONAS.size():
 		if not _es_salto(i):
 			continue
@@ -677,16 +1128,17 @@ func _crear_rocas() -> void:
 		var base := Basis(Vector3.UP, _azar.randf() * TAU).scaled(Vector3.ONE * tamano)
 		lugares.append(Transform3D(base, Vector3(x, piso - 0.25 * tamano, z)))
 	Vegetacion.sembrar(plantas, "rocas", lugares, _azar, false, 1.0, Calidad.actual()["distancia_plantas"])
+	# Son las rocas con musgo de la isla: acá, roca gris con nieve arriba.
+	for roca: MultiMeshInstance3D in plantas.get_children():
+		roca.material_override = _material_del_suelo(false)
 
 
 ## El bosque de pinos nevados de la parte baja: tupido hasta los escalones,
-## ralo entre ellos y nada más arriba. Son figuras armadas por código (copas
-## en pisos, con nieve arriba), hasta tener un modelo de pino.
+## ralo entre ellos y nada más arriba. Cada uno es uno de los tres pinos del
+## modelo, al azar.
 func _crear_pinos() -> void:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.9
-	var variantes := 3
+	var pinos := _pinos_del_modelo()
+	var variantes := pinos.size()
 	var lugares := []
 	for i in variantes:
 		lugares.append([])
@@ -712,53 +1164,56 @@ func _crear_pinos() -> void:
 		lugares[_azar.randi() % variantes].append(Transform3D(base, Vector3(x, piso - 0.3, z)))
 		plantados += 1
 	for i in variantes:
-		var multi := MultiMesh.new()
-		multi.transform_format = MultiMesh.TRANSFORM_3D
-		multi.mesh = _malla_de_pino(SEMILLA + 100 + i)
-		multi.instance_count = lugares[i].size()
-		for j in lugares[i].size():
-			multi.set_instance_transform(j, lugares[i][j])
-		var instancia := MultiMeshInstance3D.new()
-		instancia.name = "Pinos%d" % i
-		instancia.multimesh = multi
-		instancia.material_override = material
-		add_child(instancia)
+		for parte: Dictionary in pinos[i]:
+			var multi := MultiMesh.new()
+			multi.transform_format = MultiMesh.TRANSFORM_3D
+			multi.mesh = parte["malla"]
+			multi.instance_count = lugares[i].size()
+			for j in lugares[i].size():
+				multi.set_instance_transform(j, lugares[i][j] * parte["base"])
+			var instancia := MultiMeshInstance3D.new()
+			instancia.name = "Pinos%d" % i
+			instancia.multimesh = multi
+			add_child(instancia)
 
 
-## Un pino de 10 m: tronco y seis pisos de copa, cada uno un cono algo
-## irregular, verde oscuro abajo y nevado arriba.
-func _malla_de_pino(semilla: int) -> ArrayMesh:
-	var azar := RandomNumberGenerator.new()
-	azar.seed = semilla
-	var verde := Color(0.035, 0.085, 0.06)
-	var nevado := Color(0.55, 0.62, 0.74)
-	var corteza := Color(0.11, 0.075, 0.05)
-	var mallas := SurfaceTool.new()
-	mallas.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_cono(mallas, azar, 0.0, 3.2, 0.32, corteza, corteza, 6)
-	var pisos := 6
-	for piso in pisos:
-		var parte := float(piso) / (pisos - 1)
-		var desde := lerpf(1.6, 8.0, parte)
-		var radio := lerpf(2.5, 0.75, parte) * azar.randf_range(0.85, 1.1)
-		_cono(mallas, azar, desde, lerpf(2.9, 2.0, parte), radio, verde, nevado, 9)
-	mallas.generate_normals()
-	return mallas.commit()
+## Los pinos del modelo, cada uno como una lista de partes (tronco y ramas)
+## con su malla y dónde va: parado en el origen y de 10 m de alto, que es el
+## tamaño con el que los ubica _crear_pinos. El arbusto y el piso que trae el
+## archivo no se usan.
+func _pinos_del_modelo() -> Array:
+	var escena: Node3D = load(ARCHIVO_PINOS).instantiate()
+	var pinos := []
+	for arbol: Node in escena.find_children("SnowTree*", "Node3D", true, false):
+		if arbol is MeshInstance3D:
+			continue
+		var partes := []
+		var caja := AABB()
+		for malla: MeshInstance3D in arbol.find_children("*", "MeshInstance3D", true, false):
+			var lugar := _en_la_escena(malla, escena)
+			var de_esta := lugar * malla.mesh.get_aabb()
+			caja = de_esta if partes.is_empty() else caja.merge(de_esta)
+			partes.append({"malla": malla.mesh, "base": lugar})
+		if partes.is_empty():
+			continue
+		var pie := Vector3(caja.get_center().x, caja.position.y, caja.get_center().z)
+		var a_diez := Transform3D(Basis.from_scale(Vector3.ONE * 10.0 / caja.size.y), Vector3.ZERO)
+		a_diez = a_diez.translated_local(-pie)
+		for parte: Dictionary in partes:
+			parte["base"] = a_diez * parte["base"]
+		pinos.append(partes)
+	escena.free()
+	return pinos
 
 
-## Un cono parado a la altura "desde": la base de un color, la punta de otro.
-func _cono(mallas: SurfaceTool, azar: RandomNumberGenerator, desde: float, alto: float, radio: float, color_base: Color, color_punta: Color, lados: int) -> void:
-	var borde: Array[Vector3] = []
-	for i in lados:
-		var angulo := TAU * i / lados
-		var largo := radio * azar.randf_range(0.8, 1.15)
-		borde.append(Vector3(cos(angulo) * largo, desde + azar.randf_range(-0.2, 0.15), sin(angulo) * largo))
-	var punta := Vector3(azar.randf_range(-0.1, 0.1), desde + alto, azar.randf_range(-0.1, 0.1))
-	for i in lados:
-		# Visto de afuera, en sentido horario.
-		for esquina: Array in [[borde[(i + 1) % lados], color_base], [borde[i], color_base], [punta, color_punta]]:
-			mallas.set_color(esquina[1])
-			mallas.add_vertex(esquina[0])
+## Dónde está un nodo, visto desde la raíz de su escena (sin estar en el árbol).
+func _en_la_escena(nodo: Node3D, raiz: Node3D) -> Transform3D:
+	var lugar := nodo.transform
+	var padre := nodo.get_parent()
+	while padre != raiz and padre is Node3D:
+		lugar = (padre as Node3D).transform * lugar
+		padre = padre.get_parent()
+	return lugar
 
 
 ## Antorchas al borde de la huella, cada unos 14 m y alternando de lado, y

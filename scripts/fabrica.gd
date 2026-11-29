@@ -9,6 +9,7 @@ const TEXTURAS := {
 	"arena": "res://assets/texturas/coast_sand_01/coast_sand_01_%s_4k.jpg",
 	"piedra": "res://assets/texturas/mossy_stone_wall/mossy_stone_wall_%s_4k.jpg",
 	"tablas": "res://assets/texturas/weathered_planks/weathered_planks_%s_4k.jpg",
+	"corteza": "res://assets/texturas/bark_brown_02/bark_brown_02_%s_4k.jpg",
 }
 ## Cómo se llama el mapa de color en cada textura (Poly Haven no es parejo).
 const NOMBRE_COLOR := {"hojarasca": "diffuse"}

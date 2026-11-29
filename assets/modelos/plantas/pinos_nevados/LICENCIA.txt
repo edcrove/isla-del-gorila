@@ -1,0 +1,7 @@
+"Snow Pine Tree and Bush Pack LOWPOLY"
+https://sketchfab.com/3d-models/7afc4ca23dd84adea90dc0ba8506c500
+Autor: EFX (https://sketchfab.com/evan4129)
+Licencia: CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+Cambios: las ramas pasan de transparencia por mezcla (BLEND) a recorte (MASK),
+porque en Godot la mezcla se dibuja en mal orden. Nada más.
