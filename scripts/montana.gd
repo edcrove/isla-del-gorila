@@ -122,6 +122,8 @@ const TEXTURAS_DEL_SUELO := {
 	"roca": "res://assets/texturas/rock_face_03/rock_face_03_%s_2k.jpg",
 	"roca_arriba": "res://assets/texturas/aerial_rocks_02/aerial_rocks_02_%s_2k.jpg",
 }
+## El hielo del río del fondo de la quebrada (ambientCG, CC0).
+const TEXTURA_HIELO := "res://assets/texturas/ice004/Ice004_2K-JPG_%s.jpg"
 ## Los pinos nevados (EFX, CC-BY 4.0): tres pinos y un arbusto, con las ramas
 ## en láminas recortadas.
 const ARCHIVO_PINOS := "res://assets/modelos/plantas/pinos_nevados/pinos_nevados.glb"
@@ -495,6 +497,9 @@ func _material_del_suelo(con_color_del_vertice := true) -> ShaderMaterial:
 			_suelo.set_shader_parameter(parte + "_color", load(ruta % "diff"))
 			_suelo.set_shader_parameter(parte + "_relieve", load(ruta % "nor_gl"))
 			_suelo.set_shader_parameter(parte + "_rugosidad", load(ruta % "rough"))
+		_suelo.set_shader_parameter("hielo_color", load(TEXTURA_HIELO % "Color"))
+		_suelo.set_shader_parameter("hielo_relieve", load(TEXTURA_HIELO % "NormalGL"))
+		_suelo.set_shader_parameter("hielo_rugosidad", load(TEXTURA_HIELO % "Roughness"))
 		_rocas_sueltas = _suelo.duplicate()
 		_rocas_sueltas.set_shader_parameter("usar_color_del_vertice", false)
 		# Las rocas son chicas: la textura más apretada.

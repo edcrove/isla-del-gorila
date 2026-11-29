@@ -48,6 +48,7 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Cofre del tesoro: "Treasure Chest" | Poly Haven | CC0 | https://polyhaven.com/a/treasure_chest | `assets/modelos/tesoro/` |
 | Texturas de la montaña (nivel 2): Snow 02, Rock Face 03, Aerial Rocks 02 | Poly Haven | CC0 | https://polyhaven.com/textures | `assets/texturas/snow_02/`, `assets/texturas/rock_face_03/`, `assets/texturas/aerial_rocks_02/` |
 | Pinos nevados (nivel 2): "Snow Pine Tree and Bush Pack LOWPOLY", con las ramas pasadas a transparencia recortada | EFX (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/7afc4ca23dd84adea90dc0ba8506c500 | `assets/modelos/plantas/pinos_nevados/` |
+| Hielo del río de la quebrada (nivel 2): Ice 004 | ambientCG (Lennart Demes) | CC0 | https://ambientcg.com/view?id=Ice004 | `assets/texturas/ice004/` |
 | Barco de escape: "Gislinge Viking Boat" | OpusPoly (Sketchfab) | CC-BY 4.0 | https://sketchfab.com/3d-models/gislinge-viking-boat-01098ad7973647a9b558f41d2ebc5193 | `assets/modelos/barco/` |
 | Bote de remos (botes rotos de la playa): "Rowboat" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/dt1yhb5AYXD | `assets/modelos/playa/bote.glb` |
 | Coco: "Coconut" | Poly by Google (poly.pizza) | CC-BY 3.0 | https://poly.pizza/m/fY5jzVAVuCl | `assets/modelos/playa/coco.glb` |

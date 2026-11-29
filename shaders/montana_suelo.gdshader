@@ -11,7 +11,6 @@ shader_type spatial;
 uniform vec3 tinte_nieve : source_color = vec3(0.7, 0.77, 0.9);
 uniform vec3 tinte_huella : source_color = vec3(0.55, 0.62, 0.77);
 uniform vec3 tinte_roca : source_color = vec3(0.6, 0.62, 0.7);
-uniform vec3 color_hielo : source_color = vec3(0.42, 0.6, 0.72);
 uniform bool usar_color_del_vertice = true;
 uniform vec3 marcas = vec3(0.0, 1.0, 0.0);
 // Cuántos metros mide cada repetición de la textura.
@@ -32,6 +31,12 @@ uniform sampler2D roca_rugosidad : filter_linear_mipmap_anisotropic, repeat_enab
 uniform sampler2D roca_arriba_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roca_arriba_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roca_arriba_rugosidad : filter_linear_mipmap_anisotropic, repeat_enable;
+// El hielo del río (ambientCG, CC0): solo se ve desde arriba, es plano.
+uniform sampler2D hielo_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hielo_relieve : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hielo_rugosidad : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tinte_hielo : source_color = vec3(0.75, 0.85, 0.95);
+uniform float metros_hielo = 5.0;
 
 varying vec3 lugar;
 varying vec3 normal_mundo;
@@ -105,14 +110,19 @@ void fragment() {
 	// Manchas grandes, para que la roca no se vea igual en toda la pared.
 	roca *= 0.8 + 0.4 * grande;
 	vec3 color = mix(roca, blanco, nieve);
-	ALBEDO = mix(color, color_hielo * (0.85 + 0.3 * fino), marca.b);
+	vec2 en_hielo = lugar.xz / metros_hielo;
+	vec3 hielo = texture(hielo_color, en_hielo).rgb * tinte_hielo;
+	ALBEDO = mix(color, hielo, marca.b);
 
 	float rugosidad_nieve = tres_ejes(nieve_rugosidad, nieve_rugosidad, en_nieve, peso).r;
 	float rugosidad_roca = tres_ejes(roca_rugosidad, roca_arriba_rugosidad, en_roca, peso).r;
-	ROUGHNESS = mix(mix(rugosidad_roca, rugosidad_nieve, nieve), 0.25, marca.b);
+	float rugosidad_hielo = texture(hielo_rugosidad, en_hielo).r * 0.6;
+	ROUGHNESS = mix(mix(rugosidad_roca, rugosidad_nieve, nieve), rugosidad_hielo, marca.b);
 
 	vec3 con_nieve = normal_tres_ejes(nieve_relieve, nieve_relieve, en_nieve, peso, n);
 	vec3 con_roca = normal_tres_ejes(roca_relieve, roca_arriba_relieve, en_roca, peso, n);
-	vec3 normal_final = normalize(mix(mix(con_roca, con_nieve, nieve), n, marca.b));
+	vec3 r_hielo = relieve(texture(hielo_relieve, en_hielo));
+	vec3 con_hielo = normalize(vec3(r_hielo.x, r_hielo.z, r_hielo.y) * 0.5 + n * 0.5);
+	vec3 normal_final = normalize(mix(mix(con_roca, con_nieve, nieve), con_hielo, marca.b));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normal_final, 0.0)).xyz);
 }
