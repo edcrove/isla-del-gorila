@@ -141,6 +141,9 @@ const CABRAS := [[10, 0.7], [12, 0.75], [14, 0.9]]
 ## cuántos metros del sendero. Una cuida la pared (vuela por encima de su
 ## borde, que está a 18 m) y la otra el puente colgante.
 const AGUILAS := [[17, 0.9, 22.0], [20, 0.5, 12.0]]
+## Desde qué tramo del sendero hay ventisca: la cornisa, la pared, el puente y
+## la cima, que están a la intemperie.
+const TRAMO_VENTISCA := 13
 
 var _ruido := FastNoiseLite.new()
 var _suelo: ShaderMaterial
@@ -156,6 +159,7 @@ var _recorrido: Array[float] = []
 var _largo_total := 0.0
 var _meta: Node3D
 var _gano := false
+var _nevada: Nevada
 
 @onready var _jugador: Jugador = $Jugador
 @onready var _camara: CamaraSeguimiento = $Camara
@@ -181,6 +185,8 @@ func _ready() -> void:
 	# Al final: usan el azar del nivel y, antes, cambiarían de lugar rocas y pinos.
 	_crear_animales()
 
+	_crear_nevada()
+
 	_jugador.get_node("Linterna").add_to_group("linterna")
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
@@ -200,6 +206,7 @@ func _ready() -> void:
 ## vez de quedar atrapado o caer para siempre.
 func _physics_process(_delta: float) -> void:
 	var lugar := _jugador.global_position
+	_nevada.viento = 1.0 if _sobre_el_sendero(lugar.x, lugar.z)["tramo"] >= TRAMO_VENTISCA else 0.0
 	if lugar.y > ALTURA_CAIDA and _fuera_del_recorrido(lugar.x, lugar.z) < FUERA_MAXIMO:
 		return
 	var sendero := _sobre_el_sendero(lugar.x, lugar.z)
@@ -447,6 +454,15 @@ func _crear_ambiente() -> void:
 
 
 ## El suelo de toda la montaña, en una sola malla.
+## La nieve que cae, y la ventisca en lo alto (ver "nevada.gd").
+func _crear_nevada() -> void:
+	_nevada = Nevada.new()
+	_nevada.seguir = _jugador
+	var mundo: WorldEnvironment = get_tree().get_first_node_in_group("ambiente")
+	_nevada.ambiente = mundo.environment
+	add_child(_nevada)
+
+
 func _crear_terreno() -> void:
 	var columnas := int((TERRENO_HASTA.x - TERRENO_DESDE.x) / CELDA) + 1
 	var filas := int((TERRENO_HASTA.y - TERRENO_DESDE.y) / CELDA) + 1

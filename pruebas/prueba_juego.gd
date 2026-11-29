@@ -260,7 +260,25 @@ func _probar_montana() -> void:
 		jugador.global_position.y > 1.0 and jugador.is_on_floor(),
 		"caminando hacia adelante sube la pendiente (altura %.1f m)" % jugador.global_position.y
 	)
+	# Nieva en toda la montaña; la ventisca, solo en lo alto.
+	var nevada: Nevada = montana._nevada
+	var niebla_calma: float = nevada.ambiente.fog_density
+	_revisar(
+		nevada.global_position.distance_to(jugador.global_position) < 0.5 and not nevada.hay_ventisca(),
+		"en el bosque nieva sobre el jugador, sin ventisca"
+	)
+	_poner_en_la_montana(jugador, montana.SENDERO[14])
+	await _segundos(Nevada.SEGUNDOS_DEL_CAMBIO + 0.3)
+	_revisar(
+		nevada.hay_ventisca() and nevada.ambiente.fog_density > niebla_calma * 2.0,
+		"en la cornisa hay ventisca y la niebla se cierra (%.3f, en calma %.3f)" % [nevada.ambiente.fog_density, niebla_calma]
+	)
 	_poner_en_la_montana(jugador, montana.INICIO)
+	await _segundos(Nevada.SEGUNDOS_DEL_CAMBIO + 0.3)
+	_revisar(
+		not nevada.hay_ventisca() and is_equal_approx(nevada.ambiente.fog_density, niebla_calma),
+		"al bajar al bosque la ventisca se va"
+	)
 	await _caminar("derecha", 3.0)
 	_revisar(
 		absf(jugador.global_position.x) < montana.ANCHO_PASO * 0.5,
