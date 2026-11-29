@@ -168,6 +168,11 @@ func radio() -> float:
 	return maxf(_tamano.x, _tamano.z) * 0.5
 
 
+## Más o menos dónde tiene el hocico (adelante y arriba): de ahí sale el aliento.
+func boca() -> Vector3:
+	return global_position - global_basis.z * _tamano.z * 0.5 + Vector3.UP * _tamano.y * 0.8
+
+
 func recibir_danio(cantidad: int, desde: Vector3) -> void:
 	if not esta_vivo():
 		return

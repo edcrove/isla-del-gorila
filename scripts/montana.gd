@@ -161,6 +161,7 @@ var _meta: Node3D
 var _gano := false
 var _nevada: Nevada
 var _huellas: Huellas
+var _nubecitas: Nubecitas
 
 @onready var _jugador: Jugador = $Jugador
 @onready var _camara: CamaraSeguimiento = $Camara
@@ -455,7 +456,8 @@ func _crear_ambiente() -> void:
 
 
 ## El suelo de toda la montaña, en una sola malla.
-## La nieve que cae, la ventisca en lo alto (ver "nevada.gd") y las huellas.
+## La nieve que cae, la ventisca en lo alto (ver "nevada.gd"), las huellas y
+## las nubecitas del frío.
 func _crear_nevada() -> void:
 	_nevada = Nevada.new()
 	_nevada.seguir = _jugador
@@ -466,6 +468,15 @@ func _crear_nevada() -> void:
 	_huellas.jugador = _jugador
 	_huellas.hay_nieve = _hay_nieve_para_pisar
 	add_child(_huellas)
+	# El aliento del jugador y de los animales (el águila vuela lejos: no) y
+	# el polvo al correr. Va después de crear los animales.
+	_nubecitas = Nubecitas.new()
+	_nubecitas.jugador = _jugador
+	_nubecitas.hay_nieve = _hay_nieve_para_pisar
+	add_child(_nubecitas)
+	for hijo in get_children():
+		if hijo is Animal:
+			_nubecitas.agregar_animal(hijo)
 
 
 ## En el puente se pisan tablas: ahí no quedan huellas.

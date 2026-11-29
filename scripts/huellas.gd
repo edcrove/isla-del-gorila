@@ -17,6 +17,9 @@ const SEGUNDOS_ENTERA := 5.0
 const SEGUNDOS_BORRANDOSE := 4.0
 ## El tono de la nieve hundida (multiplica al del suelo).
 const TONO := Color(0.36, 0.43, 0.62, 0.9)
+## La capa visual de lo que no es suelo (nubecitas, copos): las huellas no se
+## pintan encima (si no, el polvo que pasa por la huella queda con una mancha).
+const CAPA_NO_SUELO := 1 << 9
 
 ## Quién deja las huellas.
 var jugador: Jugador
@@ -38,6 +41,7 @@ func _ready() -> void:
 		# Algo más grandes que una bota de verdad: la cámara las ve de lejos.
 		huella.size = Vector3(0.2, 0.6, 0.42)
 		huella.modulate = TONO
+		huella.cull_mask &= ~CAPA_NO_SUELO
 		huella.visible = false
 		# Que no se vea de lejos: es un detalle de cerca.
 		huella.distance_fade_enabled = true

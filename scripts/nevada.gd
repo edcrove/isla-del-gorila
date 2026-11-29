@@ -72,6 +72,7 @@ func _emisor(cuantos: int, vida: float, caja: Vector3, gravedad: Vector3, malla:
 	emisor.lifetime = vida
 	emisor.preprocess = vida
 	emisor.local_coords = false
+	emisor.layers = Huellas.CAPA_NO_SUELO
 	emisor.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	emisor.emission_box_extents = caja
 	emisor.gravity = gravedad

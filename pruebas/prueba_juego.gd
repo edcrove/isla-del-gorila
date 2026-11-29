@@ -271,6 +271,23 @@ func _probar_montana() -> void:
 		and montana._hay_nieve_para_pisar(montana.SENDERO[5]),
 		"en el puente no quedan huellas"
 	)
+	# Con el frío se ve el aliento; corriendo (no caminando) se levanta polvo.
+	var nubecitas: Nubecitas = montana._nubecitas
+	_revisar(
+		nubecitas.alientos_echados >= 1 and nubecitas.polvos_levantados == 0,
+		"caminando se ve el aliento y no se levanta polvo (%d nubes)" % nubecitas.alientos_echados
+	)
+	_revisar(
+		nubecitas._animales.size() == lobos.size() + cabras.size(),
+		"respiran los %d lobos y cabras" % nubecitas._animales.size()
+	)
+	Input.action_press("correr")
+	await _caminar("adelante", 1.0)
+	Input.action_release("correr")
+	_revisar(
+		nubecitas.polvos_levantados >= 3,
+		"corriendo se levanta polvo de nieve (%d)" % nubecitas.polvos_levantados
+	)
 	# Nieva en toda la montaña; la ventisca, solo en lo alto.
 	var nevada: Nevada = montana._nevada
 	var niebla_calma: float = nevada.ambiente.fog_density
