@@ -210,6 +210,11 @@ static func luces_de_estudio(donde: Node) -> void:
 	var contraluz := DirectionalLight3D.new()
 	contraluz.light_color = Color(1.0, 0.95, 0.85)
 	contraluz.light_energy = 1.4
+	# Con sombras: sin ellas atravesaba la cabeza y encendía desde atrás el costado
+	# de la nariz y el labio de abajo (una raya blanca del lagrimal a la fosa nasal).
+	contraluz.shadow_enabled = true
+	contraluz.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	contraluz.directional_shadow_max_distance = 8.0
 	donde.add_child(contraluz)
 	contraluz.look_at_from_position(Vector3(1.5, 2.5, 3.0), Vector3(0.0, 1.0, 0.0))
 
