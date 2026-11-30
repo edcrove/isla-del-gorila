@@ -1003,6 +1003,12 @@ PERSONAJES = {
         # Fase 9: la cabeza medía 15 % de la altura (coronilla a mentón) contra
         # 13,5 % en la hoja: más chica, sin cambiar sus proporciones.
         "escala_cabeza": 0.92,
+        # Cabeza llevada a la referencia de puntos (2026-11-29; labios afinados el 2026-11-30). Los "detalles" de la cara
+        # salen de un ajuste contra esos puntos y reemplazan a los escritos arriba (más cuello ancho: los dos
+        # targets del cuello a 0,9). El campo deforma después la malla hacia los puntos y los contornos de la
+        # referencia, y talla la mandíbula, el perfil y la cúpula (tools/campo_puntos.py).
+        "detalles_archivo": "tools/datos/nicolas_detalles_puntos.json",
+        "campo_puntos": "tools/datos/nicolas_campo_puntos.json",
         # Piel tostada, medida contra el recuadro ROSTRO en Godot (saturación ~0.44:
         # la anterior quedaba naranja; el naranja venía del color, no del SSS).
         # Fase 9: algo más oscura y menos rosada que (0.81, 0.7, 0.65), y cálida.
@@ -1146,6 +1152,13 @@ PERSONAJES = {
     },
 }
 
+# "detalles_archivo": detalles calculados por programa, que reemplazan a los escritos a mano en la entrada.
+for _datos in PERSONAJES.values():
+    if "detalles_archivo" in _datos:
+        import json as _json
+        with open(os.path.join(RAIZ, _datos["detalles_archivo"])) as _f:
+            _datos["detalles"] = _json.load(_f)
+
 
 def _posiciones(objeto):
     """Posiciones reales (en el mundo, en reposo) de los vértices: en el cuerpo de
@@ -1241,6 +1254,9 @@ def crear(quien):
     if "cabeza_ref3d" in datos:
         # La cabeza entera, cara incluida (reemplaza a craneo_ref3d). Antes del pelo y la ropa.
         _envolver_cabeza(cuerpo, **datos["cabeza_ref3d"])
+    if "campo_puntos" in datos:
+        # La malla de la cabeza hacia los puntos de la referencia. Antes de los ojos, el pelo y la ropa.
+        _deformar_por_puntos(cuerpo, datos["campo_puntos"])
     if "cara_femenina" in datos:
         # Sobre la cabeza envuelta, antes del pelo y la ropa.
         _cara_femenina(cuerpo, **datos["cara_femenina"])
@@ -2629,6 +2645,51 @@ def _abdomen(Q, huesos):
     oblicuo = np.exp(-((x - 0.105) / 0.022) ** 2) * np.exp(-((u - 0.3) / 0.3) ** 2)
     return frente * vertical * (
         0.002 * recto - 0.0012 * alba - 0.0009 * lineas * (x < 0.065) - 0.001 * semilunar + 0.0015 * oblicuo)
+
+
+def _deformar_por_puntos(cuerpo, archivo):
+    """Deforma la cabeza con el campo de desplazamiento de "archivo" (shape key "Ajuste.puntos"): niveles de
+    gaussianas simétricas y tallados de mandíbula, perfil y contorno (tools/campo_puntos.py), calculados contra la
+    referencia de puntos del personaje. Corre después del esqueleto y los músculos (los huesos no se mueven) y
+    antes de los ojos, el pelo y la ropa, que se ajustan sobre la forma nueva. Los globos de los ojos (grupos
+    helper-*-eye) se mueven enteros con el promedio del borde de sus párpados."""
+    import importlib.util
+    import json
+    spec = importlib.util.spec_from_file_location("campo_puntos", os.path.join(RAIZ, "tools/campo_puntos.py"))
+    campo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(campo)
+    with open(os.path.join(RAIZ, archivo)) as f:
+        datos = json.load(f)
+    n = len(cuerpo.data.vertices)
+
+    def grupo(nombre):
+        i = cuerpo.vertex_groups[nombre].index
+        return np.array([v.index for v in cuerpo.data.vertices if any(g.group == i for g in v.groups)])
+
+    claves = cuerpo.data.shape_keys
+    base = np.empty(n * 3, np.float32)
+    claves.reference_key.data.foreach_get("co", base)
+    base = base.reshape(n, 3)
+    mezcla = base.astype(np.float64)
+    otra = np.empty(n * 3, np.float32)
+    for clave in claves.key_blocks:
+        if clave is claves.reference_key or clave.value == 0 or clave.mute:
+            continue
+        clave.data.foreach_get("co", otra)
+        mezcla = mezcla + (otra.reshape(n, 3) - base) * clave.value
+    M = np.array(cuerpo.matrix_world, np.float64)
+    antes = mezcla @ M[:3, :3].T + M[:3, 3]
+    ojos = [grupo("helper-l-eye"), grupo("helper-r-eye")]
+    if antes[ojos[0]][:, 0].mean() < 0:      # primero el izquierdo de la persona, que está en x > 0
+        ojos.reverse()
+    rigidos = [(ojos[0], np.array(datos["parpados"]["I"])), (ojos[1], np.array(datos["parpados"]["D"]))]
+    despues = campo.aplicar(antes, datos["niveles"], rigidos, aristas=np.array([tuple(e.vertices) for e in cuerpo.data.edges]),
+                            piel=grupo("body"))
+    delta = (despues - antes) @ np.linalg.inv(M[:3, :3]).T
+    clave = cuerpo.shape_key_add(name="Ajuste.puntos", from_mix=False)
+    clave.data.foreach_set("co", (base + delta).astype(np.float32).ravel())
+    clave.value = 1.0
+    cuerpo.data.update()
 
 
 def _escalar_cabeza(cuerpo, factor):
