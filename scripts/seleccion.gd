@@ -112,6 +112,9 @@ func _vista_personaje(quien: String) -> TextureRect:
 	contenedor.resized.connect(ajustar)
 
 	var modelo := ModeloHumano.crear(quien)
+	# Acá lleva solo la escopeta: con las dos armas en la misma mano, el
+	# machete le cruzaba la pierna por detrás.
+	(modelo.armas["machete"] as Node3D).visible = false
 	vista.add_child(modelo)
 	var giro := modelo.create_tween().set_loops()
 	giro.tween_property(modelo, "rotation:y", TAU, 12.0).from(0.0)

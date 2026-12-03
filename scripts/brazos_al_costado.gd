@@ -20,6 +20,10 @@ const ADELANTE := Vector3(0.0, 0.0, 1.0)
 
 ## 1 quieto, 0 con cualquier otro movimiento.
 var cuanto := 0.0
+## Otro ángulo para un brazo (nombre del hueso -> radianes), en lugar del de
+## HUESOS. Negativo, lo abre: en un cuerpo de hombros angostos, bajarlos tanto
+## mete las manos en los muslos.
+var baja := {}
 
 var _cuanto := 0.0
 var _huesos := {}
@@ -45,8 +49,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		var eje := brazo.cross(abajo)
 		if eje.length() < 0.01:
 			continue
-		var giro := minf(_huesos[hueso][1], brazo.angle_to(abajo) - MINIMO) * _cuanto
-		if giro <= 0.0:
+		var angulo: float = baja.get(esqueleto.get_bone_name(hueso), _huesos[hueso][1])
+		var giro := minf(angulo, brazo.angle_to(abajo) - MINIMO) * _cuanto
+		if giro <= 0.0 and angulo >= 0.0:
 			continue
 		var local := (global.basis.orthonormalized().inverse() * eje).normalized()
 		var pose := esqueleto.get_bone_pose(hueso)

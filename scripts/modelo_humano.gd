@@ -12,11 +12,15 @@ const CARPETA := "res://assets/modelos/personajes_realistas/"
 const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## Nicolás y Valentina realistas, armados con MPFB en Blender
 ## (tools/blender_mpfb.py) como en arte-concepto/referencia-personajes.png.
-## (La protagonista es el modelo generado con Tripo; para volver al de MPFB,
-## poner "valentina.gltf" en "nena": lo demás se acomoda solo.)
-const MODELOS := {"nena": "protagonista_tripo.glb", "varon": "nicolas.gltf"}
+## (Los dos protagonistas son modelos generados con Tripo; para volver a los
+## de MPFB, poner "valentina.gltf" en "nena" o "nicolas.gltf" en "varon": lo
+## demás se acomoda solo.)
+const MODELOS := {"nena": "protagonista_tripo.glb", "varon": "protagonista_varon_tripo.glb"}
 ## Modelos que no vienen de MPFB: los arma una clase heredada de esta.
-const CLASES := {"protagonista_tripo.glb": "res://scripts/modelo_tripo.gd"}
+const CLASES := {
+	"protagonista_tripo.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo.glb": "res://scripts/modelo_tripo.gd",
+}
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
 ## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
 ## (Valentina, caras en 6 vistas: con ojos_grises.png, en el juego el iris se veía
