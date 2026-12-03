@@ -111,8 +111,7 @@ func _vista_personaje(quien: String) -> TextureRect:
 		vista.size = Vector2i((contenedor.size * maxf(escala, 1.0)).round())
 	contenedor.resized.connect(ajustar)
 
-	var modelo := ModeloHumano.new()
-	modelo.armar(quien)
+	var modelo := ModeloHumano.crear(quien)
 	vista.add_child(modelo)
 	var giro := modelo.create_tween().set_loops()
 	giro.tween_property(modelo, "rotation:y", TAU, 12.0).from(0.0)

@@ -609,8 +609,7 @@ func _punto_del_mouse_en_el_suelo():
 
 
 func _armar_apariencia() -> void:
-	_modelo = ModeloHumano.new()
-	_modelo.armar("nena" if Partida.personaje == Partida.Personaje.NENA else "varon")
+	_modelo = ModeloHumano.crear("nena" if Partida.personaje == Partida.Personaje.NENA else "varon")
 	_cuerpo.add_child(_modelo)
 
 

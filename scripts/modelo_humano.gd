@@ -12,7 +12,11 @@ const CARPETA := "res://assets/modelos/personajes_realistas/"
 const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## Nicolás y Valentina realistas, armados con MPFB en Blender
 ## (tools/blender_mpfb.py) como en arte-concepto/referencia-personajes.png.
-const MODELOS := {"nena": "valentina.gltf", "varon": "nicolas.gltf"}
+## (La protagonista es el modelo generado con Tripo; para volver al de MPFB,
+## poner "valentina.gltf" en "nena": lo demás se acomoda solo.)
+const MODELOS := {"nena": "protagonista_tripo.glb", "varon": "nicolas.gltf"}
+## Modelos que no vienen de MPFB: los arma una clase heredada de esta.
+const CLASES := {"protagonista_tripo.glb": "res://scripts/modelo_tripo.gd"}
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
 ## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
 ## (Valentina, caras en 6 vistas: con ojos_grises.png, en el juego el iris se veía
@@ -110,6 +114,17 @@ var _giro_torso: GiroTorso
 var _brazos: BrazosAlCostado
 
 
+## El personaje armado, con la clase que le toca a su modelo.
+static func crear(quien: String) -> ModeloHumano:
+	var modelo: ModeloHumano
+	if CLASES.has(MODELOS[quien]):
+		modelo = (load(CLASES[MODELOS[quien]]) as GDScript).new()
+	else:
+		modelo = ModeloHumano.new()
+	modelo.armar(quien)
+	return modelo
+
+
 func armar(quien: String) -> void:
 	_quien = quien
 	var cuerpo: Node3D = load(CARPETA + MODELOS[quien]).instantiate()
@@ -166,8 +181,7 @@ static func precalentar(donde: Node) -> void:
 	vista.add_child(camara)
 	camara.look_at_from_position(Vector3(0.0, 1.1, -4.2), Vector3(0.0, 0.9, 0.0))
 	for quien: String in MODELOS:
-		var modelo := ModeloHumano.new()
-		modelo.armar(quien)
+		var modelo := crear(quien)
 		vista.add_child(modelo)
 		Partida.reserva_personajes.append(modelo)
 	for i in 2:

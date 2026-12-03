@@ -37,6 +37,9 @@ var arbol: AnimationTree
 var arma: Node3D
 ## 1: la pose; 0: la animación de disparo manda sobre el brazo derecho.
 var mezcla := 0.0
+## Achica las distancias (la mano derecha respecto del pecho y la izquierda a
+## lo largo del guardamanos) para un cuerpo de brazos más cortos.
+var escala := 1.0
 
 var _pecho := -1
 var _adelante: Vector3
@@ -63,14 +66,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	var ejes := _ejes(pecho.basis)
 	# Brazo derecho a su lugar y la muñeca orientada: la escopeta cuelga de la
 	# mano con el giro fijo de "arma", el caño (su -Z) tiene que apuntar a DIRECCION.
-	_alcanzar(esqueleto, "Right", pecho.origin + ejes * MANO_DERECHA, ejes, mezcla)
+	_alcanzar(esqueleto, "Right", pecho.origin + ejes * (MANO_DERECHA * escala), ejes, mezcla)
 	var mano := _brazos["Right"][2] as int
 	var actual := esqueleto.get_bone_global_pose(mano)
 	var deseada := Basis.looking_at((ejes * DIRECCION).normalized(), ejes.y) * arma.basis.inverse()
 	var muneca := Transform3D(actual.basis.orthonormalized().slerp(deseada, mezcla), actual.origin)
 	esqueleto.set_bone_global_pose(mano, muneca)
 	# La izquierda, al guardamanos de donde haya quedado la escopeta (también al disparar).
-	_alcanzar(esqueleto, "Left", muneca * arma.transform * GUARDAMANOS, ejes, 1.0)
+	_alcanzar(esqueleto, "Left", muneca * arma.transform * (GUARDAMANOS * Vector3(1.0, 1.0, escala)), ejes, 1.0)
 	_cerrar_dedos(esqueleto)
 
 
