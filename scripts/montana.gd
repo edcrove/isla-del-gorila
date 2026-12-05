@@ -86,6 +86,17 @@ const CIMA := Vector3(107.7, 51.0, -131.5)
 ## Los límites invisibles que encierran el paso y la cima.
 const ALTO_PARED := 4.0
 const PROFUNDIDAD_PARED := 1.0
+## La plataforma de roca donde se posa el helicóptero: desde el centro de la
+## cima, al costado (no del lado por donde se llega ni donde cae el yeti), y
+## cuánto sobresale del piso.
+const LUGAR_PLATAFORMA := Vector3(-3.5, 0.0, -8.5)
+const ALTO_PLATAFORMA := 0.35
+const RADIO_PLATAFORMA := {Helicoptero.Modelo.AS350: 6.0, Helicoptero.Modelo.AW101: 9.0}
+## Ancho del borde en rampa de la plataforma (19° de pendiente: se sube caminando).
+const BORDE_PLATAFORMA := 1.0
+## Cuánto tarda en bajar el helicóptero y en irse con el jugador.
+const SEGUNDOS_ATERRIZAJE := 6.0
+const SEGUNDOS_DESPEGUE := 7.0
 ## Dónde duerme el yeti, desde el centro de la cima.
 const LUGAR_YETI := Vector3(4.0, 0.0, -4.0)
 const ANTORCHAS_CIMA := 6
@@ -190,6 +201,9 @@ var _huellas: Huellas
 var _nubecitas: Nubecitas
 
 @onready var _jugador: Jugador = $Jugador
+## Qué helicóptero llega al final (para comparar los dos modelos).
+@export var modelo_helicoptero := Helicoptero.Modelo.AS350
+
 @onready var _camara: CamaraSeguimiento = $Camara
 @onready var _hud: Hud = $Hud
 
@@ -211,6 +225,7 @@ func _ready() -> void:
 	_crear_pinos()
 	_crear_antorchas()
 	_crear_meta()
+	_crear_plataforma()
 	# Al final: usan el azar del nivel y, antes, cambiarían de lugar rocas y pinos.
 	_crear_animales()
 	_crear_objetos()
@@ -277,14 +292,22 @@ func _al_vencer_animal(enemigo: Enemigo) -> void:
 	_hud.mostrar_puntos_ganados(puntos)
 
 
-## Final provisorio: llegar a la señal de la cima gana la partida.
-func _al_llegar_a_la_cima(cuerpo: Node3D) -> void:
-	var jugador := cuerpo as Jugador
-	if jugador == null or not jugador.vivo or _gano:
+## Subir al helicóptero termina la partida: despega con el jugador y la
+## cámara lo sigue; al irse, el cartel de ¡Ganaste!
+func _victoria(jugador: Jugador, helicoptero: Helicoptero) -> void:
+	# La llamada es diferida: entre medio pudo morir.
+	if _gano or not jugador.vivo or not jugador.controlable:
 		return
 	_gano = true
-	jugador.controlable = false
+	jugador.subir_al_barco(helicoptero.asiento)
+	_hud.ocultar_para_el_final()
+	_camara.seguir_posicion = false
+	_camara.objetivo = helicoptero
 	Sonido.parar_musica()
+	helicoptero.despegar(SEGUNDOS_DESPEGUE).tween_callback(_ganar)
+
+
+func _ganar() -> void:
 	Sonido.efecto("victoria")
 	Partida.borrar_guardado()
 	_terminar_partida(true)
@@ -1377,6 +1400,65 @@ func _crear_meta() -> void:
 	luz.omni_range = 9.0
 	luz.position = Vector3.UP * 3.2
 	_meta.add_child(luz)
+
+
+## La plataforma de roca junto a la cima, donde se posa el helicóptero.
+func _crear_plataforma() -> void:
+	var radio: float = RADIO_PLATAFORMA[modelo_helicoptero]
+	var plataforma := StaticBody3D.new()
+	plataforma.name = "Plataforma"
+	plataforma.collision_layer = Reglas.CAPA_MUNDO
+	add_child(plataforma)
+	plataforma.global_position = CIMA + LUGAR_PLATAFORMA
+	var material := _material_del_suelo(false)
+	# El borde baja en rampa hasta el piso: con un escalón de 35 cm el jugador
+	# (y el yeti) se frenaba contra la losa y no llegaba a la puerta del
+	# helicóptero.
+	var losa := CylinderMesh.new()
+	losa.top_radius = radio
+	losa.bottom_radius = radio + BORDE_PLATAFORMA
+	losa.height = ALTO_PLATAFORMA
+	losa.radial_segments = 14
+	var malla := MeshInstance3D.new()
+	malla.mesh = losa
+	malla.material_override = material
+	malla.position.y = ALTO_PLATAFORMA * 0.5
+	plataforma.add_child(malla)
+	# Debajo, por si el piso de alrededor queda más bajo: la roca sigue.
+	var base := CylinderMesh.new()
+	base.top_radius = radio + BORDE_PLATAFORMA
+	base.bottom_radius = radio + BORDE_PLATAFORMA + 0.4
+	base.height = 2.0
+	base.radial_segments = 14
+	var debajo := MeshInstance3D.new()
+	debajo.mesh = base
+	debajo.material_override = material
+	debajo.position.y = -base.height * 0.5
+	plataforma.add_child(debajo)
+	var forma := CollisionShape3D.new()
+	forma.shape = losa.create_convex_shape()
+	forma.position = malla.position
+	plataforma.add_child(forma)
+
+
+## Con el tesoro, llega el helicóptero: baja a la plataforma y espera.
+func _llamar_helicoptero() -> void:
+	var helicoptero := Helicoptero.new()
+	helicoptero.name = "Helicoptero"
+	helicoptero.modelo = modelo_helicoptero
+	helicoptero.levantar_polvo = _nubecitas.levantar_polvo
+	helicoptero.piso_debajo = CIMA.y + ALTO_PLATAFORMA
+	add_child(helicoptero)
+	helicoptero.global_position = CIMA + LUGAR_PLATAFORMA + Vector3.UP * ALTO_PLATAFORMA
+	# De costado a la cima: la puerta mira hacia el centro, por donde llega
+	# el jugador.
+	var al_centro := (-LUGAR_PLATAFORMA * Vector3(1, 0, 1)).normalized()
+	helicoptero.rotation.y = Fabrica.angulo_hacia(al_centro.cross(Vector3.UP))
+	helicoptero.abordado.connect(_victoria.bind(helicoptero), CONNECT_DEFERRED)
+	helicoptero.falta_oro.connect(_hud.mostrar_aviso.bind("Primero agarrá el tesoro del cofre", 3.0))
+	helicoptero.aterrizar(SEGUNDOS_ATERRIZAJE)
+	_hud.apuntar_a(helicoptero)
+	_hud.mostrar_aviso("¡Tenés el tesoro! Llega el helicóptero: subite", 5.0)
 
 
 ## El yeti, jefe del nivel: en la cima, mirando hacia donde llega el sendero.

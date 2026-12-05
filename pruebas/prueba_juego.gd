@@ -36,6 +36,7 @@ func _ready() -> void:
 	await _probar_aguilas()
 	await _probar_aguila_paredes()
 	await _probar_yeti()
+	await _probar_helicoptero_aw101()
 	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
@@ -472,12 +473,52 @@ func _probar_montana() -> void:
 		cofre != null and montana.get_node_or_null("Meta") == null and not hud._caja_gorila.visible,
 		"vencido el yeti, aparece el cofre en la cima"
 	)
+	_poner_en_la_montana(jugador, cofre.global_position + Vector3(0, 0, 0.9))
+	await _segundos(0.6)
+	var helicoptero := montana.get_node_or_null("Helicoptero") as Helicoptero
+	_revisar(
+		jugador.tiene_oro and helicoptero != null and not hud._final.visible and hud._radar.objetivo == helicoptero,
+		"abrir el cofre da el oro y llama al helicóptero (todavía no se gana)"
 	)
-	_poner_en_la_montana(jugador, montana.CIMA + Vector3(0, 0, 1))
-	await _segundos(0.4)
+	await _segundos(montana.SEGUNDOS_ATERRIZAJE + 0.4)
+	var patines: float = _lo_mas_bajo(helicoptero) - (montana.CIMA.y + montana.ALTO_PLATAFORMA)
+	_revisar(
+		helicoptero.aterrizado and absf(patines) <= 0.03,
+		"el helicóptero se posa en la plataforma (patines a %+.1f cm del piso)" % (patines * 100.0)
+	)
+	_revisar(
+		helicoptero._girando > 0.0 and helicoptero._motor.playing,
+		"con el rotor girando y su ruido"
+	)
+	var antes_de_subir := helicoptero.global_position
+	# Caminando desde el cofre: la losa tiene el borde en rampa (con un escalón
+	# de 35 cm el jugador se frenaba a 6,4 m y nunca llegaba a la puerta).
+	# (Desde un costado del cofre: derecho desde atrás, el cofre tapa el paso.)
+	_poner_en_la_montana(jugador, montana.CIMA + Vector3(3.0, 0.0, 3.0))
+	await _cuadros(2)
+	var subio := await _caminar_hasta(montana, jugador, helicoptero.global_position, 8.0, func() -> bool: return jugador.get_parent() == helicoptero.asiento)
+	_revisar(subio, "caminando desde el cofre se sube a la plataforma y al helicóptero")
+	if not subio:
+		_poner_en_la_montana(jugador, helicoptero.global_position)
+	await _segundos(1.5)
+	_revisar(
+		jugador.get_parent() == helicoptero.asiento and helicoptero.global_position.y > antes_de_subir.y + 2.0
+		and not hud._final.visible,
+		"subiendo al helicóptero despega con el jugador (subió %.1f m)" % (helicoptero.global_position.y - antes_de_subir.y)
+	)
+	var lejos_del_asiento := 0.0
+	espera = 0.0
+	while espera < montana.SEGUNDOS_DESPEGUE:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+		lejos_del_asiento = maxf(lejos_del_asiento, jugador.global_position.distance_to(helicoptero.asiento.global_position))
+	_revisar(
+		lejos_del_asiento < 0.05,
+		"el jugador va en el helicóptero todo el despegue (la red de seguridad no lo baja; se separó %.1f m)" % lejos_del_asiento
+	)
 	_revisar(
 		hud._final.visible and hud._titulo_final.text == "¡Ganaste!",
-		"llegar a la señal de la cima muestra el cartel ¡Ganaste!"
+		"al irse el helicóptero sale el cartel ¡Ganaste!"
 	)
 	var records := Records.lista()
 	_revisar(
@@ -1804,6 +1845,48 @@ func _nueva_montana(con_animales := false) -> Node3D:
 	return montana
 
 
+## Lo más bajo de las mallas de un nodo (en el mundo).
+func _lo_mas_bajo(nodo: Node3D) -> float:
+	var bajo := INF
+	for malla: MeshInstance3D in nodo.find_children("*", "MeshInstance3D", true, false):
+		bajo = minf(bajo, (malla.global_transform * malla.get_aabb()).position.y)
+	return bajo
+
+
+## El otro helicóptero (AW101, para comparar): se elige en la montaña, trae su
+## animación de rotores y también se posa en la plataforma.
+func _probar_helicoptero_aw101() -> void:
+	print("\n-- Helicóptero AW101")
+	var montana: Node3D = ESCENA_MONTANA.instantiate()
+	montana.modelo_helicoptero = Helicoptero.Modelo.AW101
+	add_child(montana)
+	await _cuadros(3)
+	_sacar_animales()
+	var jugador: Jugador = montana.get_node("Jugador")
+	jugador.recoger_oro()
+	montana._llamar_helicoptero()
+	var helicoptero: Helicoptero = montana.get_node("Helicoptero")
+	await _segundos(montana.SEGUNDOS_ATERRIZAJE + 0.4)
+	var animaciones := helicoptero.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var patines: float = _lo_mas_bajo(helicoptero) - (montana.CIMA.y + montana.ALTO_PLATAFORMA)
+	_revisar(
+		helicoptero.aterrizado and absf(patines) <= 0.03 and animaciones.is_playing(),
+		"con el AW101 elegido, llega, se posa (a %+.1f cm) y gira los rotores con su animación" % (patines * 100.0)
+	)
+	# Otra llegada, con el jugador esperando en la puerta sobre la plataforma:
+	# entra a la zona de subida antes de que el helicóptero termine de posarse.
+	helicoptero.aterrizado = false
+	helicoptero.aterrizar(montana.SEGUNDOS_ATERRIZAJE)
+	_poner_en_la_montana(jugador, montana.CIMA + montana.LUGAR_PLATAFORMA + Vector3.UP * montana.ALTO_PLATAFORMA)
+	await _segundos(montana.SEGUNDOS_ATERRIZAJE + 0.4)
+	_revisar(
+		jugador.get_parent() == helicoptero.asiento,
+		"si el jugador ya esperaba en la puerta, sube apenas el helicóptero se posa"
+	)
+	montana.queue_free()
+	await _cuadros(2)
+
+
 ## Saca todos los enemigos menos ese.
 func _dejar_solo(enemigo: Enemigo) -> void:
 	for otro in get_tree().get_nodes_in_group("enemigos"):
@@ -2034,6 +2117,35 @@ func _apretar(accion: String) -> void:
 	await _cuadros(2)
 	Input.action_release(accion)
 	await _cuadros(1)
+
+
+## Camina hacia "destino" con las flechas (según hacia dónde mira la cámara),
+## hasta que "listo" dé verdadero o pasen "segundos". Devuelve si llegó.
+func _caminar_hasta(nivel: Node3D, jugador: Jugador, destino: Vector3, segundos: float, listo: Callable) -> bool:
+	var camara: CamaraSeguimiento = nivel.get_node("Camara")
+	var flechas := ["adelante", "atras", "izquierda", "derecha"]
+	var espera := 0.0
+	var llego := false
+	while espera < segundos:
+		if listo.call():
+			llego = true
+			break
+		for accion: String in flechas:
+			Input.action_release(accion)
+		var hacia := ((destino - jugador.global_position) * Vector3(1, 0, 1)).normalized().rotated(Vector3.UP, -camara.giro)
+		if hacia.x > 0.05:
+			Input.action_press("derecha", hacia.x)
+		elif hacia.x < -0.05:
+			Input.action_press("izquierda", -hacia.x)
+		if hacia.z > 0.05:
+			Input.action_press("atras", hacia.z)
+		elif hacia.z < -0.05:
+			Input.action_press("adelante", -hacia.z)
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	for accion: String in flechas:
+		Input.action_release(accion)
+	return llego
 
 
 func _caminar(accion: String, segundos: float) -> void:

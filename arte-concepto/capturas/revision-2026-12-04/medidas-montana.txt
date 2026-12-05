@@ -1,0 +1,8 @@
+carga de la montaña (armar + 2 cuadros): 3777 ms
+montaña: orilla (inicio): 71 FPS (peor cuadro 15.6 ms) | 400 llamadas, 1662k triángulos | video 892 MB | RAM 214 MB | ventana (3600, 2196), escala 3D 0.67
+montaña: bosque con lobos: 71 FPS (peor cuadro 16.2 ms) | 327 llamadas, 1638k triángulos | video 893 MB | RAM 215 MB | ventana (3600, 2196), escala 3D 0.67
+montaña: trepando la pared: 73 FPS (peor cuadro 15.4 ms) | 205 llamadas, 2644k triángulos | video 892 MB | RAM 214 MB | ventana (3600, 2196), escala 3D 0.67
+montaña: puente: 85 FPS (peor cuadro 13.8 ms) | 297 llamadas, 3314k triángulos | video 892 MB | RAM 214 MB | ventana (3600, 2196), escala 3D 0.67
+montaña: pelea con el yeti: 86 FPS (peor cuadro 23.4 ms) | 163 llamadas, 1302k triángulos | video 1200 MB | RAM 215 MB | ventana (3600, 2196), escala 3D 0.67
+montaña: helicóptero posado, rotor andando: 90 FPS (peor cuadro 13.2 ms) | 192 llamadas, 1475k triángulos | video 1135 MB | RAM 215 MB | ventana (3600, 2196), escala 3D 0.67
+subió caminando al helicóptero: true (2.1 s)

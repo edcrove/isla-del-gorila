@@ -1,0 +1,6 @@
+carga de la isla: 1381 ms
+inicio (playa sur): 60 FPS (peor cuadro 17.9 ms) | dibujo 2211 llamadas, 3590 objetos, 7457k triángulos | video 1283 MB | RAM 175 MB | nodos 6603 | lógica 16.39 ms, física 0.50 ms | ventana (3600, 2196), escala 3D 0.67
+selva (z=40): 59 FPS (peor cuadro 17.7 ms) | dibujo 2276 llamadas, 3892 objetos, 7924k triángulos | video 1287 MB | RAM 181 MB | nodos 6603 | lógica 17.11 ms, física 0.46 ms | ventana (3600, 2196), escala 3D 0.67
+río: 63 FPS (peor cuadro 16.8 ms) | dibujo 2039 llamadas, 3719 objetos, 7395k triángulos | video 1287 MB | RAM 181 MB | nodos 6603 | lógica 16.34 ms, física 0.54 ms | ventana (3600, 2196), escala 3D 0.67
+pelea con el gorila: 66 FPS (peor cuadro 19.5 ms) | dibujo 1256 llamadas, 2419 objetos, 6223k triángulos | video 1386 MB | RAM 185 MB | nodos 6603 | lógica 15.59 ms, física 4.94 ms | ventana (3600, 2196), escala 3D 0.67
+al zarpar pide la montaña: true

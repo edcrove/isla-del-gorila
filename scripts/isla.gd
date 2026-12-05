@@ -208,6 +208,9 @@ func _al_morir_gorila(_enemigo: Enemigo) -> void:
 
 
 func _victoria(jugador: Jugador, barco: Barco) -> void:
+	# La llamada es diferida: entre medio pudo morir o ya haber subido.
+	if not jugador.vivo or not jugador.controlable:
+		return
 	jugador.subir_al_barco(barco.asiento)
 	_hud.ocultar_para_el_final()
 	_camara.seguir_posicion = false
