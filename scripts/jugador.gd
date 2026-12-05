@@ -273,6 +273,7 @@ func recibir_danio(cantidad: int, desde: Vector3, fuerza := FUERZA_EMPUJE) -> vo
 	if alejarse.length() > 0.01:
 		_empuje = alejarse.normalized() * fuerza
 	Sonido.efecto("dano")
+	Controles.vibrar(0.45, 0.6, 0.3)
 	_modelo.golpeado()
 	Efectos.sacudir(self, 0.35, 0.3)
 	herido.emit()
@@ -390,11 +391,12 @@ func _disparar() -> void:
 	if balas <= 0:
 		_espera_ataque = 0.3
 		Sonido.efecto("sin_balas")
-		aviso.emit("¡Sin balas! Juntá más o cambiá al machete con Q")
+		aviso.emit("¡Sin balas! Juntá más o cambiá al %s con %s" % [secundaria, Controles.nombre("cambiar_arma")])
 		return
 	balas -= 1
 	_espera_ataque = ESPERA_ESCOPETA
 	Sonido.efecto("disparo", 0.0, randf_range(0.95, 1.05))
+	Controles.vibrar(0.25, 0.35, 0.12)
 	_modelo.atacar("Pistol_Shoot")
 	var origen := global_position + Vector3.UP * (0.7 if agachado else 1.2)
 	var fin := origen + direccion_mirada * ALCANCE_ESCOPETA
@@ -940,7 +942,7 @@ func _mantener_en_la_isla() -> void:
 
 func _actualizar_mirada(direccion: Vector3, delta: float) -> void:
 	var camara := get_viewport().get_camera_3d() as CamaraSeguimiento
-	if camara and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if camara and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Controles.usando_joystick):
 		_apuntar_con_la_camara(camara.adelante(), direccion, delta)
 		return
 	_hacia_atras = false

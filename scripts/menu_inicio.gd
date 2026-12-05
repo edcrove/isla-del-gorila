@@ -9,6 +9,8 @@ var _jugar: Button
 var _continuar: Button
 ## Título y botones: se ocultan mientras están abiertos los ajustes.
 var _contenido: Control
+var _pantalla_completa: Button
+var _sonido: Button
 
 
 func _ready() -> void:
@@ -37,8 +39,13 @@ func _ready() -> void:
 	botones.add_child(Pantallas.boton("Récords", _mostrar_records))
 	botones.add_child(Pantallas.boton("Ajustes", _mostrar_ajustes))
 	botones.add_child(Pantallas.boton("Créditos", _mostrar_creditos))
-	botones.add_child(Pantallas.boton("Pantalla completa (F)", Controles.alternar_pantalla_completa))
-	botones.add_child(Pantallas.boton("Sonido sí/no (M)", Sonido.alternar_silencio))
+	# La tecla entre paréntesis solo con teclado: con el control se aprietan con ✕.
+	_pantalla_completa = Pantallas.boton("", Controles.alternar_pantalla_completa)
+	_sonido = Pantallas.boton("", Sonido.alternar_silencio)
+	_nombrar_botones(Controles.usando_joystick)
+	Controles.control_cambiado.connect(_nombrar_botones)
+	botones.add_child(_pantalla_completa)
+	botones.add_child(_sonido)
 	botones.add_child(Pantallas.boton("Salir", get_tree().quit))
 	(_continuar if _continuar else _jugar).grab_focus()
 	_records = Pantallas.tabla_records(Records.lista())
@@ -62,6 +69,11 @@ func _ready() -> void:
 	Sonido.musica("menu")
 	Sonido.ambiente("")
 	ModeloHumano.precalentar(self)
+
+
+func _nombrar_botones(joystick: bool) -> void:
+	_pantalla_completa.text = "Pantalla completa" if joystick else "Pantalla completa (F)"
+	_sonido.text = "Sonido sí/no" if joystick else "Sonido sí/no (M)"
 
 
 func _mostrar_records() -> void:

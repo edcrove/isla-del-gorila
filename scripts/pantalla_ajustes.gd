@@ -71,6 +71,23 @@ func cerrar() -> void:
 	cerrada.emit()
 
 
+## Con el control: ○ vuelve y L1 / R1 cambian de pestaña (las flechas
+## recorren lo de adentro).
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		cerrar()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pestana_anterior") or event.is_action_pressed("pestana_siguiente"):
+		if event.is_action_pressed("pestana_anterior"):
+			_pestanas.select_previous_available()
+		else:
+			_pestanas.select_next_available()
+		_pestanas.get_tab_bar().grab_focus()
+		get_viewport().set_input_as_handled()
+
+
 func _armar_juego() -> Control:
 	var caja := VBoxContainer.new()
 	caja.add_theme_constant_override("separation", 14)
@@ -142,14 +159,16 @@ func _armar_controles() -> Control:
 	tabla.columns = 2
 	tabla.add_theme_constant_override("h_separation", 24)
 	caja.add_child(tabla)
-	_numeros["sensibilidad"] = _deslizador(tabla, "Sensibilidad del mouse", "sensibilidad", _aplicar_controles)
+	_numeros["sensibilidad"] = _deslizador(tabla, "Sensibilidad de la cámara", "sensibilidad", _aplicar_controles)
 	_invertir = CheckButton.new()
 	_invertir.text = "Invertir el eje vertical"
 	_invertir.add_theme_font_size_override("font_size", 24)
 	_invertir.button_pressed = Ajustes.numero("invertir_vertical") == 1
 	_invertir.toggled.connect(_guardar_invertir)
 	caja.add_child(_invertir)
-	var nota := Pantallas.texto("Sin mouse: Z y X, o coma y punto, giran la cámara.", 18)
+	var nota := Pantallas.texto(
+		"Vale para el mouse y para la palanca derecha del control.\nSin mouse: Z y X, o coma y punto, giran la cámara.", 18
+	)
 	nota.modulate.a = 0.75
 	caja.add_child(nota)
 	return caja
@@ -205,8 +224,23 @@ func _fila(tabla: GridContainer, nombre: String, valor: int, minimo: int, maximo
 	numero.custom_minimum_size = Vector2(130, 0)
 	numero.get_line_edit().add_theme_font_size_override("font_size", 24)
 	numero.value_changed.connect(al_cambiar.unbind(1))
+	numero.get_line_edit().gui_input.connect(_cambiar_con_el_control.bind(numero))
 	tabla.add_child(numero)
 	return numero
+
+
+## Con el control, izquierda y derecha bajan o suben el número (con el
+## teclado mueven el cursor del texto, como siempre).
+func _cambiar_con_el_control(event: InputEvent, numero: SpinBox) -> void:
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return
+	if event.is_action_pressed("ui_left"):
+		numero.value -= numero.step
+	elif event.is_action_pressed("ui_right"):
+		numero.value += numero.step
+	else:
+		return
+	numero.get_line_edit().accept_event()
 
 
 func _guardar_animales() -> void:

@@ -31,6 +31,26 @@ Espacio sigue disparando (sin mouse es la única forma), por eso saltar va en E 
 
 La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el ángulo); el personaje camina relativo a la cámara y al disparar se da vuelta hacia donde ella mira. Mientras se juega, el mouse queda atrapado en la ventana; en la pausa se suelta. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira. Sin mouse también se puede jugar: las teclas de la tabla giran la cámara y, si el mouse lleva un rato quieto, caminar de costado la va girando hacia ese lado.
 
+### Control de PS5 (DualSense)
+
+Se conecta a la Mac por USB o por Bluetooth y se juega entero con él: la isla, la montaña y todos los menús. No hay que elegir nada: el juego usa el control apenas se toca.
+
+| Botón | Jugando | En los menús |
+| --- | --- | --- |
+| Palanca izquierda | Moverse | Elegir (arriba, abajo, a los costados) |
+| Palanca derecha | Cámara y puntería (arriba mira al cielo) | Recorre los créditos |
+| R2 (o R1) | Disparar o machetazo | R1: pestaña siguiente en Ajustes |
+| L1, L2 o L3 (apretar la palanca) | Correr | L1: pestaña anterior en Ajustes |
+| ○ | Agacharse (esquiva cocos y el hielo del yeti) | Volver |
+| △ | Cambiar de arma | — |
+| ✕ | Saltar | Aceptar |
+| Options (o el panel táctil) | Pausa | ○ sigue jugando |
+| Cruceta | — | Elegir; a los costados cambia los números y las barras |
+
+Para trepar no hay botón: se camina contra la roca (o se salta contra ella). □ y Create quedan libres. Pantalla completa (F), sonido (M) y depurar (I) siguen en el teclado; en el menú de inicio también hay botones de pantalla completa y sonido. Las palancas tienen zona muerta (20 % para caminar, 15 % para la cámara) y la cámara gira más fino con la palanca a medias. La sensibilidad de Ajustes → Controles vale para el mouse y para la palanca derecha. El control vibra suave al disparar y un poco más al recibir un golpe. Con el control, los textos del juego (la ayuda de la pausa, los avisos) nombran sus botones (○, △, Options) en vez de las teclas.
+
+Lo que Godot no deja usar sin un plugin: los gatillos adaptativos y la barra de luz del DualSense.
+
 ## Cómo es una partida
 
 1. Pantalla de inicio → elegir hombre o mujer (mismas habilidades, los dos adultos) → escribir el nombre.

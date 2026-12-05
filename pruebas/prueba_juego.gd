@@ -54,6 +54,7 @@ func _ready() -> void:
 	await _probar_corazon_con_vida_llena()
 	await _probar_morir_agachado()
 	await _probar_pausa()
+	await _probar_control_ps5()
 	await _probar_partida_perdida()
 	Records.borrar()
 	Ajustes.borrar()
@@ -1296,6 +1297,28 @@ func _probar_aguilas() -> void:
 	jugador._soltar_la_roca()
 	_poner_en_la_montana(jugador, aguila.casa)
 
+	# Mirando al cielo con la palanca: la cámara baja sin meterse en el suelo,
+	# levanta la vista y el jugador sigue en la imagen.
+	camara.girar_sin_mouse_atrapado = true
+	var angulo_antes := camara.angulo_grados
+	Input.action_press("camara_arriba")
+	await _segundos(1.5)
+	Input.action_release("camara_arriba")
+	await _segundos(1.0)
+	var mira_hacia := -camara.global_basis.z
+	var suelo := _rayo_abajo(montana, camara.global_position + Vector3.UP * 2.0)
+	_revisar(
+		is_equal_approx(camara.angulo_grados, camara.angulo_minimo)
+			and rad_to_deg(asin(mira_hacia.y)) > 15.0
+			and camara.global_position.y > suelo + 0.2
+			and camara.is_position_in_frustum(jugador.global_position + Vector3.UP * 0.3)
+			and camara.is_position_in_frustum(jugador.global_position + Vector3.UP * 1.7),
+		"la palanca hacia arriba mira al cielo (%.0f grados sobre el horizonte) sin meterse en el suelo (%.1f m) ni perder al jugador"
+			% [rad_to_deg(asin(mira_hacia.y)), camara.global_position.y - suelo]
+	)
+	camara.angulo_grados = angulo_antes
+	camara.girar_sin_mouse_atrapado = false
+
 	# Un tiro de verdad (la acción disparar, con la ayuda para apuntar) la baja
 	# mientras lo acecha.
 	espera = 0.0
@@ -2090,6 +2113,201 @@ func _probar_pausa() -> void:
 	await _cuadros(2)
 
 
+## El DualSense de PS5, con eventos simulados (no hay uno conectado en las
+## pruebas). En Godot: A es ✕, B es ○, Y es △, START es Options.
+func _probar_control_ps5() -> void:
+	print("\n-- Control de PS5")
+	for id in Input.get_connected_joypads():
+		print("  (conectado: %d, %s)" % [id, Input.get_joy_name(id)])
+	var tema := get_tree().root.theme
+	_revisar(
+		tema != null and tema.has_stylebox("focus", "Button") and tema.has_stylebox("tab_focus", "TabBar"),
+		"los menús tienen un borde de foco visible"
+	)
+	# Botones y acciones.
+	var esperadas := [
+		[JOY_BUTTON_A, "ui_accept"], [JOY_BUTTON_B, "ui_cancel"], [JOY_BUTTON_B, "agacharse"],
+		[JOY_BUTTON_Y, "cambiar_arma"], [JOY_BUTTON_START, "pausa"], [JOY_BUTTON_LEFT_SHOULDER, "correr"], [JOY_BUTTON_LEFT_STICK, "correr"],
+		[JOY_BUTTON_RIGHT_SHOULDER, "disparar"], [JOY_BUTTON_DPAD_DOWN, "ui_down"],
+	]
+	for par: Array in esperadas:
+		_boton_ps(par[0], true)
+		# Los eventos se reparten en el cuadro de dibujo: con uno solo, a veces
+		# todavía no llegó.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var apretada := Input.is_action_pressed(par[1])
+		_boton_ps(par[0], false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_revisar(apretada, "el botón %d hace %s" % [par[0], par[1]])
+	_revisar(Controles.usando_joystick and Controles.nombre("agacharse") == "○", "tocado el control, los textos nombran sus botones")
+	_revisar("Options" in Hud._texto_controles(), "la ayuda de la pausa muestra los botones de PS")
+	await _tocar_tecla(KEY_SHIFT)
+	_revisar(
+		not Controles.usando_joystick and Controles.nombre("agacharse") == "C o Enter",
+		"una tecla vuelve a los nombres del teclado"
+	)
+	# Zona muerta: un temblor de la palanca no camina; inclinarla, sí.
+	await _palanca(JOY_AXIS_LEFT_Y, -0.15)
+	_revisar(Input.get_vector("izquierda", "derecha", "adelante", "atras") == Vector2.ZERO, "la palanca casi quieta no mueve")
+	await _palanca(JOY_AXIS_LEFT_Y, -0.35)
+	var leve := Input.get_vector("izquierda", "derecha", "adelante", "atras")
+	_revisar(leve.y < -0.05 and leve.y > -0.5, "inclinada un tercio camina despacio (%.2f)" % leve.y)
+	await _palanca(JOY_AXIS_LEFT_Y, 0.0)
+
+	# Jugando en la isla.
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var camara: CamaraSeguimiento = isla.get_node("Camara")
+	var hud: Hud = isla.get_node("Hud")
+	_sacar_animales()
+	var desde := jugador.global_position
+	await _palanca(JOY_AXIS_LEFT_Y, -1.0)
+	await _cuadros(40)
+	await _palanca(JOY_AXIS_LEFT_Y, 0.0)
+	_revisar(jugador.global_position.distance_to(desde) > 1.5, "la palanca izquierda lo hace caminar")
+	await _palanca(JOY_AXIS_TRIGGER_LEFT, 0.2)
+	_revisar(not Input.is_action_pressed("correr"), "L2 apenas rozado no corre")
+	await _palanca(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _palanca(JOY_AXIS_LEFT_Y, -1.0)
+	await _cuadros(20)
+	var corre := Vector2(jugador.velocity.x, jugador.velocity.z).length()
+	await _palanca(JOY_AXIS_LEFT_Y, 0.0)
+	await _palanca(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	_revisar(
+		absf(corre - jugador.velocidad_correr) < 0.5,
+		"L2 apretado corre (%.1f m/s, corriendo %.1f)" % [corre, jugador.velocidad_correr]
+	)
+	var giro := camara.giro
+	await _palanca(JOY_AXIS_RIGHT_X, 1.0)
+	await _cuadros(30)
+	await _palanca(JOY_AXIS_RIGHT_X, 0.0)
+	_revisar(
+		camara.giro < giro - 0.8,
+		"la palanca derecha gira la cámara aun con el mouse suelto (%.2f rad en medio segundo)" % (giro - camara.giro)
+	)
+	var angulo := camara.angulo_grados
+	await _palanca(JOY_AXIS_RIGHT_Y, -1.0)
+	await _cuadros(20)
+	await _palanca(JOY_AXIS_RIGHT_Y, 0.0)
+	_revisar(camara.angulo_grados < angulo - 5.0, "palanca derecha arriba: mira al cielo")
+	await _cuadros(10)
+	_revisar(
+		jugador.direccion_mirada.dot(camara.adelante()) > 0.9, "con el control apunta hacia donde mira la cámara"
+	)
+	Input.stop_joy_vibration(0)
+	var balas := jugador.balas
+	await _palanca(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _cuadros(3)
+	await _palanca(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	_revisar(jugador.balas == balas - 1, "R2 dispara")
+	var vibracion := Input.get_joy_vibration_strength(0)
+	_revisar(vibracion.x > 0.0 and vibracion.y > 0.0 and vibracion.y <= 0.5, "el tiro vibra suave (%s)" % vibracion)
+	Input.stop_joy_vibration(0)
+	jugador.recibir_danio(1, jugador.global_position + Vector3.FORWARD)
+	vibracion = Input.get_joy_vibration_strength(0)
+	_revisar(vibracion.y > 0.3 and vibracion.y < 1.0, "el golpe vibra más, sin llegar al máximo (%s)" % vibracion)
+	Input.stop_joy_vibration(0)
+	var arma := jugador.arma
+	await _tocar_boton_ps(JOY_BUTTON_Y)
+	await _cuadros(2)
+	_revisar(jugador.arma != arma, "△ cambia de arma")
+	await _tocar_boton_ps(JOY_BUTTON_START)
+	_revisar(get_tree().paused and hud._pausa.visible, "Options pausa")
+	_revisar(get_viewport().gui_get_focus_owner() != null, "en la pausa hay un botón con el foco")
+	_revisar("Options" in hud._ayuda.text, "y la ayuda nombra los botones del control")
+	await _tocar_boton_ps(JOY_BUTTON_B)
+	_revisar(not get_tree().paused, "○ sigue la partida")
+	await _tocar_boton_ps(JOY_BUTTON_START)
+	await _tocar_boton_ps(JOY_BUTTON_START)
+	_revisar(not get_tree().paused, "otro Options también")
+	isla.queue_free()
+	await _cuadros(2)
+
+	# Menú de inicio: cruceta, ✕, L1/R1 y ○.
+	var menu: Node = load(Partida.ESCENA_MENU).instantiate()
+	add_child(menu)
+	await _cuadros(2)
+	var primero: Button = menu._continuar if menu._continuar else menu._jugar
+	_revisar(get_viewport().gui_get_focus_owner() == primero, "el foco arranca en %s" % primero.text)
+	_revisar(menu._pantalla_completa.text == "Pantalla completa", "con el control, los botones no nombran la tecla F")
+	var foco: Button = null
+	for i in 4:
+		await _tocar_boton_ps(JOY_BUTTON_DPAD_DOWN)
+		foco = get_viewport().gui_get_focus_owner() as Button
+		if foco and foco.text == "Ajustes":
+			break
+	_revisar(foco != null and foco.text == "Ajustes", "la cruceta baja hasta Ajustes")
+	await _tocar_boton_ps(JOY_BUTTON_A)
+	_revisar(menu._ajustes.visible, "✕ abre los Ajustes")
+	await _tocar_boton_ps(JOY_BUTTON_RIGHT_SHOULDER)
+	_revisar(menu._ajustes._pestanas.current_tab == 1, "R1 pasa a la pestaña siguiente")
+	await _tocar_boton_ps(JOY_BUTTON_LEFT_SHOULDER)
+	_revisar(menu._ajustes._pestanas.current_tab == 0, "L1 vuelve")
+	var serpientes: SpinBox = menu._ajustes._animales["serpiente"]
+	var cuantas := serpientes.value
+	serpientes.get_line_edit().grab_focus()
+	await _tocar_boton_ps(JOY_BUTTON_DPAD_RIGHT)
+	_revisar(serpientes.value == cuantas + 1, "la cruceta a la derecha sube un número")
+	await _tocar_boton_ps(JOY_BUTTON_DPAD_LEFT)
+	_revisar(serpientes.value == cuantas, "y a la izquierda lo baja")
+	await _tocar_boton_ps(JOY_BUTTON_B)
+	_revisar(not menu._ajustes.visible and menu._contenido.visible, "○ cierra los Ajustes")
+	menu._mostrar_creditos()
+	await _tocar_boton_ps(JOY_BUTTON_B)
+	_revisar(not menu._creditos.visible and menu._contenido.visible, "○ cierra los Créditos")
+	menu.queue_free()
+	await _cuadros(2)
+
+	# Selección: tarjeta, nombre y "¡A la isla!" solo con la cruceta y ✕.
+	var seleccion: Node = load(Partida.ESCENA_SELECCION).instantiate()
+	add_child(seleccion)
+	await _cuadros(2)
+	await _tocar_boton_ps(JOY_BUTTON_DPAD_RIGHT)
+	_revisar(seleccion._nena.button_pressed, "la cruceta elige la otra tarjeta")
+	await _tocar_boton_ps(JOY_BUTTON_DPAD_DOWN)
+	await _tocar_boton_ps(JOY_BUTTON_DPAD_DOWN)
+	foco = get_viewport().gui_get_focus_owner() as Button
+	_revisar(foco != null and foco.text == "¡A la isla!", "baja por el nombre hasta ¡A la isla!")
+	Partida.destino = ""
+	await _tocar_boton_ps(JOY_BUTTON_A)
+	_revisar(Partida.destino == Partida.ESCENA_ISLA, "✕ empieza la partida")
+	Partida.destino = ""
+	await _tocar_boton_ps(JOY_BUTTON_B)
+	_revisar(Partida.destino == Partida.ESCENA_MENU, "○ vuelve al menú")
+	Partida.destino = ""
+	seleccion.queue_free()
+	await _tocar_tecla(KEY_SHIFT)
+	await _cuadros(2)
+
+
+func _boton_ps(boton: JoyButton, apretado: bool) -> void:
+	var evento := InputEventJoypadButton.new()
+	evento.button_index = boton
+	evento.device = 0
+	evento.pressed = apretado
+	evento.pressure = 1.0 if apretado else 0.0
+	Input.parse_input_event(evento)
+
+
+func _tocar_boton_ps(boton: JoyButton) -> void:
+	for apretado in [true, false]:
+		_boton_ps(boton, apretado)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+
+func _palanca(eje: JoyAxis, valor: float) -> void:
+	var evento := InputEventJoypadMotion.new()
+	evento.device = 0
+	evento.axis = eje
+	evento.axis_value = valor
+	Input.parse_input_event(evento)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _probar_partida_perdida() -> void:
 	print("\n-- Partida perdida")
 	Records.borrar()
@@ -2389,6 +2607,13 @@ func _sacar_animales() -> void:
 func _poner_en_la_montana(jugador: Jugador, lugar: Vector3) -> void:
 	jugador.global_position = lugar + Vector3.UP * 0.1
 	jugador.velocity = Vector3.ZERO
+
+
+## La altura del suelo (o la roca) justo debajo de "desde".
+func _rayo_abajo(nivel: Node3D, desde: Vector3) -> float:
+	var consulta := PhysicsRayQueryParameters3D.create(desde, desde + Vector3.DOWN * 50.0, Reglas.CAPA_MUNDO)
+	var choque := nivel.get_world_3d().direct_space_state.intersect_ray(consulta)
+	return (choque.position as Vector3).y if choque else -INF
 
 
 func _tirar_coco(isla: Node3D, jugador: Jugador) -> void:

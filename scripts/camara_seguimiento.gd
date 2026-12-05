@@ -4,7 +4,10 @@ extends Camera3D
 ## El mouse la gira alrededor del jugador (y sube o baja el ángulo); el
 ## movimiento del jugador es relativo a hacia dónde mira la cámara.
 ## Sin mouse: Z y X (o coma y punto) la giran, y si el mouse lleva un rato
-## quieto, caminar de costado la va girando hacia ese lado.
+## quieto, caminar de costado la va girando hacia ese lado. Con joystick, la
+## palanca derecha la gira y la sube o baja.
+## Para mirar al cielo (el águila) se sube el mouse o la palanca derecha. La cámara baja hasta el piso, detrás del
+## jugador, y de ahí en más se inclina hacia arriba sin dejar de verlo.
 ## Los árboles que tapan al jugador se vuelven transparentes.
 
 const ALFA_ARBOL_TRANSPARENTE := 0.25
@@ -19,6 +22,21 @@ const SENSIBILIDAD_BASE := 0.004
 ## puntería a quien juega con mouse).
 const GIRO_ACOMPANAR := 1.1
 const ESPERA_ACOMPANAR := 2.5
+## Grados por segundo que sube o baja con la palanca del joystick.
+const GIRO_VERTICAL_PALANCA := 70.0
+## Radianes por segundo que gira con la palanca derecha a fondo (con la
+## sensibilidad en 5; la de Ajustes la escala igual que al mouse).
+const GIRO_PALANCA := 2.6
+## Lo más bajo que da la vuelta alrededor del jugador (en grados; negativo,
+## por debajo de su pecho, mirándolo de abajo). Más abajo que esto ya no baja:
+## se inclina hacia arriba, hasta angulo_minimo.
+const ORBITA_MINIMA := -8.0
+## Por debajo de este ángulo la cámara no se mete en el suelo ni en las rocas:
+## se acerca al jugador. Por encima queda como siempre (con los árboles, que
+## se vuelven transparentes, se acercaría a cada rato).
+const ANGULO_SIN_CHOQUE := 12.0
+## A cuánto del suelo o de la roca se queda, como mínimo.
+const MARGEN_SUELO := 0.3
 
 @export var objetivo: Node3D
 @export_range(10.0, 80.0) var angulo_grados := 30.0
@@ -30,7 +48,9 @@ const ESPERA_ACOMPANAR := 2.5
 @export var seguir_posicion := true
 ## Radianes que gira por cada píxel que se mueve el mouse.
 @export var sensibilidad := 0.004
-@export var angulo_minimo := 12.0
+## Negativo: mira hacia el cielo (con -28, el centro de la imagen queda unos
+## 20 grados por encima del horizonte y el jugador, abajo, a la vista).
+@export var angulo_minimo := -28.0
 @export var angulo_maximo := 60.0
 
 ## Giro alrededor del jugador (0 = detrás, mirando hacia -Z).
@@ -85,7 +105,13 @@ func _physics_process(delta: float) -> void:
 	if seguir_posicion:
 		var paso := minf(suavizado * delta, 1.0)
 		global_position = global_position.lerp(_posicion_deseada(), paso)
+		if angulo_grados < ANGULO_SIN_CHOQUE:
+			_no_meterse_en_el_suelo()
 	look_at(objetivo.global_position + Vector3.UP * altura_mira)
+	# Más abajo de la órbita mínima ya no baja: levanta la vista.
+	var hacia_el_cielo := ORBITA_MINIMA - angulo_grados
+	if hacia_el_cielo > 0.0:
+		rotate_object_local(Vector3.RIGHT, deg_to_rad(hacia_el_cielo))
 	_aplicar_sacudida(delta)
 	_aclarar_arboles_que_tapan()
 
@@ -97,13 +123,24 @@ func _girar_con_el_teclado(delta: float) -> void:
 	var jugador := objetivo as Jugador
 	if not seguir_posicion or jugador == null or not jugador.controlable:
 		return
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not girar_sin_mouse_atrapado:
+	# Con el control no hace falta el mouse atrapado (si se soltó al cambiar
+	# de ventana, la palanca derecha sigue girando la cámara).
+	var con_control := Controles.usando_joystick
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not girar_sin_mouse_atrapado and not con_control:
 		return
-	var teclas := Input.get_axis("camara_izquierda", "camara_derecha")
+	var teclas := Controles.curva(Input.get_axis("camara_izquierda", "camara_derecha"))
 	if teclas != 0.0:
-		giro -= teclas * GIRO_TECLAS * delta
+		var rapidez := GIRO_PALANCA * Ajustes.numero("sensibilidad") / 5.0 if con_control else GIRO_TECLAS
+		giro -= teclas * rapidez * delta
 	elif _mouse_quieto > ESPERA_ACOMPANAR:
 		giro -= Input.get_axis("izquierda", "derecha") * GIRO_ACOMPANAR * delta
+	# Palanca hacia arriba: mira al cielo (como subir el mouse).
+	var vertical := Controles.curva(Input.get_axis("camara_arriba", "camara_abajo"))
+	if vertical != 0.0:
+		angulo_grados = clampf(
+			angulo_grados + vertical * GIRO_VERTICAL_PALANCA * delta * _sentido_vertical,
+			angulo_minimo, angulo_maximo
+		)
 
 
 ## Golpes, disparos y el gorila sacuden la imagen un instante.
@@ -120,8 +157,21 @@ func _aplicar_sacudida(delta: float) -> void:
 	v_offset = randf_range(-fuerza, fuerza)
 
 
+## Si entre el pecho del jugador y la cámara hay suelo o roca, la acerca hasta
+## quedar de este lado (mirando de abajo, la órbita roza el piso).
+func _no_meterse_en_el_suelo() -> void:
+	var mira := objetivo.global_position + Vector3.UP * altura_mira
+	var consulta := PhysicsRayQueryParameters3D.create(mira, global_position, Reglas.CAPA_MUNDO)
+	if objetivo is CollisionObject3D:
+		consulta.exclude = [(objetivo as CollisionObject3D).get_rid()]
+	var choque := get_world_3d().direct_space_state.intersect_ray(consulta)
+	if choque:
+		var hacia_la_mira := (mira - global_position).normalized()
+		global_position = (choque.position as Vector3) + hacia_la_mira * MARGEN_SUELO
+
+
 func _posicion_deseada() -> Vector3:
-	var angulo := deg_to_rad(angulo_grados)
+	var angulo := deg_to_rad(maxf(angulo_grados, ORBITA_MINIMA))
 	var desfase := Vector3(0.0, sin(angulo), cos(angulo)).rotated(Vector3.UP, giro) * distancia
 	return objetivo.global_position + Vector3.UP * altura_mira + desfase
 

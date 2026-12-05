@@ -52,6 +52,13 @@ func _ready() -> void:
 	ModeloHumano.soltar_reserva()
 
 
+## ○ (o Esc) vuelve al menú.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		Partida.ir_a(Partida.ESCENA_MENU)
+
+
 func _empezar() -> void:
 	var es_nena := _nena.button_pressed
 	Partida.personaje = Partida.Personaje.NENA if es_nena else Partida.Personaje.VARON

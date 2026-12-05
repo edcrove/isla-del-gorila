@@ -8,7 +8,11 @@ signal cerrada
 
 const ARCHIVO := "res://CREDITOS.md"
 
+## Píxeles por segundo que corre la lista con las flechas o el control.
+const VELOCIDAD_ROLLO := 700.0
+
 var _volver: Button
+var _rollo: ScrollContainer
 
 
 func _ready() -> void:
@@ -28,6 +32,7 @@ func _ready() -> void:
 	rollo.custom_minimum_size = Vector2(900, 380)
 	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	caja.add_child(rollo)
+	_rollo = rollo
 	var lista := VBoxContainer.new()
 	lista.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lista.add_theme_constant_override("separation", 6)
@@ -50,6 +55,23 @@ func abrir() -> void:
 func cerrar() -> void:
 	visible = false
 	cerrada.emit()
+
+
+## ○ (o Esc) vuelve.
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and event.is_action_pressed("ui_cancel"):
+		cerrar()
+		get_viewport().set_input_as_handled()
+
+
+## Arriba y abajo (flechas, cruceta o palancas) recorren la lista: el único
+## botón es Volver, así que no le roban el foco a nadie.
+func _process(delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	var paso := Input.get_axis("ui_up", "ui_down") + Input.get_axis("camara_arriba", "camara_abajo")
+	if paso != 0.0:
+		_rollo.scroll_vertical += int(clampf(paso, -1.0, 1.0) * VELOCIDAD_ROLLO * delta)
 
 
 ## [{que, autor, licencia}] de las tablas de CREDITOS.md.

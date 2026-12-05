@@ -52,6 +52,8 @@ var _boton_final: Button
 var _boton_menu_final: Button
 var _tiempo_aviso := 0.0
 var _rojo: ColorRect
+## La ayuda de controles de la pausa (cambia si se juega con el control).
+var _ayuda: Label
 var _panel: Control
 
 static var _fuente: SystemFont
@@ -135,6 +137,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pausa") and (get_tree().paused or _puede_pausar()):
 		_alternar_pausa()
 		get_viewport().set_input_as_handled()
+	# ○ en la pausa sigue jugando (con los Ajustes abiertos, los cierran ellos).
+	elif event.is_action_pressed("ui_cancel") and get_tree().paused and _pausa.visible and _caja_pausa.visible:
+		_alternar_pausa()
+		get_viewport().set_input_as_handled()
 	# Si el mouse se soltó (por ejemplo al cambiar de ventana), un clic lo
 	# vuelve a atrapar sin disparar.
 	elif (
@@ -152,7 +158,8 @@ func _mover_mira() -> void:
 	var camara := get_viewport().get_camera_3d()
 	var jugando := (
 		_jugador != null and camara != null and _jugador.vivo and _jugador.controlable
-		and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not get_tree().paused
+		and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Controles.usando_joystick)
+		and not get_tree().paused
 	)
 	_mira.visible = jugando
 	if not jugando:
@@ -250,6 +257,7 @@ func _alternar_pausa() -> void:
 	_caja_pausa.visible = true
 	_capturar_mouse(not pausar)
 	if pausar:
+		_ayuda.text = _texto_controles()
 		(_pausa.find_child("Seguir", true, false) as Button).grab_focus()
 
 
@@ -403,7 +411,8 @@ func _armar_pausa() -> void:
 	caja.add_child(_confirmar("Reiniciar", jugar_de_nuevo.emit))
 	caja.add_child(_confirmar("Volver al menú", ir_al_menu.emit))
 	caja.add_child(_confirmar("Salir del juego", get_tree().quit))
-	caja.add_child(_etiqueta(18, _texto_controles()))
+	_ayuda = _etiqueta(18, _texto_controles())
+	caja.add_child(_ayuda)
 	var centro := CenterContainer.new()
 	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	centro.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -524,20 +533,9 @@ func _etiqueta_fina(tamano: int, texto := "") -> Label:
 	return etiqueta
 
 
+## Con teclado o con el control de PS5, según lo último que se tocó.
 static func _texto_controles() -> String:
-	return (
-		"\n"
-		. join(
-			[
-				"Moverse: flechas o W A S D",
-				"Correr: Shift      Agacharse: Enter o C",
-				"Disparar: Espacio o clic      Apuntar: mouse",
-				"Girar la cámara sin mouse: Z y X, o coma y punto",
-				"Cambiar arma: Q      Pausa: Esc",
-				"Sonido sí/no: M      Pantalla completa: F",
-			]
-		)
-	)
+	return Controles.texto_controles()
 
 
 ## Corazones dibujados a mano (no dependen de que la fuente tenga el símbolo).

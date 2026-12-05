@@ -161,7 +161,7 @@ func _al_despertar_gorila() -> void:
 	Sonido.musica("gorila")
 	_hud.mostrar_gorila(true)
 	_hud.actualizar_gorila(_gorila.vida, _gorila.vida_max)
-	_hud.mostrar_aviso("¡El gorila gigante! Agachate (C o Enter) para esquivar los cocos", 5.0)
+	_hud.mostrar_aviso("¡El gorila gigante! Agachate (%s) para esquivar los cocos" % Controles.nombre("agacharse"), 5.0)
 
 
 ## El jugador se fue lejos: se corta la pelea hasta que vuelva.
