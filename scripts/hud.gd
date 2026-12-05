@@ -24,6 +24,7 @@ const ICONO_CORAZON := preload("res://assets/graficos/hud_corazon.png")
 const ICONO_CARTUCHO := preload("res://assets/graficos/hud_cartucho.png")
 const ICONO_ESCOPETA := preload("res://assets/graficos/hud_escopeta.png")
 const ICONO_MACHETE := preload("res://assets/graficos/hud_machete.png")
+const ICONO_PICO := preload("res://assets/graficos/hud_pico.png")
 
 var _jugador: Jugador
 var _corazones: Corazones
@@ -240,7 +241,8 @@ func _actualizar() -> void:
 	_cartuchos.cantidad = _jugador.balas
 	_cartuchos.queue_redraw()
 	var es_escopeta := _jugador.arma == Jugador.Arma.ESCOPETA
-	_icono_arma.texture = ICONO_ESCOPETA if es_escopeta else ICONO_MACHETE
+	var de_golpe := ICONO_PICO if _jugador.secundaria == "pico" else ICONO_MACHETE
+	_icono_arma.texture = ICONO_ESCOPETA if es_escopeta else de_golpe
 	_oro.visible = _jugador.tiene_oro
 
 

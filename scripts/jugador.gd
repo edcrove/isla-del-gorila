@@ -108,6 +108,16 @@ var direccion_mirada := Vector3.FORWARD
 var corazones := Reglas.CORAZONES_MAX
 var balas := Reglas.BALAS_INICIALES
 var arma := Arma.ESCOPETA
+## La ropa del personaje: ninguna en especial en la isla, "abrigo" en la
+## montaña (lo dice su escena). Elige el modelo: ver ModeloHumano.crear.
+@export var ropa := ""
+## El arma de golpe (Arma.MACHETE): "machete" en la isla, "pico" (de nieve) en
+## la montaña, que la pone. Mismos golpe, daño y alcance.
+var secundaria := "machete":
+	set(nombre):
+		secundaria = nombre
+		if _modelo:
+			_mostrar_arma()
 var tiene_oro := false
 var puntos := 0
 var vivo := true
@@ -377,7 +387,7 @@ func _cambiar_arma() -> void:
 
 
 func _mostrar_arma() -> void:
-	_modelo.mostrar_arma("escopeta" if arma == Arma.ESCOPETA else "machete")
+	_modelo.mostrar_arma("escopeta" if arma == Arma.ESCOPETA else secundaria)
 
 
 func _atacar() -> void:
@@ -997,7 +1007,7 @@ func _punto_del_mouse_en_el_suelo():
 
 
 func _armar_apariencia() -> void:
-	_modelo = ModeloHumano.crear("nena" if Partida.personaje == Partida.Personaje.NENA else "varon")
+	_modelo = ModeloHumano.crear("nena" if Partida.personaje == Partida.Personaje.NENA else "varon", ropa)
 	_cuerpo.add_child(_modelo)
 
 

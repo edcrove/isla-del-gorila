@@ -26,6 +26,7 @@ func _ready() -> void:
 	Partida.ruta_guardado = "user://partida_prueba_%d.json" % corrida
 	Partida.borrar_guardado()
 	await _probar_pantallas()
+	await _probar_ropa_por_nivel()
 	await _probar_cantidad_animales()
 	await _probar_silencio()
 	await _probar_partida_ganada()
@@ -143,7 +144,11 @@ func _probar_partida_ganada() -> void:
 	var pantera := _primero(animales, "pantera")
 	_poner_jugador_frente_a(jugador, pantera, 1.2)
 	await _apretar("cambiar_arma")
-	_revisar(jugador.arma == Jugador.Arma.MACHETE, "Q cambia al machete")
+	_revisar(
+		jugador.arma == Jugador.Arma.MACHETE and jugador.secundaria == "machete"
+		and jugador._modelo.armas["machete"].visible and not jugador._modelo.armas["pico"].visible,
+		"Q cambia al machete (en la isla, no al pico)"
+	)
 	for i in 4:
 		await _segundos(0.6)
 		_poner_jugador_frente_a(jugador, pantera, 1.2)
@@ -995,6 +1000,24 @@ func _probar_lobos() -> void:
 		lobos.all(func(l): return montana._fuera_del_recorrido(l.global_position.x, l.global_position.z) < 0.5),
 		"ningún lobo sale del paso"
 	)
+
+	# En la montaña el arma de golpe es el pico de nieve, y pega como el machete.
+	await _apretar("cambiar_arma")
+	var armas_jugador: Dictionary = jugador._modelo.armas
+	_revisar(
+		jugador.arma == Jugador.Arma.MACHETE and jugador.secundaria == "pico"
+		and armas_jugador["pico"].visible and not armas_jugador["machete"].visible,
+		"en la montaña Q cambia al pico de nieve"
+	)
+	var vida := cazador.vida
+	var hacia_el_lobo := ((cazador.global_position - jugador.global_position) * Vector3(1, 0, 1)).normalized()
+	_poner_en_la_montana(jugador, cazador.global_position - hacia_el_lobo * (1.2 + cazador.radio()))
+	jugador.direccion_mirada = hacia_el_lobo
+	jugador._espera_ataque = 0.0
+	await _apretar("disparar")
+	_revisar(cazador.vida == vida - Reglas.DANIO_MACHETE, "el pico le pega al lobo (vida %d → %d)" % [vida, cazador.vida])
+	cazador.vida = vida
+	await _apretar("cambiar_arma")
 
 	# Dos tiros lo vencen y dan sus puntos.
 	var puntos := jugador.puntos
@@ -2335,6 +2358,50 @@ func _probar_partida_perdida() -> void:
 
 
 # --- Ayudas -----------------------------------------------------------------
+
+
+## En la isla van los protagonistas con ropa de selva y en la montaña, los
+## mismos con abrigo (otro modelo).
+func _probar_ropa_por_nivel() -> void:
+	print("\n-- Ropa por nivel")
+	var modelos := {
+		Partida.Personaje.NENA: ["la mujer", "protagonista_tripo.glb", "protagonista_tripo_abrigo.glb"],
+		Partida.Personaje.VARON: ["el varón", "protagonista_varon_tripo.glb", "protagonista_varon_tripo_abrigo.glb"],
+	}
+	var antes := Partida.personaje
+	for personaje: Partida.Personaje in modelos:
+		Partida.personaje = personaje
+		var isla := await _nueva_isla()
+		var en_la_isla := _archivo_del_modelo(isla.get_node("Jugador"))
+		_revisar(en_la_isla == modelos[personaje][1], "en la isla %s va con ropa de selva (%s)" % [modelos[personaje][0], en_la_isla])
+		isla.queue_free()
+		await _cuadros(2)
+		var montana := await _nueva_montana()
+		var jugador: Jugador = montana.get_node("Jugador")
+		var en_la_montana := _archivo_del_modelo(jugador)
+		_revisar(en_la_montana == modelos[personaje][2], "en la montaña %s va con abrigo (%s)" % [modelos[personaje][0], en_la_montana])
+		_revisar(
+			jugador._modelo is ModeloTripo and jugador._modelo.armas.has("pico") and jugador._modelo.esqueleto.find_bone("RightHand") >= 0,
+			"con abrigo, %s tiene esqueleto humanoide y lleva el pico" % modelos[personaje][0]
+		)
+		montana.queue_free()
+		await _cuadros(2)
+	Partida.personaje = antes
+	var sin_esa_ropa := ModeloHumano.crear("varon", "traje de baño")
+	_revisar(
+		_archivo_del_modelo_de(sin_esa_ropa) == "protagonista_varon_tripo.glb",
+		"si no hay modelo con la ropa pedida, queda el de siempre"
+	)
+	sin_esa_ropa.free()
+
+
+func _archivo_del_modelo(jugador: Jugador) -> String:
+	return _archivo_del_modelo_de(jugador._modelo)
+
+
+## El archivo del que salió el cuerpo de un modelo (el dueño de su esqueleto).
+func _archivo_del_modelo_de(modelo: ModeloHumano) -> String:
+	return (modelo.esqueleto.owner as Node).scene_file_path.get_file()
 
 
 func _nueva_isla() -> Node3D:

@@ -232,6 +232,8 @@ func _ready() -> void:
 
 	_crear_nevada()
 
+	# En la montaña, en lugar del machete, el pico de nieve.
+	_jugador.secundaria = "pico"
 	_jugador.get_node("Linterna").add_to_group("linterna")
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5

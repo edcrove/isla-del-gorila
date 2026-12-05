@@ -10,6 +10,7 @@ script = ExtResource("1_montana")
 
 [node name="Jugador" parent="." instance=ExtResource("2_jugador")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 60)
+ropa = "abrigo"
 
 [node name="Camara" type="Camera3D" parent="." node_paths=PackedStringArray("objetivo")]
 script = ExtResource("3_camara")

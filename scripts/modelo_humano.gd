@@ -15,11 +15,19 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## (Los dos protagonistas son modelos generados con Tripo; para volver a los
 ## de MPFB, poner "valentina.gltf" en "nena" o "nicolas.gltf" en "varon": lo
 ## demás se acomoda solo.)
-const MODELOS := {"nena": "protagonista_tripo.glb", "varon": "protagonista_varon_tripo.glb"}
+## Con "_abrigo", los mismos con ropa de montaña: los pide crear() con esa ropa.
+const MODELOS := {
+	"nena": "protagonista_tripo.glb",
+	"varon": "protagonista_varon_tripo.glb",
+	"nena_abrigo": "protagonista_tripo_abrigo.glb",
+	"varon_abrigo": "protagonista_varon_tripo_abrigo.glb",
+}
 ## Modelos que no vienen de MPFB: los arma una clase heredada de esta.
 const CLASES := {
 	"protagonista_tripo.glb": "res://scripts/modelo_tripo.gd",
 	"protagonista_varon_tripo.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_abrigo.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_abrigo.glb": "res://scripts/modelo_tripo.gd",
 }
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
 ## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
@@ -95,6 +103,15 @@ const ARMAS := {
 		"posicion": Vector3(0.0, 0.09, 0.23),
 		"escala_textura": 5.0,
 	},
+	# El pico de nieve de la montaña (lo reemplaza al machete ahí): armado por
+	# código en los ejes del machete (ver Pico), se toma igual.
+	"pico":
+	{
+		"crear": preload("res://scripts/pico.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
 }
 ## Las armas vienen con colores planos (low poly): las partes de metal llevan
 ## el metal gastado del pack de texturas y las de madera, madera lustrada.
@@ -131,8 +148,12 @@ var _giro_torso: GiroTorso
 var _brazos: BrazosAlCostado
 
 
-## El personaje armado, con la clase que le toca a su modelo.
-static func crear(quien: String) -> ModeloHumano:
+## El personaje armado, con la clase que le toca a su modelo. "ropa" pide otra
+## versión del mismo personaje ("abrigo", en la montaña); si no la hay, queda
+## la de siempre.
+static func crear(quien: String, ropa := "") -> ModeloHumano:
+	if ropa != "" and MODELOS.has(quien + "_" + ropa):
+		quien += "_" + ropa
 	var modelo: ModeloHumano
 	if CLASES.has(MODELOS[quien]):
 		modelo = (load(CLASES[MODELOS[quien]]) as GDScript).new()
@@ -175,8 +196,9 @@ static func precalentar(donde: Node) -> void:
 		return
 	Partida.personajes_precalentados = true
 	var rutas: Array[String] = [ANIMACIONES]
-	for archivo: String in MODELOS.values():
-		rutas.append(CARPETA + archivo)
+	# Los de la selección; los de abrigo se cargan al llegar a la montaña.
+	for quien: String in ["nena", "varon"]:
+		rutas.append(CARPETA + MODELOS[quien])
 	# Leer los archivos en otro hilo: el menú sigue respondiendo.
 	for ruta in rutas:
 		ResourceLoader.load_threaded_request(ruta)
@@ -200,7 +222,7 @@ static func precalentar(donde: Node) -> void:
 	camara.fov = 30.0
 	vista.add_child(camara)
 	camara.look_at_from_position(Vector3(0.0, 1.1, -4.2), Vector3(0.0, 0.9, 0.0))
-	for quien: String in MODELOS:
+	for quien: String in ["nena", "varon"]:
 		var modelo := crear(quien)
 		vista.add_child(modelo)
 		Partida.reserva_personajes.append(modelo)
@@ -532,13 +554,17 @@ func _armar_armas() -> void:
 	esqueleto.add_child(mano)
 	for nombre in ARMAS:
 		var datos: Dictionary = ARMAS[nombre]
-		var arma: Node3D = load(datos["archivo"]).instantiate()
+		var arma: Node3D = datos["crear"].crear() if datos.has("crear") else load(datos["archivo"]).instantiate()
 		arma.scale = datos["escala"]
 		arma.rotation.x = PI / 2.0 - deg_to_rad(14.0)
 		arma.position = datos["posicion"] - arma.basis * datos["agarre"]
 		mano.add_child(arma)
 		armas[nombre] = arma
-		_materiales_arma(arma, datos["escala_textura"])
+		if datos.has("archivo"):
+			_materiales_arma(arma, datos["escala_textura"])
+		else:
+			# Escondido hasta que se lo elija (la selección no lo conoce).
+			arma.visible = false
 
 
 ## Metal y madera de verdad sobre los colores planos del modelo (mapeo
