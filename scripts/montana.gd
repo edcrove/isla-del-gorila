@@ -5,8 +5,9 @@ extends Node3D
 ## puente colgante sobre la quebrada y cima. Corre de sur a norte (hacia -Z) y
 ## después hacia el este.
 ## Los escalones y la pared son rocas que se pasan trepando (RocaTrepable).
-## En el bosque hay manadas de lobos. Todavía no hay cabras, águilas ni yeti:
-## llegar a la señal de la cima termina la partida.
+## En el bosque hay manadas de lobos, en las terrazas cabras y en el aire
+## águilas. En la cima duerme el yeti: vencido, deja el cofre, y con el tesoro
+## llega el helicóptero que termina la partida.
 
 ## Qué hay en cada tramo del sendero (del punto i al i + 1).
 enum Zona { ORILLA, BOSQUE, ESCALON, TERRAZA, CORNISA, PARED, PUENTE }
@@ -85,8 +86,8 @@ const CIMA := Vector3(107.7, 51.0, -131.5)
 ## Los límites invisibles que encierran el paso y la cima.
 const ALTO_PARED := 4.0
 const PROFUNDIDAD_PARED := 1.0
-## A esta distancia de la señal de la cima se termina el nivel.
-const RADIO_META := 2.5
+## Dónde duerme el yeti, desde el centro de la cima.
+const LUGAR_YETI := Vector3(4.0, 0.0, -4.0)
 const ANTORCHAS_CIMA := 6
 const SEPARACION_ANTORCHAS := 14.0
 const ANCHO_MINIMO_CON_ANTORCHA := 5.0
@@ -141,15 +142,39 @@ const CABRAS := [[10, 0.7], [12, 0.75], [14, 0.9]]
 ## cuántos metros del sendero. Una cuida la pared (vuela por encima de su
 ## borde, que está a 18 m) y la otra el puente colgante.
 const AGUILAS := [[17, 0.9, 22.0], [20, 0.5, 12.0]]
+## Pilas de cartuchos de escopeta (de a 3), en lugares a pie (ni en las rocas
+## que se trepan ni en el puente), antes de cada encuentro: tramo y parte.
+const PILAS_DE_BALAS := [
+	[1, 0.5], [3, 0.5], [6, 0.5], [8, 0.5], [12, 0.3], [16, 0.5], [19, 0.5], [21, 0.5],
+]
+const BALAS_POR_PILA := 3
+## Dónde puede ir un corazón, en orden de subida. Se usan tantos como diga el
+## ajuste "corazones_camino" (4 de entrada), repartidos entre estos.
+const LUGARES_DE_CORAZONES := [
+	[2, 0.3], [4, 0.8], [6, 0.3], [10, 0.3], [13, 0.5], [15, 0.5], [19, 0.8], [21, 0.8],
+]
+## Cuánto se corren del medio del sendero (a un lado o al otro).
+const COSTADO_OBJETOS := 0.8
 ## Desde qué tramo del sendero hay ventisca: la cornisa, la pared, el puente y
 ## la cima, que están a la intemperie.
 const TRAMO_VENTISCA := 13
+## Durante la pelea con el yeti se reponen balas y corazones en la cima, como
+## en la zona del gorila (Isla): con 15 balas como máximo no alcanza para los
+## 20 tiros que aguanta, y la subida gasta casi todas las del camino.
+const BALAS_CIMA_MINIMO := 8
+const ESPERA_REPONER_BALAS := 5.0
+const BALAS_POR_REPOSICION := 3
+const ESPERA_REPONER_CORAZON := 15.0
 
 var _ruido := FastNoiseLite.new()
 var _suelo: ShaderMaterial
 var _contados := {}
 var _rocas_sueltas: ShaderMaterial
 var _azar := RandomNumberGenerator.new()
+var _azar_cima := RandomNumberGenerator.new()
+var _pelea_yeti := false
+var _espera_balas := 0.0
+var _espera_corazon := 0.0
 ## El sendero visto de arriba, tramo por tramo: de dónde sale, hacia dónde va,
 ## cuánto mide y cuánto se lleva recorrido al empezarlo.
 var _desde: Array[Vector2] = []
@@ -159,6 +184,7 @@ var _recorrido: Array[float] = []
 var _largo_total := 0.0
 var _meta: Node3D
 var _gano := false
+var _yeti: Yeti
 var _nevada: Nevada
 var _huellas: Huellas
 var _nubecitas: Nubecitas
@@ -172,6 +198,7 @@ func _ready() -> void:
 	_ruido.seed = SEMILLA
 	_ruido.frequency = 0.07
 	_azar.seed = SEMILLA
+	_azar_cima.seed = SEMILLA + 2000
 	_medir_sendero()
 	_crear_ambiente()
 	ModeloHumano.luces_de_juego(_camara)
@@ -186,15 +213,20 @@ func _ready() -> void:
 	_crear_meta()
 	# Al final: usan el azar del nivel y, antes, cambiarían de lugar rocas y pinos.
 	_crear_animales()
+	_crear_objetos()
 
 	_crear_nevada()
 
 	_jugador.get_node("Linterna").add_to_group("linterna")
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
+	# Para probar la pelea con el yeti sin subir: `-- cima` al final del comando.
+	if OS.get_cmdline_user_args().has("cima"):
+		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
 	_hud.conectar(_jugador)
+	_crear_yeti()
 	_hud.apuntar_a(_meta)
 	_hud.jugar_de_nuevo.connect(_jugar_de_nuevo)
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
@@ -206,9 +238,18 @@ func _ready() -> void:
 ## Red de seguridad: los límites son paredes finas, y si algo empuja al jugador
 ## fuera del paso (a la ladera, al barranco o al vacío) vuelve al sendero en
 ## vez de quedar atrapado o caer para siempre.
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	# Ya arriba del helicóptero: se va lejos del sendero y la red de seguridad
+	# lo bajaba de nuevo al piso, cuadro por cuadro, mientras despegaba.
+	if _gano:
+		return
 	var lugar := _jugador.global_position
+	if _pelea_yeti:
+		_reponer_objetos_de_la_cima(delta)
 	_nevada.viento = 1.0 if _sobre_el_sendero(lugar.x, lugar.z)["tramo"] >= TRAMO_VENTISCA else 0.0
+	# Entrar a la cima despierta al yeti.
+	if is_instance_valid(_yeti) and _yeti.esta_vivo() and Vector2(lugar.x - CIMA.x, lugar.z - CIMA.z).length() < RADIO_CIMA - 1.0:
+		_yeti.despertar()
 	if lugar.y > ALTURA_CAIDA and _fuera_del_recorrido(lugar.x, lugar.z) < FUERA_MAXIMO:
 		return
 	var sendero := _sobre_el_sendero(lugar.x, lugar.z)
@@ -1147,6 +1188,38 @@ func _crear_animales() -> void:
 			lobo.rotation.y = _azar.randf() * TAU
 
 
+## Balas y corazones tirados a lo largo de la subida (los mismos del nivel 1).
+func _crear_objetos() -> void:
+	for i in PILAS_DE_BALAS.size():
+		var base := _lugar_de_objeto(PILAS_DE_BALAS[i], 1.0 if i % 2 == 0 else -1.0)
+		for j in BALAS_POR_PILA:
+			var corrida := Vector3(cos(TAU * j / BALAS_POR_PILA), 0.0, sin(TAU * j / BALAS_POR_PILA)) * 0.45
+			_objeto(Recolectable.Tipo.BALA, base + corrida, "balas_montana")
+	var cuantos := mini(Ajustes.numero("corazones_camino"), LUGARES_DE_CORAZONES.size())
+	for i in cuantos:
+		var lugar: Array = LUGARES_DE_CORAZONES[int((i + 0.5) / cuantos * LUGARES_DE_CORAZONES.size())]
+		_objeto(Recolectable.Tipo.CORAZON, _lugar_de_objeto(lugar, -1.0 if i % 2 == 0 else 1.0), "corazones_montana")
+
+
+## Un punto del sendero (tramo y parte), corrido a un costado, sobre el suelo.
+func _lugar_de_objeto(lugar: Array, lado: float) -> Vector3:
+	var tramo: int = lugar[0]
+	var punto := SENDERO[tramo].lerp(SENDERO[tramo + 1], lugar[1])
+	var adelante := (SENDERO[tramo + 1] - SENDERO[tramo]) * Vector3(1, 0, 1)
+	punto += adelante.normalized().cross(Vector3.UP) * lado * COSTADO_OBJETOS
+	punto.y = altura(punto.x, punto.z)
+	return punto
+
+
+func _objeto(tipo: Recolectable.Tipo, lugar: Vector3, grupo: String) -> void:
+	var objeto := Recolectable.new()
+	objeto.tipo = tipo
+	objeto.add_to_group(grupo)
+	add_child(objeto)
+	lugar.y = altura(lugar.x, lugar.z)
+	objeto.global_position = lugar
+
+
 ## Rocas a los dos lados del paso y alrededor de la cima (del lado de afuera de
 ## los límites: no hace falta que frenen).
 func _crear_rocas() -> void:
@@ -1288,7 +1361,9 @@ func _crear_antorchas() -> void:
 		add_child(Fabrica.antorcha(_punto_de_la_cima(TAU * (i + 0.5) / ANTORCHAS_CIMA, RADIO_CIMA - 1.5)))
 
 
-## La señal de la cima: un poste con una luz dorada. Tocarla termina el nivel.
+## La señal de la cima: un poste con una luz dorada, para encontrarla de
+## lejos (la brújula apunta ahí). Ahí duerme el yeti; vencido, la señal se va
+## y aparece el cofre: abrirlo termina el nivel.
 func _crear_meta() -> void:
 	_meta = Node3D.new()
 	_meta.name = "Meta"
@@ -1302,12 +1377,98 @@ func _crear_meta() -> void:
 	luz.omni_range = 9.0
 	luz.position = Vector3.UP * 3.2
 	_meta.add_child(luz)
-	var llegada := Area3D.new()
-	llegada.collision_layer = Reglas.CAPA_RECOLECTABLES
-	llegada.collision_mask = Reglas.CAPA_JUGADOR
-	llegada.add_child(Fabrica.colision_esfera(RADIO_META, Vector3.UP))
-	llegada.body_entered.connect(_al_llegar_a_la_cima)
-	_meta.add_child(llegada)
+
+
+## El yeti, jefe del nivel: en la cima, mirando hacia donde llega el sendero.
+func _crear_yeti() -> void:
+	_yeti = Yeti.new()
+	_yeti.name = "Yeti"
+	_yeti.objetivo = _jugador
+	_yeti.centro_zona = CIMA
+	_yeti.radio_zona = RADIO_CIMA - 1.0
+	add_child(_yeti)
+	_yeti.global_position = CIMA + LUGAR_YETI
+	_yeti.rotation.y = Fabrica.angulo_hacia(SENDERO[SENDERO.size() - 1] - _yeti.global_position)
+	_yeti.desperto.connect(_al_despertar_yeti)
+	_yeti.se_durmio.connect(_al_dormirse_yeti)
+	_yeti.vida_cambiada.connect(_hud.actualizar_gorila)
+	_yeti.murio.connect(_al_vencer_yeti)
+
+
+func _al_despertar_yeti() -> void:
+	_pelea_yeti = true
+	# El cofre y el helicóptero se cargan mientras dura la pelea (como el barco
+	# en la isla): cargados de golpe al vencer daban un tirón.
+	for ruta: String in [Cofre.MODELO, Helicoptero.DATOS[modelo_helicoptero]["archivo"]]:
+		if ResourceLoader.load_threaded_get_status(ruta) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(ruta)
+	_hud.mostrar_gorila(true, "Yeti")
+	_hud.actualizar_gorila(_yeti.vida, _yeti.vida_max)
+	_hud.apuntar_a(_yeti)
+	_hud.mostrar_aviso("¡El yeti! Agachate ante el hielo, corréte de las rocas y salí de la nieve", 5.0)
+
+
+func _al_dormirse_yeti() -> void:
+	_pelea_yeti = false
+	_hud.mostrar_gorila(false)
+	_hud.apuntar_a(_meta)
+
+
+func _al_vencer_yeti(_enemigo: Enemigo) -> void:
+	_pelea_yeti = false
+	_jugador.sumar_puntos(Reglas.PUNTOS["yeti"])
+	_hud.mostrar_puntos_ganados(Reglas.PUNTOS["yeti"])
+	_hud.mostrar_gorila(false)
+	_hud.mostrar_aviso("¡Venciste al yeti! Agarrá el tesoro", 5.0)
+	var cofre := Cofre.new()
+	cofre.name = "Cofre"
+	cofre.abierto.connect(_llamar_helicoptero)
+	add_child(cofre)
+	cofre.global_position = _lugar_del_cofre()
+	cofre.look_at(CIMA + (SENDERO[SENDERO.size() - 1] - CIMA) * Vector3(1, 0, 1), Vector3.UP, true)
+	_meta.queue_free()
+	_hud.apuntar_a(cofre)
+
+
+## En el medio de la cima, salvo que el jugador esté parado ahí: el cofre es
+## sólido y lo dejaba encajado. Entonces, a 2,5 m del otro lado.
+func _lugar_del_cofre() -> Vector3:
+	var desde_el_medio := (_jugador.global_position - CIMA) * Vector3(1, 0, 1)
+	if desde_el_medio.length() > 1.5:
+		return CIMA
+	var otro_lado := -desde_el_medio.normalized() if desde_el_medio.length() > 0.05 else Vector3.FORWARD
+	return CIMA + otro_lado * 2.5
+
+
+## Como en la zona del gorila: si quedan pocas balas en la cima aparecen más,
+## y un corazón cada tanto si no hay ninguno.
+func _reponer_objetos_de_la_cima(delta: float) -> void:
+	_espera_balas -= delta
+	_espera_corazon -= delta
+	if _espera_balas <= 0.0:
+		_espera_balas = ESPERA_REPONER_BALAS
+		if get_tree().get_nodes_in_group("balas_cima").size() < BALAS_CIMA_MINIMO:
+			for i in BALAS_POR_REPOSICION:
+				_objeto_en_la_cima(Recolectable.Tipo.BALA)
+	if _espera_corazon <= 0.0:
+		_espera_corazon = ESPERA_REPONER_CORAZON
+		if get_tree().get_nodes_in_group("corazones_cima").is_empty():
+			_objeto_en_la_cima(Recolectable.Tipo.CORAZON)
+
+
+## Un lugar al azar de la cima, fuera de la plataforma del helicóptero (ahí
+## quedaría tapado por la losa).
+func _objeto_en_la_cima(tipo: Recolectable.Tipo) -> void:
+	var lugar := CIMA
+	for intento in 10:
+		var angulo := _azar_cima.randf() * TAU
+		var distancia := _azar_cima.randf_range(4.0, RADIO_CIMA - 3.0)
+		lugar = CIMA + Vector3(cos(angulo), 0.0, sin(angulo)) * distancia
+		var a_la_plataforma := (lugar - CIMA - LUGAR_PLATAFORMA) * Vector3(1, 0, 1)
+		if a_la_plataforma.length() > RADIO_PLATAFORMA[modelo_helicoptero] + 1.0:
+			break
+	var es_bala := tipo == Recolectable.Tipo.BALA
+	_objeto(tipo, lugar, "balas_cima" if es_bala else "corazones_cima")
 
 
 # --- Geometría --------------------------------------------------------------

@@ -1,12 +1,19 @@
 extends Node
-## Un "bot" juega la partida completa con las reglas reales, para comprobar que se
-## puede ganar y medir cuánto dura. Corre rápido, sin pantalla:
+## Un "bot" juega el juego completo con las reglas reales, para comprobar que se
+## puede ganar y medir cuánto dura: la isla (animales, gorila, oro y barco) y
+## después la montaña (lobos, cabras, águilas, trepar las rocas, el yeti, el
+## cofre y el helicóptero). Corre rápido, sin pantalla:
 ##   godot --headless --fixed-fps 60 res://pruebas/bot.tscn
+##   godot --headless --fixed-fps 60 res://pruebas/bot.tscn -- montana   (solo la montaña)
 ## Termina con código 0 si gana y 1 si pierde o se traba.
 
 const ESCENA_ISLA := preload("res://escenas/isla.tscn")
+const ESCENA_MONTANA := preload("res://escenas/montana.tscn")
+## Por nivel: si en este tiempo no ganó, se trabó.
 const TIEMPO_MAXIMO := 900.0
 const DISTANCIA_PELEA := 10.0
+## Contra el yeti: más lejos, para que la estaca y la roca den tiempo a esquivar.
+const DISTANCIA_PELEA_YETI := 11.0
 const ACCIONES := [
 	"adelante", "atras", "izquierda", "derecha", "correr", "agacharse", "disparar", "cambiar_arma"
 ]
@@ -14,14 +21,22 @@ const TOQUES := ["disparar", "cambiar_arma"]
 
 var _recien_apretadas := {}
 var _corazones_antes := 3
-var _isla: Node3D
+var _balas_antes := 0
+var _nivel: Node3D
+var _en_montana := false
 var _jugador: Jugador
 var _hud: Hud
 var _tiempo := 0.0
+var _tiempo_isla := 0.0
 var _indice_sendero := 0
 var _fase := "sendero"
 var _ultimo_avance := 0.0
 var _posicion_avance := Vector3.ZERO
+## Veces que se lo movió a mano por estar trabado (en una partida limpia, 0).
+var _empujones := 0
+var _rocas_trepadas := 0
+## Hacia dónde se corre de la carga del yeti (cero: no está cargando).
+var _esquive_carga := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -32,30 +47,64 @@ func _ready() -> void:
 	# Con los ajustes de siempre, no con los que tenga guardados el jugador.
 	Ajustes.ruta = "user://ajustes_bot.cfg"
 	Ajustes.borrar()
-	# Al zarpar con el oro la isla pasa a la montaña: acá alcanza con saber
-	# que lo pidió, sin cambiar de escena ni pisar la partida guardada.
+	# Al zarpar con el oro la isla pide la montaña: el bot la arma él mismo,
+	# sin cambiar de escena (se reemplazaría a sí mismo).
 	Partida.cambia_escenas = false
 	Partida.ruta_guardado = "user://partida_bot.json"
-	_isla = ESCENA_ISLA.instantiate()
-	add_child(_isla)
-	_jugador = _isla.get_node("Jugador")
-	_hud = _isla.get_node("Hud")
+	Partida.borrar_guardado()
+	if "montana" in OS.get_cmdline_user_args():
+		_empezar_montana()
+	else:
+		_empezar(ESCENA_ISLA.instantiate())
+
+
+func _empezar(nivel: Node3D) -> void:
+	_nivel = nivel
+	add_child(_nivel)
+	_jugador = _nivel.get_node("Jugador")
+	_hud = _nivel.get_node("Hud")
+	_corazones_antes = _jugador.corazones
+	_balas_antes = _jugador.balas
 	_jugador.estado_cambiado.connect(_registrar)
+	_indice_sendero = 0
+	_posicion_avance = _jugador.global_position
+	_ultimo_avance = _tiempo
+
+
+func _empezar_montana() -> void:
+	_tiempo_isla = _tiempo
+	if _nivel:
+		_nivel.queue_free()
+	_en_montana = true
+	_fase = "sendero"
+	Partida.destino = ""
+	print("  [%.0f s] empieza la montaña con %s" % [_tiempo, Partida.equipaje])
+	_empezar(ESCENA_MONTANA.instantiate())
 
 
 ## Anota cada golpe que recibe, para entender dónde se pierde.
 func _registrar() -> void:
 	if _jugador.corazones < _corazones_antes:
+		var jefe := _jefe()
 		print(
 			(
-				"  [%.0f s] golpe: quedan %d corazones (fase %s, vida del gorila %d) en %s, %d balas"
+				"  [%.0f s] golpe: quedan %d corazones (fase %s, vida del jefe %d) en %s, %d balas"
 				% [
-					_tiempo, _jugador.corazones, _fase, _gorila().vida,
+					_tiempo, _jugador.corazones, _fase, jefe.vida if jefe else -1,
 					_jugador.global_position.round(), _jugador.balas
 				]
 			)
 		)
+		if OS.get_cmdline_user_args().has("detalle") and jefe:
+			var cerca := []
+			for hijo in _nivel.get_children():
+				if hijo is ProyectilYeti and (hijo as Node3D).global_position.distance_to(_jugador.global_position) < 4.0:
+					cerca.append(ProyectilYeti.Tipo.keys()[(hijo as ProyectilYeti).tipo])
+			print("    a %.1f m del jefe (estado %d), tiros cerca %s, agachado %s" % [_plano(jefe.global_position - _jugador.global_position).length(), jefe._estado, cerca, _jugador.agachado])
 	_corazones_antes = _jugador.corazones
+	if _jugador.balas > _balas_antes and OS.get_cmdline_user_args().has("detalle"):
+		print("  [%.0f s] junta balas: %d (fase %s)" % [_tiempo, _jugador.balas, _fase])
+	_balas_antes = _jugador.balas
 
 
 func _physics_process(delta: float) -> void:
@@ -67,51 +116,120 @@ func _physics_process(delta: float) -> void:
 			_recien_apretadas[accion] = Input.is_action_pressed(accion)
 		Input.action_release(accion)
 
-	if Partida.destino == Partida.ESCENA_MONTANA:
-		_terminar(true)
+	if not _en_montana and Partida.destino == Partida.ESCENA_MONTANA:
+		print("  [%.0f s] ganó la isla: zarpa hacia la montaña" % _tiempo)
+		_empezar_montana()
 		return
 	if _hud._final.visible:
-		_terminar(false)
+		_terminar(_en_montana and _nivel._gano)
 		return
-	if _tiempo > TIEMPO_MAXIMO:
+	if _tiempo - _tiempo_isla > TIEMPO_MAXIMO:
 		print("Se trabó en la fase ", _fase, " en ", _jugador.global_position)
+		print("  pausa %s, controlable %s, vivo %s, process_mode del bot %d" % [get_tree().paused, _jugador.controlable, _jugador.vivo, process_mode])
+		var jefe := _jefe()
+		if jefe:
+			print("  jefe en %s, estado %d, vida %d" % [jefe.global_position.round(), jefe._estado, jefe.vida])
+		for objeto in get_tree().get_nodes_in_group("balas_cima") + get_tree().get_nodes_in_group("balas_zona"):
+			var lugar: Vector3 = objeto.global_position
+			print("  bala en %s, a %.1f m del jugador" % [lugar.snappedf(0.1), lugar.distance_to(_jugador.global_position)])
 		_terminar(false)
 		return
 	if not _jugador.vivo or not _jugador.controlable:
 		return
 	_detectar_traba()
+	if _en_montana:
+		_jugar_montana()
+	else:
+		_jugar_isla()
 
-	var gorila := _gorila()
+
+# --- La isla --------------------------------------------------------------------
+
+
+func _jugar_isla() -> void:
+	var gorila := _jefe()
 	if gorila and gorila.esta_vivo() and gorila._estado != Gorila.Estado.DORMIDO:
 		_fase = "gorila"
-		_pelear_con_gorila(gorila)
+		_pelear_con_jefe(gorila, DISTANCIA_PELEA)
 	elif gorila == null or not gorila.esta_vivo():
 		_fase = "barco" if _jugador.tiene_oro else "cofre"
-		_ir_al_final()
+		# Antes de irse, las balas que quedaron en el claro: en la montaña
+		# hacen falta para la primera manada de lobos.
+		var bala := _objeto_cercano(Recolectable.Tipo.BALA, 25.0)
+		if bala and _jugador.balas < Reglas.BALAS_MAX:
+			_caminar_hacia(bala.global_position)
+			return
+		var destino: Vector3 = _nivel.POSICION_BARCO + Vector3(0, 0, 3)
+		if not _jugador.tiene_oro:
+			destino = _nivel.CENTRO_ZONA_GORILA + Vector3(0, 0, -5)
+		_caminar_hacia(destino)
 	else:
-		_recorrer_isla()
+		_recorrer(_nivel._sendero, _nivel.CENTRO_ZONA_GORILA)
 
 
-func _recorrer_isla() -> void:
+# --- La montaña -------------------------------------------------------------------
+
+
+func _jugar_montana() -> void:
+	if _jugador.trepando != null:
+		# Colgado: sube derecho (adelante sube, ver Jugador._trepar).
+		if _fase != "trepando":
+			_rocas_trepadas += 1
+			print("  [%.0f s] trepa %s" % [_tiempo, _jugador.trepando.name])
+		_fase = "trepando"
+		Input.action_press("adelante")
+		return
+	var yeti := _jefe()
+	var helicoptero := _nivel.get_node_or_null("Helicoptero") as Helicoptero
+	var cofre := _nivel.get_node_or_null("Cofre") as Cofre
+	if yeti and yeti.esta_vivo() and yeti._estado != Yeti.Estado.DORMIDO:
+		if _fase != "yeti" and OS.get_cmdline_user_args().has("detalle"):
+			print("  [%.0f s] empieza la pelea con el yeti: %d corazones, %d balas" % [_tiempo, _jugador.corazones, _jugador.balas])
+		_fase = "yeti"
+		_pelear_con_jefe(yeti, DISTANCIA_PELEA_YETI)
+	elif helicoptero:
+		_fase = "helicoptero"
+		if helicoptero.aterrizado:
+			_caminar_hacia(_rodeando(cofre, helicoptero.global_position))
+	elif cofre:
+		_fase = "cofre"
+		_caminar_hacia(cofre.global_position)
+	else:
+		_fase = "sendero"
+		var sendero := PackedVector3Array(_nivel.SENDERO)
+		_recorrer(sendero, _nivel.CIMA)
+
+
+# --- Lo que es igual en los dos niveles ---------------------------------------------
+
+
+## Sigue el sendero punto por punto, peleando con lo que aparece y juntando
+## balas; al final va hacia "meta".
+func _recorrer(sendero: PackedVector3Array, meta: Vector3) -> void:
 	var animal := _animal_cercano(11.0)
 	if animal:
+		_fase = "animal"
 		_pelear_con_animal(animal)
 		return
-	var bala := _objeto_cercano("bala", 9.0)
+	var bala := _objeto_cercano(Recolectable.Tipo.BALA, 9.0)
 	if bala and _jugador.balas < Reglas.BALAS_MAX:
 		_caminar_hacia(bala.global_position)
 		return
-	var sendero: PackedVector3Array = _isla._sendero
+	var corazon := _objeto_cercano(Recolectable.Tipo.CORAZON, 9.0)
+	if corazon and _jugador.corazones < Reglas.CORAZONES_MAX:
+		_caminar_hacia(corazon.global_position)
+		return
+	_fase = "sendero"
 	if _indice_sendero < sendero.size():
 		var punto := sendero[_indice_sendero]
 		if _plano(punto - _jugador.global_position).length() < 2.0:
 			_indice_sendero += 1
 		_caminar_hacia(punto)
 	else:
-		_caminar_hacia(_isla.CENTRO_ZONA_GORILA)
+		_caminar_hacia(meta)
 
 
-func _pelear_con_animal(animal: Animal) -> void:
+func _pelear_con_animal(animal: Enemigo) -> void:
 	var distancia := _plano(animal.global_position - _jugador.global_position).length()
 	if _jugador.balas == 0 and _jugador.arma == Jugador.Arma.ESCOPETA:
 		_apretar_una_vez("cambiar_arma")
@@ -123,43 +241,87 @@ func _pelear_con_animal(animal: Animal) -> void:
 	_apuntar_y_atacar(animal.global_position)
 
 
-func _pelear_con_gorila(gorila: Gorila) -> void:
-	if _coco_viniendo():
+## El gorila y el yeti: a distancia, agachándose ante lo que viene derecho y
+## corriéndose de donde va a caer una roca o una bola.
+func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
+	if _jugador.arma == Jugador.Arma.MACHETE and _jugador.balas > 0:
+		_apretar_una_vez("cambiar_arma")
+	if _tiro_derecho_viniendo():
 		Input.action_press("agacharse")
-	var distancia := _plano(gorila.global_position - _jugador.global_position).length()
-	var corazon := _objeto_cercano("corazon", 30.0)
+	var hacia_jefe := _plano(jefe.global_position - _jugador.global_position)
+	var esquivar := _donde_cae_algo()
+	if esquivar != Vector3.ZERO:
+		var costado := hacia_jefe.normalized().cross(Vector3.UP)
+		if costado.dot(_plano(_jugador.global_position - esquivar)) < 0.0:
+			costado = -costado
+		_caminar_hacia(_jugador.global_position + costado * 3.0, true)
+		return
+	# El yeti se agazapa y carga: correrse de costado, hacia el centro de la
+	# cima.
+	# Elige el lado al verlo agazaparse y no lo cambia (cambiando de lado
+	# quedaba en la línea de la carga).
+	if jefe is Yeti and (jefe as Yeti).cargando():
+		if _esquive_carga == Vector3.ZERO:
+			_esquive_carga = hacia_jefe.normalized().cross(Vector3.UP)
+			if _en_montana and _esquive_carga.dot(_plano(_nivel.CIMA - _jugador.global_position)) < 0.0:
+				_esquive_carga = -_esquive_carga
+		_caminar_hacia(_jugador.global_position + _esquive_carga * 3.0, true)
+		return
+	_esquive_carga = Vector3.ZERO
+	# Arma un golpe cerca: alejarse antes de que llegue la onda.
+	if jefe is Yeti and (jefe as Yeti)._estado == Yeti.Estado.PREPARANDO_GOLPE and hacia_jefe.length() < Yeti.ALCANCE_ONDA + 1.0:
+		_alejarse_de(hacia_jefe)
+		return
+	# Muy cerca del jefe, primero alejarse (golpea a 2,4 m).
+	if hacia_jefe.length() < 5.0:
+		_alejarse_de(hacia_jefe)
+		return
+	var corazon := _objeto_cercano(Recolectable.Tipo.CORAZON, 30.0)
 	if _jugador.corazones < 2 and corazon:
 		_caminar_hacia(corazon.global_position, true)
 		return
 	if _jugador.balas == 0:
-		var bala := _objeto_cercano("bala", 40.0)
+		var bala := _objeto_cercano(Recolectable.Tipo.BALA, 40.0, jefe.global_position)
 		if bala:
 			_caminar_hacia(bala.global_position, true)
 			return
-	if distancia < DISTANCIA_PELEA - 3.0:
-		var lejos := (
-			_jugador.global_position + _plano(_jugador.global_position - gorila.global_position)
-		)
-		_caminar_hacia(lejos, true)
+		# Las balas que hay quedan detrás del jefe: rodearlo.
+		_caminar_hacia(_jugador.global_position + hacia_jefe.normalized().cross(Vector3.UP) * 3.0, true)
 		return
-	_apuntar_y_atacar(gorila.global_position)
+	if hacia_jefe.length() < distancia_pelea - 3.0:
+		_alejarse_de(hacia_jefe)
+		return
+	_apuntar_y_atacar(jefe.global_position)
 
 
-func _ir_al_final() -> void:
-	var destino: Vector3 = _isla.POSICION_BARCO + Vector3(0, 0, 3)
-	if not _jugador.tiene_oro:
-		destino = _isla.CENTRO_ZONA_GORILA + Vector3(0, 0, -5)
-	_caminar_hacia(destino)
+## Se aleja del jefe corriendo. En la cima de la montaña (un círculo cerrado),
+## cerca del borde se va de costado, rodeándolo: derecho hacia atrás quedaba
+## contra el límite y el yeti lo alcanzaba.
+func _alejarse_de(hacia_jefe: Vector3) -> void:
+	var huir := -hacia_jefe.normalized()
+	if _en_montana:
+		var desde_centro := _plano(_jugador.global_position - _nivel.CIMA)
+		if desde_centro.length() > _nivel.RADIO_CIMA - 6.0:
+			var costado := huir.cross(Vector3.UP)
+			if costado.dot(desde_centro) > 0.0:
+				costado = -costado
+			huir = (costado * 2.0 + huir).normalized()
+	_caminar_hacia(_jugador.global_position + huir * 3.0, true)
 
 
 # --- Acciones -----------------------------------------------------------------
 
 
+## Las flechas mueven según la cámara (Jugador._physics_process): se pasa la
+## dirección del mundo a la de la cámara, que en la montaña gira al trepar.
 func _caminar_hacia(destino: Vector3, correr := false) -> void:
 	var direccion := _plano(destino - _jugador.global_position)
 	if direccion.length() < 0.2:
 		return
 	direccion = direccion.normalized()
+	var camara := _nivel.get_node_or_null("Camara") as CamaraSeguimiento
+	if camara:
+		direccion = direccion.rotated(Vector3.UP, -camara.giro)
 	_presionar_eje("derecha", "izquierda", direccion.x)
 	_presionar_eje("atras", "adelante", direccion.z)
 	if correr:
@@ -187,19 +349,21 @@ func _presionar_eje(positiva: String, negativa: String, valor: float) -> void:
 # --- Lectura del mundo ----------------------------------------------------------
 
 
-func _gorila() -> Gorila:
+## El gorila o el yeti.
+func _jefe() -> Enemigo:
 	for nodo in get_tree().get_nodes_in_group("enemigos"):
-		if nodo is Gorila:
+		if nodo is Gorila or nodo is Yeti:
 			return nodo
 	return null
 
 
-func _animal_cercano(radio: float) -> Animal:
-	var mejor: Animal = null
+## Animales (y águilas) vivos a menos de "radio" metros; el jefe no cuenta.
+func _animal_cercano(radio: float) -> Enemigo:
+	var mejor: Enemigo = null
 	var mejor_distancia := radio
 	for nodo in get_tree().get_nodes_in_group("enemigos"):
-		var animal := nodo as Animal
-		if animal == null or not animal.esta_vivo():
+		var animal := nodo as Enemigo
+		if animal == null or animal is Gorila or animal is Yeti or not animal.esta_vivo():
 			continue
 		var distancia := _jugador.global_position.distance_to(animal.global_position)
 		if distancia < mejor_distancia:
@@ -208,13 +372,16 @@ func _animal_cercano(radio: float) -> Animal:
 	return mejor
 
 
-func _objeto_cercano(tipo: String, radio: float) -> Recolectable:
-	var buscado := Recolectable.Tipo.BALA if tipo == "bala" else Recolectable.Tipo.CORAZON
+## "lejos_de": si se pasa, no cuentan los que obligan a pasar a menos de 6 m
+## de ahí (el jefe).
+func _objeto_cercano(buscado: Recolectable.Tipo, radio: float, lejos_de := Vector3.INF) -> Recolectable:
 	var mejor: Recolectable = null
 	var mejor_distancia := radio
-	for hijo in _isla.get_children():
+	for hijo in _nivel.get_children():
 		var objeto := hijo as Recolectable
 		if objeto == null or objeto.tipo != buscado:
+			continue
+		if lejos_de != Vector3.INF and _cerca_del_camino(objeto.global_position, lejos_de, 6.0):
 			continue
 		var distancia := _jugador.global_position.distance_to(objeto.global_position)
 		if distancia < mejor_distancia:
@@ -223,24 +390,74 @@ func _objeto_cercano(tipo: String, radio: float) -> Recolectable:
 	return mejor
 
 
-func _coco_viniendo() -> bool:
-	for hijo in _isla.get_children():
-		var coco := hijo as Coco
-		if coco == null:
+## Si "punto" está a menos de "radio" del camino derecho hasta "destino".
+func _cerca_del_camino(destino: Vector3, punto: Vector3, radio: float) -> bool:
+	var desde := _plano(_jugador.global_position)
+	var tramo := _plano(destino) - desde
+	var parte := clampf((_plano(punto) - desde).dot(tramo) / maxf(tramo.length_squared(), 0.01), 0.0, 1.0)
+	return (desde + tramo * parte).distance_to(_plano(punto)) < radio
+
+
+## Un coco o una estaca de hielo que viene derecho hacia el jugador.
+func _tiro_derecho_viniendo() -> bool:
+	for hijo in _nivel.get_children():
+		var direccion := Vector3.ZERO
+		if hijo is Coco:
+			direccion = (hijo as Coco).direccion
+		elif hijo is ProyectilYeti and (hijo as ProyectilYeti).tipo == ProyectilYeti.Tipo.ESTACA:
+			direccion = (hijo as ProyectilYeti).direccion
+		else:
 			continue
-		var hacia := _plano(_jugador.global_position - coco.global_position)
-		if hacia.length() < 7.0 and hacia.normalized().dot(coco.direccion) > 0.7:
+		var hacia := _plano(_jugador.global_position - (hijo as Node3D).global_position)
+		if OS.get_cmdline_user_args().has("estacas") and hacia.length() < 6.0:
+			print("      estaca a %.1f m, dot %.2f, agachado %s, alto %.2f vs jugador %.2f" % [hacia.length(), hacia.normalized().dot(direccion), _jugador.agachado, (hijo as Node3D).global_position.y, _jugador.global_position.y])
+		if hacia.length() < 12.0 and hacia.normalized().dot(direccion) > 0.5:
+			return true
+		# Recién pasó por arriba: pararse ya la haría chocar con la cabeza.
+		if hacia.length() < 1.5:
 			return true
 	return false
+
+
+## Dónde va a caer una roca o una bola del yeti cerca del jugador (o nada).
+func _donde_cae_algo() -> Vector3:
+	for hijo in _nivel.get_children():
+		var tiro := hijo as ProyectilYeti
+		if tiro == null or tiro.tipo == ProyectilYeti.Tipo.ESTACA:
+			continue
+		var radio := ProyectilYeti.RADIO_MANCHA if tiro.tipo == ProyectilYeti.Tipo.BOLA else ProyectilYeti.ALCANCE_CAIDA
+		if _plano(tiro.destino - _jugador.global_position).length() < radio + 0.8:
+			return tiro.destino
+	return Vector3.ZERO
+
+
+## Adónde ir para llegar a "destino" sin chocar contra el cofre (es sólido:
+## yendo derecho del cofre al helicóptero, a veces quedaba trabado contra él).
+func _rodeando(cofre: Cofre, destino: Vector3) -> Vector3:
+	if cofre == null:
+		return destino
+	var desde := _plano(_jugador.global_position)
+	var hasta := _plano(destino)
+	var centro := _plano(cofre.global_position)
+	var cerca := Geometry3D.get_closest_point_to_segment(centro, desde, hasta)
+	if cerca.distance_to(centro) > 1.8 or cerca.distance_to(desde) < 0.1:
+		return destino
+	var costado := (hasta - desde).normalized().cross(Vector3.UP)
+	if costado.dot(desde - centro) < 0.0:
+		costado = -costado
+	return centro + costado * 2.4 + Vector3.UP * destino.y
 
 
 func _detectar_traba() -> void:
 	if _jugador.global_position.distance_to(_posicion_avance) > 3.0:
 		_posicion_avance = _jugador.global_position
 		_ultimo_avance = _tiempo
-	elif _tiempo - _ultimo_avance > 25.0 and _fase != "gorila":
-		# Esquivar un árbol: un paso al costado.
+	elif _tiempo - _ultimo_avance > 25.0 and _fase != "gorila" and _fase != "yeti":
+		# Esquivar un árbol: un paso al costado. Queda contado: en una partida
+		# limpia no hace falta.
 		_ultimo_avance = _tiempo
+		_empujones += 1
+		print("  [%.0f s] trabado en la fase %s en %s: un paso al costado" % [_tiempo, _fase, _jugador.global_position.round()])
 		_jugador.global_position += Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
 
 
@@ -251,10 +468,15 @@ func _plano(vector: Vector3) -> Vector3:
 func _terminar(gano: bool) -> void:
 	set_physics_process(false)
 	var resultado := "GANÓ" if gano else "PERDIÓ"
+	var nivel := "la montaña" if _en_montana else "la isla"
 	print(
 		(
-			"%s en %.0f s de juego | corazones %d | balas %d"
-			% [resultado, _tiempo, _jugador.corazones, _jugador.balas]
+			"%s en %s a los %.0f s de juego (isla %.0f s, montaña %.0f s) | corazones %d | balas %d | rocas trepadas %d | empujones %d"
+			% [
+				resultado, nivel, _tiempo, _tiempo_isla, _tiempo - _tiempo_isla,
+				_jugador.corazones, _jugador.balas, _rocas_trepadas, _empujones
+			]
 		)
 	)
+	Partida.borrar_guardado()
 	get_tree().quit(0 if gano else 1)

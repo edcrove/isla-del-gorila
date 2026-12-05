@@ -18,6 +18,7 @@ const VIDA_SERPIENTE := 1
 const VIDA_PANTERA := 4
 const VIDA_COCODRILO := 4
 const VIDA_GORILA := 40
+const VIDA_YETI := 50
 ## Nivel 2: el lobo toma el lugar del cocodrilo (misma vida y puntos).
 const VIDA_LOBO := 4
 ## La cabra montés toma el lugar de la pantera.
@@ -30,7 +31,7 @@ const BALAS_INICIALES := 5
 const BALAS_MAX := 15
 
 ## Puntos por cada animal que se vence.
-const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100, "lobo": 5, "cabra": 10, "aguila": 2}
+const PUNTOS := {"serpiente": 2, "cocodrilo": 5, "pantera": 10, "gorila": 100, "lobo": 5, "cabra": 10, "aguila": 2, "yeti": 100}
 
 # Capas de física (valores de bit).
 const CAPA_MUNDO := 1

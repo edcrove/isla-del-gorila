@@ -41,6 +41,7 @@ var _aguante: ProgressBar
 var _aviso: Label
 var _barra_gorila: ProgressBar
 var _caja_gorila: VBoxContainer
+var _titulo_gorila: Label
 var _pausa: Control
 var _caja_pausa: Control
 var _ajustes: PantallaAjustes
@@ -184,8 +185,10 @@ func ocultar_para_el_final() -> void:
 	_aviso.visible = false
 
 
-func mostrar_gorila(visible_ahora: bool) -> void:
+## La barra de vida del jefe (el gorila en la isla, el yeti en la montaña).
+func mostrar_gorila(visible_ahora: bool, nombre := "Gorila gigante") -> void:
 	_caja_gorila.visible = visible_ahora
+	_titulo_gorila.text = nombre
 
 
 func actualizar_gorila(vida: int, maxima: int) -> void:
@@ -380,6 +383,7 @@ func _armar_gorila() -> void:
 	var titulo := _etiqueta_fina(18, "Gorila gigante")
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_caja_gorila.add_child(titulo)
+	_titulo_gorila = titulo
 	_barra_gorila = _barra(Color(0.7, 0.14, 0.1), COLOR_BRONCE)
 	_barra_gorila.custom_minimum_size = Vector2(360, 10)
 	_caja_gorila.add_child(_barra_gorila)

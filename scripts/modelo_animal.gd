@@ -141,6 +141,10 @@ var _esqueleto: Skeleton3D
 var _animaciones: AnimationPlayer
 var _ojos: StandardMaterial3D
 var _destello: StandardMaterial3D
+## Las mallas que se tiñen al recibir un golpe: la capa se pone solo durante
+## el destello (puesta siempre, cada malla se dibujaba dos veces).
+var _mallas_destello: Array[MeshInstance3D] = []
+var _tween_destello: Tween
 var _rapidez := 0.0
 var _fase := 0.0
 var _muerto := false
@@ -312,7 +316,12 @@ func pisoton() -> void:
 
 func destello() -> void:
 	_destello.albedo_color.a = 0.6
-	create_tween().tween_property(_destello, "albedo_color:a", 0.0, 0.25)
+	_capa_destello(_destello)
+	if _tween_destello:
+		_tween_destello.kill()
+	_tween_destello = create_tween()
+	_tween_destello.tween_property(_destello, "albedo_color:a", 0.0, 0.25)
+	_tween_destello.tween_callback(_capa_destello.bind(null))
 	# La cabra acusa el golpe (si no está avisando: no se le corta el aviso).
 	if especie == "cabra" and not _muerto and not _preparando:
 		_animaciones.play(ANDAR["cabra"]["golpe"], 0.05, CABRA_VELOCIDAD_GOLPE)
@@ -457,7 +466,13 @@ func _armar_destello() -> void:
 	_destello.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_destello.albedo_color = Color(1.0, 1.0, 1.0, 0.0)
 	for malla: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
-		malla.material_overlay = _destello
+		_mallas_destello.append(malla)
+
+
+func _capa_destello(capa: Material) -> void:
+	for malla in _mallas_destello:
+		if is_instance_valid(malla):
+			malla.material_overlay = capa
 
 
 # --- Serpiente ----------------------------------------------------------------

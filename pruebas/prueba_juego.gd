@@ -34,6 +34,8 @@ func _ready() -> void:
 	await _probar_lobos()
 	await _probar_cabras()
 	await _probar_aguilas()
+	await _probar_aguila_paredes()
+	await _probar_yeti()
 	await _probar_continuar()
 	await _probar_cocos()
 	await _probar_rio()
@@ -242,8 +244,9 @@ func _probar_montana() -> void:
 		lobos.size() == montana.MANADAS_DE_LOBOS.size() * montana.LOBOS_POR_MANADA
 		and cabras.size() == montana.CABRAS.size()
 		and aguilas.size() == montana.AGUILAS.size()
-		and lobos.size() + cabras.size() + aguilas.size() == get_tree().get_nodes_in_group("enemigos").size(),
-		"en la montaña hay %d lobos, %d cabras, %d águilas y ningún otro animal" % [lobos.size(), cabras.size(), aguilas.size()]
+		and lobos.size() + cabras.size() + aguilas.size() + 1 == get_tree().get_nodes_in_group("enemigos").size()
+		and get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Yeti).size() == 1,
+		"en la montaña hay %d lobos, %d cabras, %d águilas, el yeti y ningún otro animal" % [lobos.size(), cabras.size(), aguilas.size()]
 	)
 	# Lo que sigue prueba el recorrido: sin animales que se metan.
 	_sacar_animales()
@@ -271,6 +274,32 @@ func _probar_montana() -> void:
 		and montana._hay_nieve_para_pisar(montana.SENDERO[5]),
 		"en el puente no quedan huellas"
 	)
+	# Balas y corazones a lo largo de la subida, todos a pie: en el paso, sobre
+	# el suelo y sin nada encima (ni roca ni puente).
+	var balas_montana := get_tree().get_nodes_in_group("balas_montana")
+	var corazones_montana := get_tree().get_nodes_in_group("corazones_montana")
+	var a_pie := func(objeto: Node3D) -> bool:
+		var lugar := objeto.global_position
+		var consulta := PhysicsRayQueryParameters3D.create(lugar + Vector3.UP * 4.0, lugar + Vector3.DOWN * 1.0, Reglas.CAPA_MUNDO)
+		var golpe := objeto.get_world_3d().direct_space_state.intersect_ray(consulta)
+		return (
+			montana._fuera_del_recorrido(lugar.x, lugar.z) < -0.5
+			and not golpe.is_empty() and absf(golpe["position"].y - lugar.y) < 0.2
+		)
+	_revisar(
+		balas_montana.size() == montana.PILAS_DE_BALAS.size() * montana.BALAS_POR_PILA
+		and corazones_montana.size() == Ajustes.numero("corazones_camino"),
+		"en la subida hay %d balas y %d corazones" % [balas_montana.size(), corazones_montana.size()]
+	)
+	var no_a_pie := (balas_montana + corazones_montana).filter(func(o): return not a_pie.call(o))
+	_revisar(no_a_pie.is_empty(), "todos se alcanzan a pie (fuera de lugar: %d)" % no_a_pie.size())
+	var balas_antes := jugador.balas
+	jugador.balas = 0
+	var bala: Node3D = balas_montana[0]
+	_poner_en_la_montana(jugador, bala.global_position)
+	await _cuadros(3)
+	_revisar(jugador.balas >= 1, "pasando por encima de las balas se las junta (%d)" % jugador.balas)
+	jugador.balas = balas_antes
 	# Con el frío se ve el aliento; corriendo (no caminando) se levanta polvo.
 	var nubecitas: Nubecitas = montana._nubecitas
 	_revisar(
@@ -421,16 +450,28 @@ func _probar_montana() -> void:
 	montana.queue_free()
 	await _cuadros(2)
 
-	# Llegar a la cima gana.
+	# En la cima espera el yeti: entrar lo despierta (todavía no se gana);
+	# vencido, aparece el cofre, y abrirlo gana.
 	Records.borrar()
-	montana = await _nueva_montana()
+	montana = await _nueva_montana(true)
+	var yeti: Yeti = montana.get_node("Yeti")
+	_dejar_solo(yeti)
 	jugador = montana.get_node("Jugador")
 	hud = montana.get_node("Hud")
 	_poner_en_la_montana(jugador, montana.CIMA + Vector3(0, 0, 8))
 	await _segundos(0.4)
 	_revisar(
-		jugador.is_on_floor() and not hud._final.visible,
-		"en la cima se pisa, y lejos de la señal no pasa nada"
+		jugador.is_on_floor() and not hud._final.visible and yeti._estado != Yeti.Estado.DORMIDO
+		and hud._caja_gorila.visible and hud._titulo_gorila.text == "Yeti",
+		"en la cima se pisa, se despierta el yeti y se ve su vida; todavía no se gana"
+	)
+	yeti.recibir_danio(yeti.vida, jugador.global_position)
+	await _segundos(0.5)
+	var cofre := montana.get_node_or_null("Cofre") as Cofre
+	_revisar(
+		cofre != null and montana.get_node_or_null("Meta") == null and not hud._caja_gorila.visible,
+		"vencido el yeti, aparece el cofre en la cima"
+	)
 	)
 	_poner_en_la_montana(jugador, montana.CIMA + Vector3(0, 0, 1))
 	await _segundos(0.4)
@@ -843,20 +884,38 @@ func _probar_aguilas() -> void:
 	var espera := 0.0
 	var aviso := false
 	var pico := false
-	while jugador.corazones == corazones and espera < 8.0:
+	# Mientras lo acecha vuela a la altura de la vista y entra en la imagen.
+	var camara: CamaraSeguimiento = montana.get_node("Camara")
+	var acecho_alto := -INF
+	var acecho_bajo := INF
+	var en_pantalla := false
+	while jugador.corazones == corazones and espera < 10.0:
 		await _cuadros(1)
 		espera += 1.0 / 60.0
+		if aguila._estado == Aguila.Estado.ACECHANDO:
+			var sobre_el := aguila.global_position.y - jugador.global_position.y
+			acecho_alto = maxf(acecho_alto, sobre_el)
+			acecho_bajo = minf(acecho_bajo, sobre_el)
+			en_pantalla = en_pantalla or camara.is_position_in_frustum(aguila.global_position)
 		aviso = aviso or aguila._estado == Aguila.Estado.AVISANDO
 		pico = pico or aguila._estado == Aguila.Estado.PICANDO
 	_revisar(
+		acecho_bajo > 1.0 and acecho_alto < 4.5 and en_pantalla,
+		"baja a acecharlo a la altura de la vista y se la ve (de %.1f a %.1f m sobre sus pies)" % [acecho_bajo, acecho_alto]
+	)
+	_revisar(
 		aviso and pico and jugador.corazones == corazones - 1,
-		"avisa, baja en picada y al que se queda quieto le saca un corazón (en %.1f s)" % espera
+		"avisa, se tira en rasante y al que se queda quieto le saca un corazón (en %.1f s)" % espera
 	)
 	espera = 0.0
-	while aguila._estado != Aguila.Estado.PLANEANDO and espera < 6.0:
+	while aguila._estado != Aguila.Estado.ACECHANDO and espera < 6.0:
 		await _cuadros(1)
 		espera += 1.0 / 60.0
-	_revisar(en_su_circulo.call(aguila), "después vuelve a subir a su círculo (en %.1f s)" % espera)
+	var al_jugador := aguila.global_position - jugador.global_position
+	_revisar(
+		al_jugador.y < 4.5 and Vector2(al_jugador.x, al_jugador.z).length() < Aguila.RADIO_ACECHO + 0.5,
+		"después vuelve a acecharlo de cerca (en %.1f s)" % espera
+	)
 
 	# Segunda picada: el jugador se corre y pasa de largo.
 	corazones = jugador.corazones
@@ -871,13 +930,27 @@ func _probar_aguilas() -> void:
 		await _cuadros(1)
 		espera += 1.0 / 60.0
 	_revisar(
-		jugador.corazones == corazones and aguila._estado == Aguila.Estado.SUBIENDO,
-		"si el jugador se corre, la picada pasa de largo y vuelve a subir"
+		jugador.corazones == corazones and aguila._estado == Aguila.Estado.ACERCANDOSE,
+		"si el jugador se corre, la picada pasa de largo y vuelve a acecharlo"
 	)
 
-	# Colgado de la pared no puede disparar ni correrse: lo ataca igual.
+	# Colgado de la pared no puede disparar ni correrse: con los pies a 1 m o
+	# más del pie de la roca no lo ataca; más abajo, sí, y sigue agarrado.
 	var pared: RocaTrepable = montana.get_node("Roca18")
-	jugador._empezar_a_trepar(pared, 0.0, 8.0, false)
+	jugador._empezar_a_trepar(pared, 0.0, 3.0, false)
+	espera = 0.0
+	var pico_al_colgado := false
+	while espera < 10.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+		pico_al_colgado = pico_al_colgado or aguila._estado == Aguila.Estado.PICANDO
+	_revisar(
+		jugador.corazones == corazones and not pico_al_colgado and jugador.trepando == pared
+			and en_su_circulo.call(aguila),
+		"al que trepa con los pies a 3 m no lo ataca: sube a su círculo (10 s)"
+	)
+	jugador._soltar_la_roca()
+	jugador._empezar_a_trepar(pared, 0.0, 0.5, false)
 	espera = 0.0
 	while jugador.corazones == corazones and espera < 14.0:
 		await _cuadros(1)
@@ -885,23 +958,133 @@ func _probar_aguilas() -> void:
 	await _cuadros(2)
 	_revisar(
 		jugador.corazones == corazones - 1 and jugador.trepando == pared and jugador._empuje == Vector3.ZERO,
-		"al que está trepando también lo ataca, y sigue agarrado (en %.1f s)" % espera
+		"al que trepa con los pies a 0,5 m sí lo ataca, y sigue agarrado (en %.1f s)" % espera
 	)
 	jugador._soltar_la_roca()
 	_poner_en_la_montana(jugador, aguila.casa)
 
-	# Un tiro la baja.
+	# Un tiro de verdad (la acción disparar, con la ayuda para apuntar) la baja
+	# mientras lo acecha.
+	espera = 0.0
+	while aguila._estado != Aguila.Estado.ACECHANDO and espera < 10.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	await _segundos(0.3)
+	jugador.arma = Jugador.Arma.ESCOPETA
+	jugador.balas = maxi(jugador.balas, 1)
+	var balas := jugador.balas
 	var puntos := jugador.puntos
 	var altura := aguila.global_position.y
-	aguila.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	jugador.direccion_mirada = ((aguila.global_position - jugador.global_position) * Vector3(1, 0, 1)).normalized()
+	jugador._espera_ataque = 0.0
+	Input.action_press("disparar")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	Input.action_release("disparar")
 	_revisar(
-		not aguila.esta_vivo() and jugador.puntos == puntos + Reglas.PUNTOS["aguila"],
-		"un tiro la baja y da %d puntos" % Reglas.PUNTOS["aguila"]
+		not aguila.esta_vivo() and jugador.balas == balas - 1 and jugador.puntos == puntos + Reglas.PUNTOS["aguila"],
+		"un tiro la baja mientras lo acecha y da %d puntos" % Reglas.PUNTOS["aguila"]
 	)
 	await _segundos(3.0)
 	_revisar(
 		aguila.is_on_floor() or aguila.global_position.y < altura - 5.0,
 		"y cae al suelo (bajó %.1f m)" % (altura - aguila.global_position.y)
+	)
+	_sacar_animales()
+	montana.queue_free()
+	await _cuadros(2)
+
+
+## Las águilas no atraviesan la roca: una pared puesta entre ella y su círculo
+## la hace subir por la cara y pasar por arriba. Lejos de su lugar vuelve, y
+## muy abajo (metida en la montaña) aparece en su círculo.
+func _probar_aguila_paredes() -> void:
+	print("\n-- Águilas y paredes")
+	var montana := await _nueva_montana(true)
+	var jugador: Jugador = montana.get_node("Jugador")
+	for otro in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e.especie != "aguila"):
+		otro.remove_from_group("enemigos")
+		otro.queue_free()
+	var aguila: Aguila = get_tree().get_nodes_in_group("enemigos")[0]
+	_dejar_solo(aguila)
+	# El jugador lejos: que no baje a atacarlo.
+	_poner_en_la_montana(jugador, montana.SENDERO[0])
+	await _cuadros(2)
+	var espacio := aguila.get_world_3d().direct_space_state
+	# Un rumbo con aire libre entre el círculo y 14 m más afuera.
+	var alto := aguila.casa + Vector3.UP * aguila.altura_de_vuelo
+	var rumbo := Vector3.ZERO
+	for i in 16:
+		var probar := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0)
+		var desde := alto + probar * Aguila.RADIO_DE_VUELO
+		var libre := true
+		for subir in [0.0, 4.0, 8.0]:
+			var rayo := PhysicsRayQueryParameters3D.create(desde + Vector3.UP * subir, desde + probar * 14.0 + Vector3.UP * subir, Reglas.CAPA_MUNDO)
+			libre = libre and espacio.intersect_ray(rayo).is_empty()
+		if libre:
+			rumbo = probar
+			break
+	_revisar(rumbo != Vector3.ZERO, "hay aire libre al costado del círculo de la primera águila")
+	# La pared: 10 m de ancho y 6 de alto, a mitad de camino, de cara a ella.
+	var circulo := alto + rumbo * Aguila.RADIO_DE_VUELO
+	var salida := circulo + rumbo * 14.0
+	var pared := StaticBody3D.new()
+	pared.collision_layer = Reglas.CAPA_MUNDO
+	var forma := CollisionShape3D.new()
+	var caja := BoxShape3D.new()
+	caja.size = Vector3(10.0, 6.0, 0.6)
+	forma.shape = caja
+	pared.add_child(forma)
+	montana.add_child(pared)
+	pared.global_transform = Transform3D(Basis.looking_at(rumbo, Vector3.UP), (circulo + salida) * 0.5)
+	await _cuadros(2)
+	# Vuelve a su círculo desde afuera: la pared queda en el medio.
+	aguila.global_position = salida
+	aguila._volver_a_su_circulo()
+	var lado_antes := signf(pared.to_local(aguila.global_position).z)
+	var atraveso := false
+	var choco := false
+	var mas_alta := -INF
+	var espera := 0.0
+	while aguila._estado != Aguila.Estado.PLANEANDO and espera < 10.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+		var local := pared.to_local(aguila.global_position)
+		choco = choco or aguila.choco
+		mas_alta = maxf(mas_alta, local.y)
+		if signf(local.z) != lado_antes:
+			lado_antes = signf(local.z)
+			# Del otro lado: tiene que haber pasado por fuera de la pared.
+			if absf(local.x) < caja.size.x * 0.5 + Aguila.RADIO_CHOQUE - 0.05 and absf(local.y) < caja.size.y * 0.5 + Aguila.RADIO_CHOQUE - 0.05:
+				atraveso = true
+	_revisar(choco and not atraveso, "volando hacia una pared no la atraviesa (la toca y sube %.1f m sobre su centro)" % mas_alta)
+	_revisar(
+		aguila._estado == Aguila.Estado.PLANEANDO,
+		"pasa por encima y llega a su círculo (en %.1f s)" % espera
+	)
+	pared.queue_free()
+
+	# Lejos de su lugar (atacando, la arrastraron o se perdió): vuelve.
+	await _cuadros(2)
+	aguila.global_position = aguila.casa + rumbo * (Aguila.LEJOS_DE_CASA + 6.0) + Vector3.UP * aguila.altura_de_vuelo
+	aguila._estado = Aguila.Estado.ACECHANDO
+	await _cuadros(2)
+	var volviendo := aguila._estado == Aguila.Estado.SUBIENDO
+	espera = 0.0
+	while aguila._estado != Aguila.Estado.PLANEANDO and espera < 10.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	var en_casa := Vector2(aguila.global_position.x - aguila.casa.x, aguila.global_position.z - aguila.casa.z).length()
+	_revisar(
+		volviendo and aguila._estado == Aguila.Estado.PLANEANDO and en_casa < Aguila.RADIO_DE_VUELO + 1.0,
+		"lejos de su lugar deja de atacar y vuelve a su círculo (en %.1f s)" % espera
+	)
+	# Muy abajo, metida en la montaña: aparece en su círculo.
+	aguila.global_position = aguila.casa + Vector3.DOWN * (Aguila.ABAJO_DE_CASA * 2.0 + 5.0)
+	await _cuadros(2)
+	_revisar(
+		aguila._estado == Aguila.Estado.PLANEANDO and aguila.global_position.y > aguila.casa.y + 2.0,
+		"fuera del nivel (%.0f m abajo de su lugar) aparece en su círculo" % (Aguila.ABAJO_DE_CASA * 2.0 + 5.0)
 	)
 	_sacar_animales()
 	montana.queue_free()
@@ -1619,6 +1802,185 @@ func _nueva_montana(con_animales := false) -> Node3D:
 	if not con_animales:
 		_sacar_animales()
 	return montana
+
+
+## Saca todos los enemigos menos ese.
+func _dejar_solo(enemigo: Enemigo) -> void:
+	for otro in get_tree().get_nodes_in_group("enemigos"):
+		if otro != enemigo:
+			otro.remove_from_group("enemigos")
+			otro.queue_free()
+
+
+## Un tiro del yeti, de "desde" hacia "destino", sobre el piso de la cima.
+func _tiro_yeti(montana: Node3D, tipo: ProyectilYeti.Tipo, desde: Vector3, destino: Vector3) -> ProyectilYeti:
+	var tiro := ProyectilYeti.new()
+	tiro.tipo = tipo
+	tiro.direccion = ((destino - desde) * Vector3(1, 0, 1)).normalized()
+	tiro.piso = montana.CIMA.y
+	tiro.destino = destino
+	montana.add_child(tiro)
+	tiro.global_position = desde
+	tiro._desde = desde
+	return tiro
+
+
+## El jefe de la montaña: duerme en la cima, tira por turno estacas de hielo
+## (se esquivan agachándose), rocas (corriéndose) y bolas de nieve (dejan una
+## mancha que frena), golpea de cerca y, vencido, cae.
+func _probar_yeti() -> void:
+	print("\n-- Yeti")
+	var montana := await _nueva_montana(true)
+	var yeti: Yeti = montana.get_node("Yeti")
+	_dejar_solo(yeti)
+	var jugador: Jugador = montana.get_node("Jugador")
+	var cima: Vector3 = montana.CIMA
+	await _segundos(0.3)
+	var animaciones: AnimationPlayer = yeti._modelo._animaciones
+	_revisar(
+		yeti._estado == Yeti.Estado.DORMIDO and yeti.global_position.distance_to(cima) < 8.0
+		and ["quieto", "andar", "golpe_piso", "zarpazo", "lanzar", "rugir"].all(func(a): return animaciones.has_animation(a)),
+		"el yeti duerme en la cima, con sus animaciones de gorila (andar con los nudillos, golpe al piso, zarpazo, tirar, rugir)"
+	)
+	var esqueleto := yeti._modelo.esqueleto
+	var cabeza := esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("Head")).origin
+	_revisar(cabeza.y - yeti.global_position.y > 1.6, "es grande (cabeza a %.2f m del piso)" % (cabeza.y - yeti.global_position.y))
+	# Mira hacia donde camina y ataca (-Z, como todo en el juego): la puntera
+	# del pie va adelante del tobillo. Estuvo girado 180°: andaba de espaldas.
+	var tobillo := yeti.to_local(esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("LeftFoot")).origin)
+	var puntera := yeti.to_local(esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("LeftToes")).origin)
+	_revisar(puntera.z < tobillo.z - 0.05, "el yeti mira hacia adelante (puntera %.2f m delante del tobillo)" % (tobillo.z - puntera.z))
+	yeti.set_physics_process(false)
+	jugador.corazones = 99
+	var lugar := cima + Vector3(-6.0, 0.0, 6.0)
+	_poner_en_la_montana(jugador, lugar)
+	await _segundos(0.3)
+	var de_lejos := lugar + Vector3(0.0, ProyectilYeti.ALTURA_ESTACA, -8.0)
+
+	# Estaca de hielo: agachado le pasa por arriba; parado le pega.
+	Input.action_press("agacharse")
+	await _cuadros(2)
+	var corazones := jugador.corazones
+	_tiro_yeti(montana, ProyectilYeti.Tipo.ESTACA, de_lejos, jugador.global_position)
+	await _segundos(1.0)
+	_revisar(jugador.corazones == corazones, "agachado, la estaca de hielo pasa por arriba")
+	Input.action_release("agacharse")
+	await _cuadros(3)
+	_tiro_yeti(montana, ProyectilYeti.Tipo.ESTACA, de_lejos, jugador.global_position)
+	await _segundos(1.0)
+	_revisar(jugador.corazones == corazones - 1, "parado, la estaca le pega")
+
+	# Roca: cae donde estaba; quieto le pega y lo empuja; corrido, no.
+	jugador._invulnerable = 0.0
+	_poner_en_la_montana(jugador, lugar)
+	await _cuadros(2)
+	corazones = jugador.corazones
+	var antes := jugador.global_position
+	_tiro_yeti(montana, ProyectilYeti.Tipo.ROCA, de_lejos + Vector3.UP, jugador.global_position)
+	await _segundos(ProyectilYeti.VUELO_ROCA + 0.5)
+	_revisar(
+		jugador.corazones == corazones - 1 and jugador.global_position.distance_to(antes) > 0.5,
+		"la roca le cae encima: le saca un corazón y lo empuja (%.1f m)" % jugador.global_position.distance_to(antes)
+	)
+	jugador._invulnerable = 0.0
+	_poner_en_la_montana(jugador, lugar)
+	await _cuadros(2)
+	corazones = jugador.corazones
+	_tiro_yeti(montana, ProyectilYeti.Tipo.ROCA, de_lejos + Vector3.UP, jugador.global_position)
+	await _segundos(0.3)
+	_poner_en_la_montana(jugador, lugar + Vector3(3.5, 0.0, 0.0))
+	await _segundos(ProyectilYeti.VUELO_ROCA + 1.0)
+	_revisar(jugador.corazones == corazones, "si se corre de costado, la roca no le pega")
+
+	# Bola de nieve: no saca corazones, deja una mancha que frena.
+	jugador._invulnerable = 0.0
+	_poner_en_la_montana(jugador, lugar)
+	await _cuadros(2)
+	corazones = jugador.corazones
+	_tiro_yeti(montana, ProyectilYeti.Tipo.BOLA, de_lejos + Vector3.UP, jugador.global_position)
+	await _segundos(ProyectilYeti.VUELO_BOLA + 0.3)
+	_revisar(
+		jugador.corazones == corazones and get_tree().get_nodes_in_group("manchas_de_nieve").size() == 1 and jugador.esta_frenado(),
+		"la bola de nieve no saca corazones, deja una mancha y frena al que la pisa"
+	)
+	_poner_en_la_montana(jugador, lugar + Vector3(6.0, 0.0, 0.0))
+	await _segundos(ProyectilYeti.SIGUE_FRENADO + 0.3)
+	_revisar(not jugador.esta_frenado(), "saliendo de la mancha deja de estar frenado")
+
+	# Tira por turno: estaca, roca, bola.
+	var tipos := []
+	for i in 3:
+		tipos.append(yeti.proximo_tiro())
+		yeti._tirar(Vector3.BACK)
+	_revisar(
+		tipos == [ProyectilYeti.Tipo.ESTACA, ProyectilYeti.Tipo.ROCA, ProyectilYeti.Tipo.BOLA],
+		"tira por turno: estaca de hielo, roca y bola de nieve"
+	)
+	await _segundos(2.0)
+
+	# De cerca golpea (al piso o de zarpazo).
+	yeti.set_physics_process(true)
+	yeti.despertar()
+	jugador._invulnerable = 0.0
+	corazones = jugador.corazones
+	var al_yeti := ((yeti.global_position - jugador.global_position) * Vector3(1, 0, 1)).normalized()
+	_poner_en_la_montana(jugador, yeti.global_position - al_yeti * 2.4)
+	var espera := 0.0
+	while jugador.corazones == corazones and espera < 5.0:
+		await _cuadros(1)
+		espera += 1.0 / 60.0
+	_revisar(jugador.corazones == corazones - 1, "de cerca golpea al jugador (en %.1f s)" % espera)
+
+	# Con menos de la mitad de la vida se enfurece; si el jugador se va, se duerme.
+	yeti.recibir_danio(yeti.vida - yeti.vida_max / 2, jugador.global_position)
+	_revisar(yeti._furioso, "con la mitad de la vida se enfurece (vida %d de %d)" % [yeti.vida, yeti.vida_max])
+	_poner_en_la_montana(jugador, montana.SENDERO[19])
+	await _segundos(0.3)
+	_revisar(yeti._estado == Yeti.Estado.DORMIDO, "si el jugador se va lejos, se vuelve a dormir")
+
+	# Sobre la plataforma (35 cm más alta), agachado, la estaca del yeti
+	# también pasa por arriba: vuela a la altura del piso del jugador.
+	yeti.set_physics_process(false)
+	var en_la_losa: Vector3 = cima + montana.LUGAR_PLATAFORMA + Vector3.UP * (montana.ALTO_PLATAFORMA + 0.1)
+	_poner_en_la_montana(jugador, en_la_losa)
+	Input.action_press("agacharse")
+	await _segundos(0.3)
+	jugador._invulnerable = 0.0
+	corazones = jugador.corazones
+	yeti.global_position = en_la_losa + Vector3(0.0, 0.0, 9.0)
+	yeti.global_position.y = cima.y
+	yeti._proximo_tiro = 0
+	yeti._tirar(((en_la_losa - yeti.global_position) * Vector3(1, 0, 1)).normalized())
+	await _segundos(1.2)
+	Input.action_release("agacharse")
+	_revisar(jugador.corazones == corazones, "agachado sobre la plataforma del helicóptero, la estaca pasa por arriba")
+
+	# Durante la pelea aparecen balas y corazones en la cima, como en la zona
+	# del gorila (con 15 balas como máximo no alcanza para los 20 tiros).
+	yeti.set_physics_process(true)
+	_poner_en_la_montana(jugador, cima + Vector3(0, 0, 8))
+	await _segundos(0.3)
+	var balas_cima := get_tree().get_nodes_in_group("balas_cima")
+	var corazones_cima := get_tree().get_nodes_in_group("corazones_cima")
+	_revisar(
+		yeti._estado != Yeti.Estado.DORMIDO and balas_cima.size() >= montana.BALAS_POR_REPOSICION and corazones_cima.size() <= 1
+		and (balas_cima + corazones_cima).all(func(o): return ((o.global_position - cima) * Vector3(1, 0, 1)).length() < montana.RADIO_CIMA),
+		"en la pelea con el yeti aparecen balas en la cima (%d) y a lo sumo un corazón (%d)" % [balas_cima.size(), corazones_cima.size()]
+	)
+
+	# Al caer, lo que venía volando desaparece (no le saca un corazón después de ganar).
+	yeti._tirar(Vector3.BACK)
+	yeti._tirar(Vector3.BACK)
+	await _cuadros(2)
+	var en_el_aire := get_tree().get_nodes_in_group("proyectiles_yeti").size()
+	yeti.recibir_danio(yeti.vida, jugador.global_position)
+	await _cuadros(2)
+	_revisar(
+		en_el_aire == 2 and get_tree().get_nodes_in_group("proyectiles_yeti").is_empty(),
+		"al caer el yeti, sus tiros en el aire desaparecen"
+	)
+	montana.queue_free()
+	await _cuadros(2)
 
 
 func _sacar_animales() -> void:

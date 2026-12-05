@@ -95,6 +95,10 @@ var _tiempo_desde_mouse := INF
 var _hacia_atras := false
 var _espera_ataque := 0.0
 var _invulnerable := 0.0
+## Frenado (la nieve de la bola del yeti): cuánto de su rapidez le queda y
+## por cuántos segundos más.
+var _freno := 1.0
+var _frenado := 0.0
 var _empuje := Vector3.ZERO
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _modelo: ModeloHumano
@@ -163,6 +167,9 @@ func _physics_process(delta: float) -> void:
 	elif corriendo:
 		velocidad = velocidad_correr
 
+	_frenado = maxf(_frenado - delta, 0.0)
+	if _frenado > 0.0:
+		velocidad *= _freno
 	_empuje = _empuje.move_toward(Vector3.ZERO, FUERZA_EMPUJE * 3.0 * delta)
 	velocity.x = direccion.x * velocidad + _empuje.x
 	velocity.z = direccion.z * velocidad + _empuje.z
@@ -198,6 +205,18 @@ func recibir_danio(cantidad: int, desde: Vector3, fuerza := FUERZA_EMPUJE) -> vo
 	estado_cambiado.emit()
 	if corazones == 0:
 		_morir()
+
+
+## Lo frena: anda a "factor" de su rapidez por "segundos" (la nieve que deja
+## la bola del yeti lo llama mientras la pisa).
+func frenar(factor: float, segundos: float) -> void:
+	_freno = factor
+	_frenado = maxf(_frenado, segundos)
+
+
+## Si está frenado ahora (para las pruebas y el HUD).
+func esta_frenado() -> bool:
+	return _frenado > 0.0
 
 
 func recoger_balas(cantidad: int) -> bool:
