@@ -31,6 +31,7 @@ func _ready() -> void:
 	await _probar_partida_ganada()
 	await _probar_montana()
 	await _probar_escalada()
+	await _probar_salto()
 	await _probar_lobos()
 	await _probar_cabras()
 	await _probar_aguilas()
@@ -571,17 +572,19 @@ func _probar_escalada() -> void:
 	_revisar(jugador.trepando == roca, "caminando contra la roca se agarra y empieza a trepar")
 	var en_la_roca := roca.to_local(jugador.global_position)
 	_revisar(
-		en_la_roca.y > 0.5 and absf(en_la_roca.z - Jugador.SEPARACION_AL_TREPAR) < 0.05,
-		"con adelante sube pegado a la cara (a %.1f m del pie)" % en_la_roca.y
+		en_la_roca.y > 0.5 and absf(en_la_roca.z - jugador._separacion(roca)) < 0.15
+			and en_la_roca.z > roca.relieve_del_cuerpo(en_la_roca.x, en_la_roca.y) + 0.15,
+		"con adelante sube pegado a la roca, sin meterse en ella (a %.1f m del pie)" % en_la_roca.y
 	)
 	# La animación de nadar, levantada: la cabeza arriba y las manos en la roca.
 	var esqueleto := jugador._modelo.esqueleto
 	var cabeza := roca.to_local(esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("Head")).origin)
 	var cadera := roca.to_local(esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone("Hips")).origin)
 	_revisar(
-		cabeza.y > cadera.y + 0.5 and cadera.y > en_la_roca.y + 0.5 and cabeza.z > 0.0 and cabeza.z < 0.6,
-		"colgado queda derecho contra la roca (cadera a %.1f m de los pies, cabeza %.1f m más arriba)"
-		% [cadera.y - en_la_roca.y, cabeza.y - cadera.y]
+		cabeza.y > cadera.y + 0.45 and cadera.y > en_la_roca.y + 0.5
+			and cabeza.z > roca.relieve(cabeza.x, cabeza.y) and cabeza.z < roca.relieve_del_cuerpo(en_la_roca.x, en_la_roca.y) + 0.6,
+		"colgado queda derecho contra la roca (cadera a %.2f m de los pies, cabeza %.2f m más arriba y a %.2f m de la roca)"
+		% [cadera.y - en_la_roca.y, cabeza.y - cadera.y, cabeza.z - roca.relieve(cabeza.x, cabeza.y)]
 	)
 	var balas := jugador.balas
 	await _apretar("disparar")
@@ -593,8 +596,105 @@ func _probar_escalada() -> void:
 		"se mueve de costado por la cara y no se sale de la roca (%.1f m del medio)" % en_la_roca.x
 	)
 
-	# Llega arriba y sigue caminando.
-	await _caminar("adelante", 3.5)
+	# Llega arriba (con la salida: mano, la otra, rodilla, se para) y sigue
+	# caminando. Mientras sube, manos y pies van a sus presas en la roca, de a
+	# pares cruzados; en la salida, las manos arriba y después un pie al borde.
+	var ik: EscaladaIK = jugador._modelo.escalada
+	var antes_movidas: Dictionary = jugador._escalador.movidas.duplicate()
+	var errores := []
+	var orden := []
+	var manos_arriba := false
+	var pie_arriba_despues := false
+	# El cuerpo acompaña: cadera de un lado y del otro, torso girado, la
+	# cabeza hacia arriba; y sube a tirones (rápido y lento), no parejo.
+	var derecha := roca.global_basis.x.normalized()
+	var ladeos := Vector2.ZERO
+	var giro_torso := 0.0
+	var mira_arriba := 0
+	var alturas := []
+	# La salida: cuelga (baja un poco), tira encorvado, apoya los antebrazos
+	# arriba, se para con los brazos al costado.
+	var salida_desde := NAN
+	var cuelga := false
+	var encorvado := 0.0
+	var codos := false
+	var brazos_abiertos := INF
+	Input.action_press("adelante")
+	var espera := 0.0
+	while espera < 5.0:
+		await get_tree().physics_frame
+		espera += 1.0 / 60.0
+		if jugador.trepando == null:
+			continue
+		if jugador._paso_por_arriba:
+			var o := {}
+			var z := {}
+			for miembro: String in ik.objetivos:
+				o[miembro] = roca.to_local(ik.objetivos[miembro]).y
+				z[miembro] = roca.to_local(ik.objetivos[miembro]).z
+			var t := 1.0 - jugador._paso_falta / jugador._paso_dura
+			var cuerpo_y := roca.to_local(jugador.global_position).y
+			if is_nan(salida_desde):
+				salida_desde = cuerpo_y
+			cuelga = cuelga or (t > 0.1 and t < 0.2 and cuerpo_y < salida_desde - 0.05)
+			if t > 0.3 and t < 0.65:
+				encorvado = maxf(encorvado, ik.torso.x)
+			codos = codos or (t > 0.5 and t < 0.65 and z["mano_d"] < -0.3 and z["mano_i"] < -0.3 and cuerpo_y < roca.alto - 0.3)
+			manos_arriba = manos_arriba or (t < 0.4 and o["mano_d"] > roca.alto and o["mano_i"] > roca.alto and o["pie_d"] < roca.alto)
+			pie_arriba_despues = pie_arriba_despues or (manos_arriba and t > 0.6 and t < 0.85 and o["pie_d"] > roca.alto)
+			if t > 0.97:
+				var al_cuerpo := jugador.global_transform.affine_inverse()
+				var mano := func(hueso: String) -> Vector3:
+					return al_cuerpo * (esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(hueso)).origin)
+				brazos_abiertos = maxf(absf(mano.call("LeftHand").x), absf(mano.call("RightHand").x))
+			continue
+		if jugador._paso_falta == 0.0:
+			var lado := ik.cadera.dot(derecha)
+			ladeos = Vector2(minf(ladeos.x, lado), maxf(ladeos.y, lado))
+			giro_torso = maxf(giro_torso, absf(ik.torso.y))
+			if ik.mirar_peso > 0.0 and roca.to_local(ik.mirar).y > roca.to_local(jugador.global_position).y + 1.2:
+				mira_arriba += 1
+			alturas.append(roca.to_local(jugador.global_position).y)
+		for miembro: String in jugador._escalador.miembros:
+			var m: Dictionary = jugador._escalador.miembros[miembro]
+			if m["avance"] >= 1.0 and ik.errores.has(miembro):
+				errores.append(ik.errores[miembro])
+			if m["avance"] == 0.0 and m["espera"] == 0.0 and not orden.has(miembro + str(jugador._escalador.movidas[miembro])):
+				orden.append(miembro + str(jugador._escalador.movidas[miembro]))
+	Input.action_release("adelante")
+	errores.sort()
+	var mediana: float = errores[errores.size() / 2] if not errores.is_empty() else INF
+	var casi_todos: float = errores[int(errores.size() * 0.9)] if not errores.is_empty() else INF
+	_revisar(
+		mediana < 0.03 and casi_todos < 0.12,
+		"subiendo, manos y pies apoyados llegan a su presa en la roca (mitad a menos de %.2f m, 9 de 10 a menos de %.2f m)" % [mediana, casi_todos]
+	)
+	var movidas: Dictionary = jugador._escalador.movidas
+	var hechas := func(m: String) -> int: return movidas[m] - antes_movidas[m]
+	_revisar(
+		hechas.call("mano_d") >= 1 and hechas.call("mano_i") >= 1
+			and absi(hechas.call("mano_d") - hechas.call("pie_i")) <= 1 and absi(hechas.call("mano_i") - hechas.call("pie_d")) <= 1,
+		"se mueven de a pares cruzados: mano derecha con pie izquierdo y mano izquierda con pie derecho (%s)" % str(orden.slice(0, 8))
+	)
+	_revisar(manos_arriba and pie_arriba_despues, "al salir, primero las dos manos arriba y después un pie al borde (la rodilla arriba)")
+	_revisar(
+		ladeos.x < -0.04 and ladeos.y > 0.04 and giro_torso > 0.08 and mira_arriba > 30,
+		"trepando, la cadera va de un lado al otro (%.2f a %.2f m), el torso gira (%.2f rad) y la cabeza mira la presa de arriba" % [ladeos.x, ladeos.y, giro_torso]
+	)
+	# De a 0,2 s: unas veces casi no sube (busca la presa) y otras tira.
+	var tramos := []
+	for i in range(12, alturas.size(), 12):
+		tramos.append((alturas[i] - alturas[i - 12]) / 0.2)
+	tramos.sort()
+	var promedio: float = (alturas[-1] - alturas[0]) / (alturas.size() / 60.0) if alturas.size() > 1 else 0.0
+	_revisar(
+		tramos.size() > 4 and tramos[0] < Jugador.VELOCIDAD_TREPAR * 0.7 and tramos[-1] > Jugador.VELOCIDAD_TREPAR * 1.2 and promedio > 1.0,
+		"sube a tirones: de %.1f a %.1f m/s, en promedio %.1f" % [tramos[0] if tramos else 0.0, tramos[-1] if tramos else 0.0, promedio]
+	)
+	_revisar(
+		cuelga and encorvado > 0.2 and codos and brazos_abiertos < 0.4,
+		"la salida: cuelga del borde, tira encorvado (%.2f rad), apoya los antebrazos arriba y se para con los brazos al costado (mano a %.2f m del medio)" % [encorvado, brazos_abiertos]
+	)
 	_revisar(
 		jugador.trepando == null and jugador.is_on_floor() and absf(jugador.global_position.y - arriba) < 0.3
 		and roca.to_local(jugador.global_position).z < 0.0,
@@ -624,7 +724,7 @@ func _probar_escalada() -> void:
 	Input.action_press("adelante")
 	await _segundos(1.0)
 	_revisar(jugador.trepando == roca, "caminando de frente hacia el borde se agarra para bajar")
-	await _segundos(3.5)
+	await _segundos(4.5)
 	_revisar(
 		jugador.trepando == roca and roca.to_local(jugador.global_position).y < 0.1,
 		"sin soltar adelante baja hasta el pie y espera colgado (a %.1f m del pie)" % roca.to_local(jugador.global_position).y
@@ -650,7 +750,7 @@ func _probar_escalada() -> void:
 	_poner_en_la_montana(jugador, pared.punto_de_la_cara(0.0, 0.0, 1.5))
 	camara.giro = atan2(pared.frente().x, pared.frente().z)
 	await _segundos(0.3)
-	await _caminar("adelante", 10.5)
+	await _caminar("adelante", 16.5)
 	_revisar(
 		jugador.trepando == null and jugador.is_on_floor()
 		and absf(jugador.global_position.y - montana.SENDERO[19].y) < 0.3,
@@ -673,6 +773,172 @@ func _probar_escalada() -> void:
 	Records.borrar()
 	montana.queue_free()
 	await _cuadros(2)
+
+
+## Saltar (E o la tecla de al lado del Shift derecho; ✕ en el control): se
+## agacha un momento, sube cerca de un metro y cae doblando las rodillas. Sube
+## a un escalón de 0,9 m, no a una roca de 1,6 m, no cruza el río por arriba y
+## colgado de una roca no hace nada.
+func _probar_salto() -> void:
+	print("\n-- Salto")
+	var isla := await _nueva_isla()
+	_sacar_animales()
+	var jugador: Jugador = isla.get_node("Jugador")
+	var camara: CamaraSeguimiento = isla.get_node("Camara")
+	var lugar := Vector3(isla.INICIO.x, 0.0, isla.INICIO.z)
+	_mover_jugador(jugador, lugar)
+	camara.giro = 0.0
+	await _segundos(0.4)
+	var base := jugador.global_position.y
+	for como in ["teclado", "control"]:
+		var partes := []
+		var movimientos := []
+		var mas_alto := base
+		if como == "teclado":
+			_tecla(KEY_E, true)
+		else:
+			_boton_ps(JOY_BUTTON_A, true)
+		for i in 90:
+			await get_tree().physics_frame
+			if i == 4:
+				if como == "teclado":
+					_tecla(KEY_E, false)
+				else:
+					_boton_ps(JOY_BUTTON_A, false)
+			mas_alto = maxf(mas_alto, jugador.global_position.y)
+			if partes.is_empty() or partes[-1] != jugador.salto:
+				partes.append(jugador.salto)
+			var mov: String = jugador._modelo._movimiento
+			if movimientos.is_empty() or movimientos[-1] != mov:
+				movimientos.append(mov)
+		var sube := mas_alto - base
+		_revisar(
+			sube > 0.85 and sube < 1.25 and partes.slice(0, 5) == ["", "prepara", "aire", "aterriza", ""]
+				and "salto_prepara" in movimientos and "salto" in movimientos and "aterriza" in movimientos,
+			"con %s salta: se agacha, sube %.2f m y cae doblando las rodillas (%s; %s)" % [
+				"E" if como == "teclado" else "✕", sube, ", ".join(partes), ", ".join(movimientos)]
+		)
+		_revisar(jugador.is_on_floor() and absf(jugador.global_position.y - base) < 0.05, "y queda parado en el piso")
+
+	# Un escalón de 0,9 m se sube saltando; un muro de 1,4 m o de 1,6 m, saltando
+	# y agarrándose del borde (cuelga, codos, rodilla, se para); uno de 2,2 m, no.
+	for alto: float in [0.9, 1.4, 1.6, 2.2]:
+		var escalon := StaticBody3D.new()
+		escalon.collision_layer = Reglas.CAPA_MUNDO
+		escalon.add_child(Fabrica.colision_caja(Vector3(4.0, alto, 3.0), Vector3.UP * alto * 0.5))
+		isla.add_child(escalon)
+		escalon.global_position = Vector3(lugar.x, base, lugar.z - 3.0)
+		_mover_jugador(jugador, lugar)
+		await _segundos(0.3)
+		Input.action_press("adelante")
+		await _segundos(0.15)
+		_tecla(KEY_E, true)
+		await _cuadros(4)
+		_tecla(KEY_E, false)
+		var se_colgo := false
+		var codos := false
+		var rodilla := false
+		var brazos_abiertos := 0.0
+		var ik: EscaladaIK = jugador._modelo.escalada
+		var esqueleto := jugador._modelo.esqueleto
+		for i in 120:
+			await get_tree().physics_frame
+			if i == 48:
+				Input.action_release("adelante")
+			if jugador.subida == null:
+				continue
+			se_colgo = true
+			var t := jugador._subida_t
+			var arriba_del_borde := base + alto
+			if t > 0.5 and t < 0.65:
+				codos = codos or (ik.objetivos["mano_d"].y > arriba_del_borde - 0.05 and jugador.global_position.y < arriba_del_borde - 0.3)
+			if t > 0.74 and t < 0.86:
+				rodilla = rodilla or ik.objetivos["pie_d"].y > arriba_del_borde - 0.05
+			if t > 0.97:
+				var al_cuerpo := jugador.global_transform.affine_inverse()
+				for hueso in ["LeftHand", "RightHand"]:
+					var mano := al_cuerpo * (esqueleto.global_transform * esqueleto.get_bone_global_pose(esqueleto.find_bone(hueso)).origin)
+					brazos_abiertos = maxf(brazos_abiertos, absf(mano.x))
+		Input.action_release("adelante")
+		await _segundos(0.3)
+		var arriba := jugador.global_position.y - base > alto - 0.1
+		if alto < 1.0:
+			_revisar(arriba and jugador.is_on_floor() and not se_colgo, "saltando sube a un escalón de %.1f m sin colgarse (queda a %.2f m)" % [alto, jugador.global_position.y - base])
+		elif alto < Jugador.Subida.ALTO_MAXIMO:
+			_revisar(
+				arriba and jugador.is_on_floor() and se_colgo and codos and rodilla and brazos_abiertos < 0.4 and jugador.subida == null,
+				"a un muro de %.1f m se sube agarrándose del borde: cuelga, codos arriba, la rodilla, y se para con los brazos al costado (queda a %.2f m)" % [alto, jugador.global_position.y - base]
+			)
+		else:
+			_revisar(not arriba and not se_colgo, "a un muro de %.1f m no llega (queda a %.2f m)" % [alto, jugador.global_position.y - base])
+		escalon.queue_free()
+		await _cuadros(2)
+
+	# El río no se cruza saltando por encima de su pared baja.
+	var rio: Rio = _buscar(isla, Rio)
+	var x := rio.x_puente + 12.0
+	var orilla_sur := rio.z_en(x) + Rio.ANCHO * 0.5
+	_mover_jugador(jugador, Vector3(x, 0.0, orilla_sur + 1.5))
+	await _segundos(0.3)
+	Input.action_press("adelante")
+	for i in 4:
+		await _segundos(0.2)
+		_tecla(KEY_E, true)
+		await _cuadros(4)
+		_tecla(KEY_E, false)
+		await _segundos(1.0)
+	Input.action_release("adelante")
+	_revisar(jugador.global_position.z > orilla_sur - 0.5, "saltando no se cruza el río (queda a %.1f m de la orilla)" % (jugador.global_position.z - orilla_sur))
+	# Ni se tira por la baranda del puente.
+	_mover_jugador(jugador, Vector3(rio.x_puente, 0.0, rio.z_puente))
+	await _segundos(0.4)
+	Input.action_press("derecha")
+	for i in 3:
+		_tecla(KEY_E, true)
+		await _cuadros(4)
+		_tecla(KEY_E, false)
+		await _segundos(1.0)
+	Input.action_release("derecha")
+	_revisar(
+		absf(jugador.global_position.x - rio.x_puente) < Rio.ANCHO_PUENTE * 0.5 and jugador.global_position.y > 0.05,
+		"saltando no pasa por arriba de la baranda del puente (a %.1f m del medio)" % (jugador.global_position.x - rio.x_puente)
+	)
+	isla.queue_free()
+	await _cuadros(2)
+
+	# Colgado de una roca, saltar no hace nada; saltando contra la cara se agarra.
+	var montana := await _nueva_montana()
+	jugador = montana.get_node("Jugador")
+	camara = montana.get_node("Camara")
+	var roca: RocaTrepable = montana.get_node("Roca7")
+	jugador._empezar_a_trepar(roca, 0.0, 1.0, false)
+	await _segundos(0.5)
+	_tecla(KEY_E, true)
+	await _cuadros(4)
+	_tecla(KEY_E, false)
+	await _segundos(0.5)
+	_revisar(jugador.trepando == roca and jugador.salto == "", "colgado de la roca, saltar no hace nada")
+	jugador._soltar_la_roca()
+	_poner_en_la_montana(jugador, roca.punto_de_la_cara(0.0, 0.0, 2.2))
+	camara.giro = atan2(roca.frente().x, roca.frente().z)
+	await _segundos(0.4)
+	Input.action_press("adelante")
+	await _segundos(0.1)
+	_tecla(KEY_E, true)
+	await _cuadros(4)
+	_tecla(KEY_E, false)
+	await _segundos(1.0)
+	Input.action_release("adelante")
+	_revisar(jugador.trepando == roca, "saltando contra la cara de la roca se agarra")
+	montana.queue_free()
+	await _cuadros(2)
+
+
+func _tecla(tecla: Key, apretada: bool) -> void:
+	var evento := InputEventKey.new()
+	evento.physical_keycode = tecla
+	evento.pressed = apretada
+	Input.parse_input_event(evento)
 
 
 ## Los lobos del bosque de la montaña: persiguen de a uno, corriendo, muerden,
@@ -739,6 +1005,20 @@ func _probar_lobos() -> void:
 	await _segundos(1.0)
 	var siguiente := lobos.filter(func(l): return is_instance_valid(l) and l.esta_vivo() and l._estado != Animal.Estado.QUIETO)
 	_revisar(siguiente.size() == 1 and siguiente[0] != cazador, "muerto ese, toma el turno otro de la manada")
+	# Colgado de la pared con los pies a 1 m o más sobre su suelo, el lobo no
+	# lo alcanza; a 0,5 m, sí. Queda un solo lobo.
+	var trepador: Animal = siguiente[0] if not siguiente.is_empty() else lobo
+	for otro in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e != trepador):
+		otro.remove_from_group("enemigos")
+		otro.queue_free()
+	for altura: float in [2.0, 0.5]:
+		var golpes := await _golpes_al_que_trepa(montana, jugador, trepador, altura)
+		_revisar(
+			(golpes == 0) == (altura >= Jugador.ALTURA_FUERA_DE_ALCANCE),
+			"al que trepa con los pies a %.1f m, el lobo %s (%d golpes en 8 s)" % [
+				altura, "no lo alcanza" if altura >= Jugador.ALTURA_FUERA_DE_ALCANCE else "sí lo alcanza", golpes
+			]
+		)
 	_sacar_animales()
 	montana.queue_free()
 	await _cuadros(2)
@@ -872,6 +1152,18 @@ func _probar_cabras() -> void:
 		tercera._estado != Animal.Estado.QUIETO and segunda._estado == Animal.Estado.QUIETO,
 		"otra cabra que esté a su altura lo ataca, aunque la de arriba quede más cerca (%.1f m)" % mas_cerca_arriba
 	)
+	# Colgado de la pared con los pies a 1 m o más sobre el suelo del animal,
+	# la cabra no lo alcanza; a 0,5 m, sí (el lobo, en _probar_lobos).
+	for animal: Animal in [tercera]:
+		for altura: float in [2.0, 0.5]:
+			var golpes := await _golpes_al_que_trepa(montana, jugador, animal, altura)
+			_revisar(
+				(golpes == 0) == (altura >= Jugador.ALTURA_FUERA_DE_ALCANCE),
+				"al que trepa con los pies a %.1f m, %s %s (%d golpes en 8 s)" % [
+					altura, "el lobo" if animal.especie == "lobo" else "la cabra",
+					"no lo alcanza" if altura >= Jugador.ALTURA_FUERA_DE_ALCANCE else "sí lo alcanza", golpes
+				]
+			)
 	_sacar_animales()
 	montana.queue_free()
 	await _cuadros(2)
@@ -1843,6 +2135,26 @@ func _nueva_montana(con_animales := false) -> Node3D:
 	if not con_animales:
 		_sacar_animales()
 	return montana
+
+
+## Cuántas veces le pega el animal en 8 s al que está colgado de la pared con
+## los pies a "altura" del pie (si se suelta por el golpe, se lo vuelve a colgar).
+func _golpes_al_que_trepa(montana: Node3D, jugador: Jugador, animal: Animal, altura: float) -> int:
+	var pared: RocaTrepable = montana.get_node("Roca18")
+	jugador.corazones = 99
+	jugador._invulnerable = 0.0
+	jugador._empezar_a_trepar(pared, 0.0, altura, false)
+	animal.global_position = pared.punto_de_la_cara(0.0, 0.0, 4.0) + Vector3.UP * 0.3
+	var golpes := 0
+	var antes := jugador.corazones
+	for i in 480:
+		await _cuadros(1)
+		if jugador.trepando == null:
+			jugador._empezar_a_trepar(pared, 0.0, altura, false)
+		golpes += antes - jugador.corazones
+		antes = jugador.corazones
+	jugador._soltar_la_roca()
+	return golpes
 
 
 ## Lo más bajo de las mallas de un nodo (en el mundo).

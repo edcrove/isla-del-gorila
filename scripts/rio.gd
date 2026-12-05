@@ -2,13 +2,17 @@ class_name Rio
 extends Node3D
 ## Río que cruza la isla de oeste a este, con un puente donde pasa el sendero.
 ## No se puede cruzar el agua: tiene paredes bajas invisibles, que frenan a
-## personas y animales pero no a los tiros (pasan por arriba).
+## personas y animales pero no a los tiros (pasan por arriba). Para el jugador,
+## que salta, son altas (y las barandas del puente también): otra colisión en
+## Reglas.CAPA_BARRERA, que no frena a los tiros.
 
 const ANCHO := 8.0
 const ALTO_PARED := 0.6
 const ANCHO_PUENTE := 3.5
 const LARGO_PUENTE := 12.0
 const ALTO_BARANDA := 1.0
+## Alto de las paredes y barandas para el jugador (salta poco más de 1 m).
+const ALTO_BARRERA := 3.0
 ## Altura del piso que se pisa (arriba de las tablas).
 const ALTO_TABLAS := 0.13
 ## Cada cuánto van las vigas de abajo (las uniones de las tablas caen ahí).
@@ -74,6 +78,12 @@ func _paredes(desde: float, hasta: float) -> void:
 		add_child(pared)
 		pared.position = (a + b) * 0.5 + Vector3.UP * ALTO_PARED * 0.5
 		pared.rotation.y = -atan2(b.z - a.z, b.x - a.x)
+		var barrera := StaticBody3D.new()
+		barrera.collision_layer = Reglas.CAPA_BARRERA
+		barrera.add_child(Fabrica.colision_caja(Vector3(a.distance_to(b) + 0.1, ALTO_BARRERA, ANCHO)))
+		add_child(barrera)
+		barrera.position = (a + b) * 0.5 + Vector3.UP * ALTO_BARRERA * 0.5
+		barrera.rotation.y = pared.rotation.y
 		x = fin
 
 
@@ -97,6 +107,13 @@ func _puente(_madera: Material) -> void:
 			Fabrica.colision_caja(Vector3(0.2, ALTO_BARANDA, largo_baranda), Vector3.UP * ALTO_BARANDA * 0.5)
 		)
 		puente.add_child(baranda)
+		var barrera := StaticBody3D.new()
+		barrera.collision_layer = Reglas.CAPA_BARRERA
+		barrera.position = baranda.position
+		barrera.add_child(
+			Fabrica.colision_caja(Vector3(0.2, ALTO_BARRERA, largo_baranda), Vector3.UP * ALTO_BARRERA * 0.5)
+		)
+		puente.add_child(barrera)
 
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 1207

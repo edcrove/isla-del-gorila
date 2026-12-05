@@ -4,6 +4,8 @@ extends Node
 ## C o Enter agachan, así cada esquema tiene su tecla cerca.
 ## F pone o saca la pantalla completa en cualquier pantalla (F11 en Mac
 ## muestra el escritorio, por eso no se usa). I muestra los datos de depuración.
+## E (o la tecla de al lado del Shift derecho: "-" en el teclado español, "/"
+## en el inglés) salta: Espacio ya dispara y sin mouse es la única forma.
 ## M apaga o prende el sonido. Z y X, o coma y punto, giran la cámara (para
 ## jugar sin mouse: cada esquema tiene su par de teclas cerca).
 
@@ -14,6 +16,7 @@ const TECLAS := {
 	"derecha": [KEY_D, KEY_RIGHT],
 	"correr": [KEY_SHIFT],
 	"agacharse": [KEY_C, KEY_ENTER, KEY_KP_ENTER],
+	"saltar": [KEY_E, KEY_SLASH],
 	"disparar": [KEY_SPACE],
 	"cambiar_arma": [KEY_Q],
 	"camara_izquierda": [KEY_Z, KEY_COMMA],

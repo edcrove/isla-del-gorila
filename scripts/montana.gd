@@ -1153,6 +1153,19 @@ func _varias(malla: Mesh, lugares: Array[Transform3D], material: Material, tonos
 func _crear_rocas_trepables() -> void:
 	var material := _material_del_suelo(false).duplicate()
 	material.set_shader_parameter("metros_roca", 6.0)
+	# Las repisas de las capas (ver RocaTrepable) se cubren de nieve enteras,
+	# como en la referencia; con la marca de roca quedaba nieve solo en
+	# manchas (se veía moteado).
+	material.set_shader_parameter("marcas", Vector3.ZERO)
+	# Más clara que el suelo: de noche, con la luna de costado, la pared
+	# quedaba casi negra y no se leía el relieve (una luz encima costaba 3 a
+	# 4 cuadros por segundo; esto, nada).
+	material.set_shader_parameter("tinte_roca", Color(1.0, 1.04, 1.2))
+	# Nieve en las repisas y arriba de los bloques de la roca fracturada (ver
+	# RocaTrepable.relieve): se agarra también en lo que mira poco para arriba.
+	material.set_shader_parameter("nieve_desde", 0.32)
+	material.set_shader_parameter("nieve_hasta", 0.5)
+	material.set_shader_parameter("nieve_manchas", 0.5)
 	for i in ZONAS.size():
 		if not _es_salto(i):
 			continue

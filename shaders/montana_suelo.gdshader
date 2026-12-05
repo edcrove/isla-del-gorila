@@ -15,6 +15,13 @@ uniform bool usar_color_del_vertice = true;
 uniform vec3 marcas = vec3(0.0, 1.0, 0.0);
 // Cuántos metros mide cada repetición de la textura.
 uniform float metros_nieve = 6.0;
+// Desde qué inclinación se agarra la nieve (lo que mira para arriba): en el
+// suelo, solo en lo casi plano; en las rocas que se trepan, también en las
+// caras de los bloques que miran un poco para arriba (como en la referencia).
+uniform float nieve_desde = 0.74;
+uniform float nieve_hasta = 0.86;
+// Cuánto varía eso de un lugar a otro (manchas de nieve en vez de una línea).
+uniform float nieve_manchas = 0.0;
 uniform float metros_roca = 6.0;
 // Cuánto de la textura se ve: 0, un color parejo; 1, la textura tal cual.
 uniform float contraste_nieve = 0.3;
@@ -90,7 +97,7 @@ void fragment() {
 	// Cuánta nieve aguanta: toda en lo plano, nada en las paredes.
 	// Las paredes quedan de piedra: la nieve se agarra recién donde la ladera
 	// es suave, sin chorrear por la cara.
-	float nieve = smoothstep(0.74, 0.86, n.y + (grande - 0.5) * 0.2);
+	float nieve = smoothstep(nieve_desde, nieve_hasta, n.y + (grande - 0.5) * 0.2 + (fino - 0.5) * nieve_manchas);
 	// En la roca marcada queda nieve solo en manchas.
 	nieve *= 1.0 - marca.g * smoothstep(0.3, 0.55, fino * 0.6 + grande * 0.4);
 

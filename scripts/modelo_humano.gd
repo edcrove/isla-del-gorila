@@ -49,10 +49,21 @@ const MOVIMIENTOS := {
 	"agachado": "Crouch_Idle",
 	"agachado_mov": "Crouch_Fwd",
 	"muerto": "Death01",
-	# No hay animación de trepar: se usa la de nadar, con el cuerpo levantado
-	# contra la roca (lo hace el jugador).
-	"trepar": "Swim_Fwd",
+	# La biblioteca no trae una de trepar: se arma por código para cada
+	# esqueleto (ver AnimacionTrepar y _armar_animaciones).
+	"trepar": "Trepar",
+	# Saltar: se agacha (la bajada de Jump_Land, recortada: ver
+	# _armar_animaciones), se impulsa, vuela y cae doblando las rodillas.
+	"salto_prepara": "SaltoPrepara",
+	"salto": "Jump_Start",
+	"en_el_aire": "Jump",
+	"aterriza": "SaltoAterriza",
 }
+## Movimientos que se juegan una vez y quedan en el último cuadro.
+const MOVIMIENTOS_SIN_VUELTA := ["muerto", "salto_prepara", "salto", "aterriza"]
+## Cuánto tarda en mezclarse un movimiento con el siguiente (segundos).
+const MEZCLA := 0.2
+const MEZCLA_SALTO := 0.08
 ## Movimientos en los que los hombros se bambolean de más (ver GiroTorso).
 const MOVIMIENTOS_CON_VAIVEN := ["trotar", "correr", "agachado_mov"]
 ## Cuánto de ese bamboleo se cancela: queda en unos ±15° al trotar.
@@ -111,6 +122,8 @@ var armas := {}
 var _quien := ""
 ## Escopeta a dos manos: solo con ella a la vista.
 var _dos_manos: DosManos
+## Manos y pies en la roca al trepar (la maneja el Jugador).
+var escalada: EscaladaIK
 var _arbol: AnimationTree
 var _raiz: AnimationNodeBlendTree
 var _movimiento := ""
@@ -145,6 +158,9 @@ func armar(quien: String) -> void:
 	esqueleto.add_child(_brazos)
 	_brazos.cuanto = 1.0 if _movimiento == "quieto" else 0.0
 	_armar_dos_manos()
+	escalada = EscaladaIK.new()
+	escalada.active = false
+	esqueleto.add_child(escalada)
 	for visible: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		visible.layers |= CAPA_VISUAL
 
@@ -288,6 +304,9 @@ func mover(movimiento: String, hacia_atras := false) -> void:
 	_arbol.set("parameters/velocidad_mov/scale", -1.0 if hacia_atras else 1.0)
 	if movimiento == _movimiento:
 		return
+	# Los del salto se mezclan rápido: la anticipación dura 0,15 s.
+	var rapido := movimiento.begins_with("salto") or _movimiento.begins_with("salto") or movimiento == "aterriza"
+	(_raiz.get_node("mov") as AnimationNodeTransition).xfade_time = MEZCLA_SALTO if rapido else MEZCLA
 	_movimiento = movimiento
 	_arbol.set("parameters/mov/transition_request", movimiento)
 	if _giro_torso:
@@ -573,10 +592,18 @@ func _armar_animaciones(cuerpo: Node3D) -> void:
 	var reproductor_fuente := fuente.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	var biblioteca := reproductor_fuente.get_animation_library("")
 	fuente.free()
+	# Una copia por modelo: la de trepar depende de su esqueleto.
+	biblioteca = biblioteca.duplicate()
+	biblioteca.add_animation(AnimacionTrepar.NOMBRE, AnimacionTrepar.crear(esqueleto, biblioteca.get_animation("Idle")))
+	# Jump_Land cae parado, se agacha hasta 0,17 s y se levanta hasta 0,77 s:
+	# la bajada sirve de anticipación del salto y lo demás de aterrizaje.
+	var cae := biblioteca.get_animation("Jump_Land")
+	biblioteca.add_animation("SaltoPrepara", _recorte(cae, 0.03, 0.17))
+	biblioteca.add_animation("SaltoAterriza", _recorte(cae, 0.0, 0.8))
 	for movimiento in MOVIMIENTOS:
 		var animacion := biblioteca.get_animation(MOVIMIENTOS[movimiento])
 		animacion.loop_mode = (
-			Animation.LOOP_NONE if movimiento == "muerto" else Animation.LOOP_LINEAR
+			Animation.LOOP_NONE if movimiento in MOVIMIENTOS_SIN_VUELTA else Animation.LOOP_LINEAR
 		)
 	var reproductor := AnimationPlayer.new()
 	reproductor.name = "Animaciones"
@@ -585,7 +612,7 @@ func _armar_animaciones(cuerpo: Node3D) -> void:
 
 	_raiz = AnimationNodeBlendTree.new()
 	var mov := AnimationNodeTransition.new()
-	mov.xfade_time = 0.2
+	mov.xfade_time = MEZCLA
 	mov.input_count = MOVIMIENTOS.size()
 	_raiz.add_node("mov", mov)
 	var i := 0
@@ -627,6 +654,33 @@ func _armar_animaciones(cuerpo: Node3D) -> void:
 	_arbol.anim_player = _arbol.get_path_to(reproductor)
 	_arbol.active = true
 	mover("quieto")
+
+
+## Un pedazo de "animacion", de "desde" a "hasta" segundos, empezando en 0.
+static func _recorte(animacion: Animation, desde: float, hasta: float) -> Animation:
+	var pedazo := Animation.new()
+	pedazo.length = hasta - desde
+	for pista in animacion.get_track_count():
+		var tipo := animacion.track_get_type(pista)
+		if tipo not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		var nueva := pedazo.add_track(tipo)
+		pedazo.track_set_path(nueva, animacion.track_get_path(pista))
+		var tiempos := [desde, hasta]
+		for clave in animacion.track_get_key_count(pista):
+			var t := animacion.track_get_key_time(pista, clave)
+			if t > desde and t < hasta:
+				tiempos.append(t)
+		tiempos.sort()
+		for t: float in tiempos:
+			match tipo:
+				Animation.TYPE_POSITION_3D:
+					pedazo.position_track_insert_key(nueva, t - desde, animacion.position_track_interpolate(pista, t))
+				Animation.TYPE_ROTATION_3D:
+					pedazo.rotation_track_insert_key(nueva, t - desde, animacion.rotation_track_interpolate(pista, t))
+				Animation.TYPE_SCALE_3D:
+					pedazo.scale_track_insert_key(nueva, t - desde, animacion.scale_track_interpolate(pista, t))
+	return pedazo
 
 
 func _animacion(nombre: String) -> AnimationNodeAnimation:

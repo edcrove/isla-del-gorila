@@ -39,3 +39,6 @@ const CAPA_JUGADOR := 2
 const CAPA_ANIMALES := 4
 const CAPA_RECOLECTABLES := 8
 const CAPA_FOLLAJE := 16
+## Límites que frenan solo al jugador (el que salta): las paredes bajas del río
+## son altas para él y los tiros siguen pasando por arriba.
+const CAPA_BARRERA := 32

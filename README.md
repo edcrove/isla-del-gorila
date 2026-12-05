@@ -19,12 +19,15 @@ Requerimientos y seguimiento: nota "La Isla del Gorila — Juego" del vault de O
 | Moverse | ← ↑ → ↓ | W A S D |
 | Correr (se cansa) | Shift | Shift |
 | Agacharse (esquiva cocos) | Enter | C |
+| Saltar | - (al lado del Shift derecho) | E |
 | Disparar | Espacio o clic izquierdo | Espacio o clic izquierdo |
 | Girar la cámara (y apuntar) | mouse | mouse |
 | Girar la cámara sin mouse | , y . | Z y X |
 | Cambiar arma | Q | Q |
 | Pausa | Esc | Esc |
 | Pantalla completa | F | F |
+
+Espacio sigue disparando (sin mouse es la única forma), por eso saltar va en E y en la tecla de al lado del Shift derecho ("-" en el teclado español). El salto sube poco más de 1 m: se agacha un momento, se impulsa y cae doblando las rodillas; alcanza para subirse a escalones y bloques de hasta 1 m (el altar y la columna caída de las ruinas, los botes de la playa) y para pasar los muros bajos de las ruinas. A algo de hasta 1,75 m (la columna rota de 1,4 m, el muro de 1,6 m) se sube saltando contra el borde: se agarra, cuelga, tira, apoya los codos, sube la rodilla y se para arriba. Más alto no llega. El río no se cruza saltando ni por encima de la baranda del puente.
 
 La cámara va a 5 m detrás del personaje y el mouse la gira (y sube o baja el ángulo); el personaje camina relativo a la cámara y al disparar se da vuelta hacia donde ella mira. Mientras se juega, el mouse queda atrapado en la ventana; en la pausa se suelta. La escopeta ayuda a apuntar: le pega al animal más alineado con la mira. Sin mouse también se puede jugar: las teclas de la tabla giran la cámara y, si el mouse lleva un rato quieto, caminar de costado la va girando hacia ese lado.
 
@@ -76,7 +79,7 @@ godot res://pruebas/capturas.tscn                          # regenera las captur
 
 - `prueba_juego` revisa las reglas y los menús (199 comprobaciones): tiros y machetazos por animal, empuje de los golpes, turnos de ataque, inicio seguro, cámara con teclado, cocos, gorila, cofre, barco, ajustes, pausa, créditos, victoria y derrota. Termina con `TODO OK`. Usa sus propios archivos de récords y ajustes, así que se pueden correr varias a la vez.
 - `prueba_juego` también revisa que el río no se pueda cruzar nadando y que el puente sí.
-- `prueba_juego` también revisa el nivel 2: el paso de la isla a la montaña, el guardado y "Continuar", que el sendero tenga piso y límites en todo el recorrido, el puente colgante, la escalada (agarrarse, subir, bajar, no disparar colgado, no salirse por los costados), los lobos (manada, persecución de a uno, mordida, vida y puntos), las cabras (aviso, embestida, esquivarla, frenarla con un tiro, que no se caiga de su terraza), las águilas (vuelo en círculos, aviso, picada, esquivarla, ataque al que trepa, un tiro) y el final en la cima.
+- `prueba_juego` también revisa el nivel 2: el paso de la isla a la montaña, el guardado y "Continuar", que el sendero tenga piso y límites en todo el recorrido, el puente colgante, la escalada (agarrarse, subir a tirones con la cadera y el torso acompañando, la salida por arriba con esfuerzo, bajar, no disparar colgado, no salirse por los costados), el salto (con E y con ✕, escalones de hasta 1 m, subirse a un borde de 1,4 y 1,6 m colgándose, no a uno de 2,2 m, el río y la baranda del puente), los lobos (manada, persecución de a uno, mordida, vida y puntos), las cabras (aviso, embestida, esquivarla, frenarla con un tiro, que no se caiga de su terraza), las águilas (vuelo en círculos, aviso, picada, esquivarla, ataque al que trepa, un tiro) y el final en la cima.
 - `bot` juega con las reglas reales y dice si ganó y en cuánto tiempo, siempre con los ajustes por defecto. Referencia actual (Mac, Godot 4.7.2): gana en 116 segundos de juego, terminando con 3 corazones. Una persona tarda más y recibe más golpes.
 - Si una prueba se queda colgada sin terminar, suele ser un error de script: Godot frena esperando al depurador. Conviene correrlas con un límite de tiempo, por ejemplo `perl -e 'alarm 300; exec @ARGV' godot --headless ...`.
 

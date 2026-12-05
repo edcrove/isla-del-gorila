@@ -371,7 +371,10 @@ func _girar_hacia(rumbo: Vector3, delta: float) -> Vector3:
 
 func _morder(distancia: float) -> void:
 	_modelo.atacar()
-	if objetivo.vivo and distancia <= _rango_ataque + TOLERANCIA_ATAQUE and _a_la_vista():
+	if (
+		objetivo.vivo and distancia <= _rango_ataque + TOLERANCIA_ATAQUE and _a_la_vista()
+		and not objetivo.fuera_de_alcance(global_position.y)
+	):
 		objetivo.recibir_danio(1, global_position)
 	_estado = Estado.RETROCEDIENDO
 	_temporizador = TIEMPO_RETROCESO
@@ -397,6 +400,7 @@ func _topa_al_jugador(al_jugador: Vector3) -> bool:
 		and adelante <= radio() + ALCANCE_TOPETAZO
 		and de_costado <= ANCHO_TOPETAZO
 		and absf(objetivo.global_position.y - global_position.y) < ALTO_TOPETAZO
+		and not objetivo.fuera_de_alcance(global_position.y)
 	)
 
 

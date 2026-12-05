@@ -14,6 +14,9 @@ signal herido
 
 enum Arma { ESCOPETA, MACHETE }
 
+## Subirse a un borde alto (sin class_name: no hace falta reimportar).
+const Subida := preload("res://scripts/subida.gd")
+
 ## Segundos que el mouse sigue mandando la puntería después de moverlo.
 const TIEMPO_PUNTERIA_MOUSE := 2.0
 ## Cuánto puede girar el torso respecto de las piernas (radianes, unos 45°): con
@@ -39,8 +42,11 @@ const TIEMPO_INVULNERABLE := 1.3
 const FUERZA_EMPUJE := 7.0
 ## Trepar una roca: metros por segundo, cuánto queda despegado de la cara y
 ## hasta dónde llega a los costados (del borde de la parte trepable).
-const VELOCIDAD_TREPAR := 2.2
-const SEPARACION_AL_TREPAR := 0.5
+## (1,3: como quien escala, de a pares mano-pie; con 2,2 las manos no daban
+## abasto y parecía que nadaba por la roca.) La separación es de la roca que
+## se ve (ver _separacion): con 0,5 los pies no llegaban a la pared.
+const VELOCIDAD_TREPAR := 1.3
+const SEPARACION_AL_TREPAR := 0.3
 const MARGEN_AL_TREPAR := 0.5
 ## Desde qué distancia de la cara (al pie) o del borde (arriba) se agarra.
 const ALCANCE_AL_PIE := 1.0
@@ -51,15 +57,35 @@ const BAJADA_INICIAL := 1.4
 ## asoma), se sube a la roca. Menor que BAJADA_INICIAL: si no, al agarrarse
 ## desde arriba volvería a subirse.
 const ALTURA_PARA_SUBIRSE := 1.0
-## Cuánto tarda en pasar de colgado a parado arriba, o al revés.
+## Cuánto tarda en agarrarse a la roca desde el pie.
 const TIEMPO_DE_PASO := 0.35
-## La animación de trepar es la de nadar, con el cuerpo levantado contra la
-## roca (hasta tener una de trepar): cuánto se lo levanta, en radianes, y
-## cuánto se lo sube. La de nadar tiene la cadera en el origen; medido con
-## .medir/trepar_medir.tscn, así quedan los pies a la altura de la cápsula, la
-## cabeza a 1,45 m y las manos tocando la roca.
-const INCLINACION_AL_TREPAR := 1.25
-const ALTURA_DEL_CUERPO_AL_TREPAR := 0.9
+## La salida por arriba (cuelga, tira, los codos arriba, la rodilla, empuja y
+## se para: ver Escalador.salida) y la entrada desde arriba para bajar (lo
+## mismo al revés, más rápido).
+const TIEMPO_DE_SALIDA := 1.8
+const TIEMPO_DE_ENTRADA := 0.9
+## Colgado de una roca con los pies a esta altura (o más) sobre el suelo de un
+## animal, el animal ya no lo alcanza: en la roca no tiene cómo defenderse.
+const ALTURA_FUERA_DE_ALCANCE := 1.0
+## Cuánto se inclina y se sube el cuerpo al trepar. Con la animación de nadar
+## (la que había antes) hacía falta levantarlo (1,25 rad y 0,9 m); la de
+## trepar (AnimacionTrepar) ya está parada, mirando a la roca.
+const INCLINACION_AL_TREPAR := 0.0
+const ALTURA_DEL_CUERPO_AL_TREPAR := 0.0
+
+## Saltar: se agacha un momento (anticipación), se impulsa hasta esta altura
+## (metros: sube escalones y rocas de hasta 1 m) y al caer dobla las rodillas.
+## Mientras se prepara y al aterrizar anda más lento (lo que queda de su rapidez).
+const ALTURA_SALTO := 1.05
+const TIEMPO_ANTICIPACION := 0.15
+const TIEMPO_ATERRIZAJE := 0.22
+const RAPIDEZ_ANTICIPANDO := 0.4
+const RAPIDEZ_ATERRIZANDO := 0.5
+## Cayendo sin haber saltado (de un borde), a partir de cuándo se ve en el
+## aire: segundos y velocidad hacia abajo (en las lomas se despega un instante).
+const CAIDA_SIN_SALTO := Vector2(0.25, 2.5)
+## Después de cuánto en el aire pasa de la pose del impulso a la de caer.
+const TIEMPO_IMPULSO := 0.55
 
 @export var velocidad_caminar := 4.5
 @export var velocidad_correr := 8.0
@@ -110,7 +136,45 @@ var _aviso_de_trepar_dado := false
 ## termina colgado (se agarró desde arriba) o parado (llegó arriba).
 var _paso_desde := Vector3.ZERO
 var _paso_falta := 0.0
+## Cuánto dura la pasada de ahora y si es por el borde de arriba (la salida o
+## la entrada para bajar) o desde el pie.
+var _paso_dura := TIEMPO_DE_PASO
+var _paso_por_arriba := false
+## Dónde estaban los pies al empezar la pasada por arriba (en la roca).
+var _paso_altura := 0.0
+var _escalador := Escalador.new()
+var _separacion_actual := NAN
+## Colgado: la cadera abajo y hacia la roca (ver EscaladaIK.cadera).
+const CADERA_AL_TREPAR := Vector2(0.14, 0.08)
+## El cuerpo acompaña a manos y pies (ver Escalador.estiramiento y los demás):
+## cuánto se corre la cadera hacia el pie que empuja, cuánto baja estirada y
+## sube encogida (metros), y cuánto se dobla el torso (radianes).
+const CADERA_AL_LADO := 0.09
+const CADERA_ESTIRADA := 0.06
+const CADERA_ENCOGIDA := Vector2(0.07, 0.06)
+const TORSO_ESTIRADO := Vector3(-0.1, 0.16, 0.14)
+const TORSO_ENCOGIDO := 0.22
+## Respira: el pecho sube y baja un poco (radianes, veces por segundo).
+const RESPIRA := Vector2(0.025, 2.2)
+var _respira := 0.0
+## Cuánto se atrasa el cuerpo de donde está en la roca (ver _trepar), como mucho.
+const RETRASO_MAXIMO := 0.22
+var _retraso := 0.0
 var _paso_a_colgado := false
+## El salto: "" (en el piso), "prepara", "aire" o "aterriza", y cuánto le
+## queda a esa parte (o, en el aire, cuánto lleva).
+var salto := ""
+var _salto_t := 0.0
+## Si saltó él (no si cayó de un borde o de un empujón): solo entonces se
+## frena al aterrizar. (Frenado después de la embestida del yeti, el bot no
+## llegaba a esquivar el golpe siguiente.)
+var _salto_propio := false
+## Desde qué altura saltó (los pies al despegar).
+var _piso_del_salto := 0.0
+## Subiéndose a un borde alto (ver Subida): nada si no.
+var subida: Subida
+var _subida_t := 0.0
+var _sin_piso := 0.0
 ## Se agarró desde arriba caminando hacia el borde: mientras no suelte
 ## "adelante", sigue bajando (si no, la misma tecla lo volvería a subir).
 var _sigue_bajando := false
@@ -121,6 +185,8 @@ var _sigue_bajando := false
 
 func _ready() -> void:
 	add_to_group("jugador")
+	# Los límites que son solo para él (ver Reglas.CAPA_BARRERA).
+	collision_mask |= Reglas.CAPA_BARRERA
 	aguante = aguante_max
 	# La cápsula es un recurso de la escena, compartido entre partidas: si moría
 	# agachado, la partida siguiente arrancaba con la cápsula de 1 m.
@@ -143,6 +209,9 @@ func _physics_process(delta: float) -> void:
 	if trepando != null:
 		_trepar(delta)
 		return
+	if subida != null:
+		_subir(delta)
+		return
 
 	var direccion := Vector3.ZERO
 	var corriendo := false
@@ -155,6 +224,8 @@ func _physics_process(delta: float) -> void:
 			direccion = direccion.rotated(Vector3.UP, camara.giro)
 		var quiere_correr := Input.is_action_pressed("correr") and direccion != Vector3.ZERO
 		corriendo = quiere_correr and not cansado and not agachado
+		if Input.is_action_just_pressed("saltar"):
+			_saltar()
 		if Input.is_action_just_pressed("cambiar_arma"):
 			_cambiar_arma()
 		if Input.is_action_just_pressed("disparar") and _espera_ataque == 0.0:
@@ -170,6 +241,7 @@ func _physics_process(delta: float) -> void:
 	_frenado = maxf(_frenado - delta, 0.0)
 	if _frenado > 0.0:
 		velocidad *= _freno
+	velocidad *= _actualizar_salto(delta)
 	_empuje = _empuje.move_toward(Vector3.ZERO, FUERZA_EMPUJE * 3.0 * delta)
 	velocity.x = direccion.x * velocidad + _empuje.x
 	velocity.z = direccion.z * velocidad + _empuje.z
@@ -180,6 +252,8 @@ func _physics_process(delta: float) -> void:
 	_mantener_en_la_isla()
 	if controlable and direccion != Vector3.ZERO:
 		_agarrarse_a_una_roca(direccion.normalized())
+		if salto == "aire" and _salto_propio and trepando == null:
+			_agarrarse_de_un_borde(direccion.normalized())
 
 	if controlable:
 		_actualizar_mirada(direccion, delta)
@@ -205,6 +279,17 @@ func recibir_danio(cantidad: int, desde: Vector3, fuerza := FUERZA_EMPUJE) -> vo
 	estado_cambiado.emit()
 	if corazones == 0:
 		_morir()
+
+
+## Si está colgado de una roca con los pies a ALTURA_FUERA_DE_ALCANCE o más
+## sobre "suelo" (la altura de los pies del animal). Sin "suelo" (el águila,
+## que vuela) cuenta el pie de la roca.
+func fuera_de_alcance(suelo := NAN) -> bool:
+	if trepando == null:
+		return false
+	if is_nan(suelo):
+		suelo = trepando.punto_de_la_cara(0.0, 0.0, 0.0).y
+	return global_position.y - suelo >= ALTURA_FUERA_DE_ALCANCE
 
 
 ## Lo frena: anda a "factor" de su rapidez por "segundos" (la nieve que deja
@@ -265,6 +350,7 @@ func subir_al_barco(asiento: Node3D) -> void:
 
 func _morir() -> void:
 	_soltar_la_roca()
+	_terminar_subida()
 	vivo = false
 	controlable = false
 	_cuerpo.visible = true
@@ -442,6 +528,166 @@ func _actualizar_agachado(quiere: bool) -> void:
 	_colision.position.y = altura / 2.0
 
 
+# --- Saltar -----------------------------------------------------------------
+
+
+## Apretó saltar: en el piso (y sin estar ya saltando ni agachado a propósito)
+## empieza a prepararse; el impulso sale al terminar la anticipación.
+func _saltar() -> void:
+	if salto in ["prepara", "aire"] or not is_on_floor() or Input.is_action_pressed("agacharse"):
+		return
+	_actualizar_agachado(false)
+	salto = "prepara"
+	_salto_t = TIEMPO_ANTICIPACION
+	_salto_propio = true
+
+
+## Cada cuadro: avanza el salto (o nota que cae de un borde) y devuelve cuánto
+## de su rapidez puede usar al caminar.
+func _actualizar_salto(delta: float) -> float:
+	_sin_piso = 0.0 if is_on_floor() else _sin_piso + delta
+	match salto:
+		"prepara":
+			_salto_t -= delta
+			if _salto_t <= 0.0:
+				salto = "aire"
+				_salto_t = 0.0
+				_piso_del_salto = global_position.y
+				velocity.y = sqrt(2.0 * _gravedad * ALTURA_SALTO)
+			return RAPIDEZ_ANTICIPANDO
+		"aire":
+			_salto_t += delta
+			if is_on_floor() and velocity.y <= 0.0 and _salto_t > 0.05:
+				_aterrizar()
+				return RAPIDEZ_ATERRIZANDO if _salto_propio else 1.0
+			return 1.0
+		"aterriza":
+			_salto_t -= delta
+			if _salto_t <= 0.0:
+				salto = ""
+			return RAPIDEZ_ATERRIZANDO if _salto_propio else 1.0
+	# Cayendo de un borde sin haber saltado.
+	if _sin_piso > CAIDA_SIN_SALTO.x and velocity.y < -CAIDA_SIN_SALTO.y:
+		salto = "aire"
+		_salto_t = TIEMPO_IMPULSO
+		_salto_propio = false
+	return 1.0
+
+
+func _aterrizar() -> void:
+	var fuerte := clampf(_salto_t / 1.2, 0.2, 1.0)
+	salto = "aterriza"
+	_salto_t = TIEMPO_ATERRIZAJE
+	Controles.vibrar(0.15 * fuerte, 0.3 * fuerte, 0.1)
+
+
+## Saltando contra algo de entre Subida.ALTO_MINIMO y Subida.ALTO_MAXIMO (desde
+## donde saltó) con lugar arriba para pararse, y sin haberlo pasado con el
+## salto: se agarra del borde y se sube.
+func _agarrarse_de_un_borde(direccion: Vector3) -> void:
+	# Subiendo todavía rápido, el salto puede pasarlo solo (un escalón de 0,9 m
+	# se sube saltando, sin colgarse).
+	if velocity.y > 0.8:
+		return
+	var pies := global_position
+	# La pared: a la altura de la cintura del piso de donde saltó.
+	var desde := Vector3(pies.x, _piso_del_salto + 0.6, pies.z)
+	var pared := _rayo(desde, desde + direccion * 0.75, Reglas.CAPA_MUNDO)
+	if pared.is_empty() or absf((pared["normal"] as Vector3).y) > 0.3:
+		return
+	var afuera := (pared["normal"] as Vector3) * Vector3(1.0, 0.0, 1.0)
+	afuera = afuera.normalized()
+	if afuera.dot(-direccion) < 0.5:
+		return
+	# Arriba: piso plano un poco adentro del canto, y lugar para pararse.
+	var adentro: Vector3 = pared["position"] - afuera * 0.3
+	var techo := _piso_del_salto + Subida.ALTO_MAXIMO + 0.1
+	var tope := _rayo(Vector3(adentro.x, techo, adentro.z), Vector3(adentro.x, _piso_del_salto + 0.3, adentro.z), Reglas.CAPA_MUNDO)
+	if tope.is_empty() or (tope["normal"] as Vector3).y < 0.8:
+		return
+	var alto: float = tope["position"].y - _piso_del_salto
+	if alto < Subida.ALTO_MINIMO or alto > Subida.ALTO_MAXIMO or pies.y > tope["position"].y - 0.15:
+		return
+	var parado: Vector3 = pared["position"] - afuera * Subida.ADENTRO
+	parado.y = tope["position"].y
+	var debajo := _rayo(parado + Vector3.UP * 0.3, parado + Vector3.DOWN * 0.3, Reglas.CAPA_MUNDO)
+	if debajo.is_empty() or absf(debajo["position"].y - parado.y) > 0.15:
+		return
+	var lugar := PhysicsShapeQueryParameters3D.new()
+	lugar.shape = _colision.shape
+	lugar.transform = Transform3D(Basis(), parado + Vector3.UP * (ALTURA_PARADO * 0.5 + 0.05))
+	lugar.collision_mask = Reglas.CAPA_MUNDO | Reglas.CAPA_BARRERA
+	lugar.exclude = [get_rid()]
+	if not get_world_3d().direct_space_state.intersect_shape(lugar, 1).is_empty():
+		return
+	var canto: Vector3 = pared["position"]
+	canto.y = tope["position"].y
+	subida = Subida.new()
+	subida.armar(canto, afuera, alto, pies)
+	_subida_t = 0.0
+	salto = ""
+	velocity = Vector3.ZERO
+	_empuje = Vector3.ZERO
+	_actualizar_agachado(false)
+	_hacia_atras = false
+	_modelo.girar_torso(0.0)
+	_modelo.mostrar_arma("")
+	_modelo.escalada.frente = subida.frente()
+	_modelo.escalada.active = true
+	_modelo.escalada.peso = 1.0
+	_modelo.escalada.cadera = Vector3.ZERO
+	_modelo.mover("trepar")
+	Controles.vibrar(0.2, 0.25, 0.1)
+
+
+## Subiéndose al borde: el cuerpo y manos y pies siguen la pose de Subida.
+func _subir(delta: float) -> void:
+	_subida_t = minf(_subida_t + delta / subida.dura, 1.0)
+	var pose := subida.pose(_subida_t)
+	velocity = Vector3.ZERO
+	_empuje = Vector3.ZERO
+	direccion_mirada = -subida.frente()
+	rotation.y = Fabrica.angulo_hacia(direccion_mirada)
+	global_position = pose["cuerpo"]
+	_cuerpo.rotation.x = pose["inclinacion"]
+	_modelo.escalada.torso = pose["torso"]
+	_modelo.escalada.mirar = pose["mirar"]
+	_modelo.escalada.mirar_peso = 0.85 * (1.0 - smoothstep(0.85, 1.0, _subida_t))
+	_apoyar(pose["objetivos"], pose["pesos"])
+	# Ya parándose, la animación de parado debajo: los brazos bajan al costado.
+	_modelo.mover("quieto" if _subida_t > 0.72 else "trepar")
+	if _subida_t >= 1.0:
+		var arriba := subida.arriba()
+		_terminar_subida()
+		global_position = arriba
+
+
+func _terminar_subida() -> void:
+	if subida == null:
+		return
+	subida = null
+	_modelo.escalada.active = false
+	_modelo.escalada.torso = Vector3.ZERO
+	_modelo.escalada.mirar_peso = 0.0
+	_cuerpo.rotation.x = 0.0
+	velocity = Vector3.ZERO
+	_mostrar_arma()
+
+
+## Si está en el aire (saltando o cayendo).
+func en_el_aire() -> bool:
+	return salto == "aire"
+
+
+func _movimiento_de_salto() -> String:
+	match salto:
+		"prepara":
+			return "salto_prepara"
+		"aire":
+			return "salto" if _salto_t < TIEMPO_IMPULSO else "en_el_aire"
+	return "aterriza"
+
+
 # --- Trepar -----------------------------------------------------------------
 
 
@@ -469,10 +715,21 @@ func _empezar_a_trepar(roca: RocaTrepable, costado: float, altura: float, desde_
 	trepando = roca
 	_costado_en_la_roca = costado
 	_altura_en_la_roca = altura
+	_retraso = 0.0
 	_paso_desde = global_position
-	_paso_falta = TIEMPO_DE_PASO
 	_paso_a_colgado = true
+	_paso_por_arriba = desde_arriba
+	_paso_dura = TIEMPO_DE_ENTRADA if desde_arriba else TIEMPO_DE_PASO
+	_paso_falta = _paso_dura
+	_paso_altura = altura
 	_sigue_bajando = desde_arriba and Input.is_action_pressed("adelante")
+	_escalador.empezar(roca, costado, altura)
+	_separacion_actual = NAN
+	_modelo.escalada.frente = roca.frente()
+	_modelo.escalada.active = true
+	_modelo.escalada.torso = Vector3.ZERO
+	_modelo.escalada.mirar_peso = 0.0
+	salto = ""
 	velocity = Vector3.ZERO
 	_empuje = Vector3.ZERO
 	_actualizar_agachado(false)
@@ -509,12 +766,18 @@ func _trepar(delta: float) -> void:
 		else:
 			_sigue_bajando = false
 	var limite := roca.medio_ancho_trepable - MARGEN_AL_TREPAR
-	_costado_en_la_roca = clampf(_costado_en_la_roca + entrada.x * VELOCIDAD_TREPAR * delta, -limite, limite)
-	_altura_en_la_roca -= entrada.y * VELOCIDAD_TREPAR * delta
+	var rapidez := VELOCIDAD_TREPAR
+	var antes_visto := Vector2(_costado_en_la_roca, _altura_vista())
+	_costado_en_la_roca = clampf(_costado_en_la_roca + entrada.x * rapidez * delta, -limite, limite)
+	_altura_en_la_roca -= entrada.y * rapidez * delta
 	if _altura_en_la_roca >= roca.alto - ALTURA_PARA_SUBIRSE:
 		_paso_desde = global_position
-		_paso_falta = TIEMPO_DE_PASO
 		_paso_a_colgado = false
+		_paso_por_arriba = true
+		_paso_dura = TIEMPO_DE_SALIDA
+		_paso_falta = _paso_dura
+		_paso_altura = _altura_vista()
+		_retraso = 0.0
 		return
 	if _altura_en_la_roca <= 0.0:
 		_altura_en_la_roca = 0.0
@@ -524,23 +787,122 @@ func _trepar(delta: float) -> void:
 			_soltar_la_roca()
 			global_position = roca.punto_de_la_cara(_costado_en_la_roca, 0.05, SEPARACION_AL_TREPAR + 0.3)
 			return
-	global_position = roca.punto_de_la_cara(_costado_en_la_roca, _altura_en_la_roca, SEPARACION_AL_TREPAR)
+	# El cuerpo sube a tirones (Escalador.empuje): mientras busca la presa o
+	# respira se atrasa y al tirar recupera. El atraso tiene un tope, así que
+	# en promedio sube a VELOCIDAD_TREPAR.
+	if entrada.y < 0.0:
+		var atrasa := -entrada.y * rapidez * (1.0 - _escalador.empuje()) * delta
+		_retraso = clampf(_retraso + atrasa, 0.0, RETRASO_MAXIMO)
+	else:
+		_retraso = move_toward(_retraso, 0.0, rapidez * delta)
+	global_position = roca.punto_de_la_cara(_costado_en_la_roca, _altura_vista(), _separacion_suave(roca, delta))
+	_escalador.paso(roca, _costado_en_la_roca, _altura_vista(), Vector2(_costado_en_la_roca, _altura_vista()) - antes_visto, delta, _modelo.escalada.errores)
+	_acompanar_con_el_cuerpo(roca, delta)
+	_apoyar(_escalador.objetivos(roca))
+
+
+## Colgado, el cuerpo sigue a manos y pies: la cadera sobre el pie que empuja,
+## el torso se estira y gira hacia la mano que busca la presa y se encoge al
+## tirar, la cabeza mira la próxima presa y el pecho respira.
+func _acompanar_con_el_cuerpo(roca: RocaTrepable, delta: float) -> void:
+	var e := _escalador
+	var derecha := roca.global_basis.x.normalized()
+	_modelo.escalada.cadera = (
+		Vector3.DOWN * (CADERA_AL_TREPAR.x + CADERA_ESTIRADA * e.estiramiento - CADERA_ENCOGIDA.x * e.encogido)
+		- roca.frente() * (CADERA_AL_TREPAR.y + CADERA_ENCOGIDA.y * e.encogido)
+		+ derecha * CADERA_AL_LADO * e.ladeo
+	)
+	_respira = fmod(_respira + delta * RESPIRA.y * TAU, TAU)
+	_modelo.escalada.torso = Vector3(
+		TORSO_ESTIRADO.x * e.estiramiento + TORSO_ENCOGIDO * e.encogido + sin(_respira) * RESPIRA.x,
+		TORSO_ESTIRADO.y * e.estiramiento * e.lado,
+		TORSO_ESTIRADO.z * e.estiramiento * e.lado + 0.05 * e.ladeo,
+	)
+	if e.mirada.is_finite():
+		_modelo.escalada.mirar = roca.to_global(e.mirada)
+		_modelo.escalada.mirar_peso = 0.85
+
+
+## Manos y pies a sus presas (con "pesos", cuánto manda cada uno).
+func _apoyar(objetivos: Dictionary, pesos := {}) -> void:
+	_modelo.escalada.objetivos = objetivos
+	_modelo.escalada.pesos = pesos
+
+
+## Cuánto queda despegado de la caja: sigue la forma de la roca (sale y se
+## mete), así el cuerpo queda pegado a la piedra y no adentro.
+func _separacion(roca: RocaTrepable) -> float:
+	return SEPARACION_AL_TREPAR + roca.relieve_del_cuerpo(_costado_en_la_roca, _altura_vista())
+
+
+## La altura del cuerpo en la roca, con el atraso de los tirones.
+func _altura_vista() -> float:
+	return maxf(_altura_en_la_roca - _retraso, 0.0)
+
+
+## La separación de ahora, que va de a poco hacia _separacion (si no, el
+## cuerpo saltaba al pasar de un bloque al otro).
+func _separacion_suave(roca: RocaTrepable, delta: float) -> float:
+	var hacia := _separacion(roca)
+	if is_nan(_separacion_actual):
+		_separacion_actual = hacia
+	# Nunca adentro de la roca: si sale, se aparta enseguida.
+	_separacion_actual = maxf(move_toward(_separacion_actual, hacia, 0.6 * delta), hacia - 0.12)
+	return _separacion_actual
 
 
 ## La pasada entre colgado y parado arriba de la roca (o al revés): el cuerpo
 ## va de un lugar al otro y se endereza o se inclina, sin saltos.
 func _pasar(roca: RocaTrepable, delta: float) -> void:
 	_paso_falta = maxf(_paso_falta - delta, 0.0)
-	var avance := smoothstep(0.0, 1.0, 1.0 - _paso_falta / TIEMPO_DE_PASO)
+	if _paso_por_arriba:
+		_pasar_por_arriba(roca)
+		return
+	var avance := smoothstep(0.0, 1.0, 1.0 - _paso_falta / _paso_dura)
 	var colgado := avance if _paso_a_colgado else 1.0 - avance
+	_modelo.escalada.peso = colgado
+	_modelo.escalada.cadera = Vector3.DOWN * CADERA_AL_TREPAR.x - roca.frente() * CADERA_AL_TREPAR.y
+	_apoyar(_escalador.objetivos(roca))
 	var hasta := roca.punto_de_arriba(_costado_en_la_roca)
 	if _paso_a_colgado:
-		hasta = roca.punto_de_la_cara(_costado_en_la_roca, _altura_en_la_roca, SEPARACION_AL_TREPAR)
+		hasta = roca.punto_de_la_cara(_costado_en_la_roca, _altura_en_la_roca, _separacion(roca))
 	global_position = _paso_desde.lerp(hasta, avance)
 	_cuerpo.rotation.x = INCLINACION_AL_TREPAR * colgado
 	_cuerpo.position.y = ALTURA_DEL_CUERPO_AL_TREPAR * colgado
 	if _paso_falta == 0.0 and not _paso_a_colgado:
 		_soltar_la_roca()
+
+
+## Por el borde de arriba: la salida (mano, la otra, tira con el pecho sobre el
+## borde, sube la rodilla, se para) o, al revés, la entrada para bajar.
+func _pasar_por_arriba(roca: RocaTrepable) -> void:
+	var t := 1.0 - _paso_falta / _paso_dura
+	if _paso_a_colgado:
+		t = 1.0 - t
+	var pose := _escalador.salida(roca, _costado_en_la_roca, _paso_altura, t)
+	global_position = pose["cuerpo"]
+	_modelo.escalada.cadera = (Vector3.DOWN * CADERA_AL_TREPAR.x - roca.frente() * CADERA_AL_TREPAR.y) * (1.0 - smoothstep(0.55, 0.9, t))
+	_cuerpo.rotation.x = pose["inclinacion"]
+	_modelo.escalada.peso = 1.0
+	_modelo.escalada.torso = pose["torso"]
+	_modelo.escalada.mirar = pose["mirar"]
+	_modelo.escalada.mirar_peso = 0.85 * (1.0 - smoothstep(0.85, 1.0, t))
+	_apoyar(pose["objetivos"], pose["pesos"])
+	# Ya parándose, debajo de las manos que sueltan va la animación de parado:
+	# los brazos bajan al costado (con la de trepar quedaban abiertos).
+	# (Al bajar desde arriba es al revés: parado primero, después colgado.)
+	_modelo.mover("quieto" if t > 0.72 else "trepar")
+	if _paso_falta > 0.0:
+		return
+	if _paso_a_colgado:
+		# Ya colgado, desde arriba: sigue trepando (para abajo) desde ahí.
+		_paso_por_arriba = false
+		_altura_en_la_roca = _paso_altura
+		_separacion_actual = NAN
+		_escalador.empezar(roca, _costado_en_la_roca, _altura_en_la_roca)
+	else:
+		_soltar_la_roca()
+		global_position = roca.punto_de_arriba(_costado_en_la_roca)
 
 
 func _acomodar_la_camara(roca: RocaTrepable, delta: float) -> void:
@@ -556,6 +918,11 @@ func _soltar_la_roca() -> void:
 		return
 	trepando = null
 	_paso_falta = 0.0
+	_paso_por_arriba = false
+	_modelo.escalada.active = false
+	_modelo.escalada.torso = Vector3.ZERO
+	_modelo.escalada.mirar_peso = 0.0
+	_retraso = 0.0
 	_sigue_bajando = false
 	velocity = Vector3.ZERO
 	_cuerpo.rotation.x = 0.0
@@ -636,7 +1003,9 @@ func _armar_apariencia() -> void:
 func _animar(moviendose: bool, corriendo: bool) -> void:
 	if not vivo or not controlable:
 		return
-	if agachado:
+	if salto != "":
+		_modelo.mover(_movimiento_de_salto())
+	elif agachado:
 		_modelo.mover("agachado_mov" if moviendose else "agachado")
 	elif moviendose:
 		_modelo.mover("correr" if corriendo else "trotar", _hacia_atras)
