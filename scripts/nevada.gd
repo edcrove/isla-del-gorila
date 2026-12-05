@@ -14,6 +14,8 @@ const SEGUNDOS_DEL_CAMBIO := 3.0
 ## común (azul oscura): la volumétrica, más espesa, deja la montaña como
 ## bloques grises lisos.
 const NIEBLA_EN_VENTISCA := 2.2
+## El viento en calma, en veces el de la ventisca (mueve apenas las llamas).
+const BRISA := 0.15
 
 ## A quién siguen los copos.
 var seguir: Node3D
@@ -59,6 +61,12 @@ func _process(delta: float) -> void:
 	_rafagas.emitting = _ventisca_ahora > 0.3
 	if ambiente:
 		ambiente.fog_density = _niebla_calma * lerpf(1.0, NIEBLA_EN_VENTISCA, _ventisca_ahora)
+	# Las llamas de las antorchas se tumban con el viento (en calma, una brisa).
+	Antorcha.poner_viento(VIENTO * lerpf(BRISA, 1.0, _ventisca_ahora))
+
+
+func _exit_tree() -> void:
+	Antorcha.poner_viento(Vector3.ZERO)
 
 
 ## Hay ventisca de verdad (para las pruebas).
