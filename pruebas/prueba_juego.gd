@@ -48,6 +48,7 @@ func _ready() -> void:
 	await _probar_inicio_seguro()
 	await _probar_camara_con_teclado()
 	await _probar_gorila_en_el_borde()
+	await _probar_gorila_se_mueve()
 	await _probar_ajustes_de_juego()
 	await _probar_calidad_grafica()
 	await _probar_sonido_y_controles()
@@ -1853,6 +1854,64 @@ func _probar_gorila_en_el_borde() -> void:
 	_revisar(
 		gorila._estado != Gorila.Estado.DORMIDO and hud._caja_gorila.visible, "al volver, se despierta de nuevo"
 	)
+	isla.queue_free()
+	await _cuadros(2)
+
+
+## El gorila movido por código (CuerpoGorila): se golpea el pecho al
+## despertar, anda sin patinar, el manotazo pega en su momento (no al
+## empezar) y los tiros lo sacuden.
+func _probar_gorila_se_mueve() -> void:
+	print("\n-- El gorila se mueve como gorila")
+	var isla := await _nueva_isla()
+	var jugador: Jugador = isla.get_node("Jugador")
+	for animal in get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal):
+		animal.queue_free()
+	var gorila: Gorila = get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Gorila)[0]
+	var cuerpo: CuerpoGorila = gorila._modelo.cuerpo
+	_mover_jugador(jugador, isla.CENTRO_ZONA_GORILA + Vector3(0, 0, 12))
+	await _segundos(0.3)
+	_revisar(cuerpo.accion() == "pecho", "al despertar se para y se golpea el pecho (hace %s)" % cuerpo.accion())
+	# Mientras se acerca, las manos y los pies llegan a donde apoyan.
+	await _segundos(2.0)
+	_mover_jugador(jugador, gorila.global_position + Vector3(0, 0, 11))
+	var peor := 0.0
+	var anduvo := false
+	for i in 60:
+		await _cuadros(1)
+		if gorila._estado == Gorila.Estado.ACERCANDOSE and gorila.velocity.length() > 1.0:
+			anduvo = true
+			for miembro: String in cuerpo.errores:
+				peor = maxf(peor, cuerpo.errores[miembro])
+	_revisar(anduvo and peor < 0.2, "anda en cuatro patas sin patinar (las manos y los pies quedan a %.2f m de donde apoyan)" % peor)
+	# El manotazo: pega en el momento del golpe, no al empezar.
+	jugador.corazones = 3
+	jugador._invulnerable = 0.0
+	gorila._ataque = ""
+	gorila._estado = Gorila.Estado.ACERCANDOSE
+	gorila._espera_embestida = 99.0
+	var frente := -gorila.global_transform.basis.z
+	_mover_jugador(jugador, gorila.global_position + frente * (gorila.radio() + 1.5))
+	var empezo := -1.0
+	var pego := -1.0
+	var t := 0.0
+	for i in 60 * 3:
+		await _cuadros(1)
+		t += 1.0 / 60.0
+		if empezo < 0.0 and gorila._estado == Gorila.Estado.ATACANDO and gorila._ataque in ["manotazo", "golpe_piso"]:
+			empezo = t
+		if pego < 0.0 and jugador.corazones < 3:
+			pego = t
+			break
+	_revisar(
+		empezo >= 0.0 and pego - empezo > 0.4,
+		"el golpe de cerca se prepara y pega después (a los %.2f s de empezar)" % (pego - empezo)
+	)
+	# Un tiro lo sacude.
+	await _segundos(1.5)
+	gorila.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+	await _cuadros(4)
+	_revisar(cuerpo._sacudida.length() > 3.0, "un tiro lo sacude (%.1f°)" % cuerpo._sacudida.length())
 	isla.queue_free()
 	await _cuadros(2)
 
