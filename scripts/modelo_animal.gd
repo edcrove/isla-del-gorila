@@ -9,8 +9,10 @@ extends Node3D
 ##              leopardo con el pelaje oscurecido: las manchas apenas se notan,
 ##              como en una pantera negra de verdad. (Antes era un tigre teñido:
 ##              se le veían las rayas y tenía las patas como bloques.)
-##   serpiente: repta por código: su cadena de 98 huesos sigue el camino por
-##              donde pasó la cabeza, que va zigzagueando.
+##   serpiente: anaconda hecha con Tripo (sin animaciones que sirvan). Repta
+##              por código: su cadena de 17 huesos sigue el camino por donde
+##              pasó la cabeza, que va zigzagueando; al avisar levanta la parte
+##              de adelante y al morir queda panza arriba.
 ##   lobo:      animaciones propias (quieto, caminar, correr, acechar; Godot
 ##              les saca el "cycle" del nombre al importar). No trae mordida:
 ##              ataca con un salto hecho por código.
@@ -23,6 +25,7 @@ const CARPETA := "res://assets/modelos/animales/%s/scene.gltf"
 const ARCHIVOS := {
 	"lobo": "res://assets/modelos/animales/lobo/lobo.glb",
 	"cabra": "res://assets/modelos/animales/cabra/cabra.glb",
+	"serpiente": "res://assets/modelos/animales/serpiente/anaconda.glb",
 }
 ## Huesos para saber hacia dónde mira cada archivo: de la pelvis (o la mitad
 ## del cuerpo) a la cabeza.
@@ -30,7 +33,7 @@ const HUESOS_FRENTE := {
 	"gorila": ["Head", "Pelvis"],
 	"pantera": ["Bip01_Head", "Bip01_Pelvis"],
 	"cocodrilo": ["Bip01 Head", "Bip01 Pelvis"],
-	"serpiente": ["head_1", "head.050"],
+	"serpiente": ["Tail_0", "Tail_8"],
 	"lobo": ["Kopf_Wolf", "Becken_Wolf"],
 	"cabra": ["Head_020", "Pelvis_01"],
 }
@@ -83,22 +86,16 @@ const PREFIJO := {"gorila": "gorilla", "cocodrilo": "crocodile"}
 ## (El cocodrilo daría pasos de 0,9 m/s: se lo apura un poco y patina menos
 ## que si fuera a su rapidez real, que se vería frenético.)
 const PASO_CORRER := {"gorila": 3.0, "cocodrilo": 1.3}
-## La serpiente real es finita: más gruesa (y de tono oliva) parece una
-## anaconda, como en el arte de referencia. (Con 2,3 medía 5 cm de grosor y
-## desde la cámara del juego se veía como una cinta.)
-## En la imagen de referencia es una anaconda de unos 4 m, gruesa como un
-## brazo y de color oliva amarillento, que se distingue sobre el barro. (Con
-## 3,6 y el tinte (0,62; 0,72; 0,42) era una línea oscura que de noche no se veía.)
-const GROSOR_SERPIENTE := 5.0
-## Mayor que 1 a propósito: aclara la textura original, que es muy oscura.
-const COLOR_ANACONDA := Color(1.25, 1.4, 0.62)
-## Cuánto hay que subir el cuerpo para que, engrosado, la panza apoye en el
-## piso en vez de hundirse (metros).
-const PANZA := 0.05
-## Cuánto lleva levantada la cabeza al reptar (metros) y en cuántos huesos baja
-## hasta el piso.
-const CABEZA_LEVANTADA := 0.1
-const HUESOS_DEL_CUELLO := 14
+## La anaconda de Tripo ya viene del grosor y el color de la referencia (4 m
+## de largo, 25 cm de ancho): no se engruesa ni se tiñe. (La anterior era una
+## culebra finita que se engrosaba 5 veces y se teñía de oliva.)
+const GROSOR_SERPIENTE := 1.0
+## Cuánto se levanta la cabeza al reptar, además de lo que ya la trae levantada
+## el modelo, y cuánto al avisar (se para como para atacar), en metros; y en
+## cuántos huesos baja hasta el piso.
+const CABEZA_LEVANTADA := 0.03
+const CABEZA_AVISANDO := 0.35
+const HUESOS_DEL_CUELLO := 5
 ## Serpiente: zigzag de la cabeza (de lado a lado, en metros) y cada cuántos
 ## metros recorridos hace una "S" completa. El cuerpo copia ese camino.
 const ZIGZAG := 0.3
@@ -111,8 +108,8 @@ const COLOR_OJOS := Color(1.0, 0.85, 0.2)
 const COLOR_OJOS_ENOJADO := Color(1.0, 0.1, 0.05)
 ## Hueso de la cabeza y dónde quedan los ojos respecto de él (adelante, arriba,
 ## separación entre ojos), en metros ya escalado.
-## La serpiente tiene la cabeza de 4,5 cm de ancho: ojos chicos, a los costados
-## y a ras de la piel (sin el radio fijo serían bolas saltonas).
+## La serpiente: sobre los ojos pintados de la anaconda, a los costados de la
+## cabeza (el hueso Tail_0 queda en la nuca).
 const OJOS := {
 	"gorila": {"hueso": "Head", "adelante": 0.16, "arriba": 0.06, "separacion": 0.07},
 	"pantera": {
@@ -122,7 +119,7 @@ const OJOS := {
 	"cocodrilo":
 	{"hueso": "Bip01 Head", "adelante": 0.12, "arriba": 0.165, "separacion": 0.095, "radio": 0.02},
 	"serpiente":
-	{"hueso": "head_1", "adelante": 0.035, "arriba": 0.0, "separacion": 0.016, "radio": 0.0055},
+	{"hueso": "Tail_0", "adelante": 0.15, "arriba": 0.03, "separacion": 0.072, "radio": 0.013},
 	# Sobre los ojos del modelo (medidos con .medir/lobo_medir.tscn), que miden
 	# menos de 1 cm y de noche no se verían.
 	"lobo": {"hueso": "Kopf_Wolf", "adelante": 0.114, "arriba": 0.057, "separacion": 0.037, "radio": 0.016},
@@ -147,6 +144,10 @@ var _mallas_destello: Array[MeshInstance3D] = []
 var _tween_destello: Tween
 var _rapidez := 0.0
 var _fase := 0.0
+## Serpiente: cuánto lleva levantada la cabeza ahora (va hacia la de reptar o
+## la de avisar de a poco) y alto del cuerpo (metros).
+var _levantada := 0.0
+var _alto_cuerpo := 0.0
 var _muerto := false
 var _preparando := false
 ## Serpiente: huesos de la columna (de la cabeza a la cola), su pose inicial,
@@ -189,12 +190,10 @@ func armar(nombre: String, largo: float) -> void:
 		"cabra":
 			_repetir(["idle", "walk", "run", "Idle02"])
 		"serpiente":
-			_animaciones.stop()
-			# Se apoya en el piso por un hueso raíz suelto: la columna quedaba
-			# 22 cm en el aire. Se baja hasta que la panza toque el suelo.
-			_modelo.position.y -= _pivote.to_local(_hueso("head_1")).y - 0.03
+			# _ordenar la apoya por el hueso más bajo (en el medio del cuerpo):
+			# se sube hasta que la panza toque el suelo.
+			_modelo.position.y -= _piso_de_la_malla()
 			_preparar_columna()
-			_tenir(COLOR_ANACONDA)
 
 
 ## Rapidez actual en metros por segundo (0 = quieto, negativa = para atrás).
@@ -331,6 +330,12 @@ func destello() -> void:
 ## Cae de costado (el cocodrilo y la serpiente quedan panza arriba). La cabra
 ## trae su propia caída.
 func morir() -> void:
+	if especie == "serpiente" and not _columna.is_empty():
+		# Baja la cabeza antes de quedar quieta: si murió avisando, quedaba
+		# con el cuello levantado y dado vuelta.
+		_preparando = false
+		_levantada = 0.0
+		_reptar()
 	_muerto = true
 	_ojos.emission_enabled = false
 	if ANDAR.get(especie, {}).has("morir"):
@@ -342,6 +347,10 @@ func morir() -> void:
 	var giro := PI if especie in ["cocodrilo", "serpiente"] else PI / 2.0
 	var tween := create_tween()
 	tween.tween_property(_pivote, "rotation:z", giro, 0.5).set_trans(Tween.TRANS_BOUNCE)
+	if especie == "serpiente":
+		# La anaconda es gruesa: girando sobre el piso quedaría enterrada. Se
+		# sube lo que mide de alto el cuerpo (la cabeza levantada no cuenta).
+		tween.parallel().tween_property(_pivote, "position:y", _alto_cuerpo, 0.5)
 
 
 func _process(_delta: float) -> void:
@@ -349,7 +358,7 @@ func _process(_delta: float) -> void:
 		_reptar()
 
 
-## La serpiente mueve 98 huesos por código en cada cuadro: lejos de la cámara
+## La serpiente mueve 17 huesos por código en cada cuadro: lejos de la cámara
 ## no se nota y son diez (o hasta treinta) haciéndolo a la vez.
 func _cerca_de_la_camara() -> bool:
 	var camara := get_viewport().get_camera_3d()
@@ -478,18 +487,18 @@ func _capa_destello(capa: Material) -> void:
 # --- Serpiente ----------------------------------------------------------------
 
 
-## Huesos de la columna en orden (cada uno es hijo del anterior) y cuánto
-## camino hay desde la cabeza hasta cada uno, medido en reposo.
+## Huesos de la columna en orden, de la cabeza a la cola (Tail_0 a Tail_16 en
+## el rig de Tripo; cada uno es hijo del anterior), y cuánto camino hay desde
+## la cabeza hasta cada uno, medido en reposo.
 func _preparar_columna() -> void:
-	for i in range(1, 99):
-		var hueso := _esqueleto.find_bone("head.%03d" % i)
+	var i := 0
+	while true:
+		var hueso := _buscar_sufijo("Tail_%d" % i)
 		if hueso == -1:
-			hueso = _buscar_prefijo("head.%03d_" % i)
-		if hueso == -1:
-			continue
+			break
 		_columna.append(hueso)
-		# La pose en la que quedó apoyado (la de reposo del archivo queda bajo tierra).
 		_reposo.append(_esqueleto.get_bone_global_pose(hueso))
+		i += 1
 	var total := 0.0
 	for k in _columna.size():
 		if k > 0:
@@ -497,17 +506,31 @@ func _preparar_columna() -> void:
 		_distancias.append(total)
 
 
-func _buscar_prefijo(prefijo: String) -> int:
+func _buscar_sufijo(sufijo: String) -> int:
 	for i in _esqueleto.get_bone_count():
-		if _esqueleto.get_bone_name(i).begins_with(prefijo):
+		if _esqueleto.get_bone_name(i).ends_with(sufijo):
 			return i
 	return -1
+
+
+## Cuánto hay que bajar el modelo para que la malla toque el piso (y anota el
+## alto del cuerpo, sin la cabeza levantada, para la caída al morir).
+func _piso_de_la_malla() -> float:
+	var abajo := INF
+	for malla: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		var caja := _pivote.global_transform.affine_inverse() * malla.global_transform * malla.get_aabb()
+		abajo = minf(abajo, caja.position.y)
+	var cuerpo := _pivote.to_local(_hueso("Tail_8")).y
+	_alto_cuerpo = 2.0 * (cuerpo - abajo)
+	return abajo
 
 
 ## Reptar: la cabeza avanza zigzagueando y cada hueso se ubica sobre el camino
 ## que ella dejó, a su distancia de la cabeza, mirando hacia el hueso de
 ## adelante. Así el cuerpo pasa siempre por donde pasó la cabeza, sin patinar.
-## Las cuentas se hacen en el espacio del esqueleto (que tiene el engrosado).
+## Las cuentas se hacen en el espacio del esqueleto. Cada hueso queda a la
+## altura que tiene en reposo (el cuerpo apoyado en el piso), y los del cuello,
+## más arriba.
 func _reptar() -> void:
 	# Un tirón (un cuadro largo) no debe hacer saltar el zigzag: dejaría una esquina.
 	var delta := minf(get_process_delta_time(), 1.0 / 30.0)
@@ -526,11 +549,13 @@ func _reptar() -> void:
 	var camino := PackedVector3Array()
 	for punto in _camino:
 		camino.append(a_esqueleto * Vector3(punto.x, cabeza.y, punto.z))
+	# (La altura de cada punto del camino no se usa: va la de cada hueso.)
 	# Un solo recorrido del camino para todos los huesos (van de la cabeza a la cola).
 	var tramo_actual := 1
 	var recorrido := 0.0
-	var levantada := CABEZA_LEVANTADA * (2.2 if _preparando else 1.0)
-	var anterior := _reposo[0].origin + Vector3.UP * (PANZA + levantada) * metro
+	var levantada := CABEZA_AVISANDO if _preparando else CABEZA_LEVANTADA
+	_levantada = lerpf(_levantada, levantada, minf(delta * 8.0, 1.0))
+	var anterior := _reposo[0].origin + Vector3.UP * _levantada * metro
 	_esqueleto.set_bone_global_pose(
 		_columna[0],
 		Transform3D(_engrosar(_reposo[0].origin - _reposo[1].origin) * _reposo[0].basis, anterior)
@@ -551,9 +576,9 @@ func _reptar() -> void:
 			var direccion := (ultimo - camino[maxi(camino.size() - 2, 0)]).normalized()
 			punto = ultimo + direccion * (distancia - recorrido)
 		# Lleva la cabeza un poco levantada, y más cuando se prepara para morder.
-		punto.y += PANZA * metro
+		punto.y = _reposo[k].origin.y
 		if k < HUESOS_DEL_CUELLO:
-			punto.y += levantada * metro * pow(1.0 - float(k) / HUESOS_DEL_CUELLO, 2.0)
+			punto.y += _levantada * metro * pow(1.0 - float(k) / HUESOS_DEL_CUELLO, 2.0)
 		var base := _reposo[k].basis
 		var hacia := anterior - punto
 		if hacia.length() > 0.0001:
@@ -574,10 +599,11 @@ func _engrosar(_a_lo_largo: Vector3) -> Basis:
 	return Basis.IDENTITY.scaled(Vector3.ONE * GROSOR_SERPIENTE)
 
 
-## Base que mira hacia "adelante" (en el plano del piso) con el "arriba"
-## vertical: así el giro de cada hueso es solo de costado y no se retuerce.
+## Base que mira hacia "adelante" con el "arriba" lo más vertical posible: así
+## el giro de cada hueso es de costado o de cabeceo (el cuello que se levanta),
+## sin retorcerse.
 func _marco(adelante: Vector3) -> Basis:
-	var z := Vector3(adelante.x, 0.0, adelante.z).normalized()
+	var z := adelante.normalized()
 	var x := Vector3.UP.cross(z)
 	if x.length() < 0.001:
 		x = Vector3.RIGHT
