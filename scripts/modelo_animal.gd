@@ -5,10 +5,10 @@ extends Node3D
 ## se ordena todo: queda mirando hacia -Z, apoyado en el piso y del largo pedido.
 ##   gorila y cocodrilo: animaciones propias (quieto, correr, pisotón, ataque),
 ##              del mismo autor y con los mismos nombres.
-##   pantera:   animaciones propias (quieta, caminar, correr, zarpazo); es un
-##              leopardo con el pelaje oscurecido: las manchas apenas se notan,
-##              como en una pantera negra de verdad. (Antes era un tigre teñido:
-##              se le veían las rayas y tenía las patas como bloques.)
+##   pantera:   pantera negra hecha con Tripo en la pose de reposo del leopardo
+##              anterior, con su esqueleto, sus pesos y sus animaciones
+##              (quieta, caminar, correr, zarpazo; ver .medir/pantera_tripo).
+##              Ya es negra: no se tiñe.
 ##   serpiente: anaconda hecha con Tripo (sin animaciones que sirvan). Repta
 ##              por código: su cadena de 17 huesos sigue el camino por donde
 ##              pasó la cabeza, que va zigzagueando; al avisar levanta la parte
@@ -26,6 +26,12 @@ const ARCHIVOS := {
 	"lobo": "res://assets/modelos/animales/lobo/lobo.glb",
 	"cabra": "res://assets/modelos/animales/cabra/cabra.glb",
 	"serpiente": "res://assets/modelos/animales/serpiente/anaconda.glb",
+}
+## Mallas hechas con Tripo y pegadas en Blender al esqueleto del archivo
+## original (.medir/pantera_tripo/herramientas/esqueleto_leopardo.py): se carga
+## el original, por su esqueleto y sus animaciones, y se le cambia la malla.
+const MALLA_NUEVA := {
+	"pantera": "res://assets/modelos/animales/pantera/pantera_malla.glb",
 }
 ## Huesos para saber hacia dónde mira cada archivo: de la pelvis (o la mitad
 ## del cuerpo) a la cabeza.
@@ -53,11 +59,10 @@ const ANDAR := {
 		"pastar": "Idle02", "avisar": "Attack01", "golpe": "hit", "morir": "Death",
 	},
 }
-## Pantera: color que tiñe el pelaje del leopardo y rapidez a la que sus
-## animaciones de caminar y correr avanzan sin patinar, en unidades del
-## archivo por segundo (medidas con .medir/pantera_paso.gd); se multiplican por
-## la escala del modelo. La de atacar dura 2,7 s: se acelera a 0,8 s.
-const COLOR_PANTERA := Color(0.11, 0.1, 0.1)
+## Pantera: rapidez a la que sus animaciones de caminar y correr avanzan sin
+## patinar, en unidades del archivo por segundo (medidas con
+## .medir/pantera_paso.gd sobre el leopardo, que tiene el mismo esqueleto); se
+## multiplican por la escala del modelo. La de atacar dura 2,7 s: se acelera a 0,8 s.
 const PANTERA_PASO_CAMINAR := 0.45
 const PANTERA_PASO_CORRER := 2.98
 const PANTERA_VELOCIDAD_ATAQUE := 3.3
@@ -168,6 +173,8 @@ func armar(nombre: String, largo: float) -> void:
 	_pivote.add_child(_modelo)
 	var esqueletos := _modelo.find_children("*", "Skeleton3D", true, false)
 	_esqueleto = esqueletos[0] if not esqueletos.is_empty() else null
+	if MALLA_NUEVA.has(nombre):
+		_cambiar_malla(MALLA_NUEVA[nombre])
 	_animaciones = _modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _animaciones:
 		var quieto: String = ANDAR[nombre]["quieto"] if ANDAR.has(nombre) else PREFIJO.get(nombre, "") + "idle"
@@ -180,7 +187,6 @@ func armar(nombre: String, largo: float) -> void:
 	_armar_destello()
 	match especie:
 		"pantera":
-			_tenir(COLOR_PANTERA)
 			_repetir(["Idle", "Walk", "Run"])
 		"cocodrilo":
 			_repetir(["crocodileidle", "crocodilerun"])
@@ -194,6 +200,21 @@ func armar(nombre: String, largo: float) -> void:
 			# se sube hasta que la panza toque el suelo.
 			_modelo.position.y -= _piso_de_la_malla()
 			_preparar_columna()
+
+
+## Saca las mallas del archivo original y pone la nueva en el mismo
+## esqueleto, con su piel (que trae los huesos por nombre).
+func _cambiar_malla(ruta: String) -> void:
+	for vieja: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		vieja.get_parent().remove_child(vieja)
+		vieja.queue_free()
+	var archivo: Node = load(ruta).instantiate()
+	var malla: MeshInstance3D = archivo.find_children("*", "MeshInstance3D", true, false)[0]
+	malla.get_parent().remove_child(malla)
+	archivo.free()
+	_esqueleto.add_child(malla)
+	malla.transform = Transform3D.IDENTITY
+	malla.skeleton = NodePath("..")
 
 
 ## Rapidez actual en metros por segundo (0 = quieto, negativa = para atrás).
