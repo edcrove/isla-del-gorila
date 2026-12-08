@@ -79,6 +79,67 @@ const ESPECIES := {
 		"giro": 5.0,
 		"embestida": {"velocidad": 10.0, "metros": 13.0, "empuje": 13.0, "descanso": 1.3},
 	},
+	# Nivel 3 (ModeloSabana). Opcionales: "deteccion" (metros, en vez de
+	# RANGO_DETECCION), "sonido" (el efecto al alertarse), "jauria" (si otra
+	# de la jauría ya lo persigue, lo encara por el otro lado), "acecha" (se
+	# queda quieta mientras el jugador la mira), "hundido" (metros que se mete
+	# en el agua mientras espera, si "en_el_agua").
+	# La hiena: más rápida que el lobo (6,5), avisa menos y caza en jauría.
+	"hiena":
+	{
+		"vida": Reglas.VIDA_HIENA,
+		"velocidad": 6.8,
+		"rango_ataque": 1.6,
+		"tiempo_preparacion": 0.42,
+		"tamano": Vector3(0.5, 0.85, 1.4),
+		"largo_modelo": 0.0,
+		"giro": 8.0,
+		"jauria": true,
+		"sonido": "hiena",
+	},
+	# Leona: al acecho en el pasto alto; desde 10 m salta con una carrera corta.
+	"leona":
+	{
+		"vida": Reglas.VIDA_LEON,
+		"velocidad": 4.0,
+		"rango_ataque": 10.0,
+		# 1 s de aviso (era 0,7: para un chico el salto llegaba antes de reaccionar).
+		"tiempo_preparacion": 1.0,
+		"tamano": Vector3(0.6, 1.0, 1.8),
+		"largo_modelo": 0.0,
+		"giro": 6.0,
+		"acecha": true,
+		"sonido": "leona",
+		"embestida": {"velocidad": 12.0, "metros": 13.0, "empuje": 11.0, "descanso": 1.2},
+	},
+	"leon":
+	{
+		"vida": Reglas.VIDA_LEON,
+		"velocidad": 4.5,
+		"rango_ataque": 10.0,
+		"tiempo_preparacion": 0.8,
+		"tamano": Vector3(0.7, 1.2, 2.0),
+		"largo_modelo": 0.0,
+		"giro": 5.0,
+		"sonido": "leon",
+		"embestida": {"velocidad": 11.0, "metros": 13.0, "empuje": 14.0, "descanso": 1.4},
+	},
+	# Hipopótamo: en la aguada, hundido; ve al jugador recién a 9 m, embiste
+	# y no lo sigue lejos del agua (ver "correa").
+	"hipopotamo":
+	{
+		"vida": Reglas.VIDA_HIPOPOTAMO,
+		"velocidad": 4.0,
+		"rango_ataque": 7.0,
+		"tiempo_preparacion": 0.8,
+		"tamano": Vector3(1.3, 1.5, 3.0),
+		"largo_modelo": 0.0,
+		"giro": 3.5,
+		"deteccion": 9.0,
+		"hundido": 0.6,
+		"sonido": "hipopotamo",
+		"embestida": {"velocidad": 9.0, "metros": 11.0, "empuje": 15.0, "descanso": 1.5},
+	},
 }
 
 const RANGO_DETECCION := 13.0
@@ -121,6 +182,12 @@ var rio: Rio
 ## Vive en una terraza de la montaña: no baja los escalones de roca ni persigue
 ## al que está en otro nivel.
 var en_terrazas := false
+## Sabana: dónde vive y hasta cuántos metros de ahí persigue (INF: sin
+## límite); si el jugador se va más lejos, vuelve a su lugar. "en_el_agua":
+## espera hundido (ver "hundido").
+var casa := Vector3.INF
+var correa := INF
+var en_el_agua := false
 
 var _estado := Estado.QUIETO
 var _temporizador := 0.0
@@ -144,6 +211,8 @@ var _embestida := {}
 var _rumbo_embestida := Vector3.FORWARD
 ## Chocó contra algo que no pudo pasar (un árbol, un límite del paso).
 var _chocado := false
+var _deteccion := RANGO_DETECCION
+var _datos := {}
 
 
 func _ready() -> void:
@@ -157,6 +226,8 @@ func _ready() -> void:
 	_giro = datos["giro"]
 	_tamano = datos["tamano"]
 	_embestida = datos.get("embestida", {})
+	_deteccion = datos.get("deteccion", RANGO_DETECCION)
+	_datos = datos
 	_armar_cuerpo(datos["largo_modelo"])
 
 
@@ -210,7 +281,7 @@ func alertar() -> void:
 	if not _cazadores.has(self):
 		_cazadores.append(self)
 	_estado = Estado.PERSIGUIENDO
-	Sonido.efecto(especie, -6.0, randf_range(0.9, 1.1))
+	Sonido.efecto(_datos.get("sonido", especie), -6.0, randf_range(0.9, 1.1))
 
 
 ## Los que siguen persiguiendo de verdad (saca a los que ya no existen).
@@ -286,17 +357,29 @@ func _physics_process(delta: float) -> void:
 		Estado.QUIETO:
 			if (
 				objetivo.vivo
-				and distancia < RANGO_DETECCION
+				and distancia < _deteccion
 				and not _en_otro_nivel()
+				and _en_su_zona(objetivo.global_position)
 				and _es_mi_turno()
 				and _soy_el_mas_cercano(distancia)
 			):
 				alertar()
+			elif casa != Vector3.INF and _plano_hasta(casa) > 1.5:
+				# Vuelve a su lugar (el hipopótamo, al agua).
+				rumbo = (casa - global_position) * Vector3(1, 0, 1)
+				rumbo = rumbo.normalized()
+				rapidez = _velocidad * 0.6
 		Estado.PERSIGUIENDO:
-			if not objetivo.vivo or distancia > RANGO_OLVIDO or _en_otro_nivel():
+			if (
+				not objetivo.vivo or distancia > _deteccion + 5.0 or _en_otro_nivel()
+				or not _en_su_zona(objetivo.global_position)
+			):
 				_estado = Estado.QUIETO
 				_preparacion_pendiente = -1.0
 				_soltar_turno()
+			elif _datos.get("acecha", false) and _lo_mira() and distancia > _rango_ataque:
+				# Al acecho: quieta mientras el jugador la mira; solo gira hacia él.
+				rapidez = 0.0
 			elif distancia <= _rango_ataque and _a_la_vista():
 				_estado = Estado.PREPARANDO
 				_temporizador = _tiempo_preparacion
@@ -357,6 +440,30 @@ func _physics_process(delta: float) -> void:
 	_modelo.tranquilo = _estado == Estado.QUIETO
 	_modelo.mover(-real if rapidez < 0.0 else real)
 	_mantener_en_la_isla()
+	if _datos.has("hundido"):
+		var hundido: float = _datos["hundido"] if en_el_agua and _estado == Estado.QUIETO and real < 0.5 else 0.0
+		_modelo.position.y = move_toward(_modelo.position.y, -hundido, delta * 1.5)
+
+
+## Sabana: si ese lugar está dentro de lo que persigue desde su casa.
+func _en_su_zona(lugar: Vector3) -> bool:
+	return casa == Vector3.INF or _plano_hasta_desde(lugar, casa) < correa
+
+
+func _plano_hasta(lugar: Vector3) -> float:
+	return _plano_hasta_desde(global_position, lugar)
+
+
+static func _plano_hasta_desde(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Si el jugador lo está mirando (o apuntando) más o menos de frente.
+func _lo_mira() -> bool:
+	var hacia_mi := (global_position - objetivo.global_position) * Vector3(1, 0, 1)
+	if hacia_mi.length() < 0.01:
+		return true
+	return objetivo.direccion_mirada.normalized().dot(hacia_mi.normalized()) > cos(deg_to_rad(35.0))
 
 
 ## Gira el cuerpo hacia "rumbo" sin pasarse de su rapidez de giro y devuelve
@@ -463,6 +570,15 @@ func _a_la_vista() -> bool:
 ## encara derecho choca contra la baranda).
 func _por_donde_ir() -> Vector3:
 	var destino := objetivo.global_position
+	if _datos.get("jauria", false):
+		# En jauría: si otra ya lo persigue, lo encara desde el otro lado.
+		for otro in _cazadores_vivos():
+			if otro == self:
+				break
+			if otro._datos.get("jauria", false) and _distancia_al_objetivo() > _rango_ataque + 1.0:
+				var del_otro := (destino - otro.global_position) * Vector3(1, 0, 1)
+				if del_otro.length() > 0.1:
+					return destino + del_otro.normalized() * 2.5
 	if rio == null:
 		return destino
 	var punta := Rio.LARGO_PUENTE * 0.5 + 1.0
@@ -516,6 +632,6 @@ func _morir() -> void:
 
 func _armar_cuerpo(largo_modelo: float) -> void:
 	add_child(Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5))
-	_modelo = ModeloAnimal.new()
+	_modelo = ModeloSabana.new() if ModeloSabana.ARCHIVOS_SABANA.has(especie) else ModeloAnimal.new()
 	add_child(_modelo)
 	_modelo.armar(especie, largo_modelo)

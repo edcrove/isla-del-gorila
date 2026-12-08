@@ -15,12 +15,15 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## (Los dos protagonistas son modelos generados con Tripo; para volver a los
 ## de MPFB, poner "valentina.gltf" en "nena" o "nicolas.gltf" en "varon": lo
 ## demás se acomoda solo.)
-## Con "_abrigo", los mismos con ropa de montaña: los pide crear() con esa ropa.
+## Con "_abrigo", los mismos con ropa de montaña, y con "_safari", con ropa de
+## safari (nivel 3): los pide crear() con esa ropa.
 const MODELOS := {
 	"nena": "protagonista_tripo.glb",
 	"varon": "protagonista_varon_tripo.glb",
 	"nena_abrigo": "protagonista_tripo_abrigo.glb",
 	"varon_abrigo": "protagonista_varon_tripo_abrigo.glb",
+	"nena_safari": "protagonista_tripo_safari.glb",
+	"varon_safari": "protagonista_varon_tripo_safari.glb",
 }
 ## Modelos que no vienen de MPFB: los arma una clase heredada de esta.
 const CLASES := {
@@ -28,6 +31,8 @@ const CLASES := {
 	"protagonista_varon_tripo.glb": "res://scripts/modelo_tripo.gd",
 	"protagonista_tripo_abrigo.glb": "res://scripts/modelo_tripo.gd",
 	"protagonista_varon_tripo_abrigo.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_safari.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_safari.glb": "res://scripts/modelo_tripo.gd",
 }
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
 ## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
@@ -108,6 +113,14 @@ const ARMAS := {
 	"pico":
 	{
 		"crear": preload("res://scripts/pico.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
+	# La panga de la sabana (ver Panga), igual que el pico.
+	"panga":
+	{
+		"crear": preload("res://scripts/panga.gd"),
 		"escala": Vector3.ONE,
 		"agarre": Vector3.ZERO,
 		"posicion": Vector3(0.0, 0.09, 0.23),

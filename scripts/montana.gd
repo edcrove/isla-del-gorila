@@ -294,8 +294,8 @@ func _al_vencer_animal(enemigo: Enemigo) -> void:
 	_hud.mostrar_puntos_ganados(puntos)
 
 
-## Subir al helicóptero termina la partida: despega con el jugador y la
-## cámara lo sigue; al irse, el cartel de ¡Ganaste!
+## Subir al helicóptero termina el nivel: despega con el jugador y la cámara
+## lo sigue; al irse, vuela a la sabana.
 func _victoria(jugador: Jugador, helicoptero: Helicoptero) -> void:
 	# La llamada es diferida: entre medio pudo morir.
 	if _gano or not jugador.vivo or not jugador.controlable:
@@ -309,10 +309,11 @@ func _victoria(jugador: Jugador, helicoptero: Helicoptero) -> void:
 	helicoptero.despegar(SEGUNDOS_DESPEGUE).tween_callback(_ganar)
 
 
+## El helicóptero lleva a la sabana (nivel 3) con lo que el jugador trae: la
+## partida termina allá.
 func _ganar() -> void:
 	Sonido.efecto("victoria")
-	Partida.borrar_guardado()
-	_terminar_partida(true)
+	Partida.llegar_a_la_sabana(_jugador.puntos, _jugador.corazones, _jugador.balas)
 
 
 func _al_morir_jugador() -> void:

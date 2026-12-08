@@ -7,12 +7,16 @@ const ESCENA_MENU := "res://escenas/menu_inicio.tscn"
 const ESCENA_SELECCION := "res://escenas/seleccion.tscn"
 const ESCENA_ISLA := "res://escenas/isla.tscn"
 const ESCENA_MONTANA := "res://escenas/montana.tscn"
+const ESCENA_SABANA := "res://escenas/sabana.tscn"
 ## Los niveles tardan un par de segundos en armarse: mientras tanto se muestra
 ## un cartel con este texto.
 const CARTELES_DE_CARGA := {
 	ESCENA_ISLA: "Cruzando a la isla…",
 	ESCENA_MONTANA: "Navegando hacia la montaña…",
+	ESCENA_SABANA: "Volando hacia la sabana…",
 }
+## Escena de cada nivel que se guarda al llegar.
+const ESCENAS_GUARDADAS := {"montana": ESCENA_MONTANA, "sabana": ESCENA_SABANA}
 
 var personaje := Personaje.NENA
 var nombre := "Explorador"
@@ -62,22 +66,33 @@ func ir_a(escena: String) -> void:
 ## El barco llegó a la montaña (nivel 2): lo que el jugador trae viaja con él y
 ## la partida queda guardada, para poder seguir desde acá otro día.
 func llegar_a_la_montana(puntos: int, corazones: int, balas: int) -> void:
+	_llegar_a("montana", puntos, corazones, balas)
+
+
+## El helicóptero llegó a la sabana (nivel 3): lo mismo, con lo que el jugador
+## trae de la montaña.
+func llegar_a_la_sabana(puntos: int, corazones: int, balas: int) -> void:
+	_llegar_a("sabana", puntos, corazones, balas)
+
+
+func _llegar_a(nivel: String, puntos: int, corazones: int, balas: int) -> void:
 	equipaje = {"puntos": puntos, "corazones": corazones, "balas": balas}
 	var datos := equipaje.duplicate()
-	datos["nivel"] = "montana"
+	datos["nivel"] = nivel
 	datos["personaje"] = personaje
 	datos["nombre"] = nombre
 	var archivo := FileAccess.open(ruta_guardado, FileAccess.WRITE)
 	if archivo:
 		archivo.store_string(JSON.stringify(datos, "\t"))
-	ir_a(ESCENA_MONTANA)
+	ir_a(ESCENAS_GUARDADAS[nivel])
 
 
 func hay_guardado() -> bool:
 	return not _leer_guardado().is_empty()
 
 
-## Sigue la partida guardada: vuelve al inicio de la montaña con el personaje,
+## Sigue la partida guardada: vuelve al inicio del nivel guardado (la montaña o
+## la sabana) con el personaje,
 ## los puntos, los corazones y las balas con que llegó.
 func continuar() -> void:
 	var datos := _leer_guardado()
@@ -90,16 +105,25 @@ func continuar() -> void:
 		"corazones": clampi(int(datos.get("corazones", Reglas.CORAZONES_MAX)), 1, Reglas.CORAZONES_MAX),
 		"balas": clampi(int(datos.get("balas", Reglas.BALAS_INICIALES)), 0, Reglas.BALAS_MAX),
 	}
-	ir_a(ESCENA_MONTANA)
+	ir_a(ESCENAS_GUARDADAS[datos["nivel"]])
 
 
 ## Empezar la montaña otra vez (al morir o al reiniciar desde la pausa): con lo
 ## guardado al llegar, no con lo que quedaba al morir.
 func reintentar_montana() -> void:
-	if hay_guardado():
+	_reintentar("montana")
+
+
+## Lo mismo en la sabana.
+func reintentar_sabana() -> void:
+	_reintentar("sabana")
+
+
+func _reintentar(nivel: String) -> void:
+	if _leer_guardado().get("nivel", "") == nivel:
 		continuar()
 	else:
-		ir_a(ESCENA_MONTANA)
+		ir_a(ESCENAS_GUARDADAS[nivel])
 
 
 ## Al terminar el juego ya no hay nada que continuar.
@@ -113,7 +137,7 @@ func _leer_guardado() -> Dictionary:
 	if not FileAccess.file_exists(ruta_guardado):
 		return {}
 	var datos = JSON.parse_string(FileAccess.get_file_as_string(ruta_guardado))
-	if datos is Dictionary and datos.get("nivel", "") == "montana":
+	if datos is Dictionary and ESCENAS_GUARDADAS.has(datos.get("nivel", "")):
 		return datos
 	return {}
 

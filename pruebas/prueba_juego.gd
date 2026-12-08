@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _probar_yeti()
 	await _probar_helicoptero_aw101()
 	await _probar_continuar()
+	await _probar_sabana()
 	await _probar_cocos()
 	await _probar_rio()
 	await _probar_de_a_uno()
@@ -524,22 +525,19 @@ func _probar_montana() -> void:
 		lejos_del_asiento < 0.05,
 		"el jugador va en el helicóptero todo el despegue (la red de seguridad no lo baja; se separó %.1f m)" % lejos_del_asiento
 	)
+	# Nivel 3: el helicóptero vuela a la sabana con lo que el jugador trae; la
+	# partida termina allá (ver _probar_sabana).
 	_revisar(
-		hud._final.visible and hud._titulo_final.text == "¡Ganaste!",
-		"al irse el helicóptero sale el cartel ¡Ganaste!"
-	)
-	var records := Records.lista()
-	_revisar(
-		records.size() == 1 and int(records[0]["puntos"]) == jugador.puntos and records[0]["gano"],
-		"la partida ganada queda en los récords con los puntos de los dos niveles"
+		not hud._final.visible and Partida.destino == Partida.ESCENA_SABANA,
+		"al irse el helicóptero vuela a la sabana (sin cartel final)"
 	)
 	_revisar(
-		not Partida.hay_guardado() and Partida.equipaje.is_empty(),
-		"al ganar se borra la partida guardada"
+		Partida.equipaje == {"puntos": jugador.puntos, "corazones": jugador.corazones, "balas": jugador.balas}
+		and Partida.hay_guardado() and Records.lista().is_empty(),
+		"llega a la sabana con lo que traía, guardado, y todavía sin récord (%s)" % Partida.equipaje
 	)
+	Partida.borrar_guardado()
 	Partida.destino = ""
-	hud.jugar_de_nuevo.emit()
-	_revisar(Partida.destino == Partida.ESCENA_ISLA, "después de ganar, Jugar de nuevo empieza otra vez en la isla")
 	montana.queue_free()
 	Records.borrar()
 	await _cuadros(2)
@@ -2815,6 +2813,238 @@ func _caminar(accion: String, segundos: float) -> void:
 	Input.action_press(accion)
 	await _segundos(segundos)
 	Input.action_release(accion)
+
+
+## Nivel 3, la sabana (ver PLAN_NIVEL_3.md): guardado y Continuar, los
+## animales y su vida, el hipopótamo que ve recién de cerca y no se aleja del
+## agua, la leona que se queda quieta si la miran, el elefante (despierta,
+## chorro sin corazones, tronco con corazón, fase 2) y el final en el 4x4.
+func _probar_sabana() -> void:
+	print("\n-- Sabana")
+	Partida.borrar_guardado()
+	Partida.personaje = Partida.Personaje.NENA
+	Partida.llegar_a_la_sabana(120, 2, 7)
+	_revisar(Partida.destino == Partida.ESCENA_SABANA and Partida.hay_guardado(), "al llegar a la sabana queda guardado")
+	Partida.equipaje = {}
+	Partida.destino = ""
+	Partida.continuar()
+	_revisar(
+		Partida.destino == Partida.ESCENA_SABANA and Partida.equipaje == {"puntos": 120, "corazones": 2, "balas": 7},
+		"Continuar vuelve a la sabana con lo guardado (%s)" % Partida.equipaje
+	)
+	var sabana: Node3D = load(Partida.ESCENA_SABANA).instantiate()
+	add_child(sabana)
+	await _cuadros(3)
+	var jugador: Jugador = sabana.get_node("Jugador")
+	var hud: Hud = sabana.get_node("Hud")
+	_revisar(jugador.puntos == 120 and jugador.corazones == 2 and jugador.balas == 7, "la sabana trae puntos, corazones y balas")
+	jugador.arma = Jugador.Arma.MACHETE
+	jugador._mostrar_arma()
+	_revisar(
+		jugador.secundaria == "panga" and jugador._modelo.armas["panga"].visible
+		and not jugador._modelo.armas["machete"].visible,
+		"en la sabana el arma de golpe es la panga"
+	)
+	var con_safari := {Partida.Personaje.NENA: "protagonista_tripo_safari.glb", Partida.Personaje.VARON: "protagonista_varon_tripo_safari.glb"}
+	_revisar(
+		_archivo_del_modelo(jugador) == con_safari[Partida.personaje] and jugador._modelo.esqueleto.find_bone("RightHand") >= 0,
+		"en la sabana va con ropa de safari (%s)" % _archivo_del_modelo(jugador)
+	)
+	var en_la_mano: Node3D = jugador._modelo.armas["panga"]
+	_revisar(
+		en_la_mano.global_position.distance_to(jugador._modelo.armas["pico"].global_position) < 0.001,
+		"la panga se toma como el pico (en la mano del modelo de Tripo)"
+	)
+	jugador.arma = Jugador.Arma.ESCOPETA
+	jugador._mostrar_arma()
+	var especies := {}
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		if enemigo is Animal:
+			especies[enemigo.especie] = especies.get(enemigo.especie, 0) + 1
+	_revisar(
+		especies == {"hiena": 7, "hipopotamo": 3, "leona": 3, "leon": 1},
+		"hay 7 hienas, 3 hipopótamos, 3 leonas y 1 león (%s)" % especies
+	)
+	_revisar(
+		Animal.a_la_vez == Ajustes.numero("atacan_a_la_vez") + sabana.ATACAN_DE_MAS,
+		"en la sabana atacan de a %d" % Animal.a_la_vez
+	)
+	for especie: String in ["hiena", "leona", "leon", "hipopotamo"]:
+		var nombre: String = Animal.ESPECIES[especie].get("sonido", especie)
+		_revisar(
+			nombre == especie and Sonido._efectos.get(nombre, []).size() == 2,
+			"%s: tiene sus dos sonidos propios al alertarse" % especie
+		)
+	for especie: String in ["hiena", "leona", "leon", "hipopotamo"]:
+		var animal := _animal_de(especie)
+		animal.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+		var con_uno := animal.esta_vivo()
+		animal.recibir_danio(Reglas.DANIO_TIRO, jugador.global_position)
+		_revisar(con_uno and not animal.esta_vivo(), "%s: cae con 2 tiros" % especie)
+	var hiena := _animal_de("hiena")
+	for i in 3:
+		hiena.recibir_danio(Reglas.DANIO_MACHETE, jugador.global_position)
+	var con_tres := hiena.esta_vivo()
+	hiena.recibir_danio(Reglas.DANIO_MACHETE, jugador.global_position)
+	_revisar(con_tres and not hiena.esta_vivo(), "hiena: cae con 4 machetazos")
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		if enemigo is Animal:
+			enemigo.remove_from_group("enemigos")
+			enemigo.queue_free()
+	await _cuadros(2)
+
+	# El hipopótamo hundido no ve al jugador a 11 m; a 6 m, sí.
+	var orilla: Vector3 = sabana.SENDERO[4].lerp(sabana.SENDERO[5], 0.2)
+	var en_el_agua := Vector3(orilla.x, 0.0, sabana.z_del_rio(orilla.x))
+	var hipo: Animal = sabana._animal("hipopotamo", en_el_agua, 0.0)
+	hipo.casa = hipo.global_position
+	hipo.correa = sabana.CORREA_HIPOPOTAMO
+	hipo.en_el_agua = true
+	jugador.corazones = 3
+	_poner_en_la_montana(jugador, en_el_agua + Vector3(0.0, 0.0, 11.5 + hipo.radio()))
+	jugador.global_position.y = sabana.altura(jugador.global_position.x, jugador.global_position.z) + 0.1
+	await _cuadros(40)
+	_revisar(hipo._estado == Animal.Estado.QUIETO and hipo._modelo.position.y < -0.2, "el hipopótamo hundido no ve al jugador a 11 m")
+	_poner_en_la_montana(jugador, en_el_agua + Vector3(0.0, 0.0, 6.0 + hipo.radio()))
+	jugador.global_position.y = sabana.altura(jugador.global_position.x, jugador.global_position.z) + 0.1
+	await _cuadros(10)
+	_revisar(hipo._estado != Animal.Estado.QUIETO, "a 6 m el hipopótamo sale y lo encara")
+	# Lejos de su agua deja de perseguir y vuelve.
+	_poner_en_la_montana(jugador, hipo.casa + Vector3(0.0, 0.0, 30.0))
+	# (Si ya estaba por embestir, primero termina la embestida.)
+	await _cuadros(540)
+	_revisar(
+		hipo._estado == Animal.Estado.QUIETO and hipo._plano_hasta(hipo.casa) < 2.0,
+		"el hipopótamo no persigue lejos de la aguada (estado %d, a %.1f m del agua, jugador a %.1f m)"
+		% [hipo._estado, hipo._plano_hasta(hipo.casa), hipo._plano_hasta(jugador.global_position)]
+	)
+	hipo.remove_from_group("enemigos")
+	hipo.queue_free()
+
+	# La leona al acecho: mientras el jugador la mira, no avanza.
+	var claro: Vector3 = sabana.SENDERO[2].lerp(sabana.SENDERO[3], 0.5)
+	var leona: Animal = sabana._animal("leona", claro, 0.0)
+	_poner_en_la_montana(jugador, claro + Vector3(0.0, 0.0, 12.0 + leona.radio()))
+	jugador.global_position.y = sabana.altura(jugador.global_position.x, jugador.global_position.z) + 0.1
+	jugador.direccion_mirada = Vector3.FORWARD
+	await _cuadros(5)
+	var antes := leona.global_position
+	await _cuadros(60)
+	_revisar(
+		leona._estado == Animal.Estado.PERSIGUIENDO and leona.global_position.distance_to(antes) < 0.3,
+		"la leona mirada se queda quieta (se movió %.2f m)" % leona.global_position.distance_to(antes)
+	)
+	jugador.direccion_mirada = Vector3.BACK
+	antes = leona.global_position
+	await _cuadros(45)
+	_revisar(leona.global_position.distance_to(antes) > 1.0, "sin mirarla, la leona se acerca (%.1f m)" % leona.global_position.distance_to(antes))
+	leona.remove_from_group("enemigos")
+	leona.queue_free()
+	await _cuadros(2)
+
+	# El kopje se trepa como las rocas de la montaña y arriba hay balas.
+	var kopje: RocaTrepable = sabana.get_node("Kopje")
+	var al_pie := kopje.global_position + kopje.frente() * 1.2
+	_poner_en_la_montana(jugador, al_pie)
+	jugador.global_position.y = sabana.altura(al_pie.x, al_pie.z) + 0.1
+	var cima_kopje: float = kopje.global_position.y + sabana.ALTO_KOPJE
+	# (Las lambdas copian las variables locales: un arreglo sí se comparte.)
+	var trepo := [false]
+	var subio := await _caminar_hasta(
+		sabana, jugador, kopje.global_position - kopje.frente() * 3.0, 15.0,
+		func() -> bool:
+			trepo[0] = trepo[0] or jugador.trepando != null
+			return jugador.trepando == null and jugador.global_position.y > cima_kopje - 0.3
+	)
+	_revisar(trepo[0] and subio, "el kopje se trepa hasta arriba (%.1f m de %.1f)" % [jugador.global_position.y - kopje.global_position.y, sabana.ALTO_KOPJE])
+	var balas_arriba := get_tree().get_nodes_in_group("balas_sabana").filter(
+		func(b: Node3D) -> bool: return b.global_position.y > cima_kopje - 0.5
+	)
+	_revisar(balas_arriba.size() == 3, "arriba del kopje hay 3 balas (%d)" % balas_arriba.size())
+
+	# El 4x4 no deja subir sin el tesoro.
+	var avisos := []
+	var land_rover: LandRover = sabana.get_node("LandRover")
+	land_rover.falta_oro.connect(func() -> void: avisos.append(1))
+	_poner_en_la_montana(jugador, land_rover.global_position + land_rover.global_basis.x * 1.8)
+	await _cuadros(5)
+	_revisar(avisos.size() == 1 and jugador.controlable, "sin el tesoro, el 4x4 avisa y no se sube")
+
+	# El elefante: entrar a la arena lo despierta.
+	var elefante: Elefante = sabana.get_node("Elefante")
+	_poner_en_la_montana(jugador, sabana.ARENA + Vector3(6.0, 0.0, 6.0))
+	await _cuadros(3)
+	_revisar(elefante.estado() != Elefante.Estado.DORMIDO and hud._caja_gorila.visible, "entrar a la arena despierta al elefante")
+	elefante.set_physics_process(false)
+	# Chorro: empuja y frena, sin sacar corazones.
+	jugador.corazones = 3
+	jugador._invulnerable = 0.0
+	var al_jugador := ((jugador.global_position - elefante.global_position) * Vector3(1, 0, 1)).normalized()
+	antes = jugador.global_position
+	elefante._lanzar_chorro(al_jugador)
+	# El barrido pasa por el jugador a la mitad (0,65 s).
+	await _cuadros(60)
+	_revisar(
+		jugador.corazones == 3 and jugador.global_position.distance_to(antes) > 1.5 and jugador.esta_frenado(),
+		"el chorro empuja (%.1f m) y tira al piso sin sacar corazones" % jugador.global_position.distance_to(antes)
+	)
+	await _cuadros(90)
+	# Agachado, el chorro pasa por arriba.
+	_poner_en_la_montana(jugador, elefante.global_position + al_jugador * 8.0)
+	Input.action_press("agacharse")
+	await _cuadros(2)
+	antes = jugador.global_position
+	elefante._lanzar_chorro(al_jugador)
+	await _cuadros(80)
+	_revisar(jugador.global_position.distance_to(antes) < 0.5, "agachado, el chorro le pasa por arriba")
+	Input.action_release("agacharse")
+	await _cuadros(60)
+	# El tronco saca un corazón al que está donde cae.
+	jugador.corazones = 3
+	jugador._invulnerable = 0.0
+	elefante._tirar_troncos()
+	await _cuadros(int(ProyectilElefante.VUELO_TRONCO * 60.0) + 10)
+	_revisar(jugador.corazones == 2, "el tronco que cae encima saca un corazón")
+	# Fase 2 con menos de la mitad de la vida.
+	elefante.recibir_danio(elefante.vida - elefante.vida_max / 2, jugador.global_position)
+	_revisar(elefante.furioso() and elefante.esta_vivo(), "con la mitad de la vida el elefante pasa a la fase 2")
+	elefante.recibir_danio(elefante.vida, jugador.global_position)
+	await _cuadros(3)
+	var cofre := sabana.get_node_or_null("Cofre") as Cofre
+	_revisar(not elefante.esta_vivo() and cofre != null, "vencido el elefante aparece el cofre")
+	if cofre == null:
+		sabana.queue_free()
+		return
+	cofre._al_entrar(jugador)
+	await _cuadros(3)
+	_revisar(jugador.tiene_oro and land_rover.prendido, "con el tesoro el 4x4 prende las luces")
+	jugador.corazones = 3
+	_poner_en_la_montana(jugador, land_rover.global_position + land_rover.global_basis.x * 6.0)
+	await _cuadros(3)
+	_poner_en_la_montana(jugador, land_rover.global_position + land_rover.global_basis.x * 1.8)
+	await _cuadros(5)
+	_revisar(jugador.get_parent() == land_rover.asiento, "con el tesoro se sube al 4x4")
+	await _segundos(sabana.SEGUNDOS_SALIDA + 0.5)
+	var records := Records.lista()
+	_revisar(
+		hud._final.visible and hud._titulo_final.text == "¡Ganaste!" and records.size() == 1 and records[0]["gano"],
+		"al irse el 4x4 sale ¡Ganaste! y queda el récord"
+	)
+	_revisar(not Partida.hay_guardado(), "al ganar en la sabana se borra la partida guardada")
+	Partida.destino = ""
+	hud.jugar_de_nuevo.emit()
+	_revisar(Partida.destino == Partida.ESCENA_ISLA, "después de ganar, Jugar de nuevo empieza otra vez en la isla")
+	sabana.queue_free()
+	Records.borrar()
+	Partida.destino = ""
+	await _cuadros(2)
+
+
+func _animal_de(especie: String) -> Animal:
+	for enemigo in get_tree().get_nodes_in_group("enemigos"):
+		if enemigo is Animal and enemigo.especie == especie and enemigo.esta_vivo():
+			return enemigo
+	return null
 
 
 func _cuadros(cantidad: int) -> void:
