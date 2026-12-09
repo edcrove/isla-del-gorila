@@ -91,7 +91,7 @@ const PROFUNDIDAD_PARED := 1.0
 ## cuánto sobresale del piso.
 const LUGAR_PLATAFORMA := Vector3(-3.5, 0.0, -8.5)
 const ALTO_PLATAFORMA := 0.35
-const RADIO_PLATAFORMA := {Helicoptero.Modelo.AS350: 6.0, Helicoptero.Modelo.AW101: 9.0}
+const RADIO_PLATAFORMA := {Helicoptero.Modelo.AS350: 6.0, Helicoptero.Modelo.AW101: 9.0, Helicoptero.Modelo.ROJO: 6.0}
 ## Ancho del borde en rampa de la plataforma (19° de pendiente: se sube caminando).
 const BORDE_PLATAFORMA := 1.0
 ## Cuánto tarda en bajar el helicóptero y en irse con el jugador.
@@ -201,8 +201,8 @@ var _huellas: Huellas
 var _nubecitas: Nubecitas
 
 @onready var _jugador: Jugador = $Jugador
-## Qué helicóptero llega al final (para comparar los dos modelos).
-@export var modelo_helicoptero := Helicoptero.Modelo.AS350
+## Qué helicóptero llega al final (el rojo; los otros dos quedan para comparar).
+@export var modelo_helicoptero := Helicoptero.Modelo.ROJO
 
 @onready var _camara: CamaraSeguimiento = $Camara
 @onready var _hud: Hud = $Hud
