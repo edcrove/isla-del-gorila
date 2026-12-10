@@ -168,6 +168,7 @@ var aturdido := false
 ## Quiere pegar de cerca pero quedó lejos: se acerca antes de atacar (sin
 ## esto revoleaba el zarpazo al aire).
 var _acercarse := false
+var _acercamientos := 0
 ## Zarpazos que le quedan de la tanda (el oso pega dos seguidos).
 var _golpes_restantes := 0
 ## Cuándo revolea la estocada y cuánto dura: una parte del aviso (con un
@@ -489,14 +490,19 @@ func _elegir_ataque(distancia: float) -> void:
 		_agarrar(false)
 	elif "carga" in ataques and distancia > 6.0:
 		_amenazar(true)
-	elif distancia < float(datos["distancia_estocada"]):
+	elif distancia < float(datos["distancia_estocada"]) + 1.5 or _acercamientos >= 3:
+		# Cerca pero sin llegar (algo en el medio): la estocada da un paso
+		# adelante. Si ya probó acercarse tres veces, ataca igual: si no, con el
+		# jugador atrás de un tronco quedaba esperando para siempre.
 		_estocar()
 	else:
 		# Lejos para pegar y sin ganas de cargar: se acerca y vuelve a elegir.
+		_acercamientos += 1
 		_acercarse = true
 		_pausa = 0.5
 		return
 	_acercarse = false
+	_acercamientos = 0
 
 
 func _amenazar(y_cargar: bool) -> void:
