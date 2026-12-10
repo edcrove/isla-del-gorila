@@ -270,6 +270,22 @@ func _crear_oasis() -> void:
 ## que cuelgan (la seca, sin hojas o con hojas marrones caídas).
 func _palmera(lugar: Vector3, alto: float, seca: bool) -> void:
 	lugar.y = altura(lugar.x, lugar.z) - 0.1
+	# Las verdes, el modelo de Tripo (ver CREDITOS.md); las secas, por código.
+	var modelo := _malla_de("res://assets/modelos/plantas/palmera_datilera/palmera_datilera.glb")
+	if modelo and not seca:
+		var instancia := MeshInstance3D.new()
+		instancia.mesh = modelo
+		instancia.position = lugar
+		instancia.rotation.y = _azar.randf() * TAU
+		instancia.scale = Vector3.ONE * alto / 7.0
+		add_child(instancia)
+		var choque := StaticBody3D.new()
+		choque.collision_layer = Reglas.CAPA_MUNDO
+		choque.add_child(Fabrica.colision_caja(Vector3(0.5, 3.0, 0.5), Vector3.UP * 1.5))
+		add_child(choque)
+		choque.global_position = lugar
+		_obstaculos.append(Vector4(lugar.x, lugar.z, 0.6, 0.0))
+		return
 	var nodo := Node3D.new()
 	nodo.position = lugar
 	nodo.rotation.y = _azar.randf() * TAU

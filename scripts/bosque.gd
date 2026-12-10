@@ -264,9 +264,16 @@ func _crear_prado() -> void:
 func _crear_arboles() -> void:
 	var azar := RandomNumberGenerator.new()
 	azar.seed = semilla + 11
-	var pino := _malla_de_pino()
-	var haya := _malla_de_haya(Color(0.85, 0.45, 0.12))
-	var haya_amarilla := _malla_de_haya(Color(0.92, 0.72, 0.2))
+	# Pinos y hayas de otoño de Tripo (ver CREDITOS.md); sin ellos, por código.
+	var pino := _malla_de("res://assets/modelos/plantas/pino/pino.glb")
+	var haya := _malla_de("res://assets/modelos/plantas/haya_naranja/haya_naranja.glb")
+	var haya_amarilla := _malla_de("res://assets/modelos/plantas/haya_amarilla/haya_amarilla.glb")
+	if pino == null:
+		pino = _malla_de_pino()
+	if haya == null:
+		haya = _malla_de_haya(Color(0.85, 0.45, 0.12))
+	if haya_amarilla == null:
+		haya_amarilla = _malla_de_haya(Color(0.92, 0.72, 0.2))
 	var mallas := [pino, haya, haya_amarilla, pino]
 	var grupos: Array = [[], [], [], []]
 	var lugares := _lugares_afuera(560, 1.0, 45.0, Vector2(0.8, 1.35), azar, 0.2)
