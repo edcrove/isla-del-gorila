@@ -435,7 +435,6 @@ func _al_abrir_cofre() -> void:
 	super._al_abrir_cofre()
 	for perro in get_tree().get_nodes_in_group("perros"):
 		(perro as ModeloSabana).preparar(true, 0.6)
-	Sonido.efecto("hiena", -4.0, 1.5)
 
 
 func _victoria(jugador: Jugador) -> void:

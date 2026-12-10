@@ -16,6 +16,7 @@ Anotar acá **cada** asset de terceros apenas se agrega al repo.
 | Gruñido de pantera: "Tiger Hiss and Growl" | craigsmith (Freesound) | CC0 | https://freesound.org/s/437978/ | `pantera_1.wav` |
 | Chillido del águila: "Bald Eagle" | National Park Service (NPS Sound Gallery) | Dominio público | https://www.nps.gov/subjects/sound/sounds-bald-eagle.htm | `aguila.mp3` |
 | Aullido del lobo: "Wolf" (recortado al primer aullido, 4,5 s, con fundido) | National Park Service (NPS Sound Gallery), Denali | Dominio público | https://www.nps.gov/subjects/sound/sounds-wolf.htm | `lobo.mp3` |
+| Perros del trineo: aullido (el del lobo, más agudo y corto) y tres gañidos de 0,3 s sacados del mismo aullido, más agudos | National Park Service (NPS Sound Gallery), Denali, editado con ffmpeg | Dominio público | https://www.nps.gov/subjects/sound/sounds-wolf.htm | `perro_aullido.wav`, `perro_ladrido_1.wav` a `_3.wav` |
 | Balidos de cabra: "Herd of goats bleating" (dos balidos recortados) | stephan (Wikimedia Commons) | Dominio público | https://commons.wikimedia.org/wiki/File:Herd_of_goats_bleating.ogg | `cabra_1.wav`, `cabra_2.wav` |
 | Cocodrilo: "Crocodile" | Sygil (OpenGameArt) | CC-BY 4.0 | https://opengameart.org/content/crocodile-2 | `cocodrilo_1.wav` |
 | Rugido del gorila: "Gorilla Sounds" | AntumDeluge (OpenGameArt), grabación de J0ck0 | CC0 | https://opengameart.org/content/gorilla-sounds | `rugido.ogg` |

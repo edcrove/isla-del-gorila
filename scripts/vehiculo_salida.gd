@@ -81,6 +81,7 @@ var _polvo_espera := 0.0
 var _rapidez := 0.0
 var _antes := Vector3.ZERO
 var _andando := false
+var _espera_ladrido := 0.0
 
 
 func _ready() -> void:
@@ -208,6 +209,9 @@ func arrancar() -> void:
 			_fuego.visible = true
 			_llama.light_energy = 3.0
 			Sonido.efecto("motor_4x4_arranque", -8.0, 0.6)
+		Modo.TRINEO:
+			# Los perros no tienen motor: aúllan, contentos de salir.
+			Sonido.efecto("perro_aullido", -2.0, 1.0)
 		Modo.AVION:
 			Sonido.efecto("motor_4x4_arranque", -2.0, 1.3)
 			(_helice.material_override as StandardMaterial3D).albedo_color.a = 0.35
@@ -238,6 +242,8 @@ func salir(segundos: float, polvo: Callable, altura := Callable()) -> Tween:
 		Modo.GLOBO:
 			Sonido.efecto("motor_4x4_acelera", -10.0, 0.5)
 			tween.tween_method(_subir_globo, 0.0, 1.0, segundos).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		Modo.TRINEO:
+			Sonido.efecto("perro_aullido", 0.0, 1.08)
 		Modo.AVION:
 			Sonido.efecto("motor_4x4_acelera", 0.0, 1.4)
 			tween.tween_method(_despegar, 0.0, 1.0, segundos).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -333,6 +339,12 @@ func _process(delta: float) -> void:
 		_llama.light_energy = 2.5 * latido
 	if _helice and prendido:
 		_helice.rotation.y += delta * 40.0
+	# Los perros del trineo ladran de a ratos: esperando y corriendo.
+	if _datos["modo"] == Modo.TRINEO and prendido:
+		_espera_ladrido -= delta
+		if _espera_ladrido <= 0.0:
+			_espera_ladrido = randf_range(0.5, 1.4) if _andando else randf_range(1.2, 2.6)
+			Sonido.efecto("perro_ladrido", -4.0, randf_range(0.9, 1.15))
 	if not _andando or delta <= 0.0:
 		return
 	_rapidez = (global_position - _antes).length() / delta
