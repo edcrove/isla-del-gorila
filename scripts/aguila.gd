@@ -36,6 +36,23 @@ const HUESO_CENTRO := "Bip01 Pelvis"
 const ANIMACION := "motion4"
 ## En qué segundo de la animación tiene las alas arriba, en V: así baja en picada.
 const ALAS_ARRIBA := 0.0
+## En qué segundo tiene las alas extendidas, casi planas (para planear), y
+## cuánto dura un aletazo (medidos en .medir/andares/alas_cap.gd).
+const ALAS_PLANEO := 0.22
+const PERIODO_ALETEO := 0.675
+## Cómo vuela cada una mientras da vueltas o se acerca (ver _aletear): cuántos
+## segundos planea entre rachas (de, a), cuántos aletazos da en cada racha y a
+## qué ritmo (1 = el del archivo). Las grandes planean (el águila real y el
+## buitre aprovechan las térmicas y casi no aletean), el búho alterna unos
+## aletazos y un planeo, el págalo aletea seguido y el zorro volador (un
+## murciélago) no planea nunca.
+const VUELO := {
+	"aguila": {"planeo": [3.0, 6.0], "aletazos": 3, "ritmo": 1.0},
+	"buitre": {"planeo": [6.0, 10.0], "aletazos": 2, "ritmo": 0.8},
+	"buho": {"planeo": [0.8, 1.5], "aletazos": 4, "ritmo": 0.85},
+	"pagalo": {"planeo": [0.3, 0.7], "aletazos": 6, "ritmo": 1.3},
+	"zorro_volador": {"planeo": [0.0, 0.0], "aletazos": 4, "ritmo": 1.15},
+}
 const RADIO_DE_VUELO := 8.0
 const VELOCIDAD_PLANEO := 6.0
 ## Hasta esta distancia de su casa (en el mapa) el jugador está en su zona.
@@ -110,6 +127,9 @@ var _sin_mejorar := 0.0
 var _esfera := SphereShape3D.new()
 var _consulta := PhysicsShapeQueryParameters3D.new()
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+## Si está planeando con las alas quietas y cuánto le falta a esa parte.
+var _planea := false
+var _resto_vuelo := 0.0
 
 
 func _ready() -> void:
@@ -148,6 +168,7 @@ func _physics_process(delta: float) -> void:
 	_temporizador -= delta
 	if _estado != Estado.MUERTA:
 		_no_perderse()
+	_aletear(delta)
 	match _estado:
 		Estado.PLANEANDO:
 			_angulo += VELOCIDAD_PLANEO / RADIO_DE_VUELO * delta
@@ -398,6 +419,42 @@ func _subir() -> void:
 	var desde_el := global_position - objetivo.global_position
 	_angulo = atan2(desde_el.x, desde_el.z)
 	_animaciones.play(ANIMACION, 0.15, 1.5)
+
+
+## Dando vueltas, acercándose o acechando, vuela como su especie (VUELO):
+## rachas de aletazos y, entre racha y racha, planea con las alas quietas y
+## extendidas. Para planear espera a que el aleteo pase por las alas planas,
+## así no saltan de golpe. En los otros estados manda cada uno.
+func _aletear(delta: float) -> void:
+	if _animaciones == null:
+		return
+	if not _estado in [Estado.PLANEANDO, Estado.ACERCANDOSE, Estado.ACECHANDO]:
+		_planea = false
+		_resto_vuelo = 0.0
+		return
+	var vuelo: Dictionary = VUELO.get(especie, VUELO["aguila"])
+	var ritmo: float = vuelo["ritmo"]
+	_resto_vuelo -= delta
+	if _planea:
+		# Si un cambio de maniobra la puso a aletear (bajar, acechar), cuenta
+		# como una racha.
+		if _animaciones.is_playing():
+			_planea = false
+			_resto_vuelo = int(vuelo["aletazos"]) * PERIODO_ALETEO / ritmo
+		elif _resto_vuelo <= 0.0:
+			_planea = false
+			_resto_vuelo = int(vuelo["aletazos"]) * PERIODO_ALETEO / ritmo
+			_animaciones.play(ANIMACION, -1.0, ritmo)
+		return
+	if not _animaciones.is_playing() or absf(_animaciones.get_playing_speed() - ritmo) > 0.01:
+		_animaciones.play(ANIMACION, -1.0, ritmo)
+	if _resto_vuelo <= 0.0 and vuelo["planeo"][1] > 0.0:
+		var fase := fposmod(_animaciones.current_animation_position - ALAS_PLANEO, PERIODO_ALETEO)
+		if fase < delta * ritmo * 1.5:
+			_animaciones.seek(_animaciones.current_animation_position - fase, true)
+			_animaciones.pause()
+			_planea = true
+			_resto_vuelo = randf_range(vuelo["planeo"][0], vuelo["planeo"][1])
 
 
 ## Gira de a poco hasta mirar hacia "direccion", inclinada de costado "ladeo".

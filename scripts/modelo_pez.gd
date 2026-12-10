@@ -1,12 +1,17 @@
 class_name ModeloPez
 extends ModeloAnimal
 ## Animales de una sola pieza, sin esqueleto que sirva, que se mueven por
-## código. La piraña del Amazonas (nivel 8) nada: el cuerpo se mece de lado a
-## lado (más rápido cuanto más rápido va); avisando, cabecea y los ojos se
-## ponen rojos; al morder, una embestida corta; muerta, queda panza arriba.
+## código. La piraña del Amazonas (nivel 8) nada como un pez: la cola bate
+## rápido y la cabeza apenas se mece (un pez de cuerpo alto no culebrea);
+## avisando, cabecea y los ojos se ponen rojos; al morder, una embestida corta;
+## muerta, queda panza arriba.
+## La cobra repta: una onda de lado a lado corre por su cuerpo (los 5 huesos
+## de la cola) de adelante para atrás, y la parte alzada con la capucha se
+## mantiene quieta, mirando al frente, como hacen las cobras.
 ## El buey almizclero del Ártico (nivel 6; el pelo largo le tapa las patas y
 ## Tripo no le pudo armar el esqueleto) anda hamacándose: sube y baja con cada
-## paso y se mece de costado; avisando, baja la cabeza (se inclina adelante).
+## paso y se mece de costado; cargando galopa, y al galope se hamaca de
+## adelante atrás; avisando, baja la cabeza (se inclina adelante).
 
 const ARCHIVOS_PECES := {
 	"pirana": "res://assets/modelos/animales/pirana/pirana.glb",
@@ -22,6 +27,10 @@ const NADA := ["pirana", "cobra"]
 
 var _t := 0.0
 var _mordida := 0.0
+## La cobra: los huesos de su cuerpo, su reposo y el eje para doblarlos de lado.
+var _cuerpo_cobra: Array[int] = []
+var _reposo_cobra: Array[Quaternion] = []
+var _eje_cobra: Array[Vector3] = []
 
 
 func armar(nombre: String, _largo: float) -> void:
@@ -52,6 +61,23 @@ func armar(nombre: String, _largo: float) -> void:
 		ojo.position = Vector3(lado * caja.size.x * 0.32, caja.size.y * 0.62, -caja.size.z * 0.4)
 		_pivote.add_child(ojo)
 	_armar_destello()
+	if nombre == "cobra":
+		_preparar_cobra()
+
+
+func _preparar_cobra() -> void:
+	var esqueletos := _modelo.find_children("*", "Skeleton3D", true, false)
+	if esqueletos.is_empty():
+		return
+	_esqueleto = esqueletos[0]
+	for n in 6:
+		var i := _buscar_sufijo("Tail_%d" % n)
+		if i == -1:
+			break
+		_cuerpo_cobra.append(i)
+		_reposo_cobra.append(_esqueleto.get_bone_rest(i).basis.get_rotation_quaternion())
+		var arriba := _esqueleto.global_basis.inverse() * global_basis.y if is_inside_tree() else Vector3.UP
+		_eje_cobra.append((_esqueleto.get_bone_global_rest(i).basis.orthonormalized().inverse() * arriba).normalized())
 
 
 func _caja_de(nodo: Node3D) -> AABB:
@@ -96,15 +122,37 @@ func _process(delta: float) -> void:
 		return
 	_mordida = move_toward(_mordida, 0.0, delta * 3.0)
 	if not especie in NADA:
-		# Anda: un paso cada medio ciclo.
-		var anda := clampf(absf(_rapidez) / 3.0, 0.0, 1.0)
-		_t += delta * (1.5 + absf(_rapidez) * 2.2)
-		_pivote.position.y = absf(sin(_t)) * 0.06 * anda
-		_pivote.rotation.z = sin(_t) * 0.035 * anda
-		_pivote.rotation.x = (-0.1 if _preparando else 0.0) - 0.15 * _mordida
+		# Anda: un paso cada medio ciclo. Desde los 4 m/s galopa: menos
+		# pasos, más largos, y el cuerpo se hamaca de adelante atrás.
+		var rapidez := absf(_rapidez)
+		var anda := clampf(rapidez / 3.0, 0.0, 1.0)
+		var galope := smoothstep(4.0, 6.0, rapidez)
+		_t += delta * lerpf(1.5 + rapidez * 2.2, 4.5 + rapidez * 0.6, galope)
+		_pivote.position.y = absf(sin(_t)) * lerpf(0.06, 0.1, galope) * anda
+		_pivote.rotation.z = sin(_t) * 0.035 * anda * (1.0 - galope)
+		_pivote.rotation.x = (-0.1 if _preparando else 0.0) - 0.15 * _mordida + 0.07 * galope * sin(_t)
 		_pivote.position.z = -0.4 * _mordida
 		return
-	_t += delta * (3.0 + absf(_rapidez) * 2.5)
-	_pivote.rotation.y = sin(_t) * 0.25
-	_pivote.rotation.x = -0.25 * _mordida + (0.12 * sin(_t * 3.0) if _preparando else 0.0)
+	if especie == "cobra":
+		_reptar_cobra(delta)
+		return
+	# El pez: la cola bate y el cuerpo apenas se mece (y más rápido cuanto
+	# más rápido nada).
+	_t += delta * (9.0 + absf(_rapidez) * 3.0)
+	_pivote.rotation.y = sin(_t) * 0.08
+	_pivote.rotation.x = -0.25 * _mordida + (0.12 * sin(_t * 0.6) if _preparando else 0.0)
 	_pivote.position.z = -0.25 * _mordida
+
+
+## La onda corre por el cuerpo de adelante para atrás y crece hacia la cola;
+## avanza tanto como el cuerpo, así el cuerpo "pisa" donde pisó la cabeza.
+func _reptar_cobra(delta: float) -> void:
+	var rapidez := absf(_rapidez)
+	var anda := clampf(rapidez / 1.5, 0.0, 1.0)
+	_t += delta * rapidez / 0.9 * TAU * 0.5
+	for k in _cuerpo_cobra.size():
+		var onda := 0.32 * anda * (0.5 + 0.12 * k) * sin(_t - k * 1.1)
+		_esqueleto.set_bone_pose_rotation(_cuerpo_cobra[k], _reposo_cobra[k] * Quaternion(_eje_cobra[k], onda))
+	# La capucha: alzada y quieta; avisando, se echa atrás; mordiendo, se tira.
+	_pivote.rotation.x = 0.12 * float(_preparando) - 0.3 * _mordida
+	_pivote.position.z = -0.3 * _mordida

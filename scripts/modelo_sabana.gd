@@ -204,26 +204,95 @@ const ANDAR_CODIGO := {
 			"baja_max": 0.1, "hamaca": 0.05, "paleta": 0.1,
 		},
 	},
-	# Nivel 6. El zorro y el perro andan como la hiena (de a una, galope
-	# corto); el buey, como el alce; la morsa se arrastra (patas cortas, sin
-	# galope).
+	# Nivel 6. El zorro y el perro andan como el jabalí: de a una caminando,
+	# al trote en diagonal (el andar de viaje de los cánidos) y al galope
+	# corriendo; el buey, como el alce; la morsa se arrastra (ver abajo).
 	"zorro": {"copia": "jabali", "ojos": [0.06, 0.62, 0.008]},
 	"perro": {"copia": "jabali", "ojos": [0.07, 0.62, 0.009]},
 	"buey": {"copia": "alce", "ojos": [0.22, 0.6, 0.018]},
-	"macaco": {"copia": "jabali", "ojos": [0.05, 0.62, 0.008]},
-	"mono": {"copia": "jabali", "ojos": [0.06, 0.62, 0.009]},
-	"nutria": {"copia": "jabali", "ojos": [0.05, 0.62, 0.008]},
-	"jaguar": {"copia": "caracal", "ojos": [0.1, 0.5, 0.014]},
-	# El Komodo: patas cortas y abiertas, anda de a una y la cola se mece mucho.
+	"macaco": {"copia": "primate", "ojos": [0.05, 0.62, 0.008]},
+	"mono": {"copia": "primate", "ojos": [0.06, 0.62, 0.009]},
+	"nutria": {"copia": "mustelido", "ojos": [0.05, 0.62, 0.008]},
+	# El jaguar es un felino grande (hasta 0,75 m a la cruz): anda como la
+	# leona, no como el caracal (con sus pasos cortos movía las patas como
+	# un gato chico).
+	"jaguar": {"copia": "leona", "ojos": [0.1, 0.5, 0.014]},
+	# Los monos (macaco y aullador) caminan en secuencia diagonal, como todos
+	# los primates: después de la pata de atrás pisa la de adelante del OTRO
+	# lado (atrás izquierda, adelante derecha, atrás derecha, adelante
+	# izquierda; Hildebrand 1967, Cartmill y otros 2002), con más peso atrás.
+	# No trotan: de caminar pasan al galope transversal.
+	"primate":
+	{
+		"paso": 0.7, "paso_correr": 1.6, "trote": 3.0, "patas": 0.45, "rodilla": 0.7,
+		"cabeza": 0.05, "cola": 0.3, "ojos": [0.05, 0.62, 0.008],
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Right": 0.15, "1_Right": 0.5, "0_Left": 0.65},
+			"fases_trote": {"1_Left": 0.0, "0_Right": 0.15, "1_Right": 0.5, "0_Left": 0.65},
+			"fases_galope": {"1_Left": 0.0, "1_Right": 0.12, "0_Left": 0.45, "0_Right": 0.57},
+			"apoyo_caminar": [0.62, 0.7], "apoyo_trote": [0.62, 0.7],
+			"apoyo_galope": [0.36, 0.38], "apoyo_rapido": [0.26, 0.28],
+			"trota_desde": 99.0, "galopa_desde": 2.2, "rapido": [3.0, 8.0],
+			"paso": 0.35, "paso_por_ms": 0.3, "trote_paso": 0.7, "trote_por_ms": 0.12,
+			"galope": 1.0, "galope_por_ms": 0.15,
+			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.5],
+			"alza_caminar": [0.05, 0.04], "alza_trote": [0.07, 0.06], "alza_galope": [0.11, 0.09],
+			"baja_max": 0.06, "hamaca": 0.08, "paleta": 0.06,
+		},
+	},
+	# La nutria gigante en tierra, como los mustélidos: camina de a una
+	# arqueando el lomo y, apurada, va a saltos (las dos de atrás casi juntas
+	# y después las dos de adelante), con la espalda que se dobla y se estira
+	# en cada salto (el hamaqueo grande).
+	"mustelido":
+	{
+		"paso": 0.6, "paso_correr": 1.4, "trote": 3.0, "patas": 0.45, "rodilla": 0.6,
+		"cabeza": 0.06, "cola": 0.5, "ojos": [0.05, 0.62, 0.008],
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.22, "1_Right": 0.5, "0_Right": 0.72},
+			"fases_trote": {"1_Left": 0.0, "0_Left": 0.22, "1_Right": 0.5, "0_Right": 0.72},
+			"fases_galope": {"1_Left": 0.0, "1_Right": 0.05, "0_Left": 0.48, "0_Right": 0.56},
+			"apoyo_caminar": [0.66, 0.66], "apoyo_trote": [0.66, 0.66],
+			"apoyo_galope": [0.34, 0.34], "apoyo_rapido": [0.26, 0.26],
+			"trota_desde": 99.0, "galopa_desde": 1.6, "rapido": [3.0, 8.0],
+			"paso": 0.3, "paso_por_ms": 0.25, "trote_paso": 0.6, "trote_por_ms": 0.1,
+			"galope": 0.9, "galope_por_ms": 0.14,
+			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.5],
+			"alza_caminar": [0.04, 0.03], "alza_trote": [0.05, 0.04], "alza_galope": [0.1, 0.09],
+			"baja_max": 0.06, "hamaca": 0.2, "paleta": 0.06,
+		},
+	},
+	# El Komodo, como los lagartos: patas abiertas a los costados que pisan de
+	# a pares en diagonal (adelante izquierda con atrás derecha) y la columna
+	# que se dobla de lado a lado en cada paso (onda quieta: hombros y caderas
+	# giran al revés), la cola que sigue la onda y la cabeza que la compensa
+	# para seguir mirando adelante. Pasos largos: un Komodo de 3 m camina a
+	# menos de 2 pasos por segundo.
 	"komodo":
 	{
-		"paso": 0.9, "paso_correr": 1.8, "trote": 9.0, "patas": 0.5, "rodilla": 0.5,
-		"cabeza": 0.08, "cola": 0.6, "ojos": [0.1, 0.7, 0.012],
+		"paso": 1.7, "paso_correr": 3.0, "trote": 5.0, "patas": 0.34, "rodilla": 0.32,
+		"cabeza": 0.03, "cola": 0.6, "ojos": [0.1, 0.7, 0.012],
+		"fases": {"0_Left": 0.0, "1_Right": 0.06, "0_Right": 0.5, "1_Left": 0.56},
+		"columna": {"huesos": 4, "eje": "arriba", "amplitud": 0.17, "estacionaria": true, "cabeza": 0.8},
 	},
+	# La morsa en tierra (o en el hielo) no camina: se arrastra a envites.
+	# Las aletas de adelante tiran juntas, el pecho se levanta y la panza se
+	# arrastra hacia adelante, y después empujan las de atrás; el lomo hace
+	# una onda de arriba abajo. Lenta: un envite por segundo y algo.
 	"morsa":
 	{
-		"paso": 0.6, "paso_correr": 1.2, "trote": 9.0, "patas": 0.25, "rodilla": 0.3,
-		"cabeza": 0.06, "cola": 0.2, "ojos": [0.25, 0.75, 0.02],
+		"paso": 1.6, "paso_correr": 2.8, "trote": 4.0, "patas": 0.35, "rodilla": 0.3,
+		"cabeza": 0.0, "cola": 0.2, "ojos": [0.25, 0.75, 0.02],
+		"fases": {"0_Left": 0.0, "0_Right": 0.02, "1_Left": 0.5, "1_Right": 0.52},
+		"columna": {"huesos": 3, "eje": "costado", "amplitud": 0.1, "retraso": 0.9},
+		"envite": {"sube": 0.09, "cabecea": 0.07},
+		# Las aletas de atrás se arrastran quietas: el esqueleto de Tripo las
+		# gira de canto y, movidas como patas, mostraban la planta.
+		"atras": 0.0,
 	},
 	# El escorpión: ocho patas de a cuatro (las alternadas de cada lado van
 	# juntas), pasitos cortos y la cola (de la raíz) que se mece arriba.
@@ -237,9 +306,14 @@ const ANDAR_CODIGO := {
 		},
 	},
 	# El jefe del desierto (ver Jefe): pesado como el hipopótamo pero de patas
-	# más largas; trota y no galopa.
+	# más largas; camina, trota y, cargando, galopa (transversal, como el
+	# rinoceronte negro, que carga a unos 13 m/s; el hipopótamo no galopa).
 	"rinoceronte":
 	{
+		# Tripo le armó mal la pata de atrás derecha: lo que se llama así es
+		# la cola, y la pata cuelga entera de la punta. Se arma de nuevo
+		# espejando la izquierda (huesos y pesos; ver _espejar_pata).
+		"espejar": ["1_Left", "1_Right"],
 		"paso": 1.3, "paso_correr": 2.4, "trote": 3.0, "patas": 0.34, "rodilla": 0.5,
 		"cabeza": 0.04, "cola": 0.5, "ojos": [0.62, 0.5, 0.022],
 		"amenaza": {"levanta": 0.4, "sacude": 0.2, "agacha": 0.1},
@@ -248,10 +322,10 @@ const ANDAR_CODIGO := {
 			"hombro_padre": false,
 			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.2, "1_Right": 0.5, "0_Right": 0.7},
 			"fases_trote": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
-			"fases_galope": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"fases_galope": {"1_Left": 0.0, "1_Right": 0.12, "0_Left": 0.45, "0_Right": 0.57},
 			"apoyo_caminar": [0.7, 0.68], "apoyo_trote": [0.5, 0.48],
 			"apoyo_galope": [0.4, 0.38], "apoyo_rapido": [0.36, 0.34],
-			"trota_desde": 1.6, "galopa_desde": 99.0,
+			"trota_desde": 1.6, "galopa_desde": 5.0, "rapido": [6.0, 13.0],
 			"paso": 0.9, "paso_por_ms": 0.5, "trote_paso": 1.5, "trote_por_ms": 0.16,
 			"galope": 2.2, "galope_por_ms": 0.12,
 			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.4],
@@ -313,6 +387,12 @@ var _cuerpo: Node3D
 var _caida_adelante := 0.0
 var _caida_atras := 0.0
 var _entre_patas := 0.0
+## Con "columna": las vértebras que se doblan andando, su reposo y su eje.
+var _espina: Array[int] = []
+var _espina_reposo: Array[Quaternion] = []
+var _espina_eje: Array[Vector3] = []
+## Cuánto dobló la columna este cuadro (la cabeza lo compensa).
+var _torsion := 0.0
 
 
 func armar(nombre: String, largo: float) -> void:
@@ -344,9 +424,278 @@ func armar(nombre: String, largo: float) -> void:
 	_modelo.position += Vector3(-caja.get_center().x, -caja.position.y, -caja.get_center().z)
 	_armar_ojos()
 	_armar_destello()
+	if _datos.has("espejar"):
+		_espejar_pata(nombre, _datos["espejar"][0], _datos["espejar"][1])
 	_preparar_andar()
+	_arreglar_pesos(nombre)
 	if _datos.has("marcha"):
 		_medir_patas()
+
+
+## Pieles y mallas con la pata espejada, por especie (se arman una vez).
+static var _espejadas := {}
+
+
+## Arma la pata "hacia" espejando la "desde" del otro lado: huesos nuevos con
+## el reposo reflejado por el plano del medio del cuerpo, y a cada vértice de
+## ese lado los pesos del vértice espejado de la pata sana. Los huesos viejos
+## de "hacia" quedan con otro nombre (no son pata).
+func _espejar_pata(nombre: String, desde: String, hacia: String) -> void:
+	var sanos: Array[int] = []
+	for n in range(0, 6):
+		var i := _buscar_sufijo("%s_Limb_%d" % [desde, n])
+		if i != -1:
+			sanos.append(i)
+	if sanos.is_empty():
+		return
+	for n in range(0, 6):
+		var viejo := _buscar_sufijo("%s_Limb_%d" % [hacia, n])
+		if viejo != -1:
+			_renombrar_hueso(viejo, _esqueleto.get_bone_name(viejo).replace("%s_Limb_" % hacia, "%s_Viejo_" % hacia))
+	# El plano del medio: pasa por la raíz, perpendicular al costado.
+	var costado := (_esqueleto.global_basis.inverse() * _pivote.global_basis.x).normalized()
+	var raiz := _buscar_sufijo("Root")
+	var punto := _esqueleto.get_bone_global_rest(raiz).origin
+	var espejo := Basis(
+		Vector3.RIGHT - 2.0 * costado.x * costado,
+		Vector3.UP - 2.0 * costado.y * costado,
+		Vector3.BACK - 2.0 * costado.z * costado
+	)
+	var reflejo := Transform3D(espejo, 2.0 * punto.dot(costado) * costado)
+	var nuevos: Array[int] = []
+	var padre := _esqueleto.get_bone_parent(sanos[0])
+	for k in sanos.size():
+		var global_sano := _esqueleto.get_bone_global_rest(sanos[k])
+		var global_nuevo := reflejo * global_sano * reflejo
+		var i := _esqueleto.get_bone_count()
+		_esqueleto.add_bone(_esqueleto.get_bone_name(sanos[k]).replace(desde, hacia))
+		_esqueleto.set_bone_parent(i, padre)
+		var base := _esqueleto.get_bone_global_rest(padre) if padre != -1 else Transform3D.IDENTITY
+		_esqueleto.set_bone_rest(i, base.affine_inverse() * global_nuevo)
+		_esqueleto.reset_bone_pose(i)
+		nuevos.append(i)
+		padre = i
+	for mi: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null:
+			continue
+		var clave := "%s/%s" % [nombre, mi.get_path()]
+		if not _espejadas.has(clave):
+			_espejadas[clave] = _piel_espejada(mi, sanos, nuevos, reflejo, costado, punto)
+		mi.skin = _espejadas[clave][0]
+		mi.mesh = _espejadas[clave][1]
+
+
+func _renombrar_hueso(hueso: int, nuevo: String) -> void:
+	var viejo := _esqueleto.get_bone_name(hueso)
+	_esqueleto.set_bone_name(hueso, nuevo)
+	for mi: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null:
+			continue
+		# La piel se comparte entre los que cargan el mismo archivo: se copia.
+		if not mi.skin.has_meta("propia"):
+			mi.skin = mi.skin.duplicate()
+			mi.skin.set_meta("propia", true)
+		for b in mi.skin.get_bind_count():
+			if mi.skin.get_bind_name(b) == StringName(viejo):
+				mi.skin.set_bind_name(b, nuevo)
+
+
+## La piel con los huesos nuevos y la malla con los pesos espejados.
+func _piel_espejada(mi: MeshInstance3D, sanos: Array[int], nuevos: Array[int], reflejo: Transform3D, costado: Vector3, punto: Vector3) -> Array:
+	var piel: Skin = mi.skin.duplicate()
+	# De bind (índice en la piel) de un hueso sano al bind de su espejo.
+	var a_espejo := {}
+	for k in sanos.size():
+		var nombre_sano := _esqueleto.get_bone_name(sanos[k])
+		for b in piel.get_bind_count():
+			if piel.get_bind_name(b) == StringName(nombre_sano):
+				a_espejo[b] = piel.get_bind_count()
+				piel.add_named_bind(_esqueleto.get_bone_name(nuevos[k]), reflejo * piel.get_bind_pose(b) * reflejo)
+				break
+	var viejos := {}
+	for b in piel.get_bind_count():
+		if "_Viejo_" in String(piel.get_bind_name(b)):
+			viejos[b] = true
+	var binds_nuevos: Array = a_espejo.values()
+	# Más arriba de la cadera ya es el lomo, no la pata.
+	var cadera_nueva: float = piel.get_bind_pose(binds_nuevos[0]).affine_inverse().origin.y if not binds_nuevos.is_empty() else INF
+	var vieja := mi.mesh
+	var nueva := ArrayMesh.new()
+	var cambiados := 0
+	for sup in vieja.get_surface_count():
+		var arr := vieja.surface_get_arrays(sup)
+		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		if arr[Mesh.ARRAY_BONES] == null:
+			nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			nueva.surface_set_material(sup, vieja.surface_get_material(sup))
+			continue
+		var huesos: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var por: int = int(huesos.size() / float(pos.size()))
+		# Los vértices del lado sano que la pata mueve, en una grilla de 4 cm.
+		var grilla := {}
+		for v in pos.size():
+			if (pos[v] - punto).dot(costado) * signf((pos[v] - punto).dot(costado)) < 0.03:
+				continue
+			for k in por:
+				if pesos[v * por + k] > 0.0 and a_espejo.has(huesos[v * por + k]):
+					var celda := Vector3i((pos[v] / 0.05).floor())
+					if not grilla.has(celda):
+						grilla[celda] = []
+					grilla[celda].append(v)
+					break
+		var nuevos_huesos := huesos.duplicate()
+		var nuevos_pesos := pesos.duplicate()
+		for v in pos.size():
+			var espejado := reflejo * pos[v]
+			var celda := Vector3i((espejado / 0.05).floor())
+			var mejor := -1
+			var cerca := 0.1 * 0.1
+			for dx in [-2, -1, 0, 1, 2]:
+				for dy in [-2, -1, 0, 1, 2]:
+					for dz in [-2, -1, 0, 1, 2]:
+						for otro: int in grilla.get(celda + Vector3i(dx, dy, dz), []):
+							var d := pos[otro].distance_squared_to(espejado)
+							if d < cerca and otro != v:
+								cerca = d
+								mejor = otro
+			# Solo los del lado roto (el espejo de un vértice de la pata sana).
+			if mejor == -1 or signf((pos[v] - punto).dot(costado)) == signf((pos[mejor] - punto).dot(costado)):
+				# Los de ese lado que la malla no deja espejar y siguen atados a
+				# los huesos viejos (ahora cola): al hueso nuevo más cercano.
+				if absf((pos[v] - punto).dot(costado)) > 0.08 and pos[v].y < cadera_nueva:
+					for k in por:
+						if viejos.has(huesos[v * por + k]) and pesos[v * por + k] > 0.0:
+							nuevos_huesos[v * por + k] = _bind_mas_cercano(piel, binds_nuevos, pos[v])
+							cambiados += 1
+				continue
+			for k in por:
+				var b := huesos[mejor * por + k]
+				nuevos_huesos[v * por + k] = a_espejo.get(b, b)
+				nuevos_pesos[v * por + k] = pesos[mejor * por + k]
+			cambiados += 1
+		arr[Mesh.ARRAY_BONES] = nuevos_huesos
+		arr[Mesh.ARRAY_WEIGHTS] = nuevos_pesos
+		var formato: int = vieja.surface_get_format(sup) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
+		nueva.surface_set_material(sup, vieja.surface_get_material(sup))
+	print_verbose("%s: %d vértices con la pata espejada" % [mi.name, cambiados])
+	return [piel, nueva]
+
+
+## De esos binds, el del hueso más cercano a un punto (en la malla).
+func _bind_mas_cercano(piel: Skin, binds: Array, punto: Vector3) -> int:
+	var mejor: int = binds[0]
+	var cerca := INF
+	for b: int in binds:
+		var d := piel.get_bind_pose(b).affine_inverse().origin.distance_squared_to(punto)
+		if d < cerca:
+			cerca = d
+			mejor = b
+	return mejor
+
+
+## Mallas con los pesos ya arreglados, por especie y malla (se arreglan una vez).
+static var _mallas_arregladas := {}
+## Huesos que el esqueleto puso en la cadena de una pata pero están en otro
+## lado del cuerpo (ver _preparar_andar): sus vértices pasan a otro hueso.
+var _cortados: Array[int] = []
+
+
+## El esqueleto de Tripo a veces le da a un vértice peso de un hueso de pata o
+## de la cabeza que está lejísimos: a la morsa, la aleta de atrás derecha se
+## movía con la de adelante y con la cabeza, y se daba vuelta. Un vértice a
+## más de un tercio del largo del cuerpo de un hueso de pata o de cabeza no
+## puede depender de él: ese peso pasa a la raíz.
+func _arreglar_pesos(nombre: String) -> void:
+	var raiz := _buscar_sufijo("Root")
+	if raiz == -1:
+		return
+	var de_pata := {}
+	var mal_puestos := {}
+	for cortado in _cortados:
+		mal_puestos[cortado] = true
+		for i in _esqueleto.get_bone_count():
+			var hueso := i
+			while hueso != -1 and hueso != cortado:
+				hueso = _esqueleto.get_bone_parent(hueso)
+			if hueso == cortado:
+				mal_puestos[i] = true
+	for i in _esqueleto.get_bone_count():
+		var hueso := i
+		while hueso != -1:
+			var n := _esqueleto.get_bone_name(hueso)
+			if "Limb" in n or "Head" in n:
+				de_pata[i] = true
+				break
+			hueso = _esqueleto.get_bone_parent(hueso)
+	for mi: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh == null:
+			continue
+		var clave := "%s/%s" % [nombre, mi.get_path()]
+		if not _mallas_arregladas.has(clave):
+			_mallas_arregladas[clave] = _malla_sin_pesos_lejanos(mi, raiz, de_pata, mal_puestos)
+		mi.mesh = _mallas_arregladas[clave]
+
+
+func _malla_sin_pesos_lejanos(mi: MeshInstance3D, raiz: int, de_pata: Dictionary, mal_puestos: Dictionary) -> Mesh:
+	var vieja := mi.mesh
+	var caja := vieja.get_aabb()
+	var lejos := maxf(caja.size.x, maxf(caja.size.y, caja.size.z)) / 4.0
+	# Dónde está cada hueso de la piel, en el espacio de la malla.
+	var donde: Array[Vector3] = []
+	var es_de_pata: Array[bool] = []
+	var es_mal_puesto: Array[bool] = []
+	var a_raiz := -1
+	for b in mi.skin.get_bind_count():
+		donde.append(mi.skin.get_bind_pose(b).affine_inverse().origin)
+		var hueso := mi.skin.get_bind_bone(b)
+		if mi.skin.get_bind_name(b) != &"":
+			hueso = _esqueleto.find_bone(mi.skin.get_bind_name(b))
+		es_de_pata.append(de_pata.has(hueso))
+		es_mal_puesto.append(mal_puestos.has(hueso))
+		if hueso == raiz:
+			a_raiz = b
+	if a_raiz == -1:
+		return vieja
+	var nueva := ArrayMesh.new()
+	var cambiados := 0
+	for sup in vieja.get_surface_count():
+		var arr := vieja.surface_get_arrays(sup)
+		var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		if arr[Mesh.ARRAY_BONES] == null or pos.is_empty():
+			nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			nueva.surface_set_material(sup, vieja.surface_get_material(sup))
+			continue
+		var huesos: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var pesos: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var por: int = int(huesos.size() / float(pos.size()))
+		for v in pos.size():
+			for k in por:
+				var j := v * por + k
+				var b := huesos[j]
+				if pesos[j] <= 0.0 or b >= donde.size():
+					continue
+				if es_mal_puesto[b] or es_de_pata[b] and pos[v].distance_to(donde[b]) > lejos:
+					# Al hueso bueno más cercano (o a la raíz).
+					var mejor := a_raiz
+					var cerca := INF
+					for otro in donde.size():
+						if not es_mal_puesto[otro] and (not es_de_pata[otro] or pos[v].distance_to(donde[otro]) <= lejos):
+							var d := pos[v].distance_squared_to(donde[otro])
+							if d < cerca:
+								cerca = d
+								mejor = otro
+					huesos[j] = mejor
+					cambiados += 1
+		arr[Mesh.ARRAY_BONES] = huesos
+		var formato: int = vieja.surface_get_format(sup) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
+		nueva.surface_set_material(sup, vieja.surface_get_material(sup))
+	if cambiados == 0:
+		return vieja
+	print_verbose("%s: %d pesos lejanos pasados a la raíz" % [mi.name, cambiados])
+	return nueva
 
 
 ## Alto, ancho y largo de la malla en reposo (en el espacio del pivote).
@@ -438,6 +787,7 @@ func _preparar_andar() -> void:
 	var a_esqueleto := _esqueleto.global_basis.inverse()
 	var costado := (a_esqueleto * _pivote.global_basis.x).normalized()
 	var arriba := (a_esqueleto * _pivote.global_basis.y).normalized()
+	var cadenas := {}
 	for pata: String in _datos.get("fases", FASES_CAMINAR):
 		var huesos: Array[int] = []
 		for n in range(0, 6):
@@ -446,6 +796,29 @@ func _preparar_andar() -> void:
 				huesos.append(i)
 		if huesos.is_empty():
 			continue
+		# El esqueleto de Tripo a veces sigue la cadena más allá del pie: el
+		# jaguar tenía en la de adelante derecha un hueso más, 1,5 m atrás, y
+		# la pata se estiraba horizontal para alcanzarlo. Se corta ahí.
+		var largo_maximo := maxf(_en_el_pivote(huesos[0]).y * 1.3, 0.6)
+		for k in range(1, huesos.size()):
+			if _en_el_pivote(huesos[k]).distance_to(_en_el_pivote(huesos[0])) > largo_maximo:
+				_cortados.append(huesos[k])
+				huesos.resize(k)
+				break
+		cadenas[pata] = huesos
+	# Y a veces la de un lado empieza un hueso más arriba que la del otro (la
+	# de atrás derecha del jaguar, en la cadera): se le saca ese hueso, así las
+	# dos giran desde la misma altura.
+	for pata: String in cadenas:
+		var otra := pata.replace("Left", "Right") if "Left" in pata else pata.replace("Right", "Left")
+		if not cadenas.has(otra):
+			continue
+		var esta: Array[int] = cadenas[pata]
+		var alto_otra := _en_el_pivote(cadenas[otra][0]).y
+		while esta.size() > 1 and _en_el_pivote(esta[0]).y > alto_otra + 0.05 and absf(_en_el_pivote(esta[1]).y - alto_otra) < 0.05:
+			esta.pop_front()
+	for pata: String in cadenas:
+		var huesos: Array[int] = cadenas[pata]
 		# Con "marcha", las de adelante giran desde el hombro (el hueso padre
 		# del primero; el primero es el codo).
 		if _datos.has("marcha") and _datos["marcha"].get("hombro_padre", true) and pata.begins_with("0"):
@@ -468,20 +841,72 @@ func _preparar_andar() -> void:
 		_cabeza_reposo = _esqueleto.get_bone_rest(_cabeza).basis.get_rotation_quaternion()
 		_cabeza_costado = _eje_del_hueso(_cabeza, costado)
 		_cabeza_arriba = _eje_del_hueso(_cabeza, arriba)
-	# La cola: la cadena que sale de la raíz y no es una pata ni la columna.
+	# La cola: la cadena que sale de la raíz y no es una pata ni la columna
+	# (ni lleva una pata más abajo: en la morsa y la nutria un hueso sin nombre
+	# cuelga de la raíz y de él la pata de atrás izquierda, que se meneaba
+	# como si fuera la cola). Si hay huesos "Tail", esa.
 	var raiz := _buscar_sufijo("Root")
+	var candidatos: Array[int] = []
 	for i in _esqueleto.get_bone_count():
 		var nombre := _esqueleto.get_bone_name(i)
 		if _esqueleto.get_bone_parent(i) == raiz and not ("Limb" in nombre or "Spine" in nombre):
-			var hueso := i
-			while hueso != -1:
-				_cola.append(hueso)
-				_cola_reposo.append(_esqueleto.get_bone_rest(hueso).basis.get_rotation_quaternion())
-				_cola_arriba.append(_eje_del_hueso(hueso, arriba))
-				_cola_costado.append(_eje_del_hueso(hueso, costado))
-				var hijos := _esqueleto.get_bone_children(hueso)
-				hueso = hijos[0] if hijos.size() > 0 else -1
-			break
+			if _es_de_cola(i):
+				candidatos.append(i)
+			else:
+				# La cadera de una pata puede llevar también la cola (el macaco).
+				for hijo in _esqueleto.get_bone_children(i):
+					if not "Limb" in _esqueleto.get_bone_name(hijo) and not _lleva_pata(hijo):
+						candidatos.append(hijo)
+	candidatos.sort_custom(func(a: int, b: int) -> bool: return _lleva_cola(a) and not _lleva_cola(b))
+	var hueso: int = candidatos[0] if not candidatos.is_empty() else -1
+	while hueso != -1:
+		_cola.append(hueso)
+		_cola_reposo.append(_esqueleto.get_bone_rest(hueso).basis.get_rotation_quaternion())
+		_cola_arriba.append(_eje_del_hueso(hueso, arriba))
+		_cola_costado.append(_eje_del_hueso(hueso, costado))
+		var siguiente := -1
+		for hijo in _esqueleto.get_bone_children(hueso):
+			if not "Limb" in _esqueleto.get_bone_name(hijo) and _es_de_cola(hijo) and (siguiente == -1 or _lleva_cola(hijo)):
+				siguiente = hijo
+		hueso = siguiente
+
+	if _datos.has("columna"):
+		var col: Dictionary = _datos["columna"]
+		var eje := arriba if col["eje"] == "arriba" else costado
+		for n in int(col["huesos"]):
+			var i := _buscar_sufijo("Spine_%d" % n)
+			if i == -1:
+				break
+			_espina.append(i)
+			_espina_reposo.append(_esqueleto.get_bone_rest(i).basis.get_rotation_quaternion())
+			_espina_eje.append(_eje_del_hueso(i, eje))
+
+## Si de ese hueso cuelga (en algún lugar) un hueso de pata, o de cola.
+func _lleva_pata(hueso: int) -> bool:
+	return _cuelga(hueso, "Limb")
+
+
+## Puede ser parte de la cola: lleva huesos de cola, o al menos ninguno de pata.
+func _es_de_cola(hueso: int) -> bool:
+	return _lleva_cola(hueso) or not _lleva_pata(hueso)
+
+
+func _lleva_cola(hueso: int) -> bool:
+	return _cuelga(hueso, "Tail")
+
+
+func _cuelga(hueso: int, parte: String) -> bool:
+	if parte in _esqueleto.get_bone_name(hueso):
+		return true
+	for hijo in _esqueleto.get_bone_children(hueso):
+		if _cuelga(hijo, parte):
+			return true
+	return false
+
+
+## Dónde está un hueso (en reposo) en el espacio del pivote.
+func _en_el_pivote(hueso: int) -> Vector3:
+	return _pivote.to_local(_esqueleto.global_transform * _esqueleto.get_bone_global_pose(hueso).origin)
 
 
 ## Un eje del espacio del esqueleto, visto desde el hueso en reposo.
@@ -518,11 +943,12 @@ func _process(delta: float) -> void:
 		var fases: Dictionary = _datos.get("fases", {})
 		var fase: float = fases[nombre] if fases.has(nombre) else lerpf(FASES_CAMINAR[nombre], FASES_TROTE[nombre], _trotando)
 		var angulo := TAU * (_ciclo + fase)
-		var balanceo: float = _datos["patas"] * (1.0 + _trotando * 0.3) * fuerza * sin(angulo)
-		# El pie se levanta mientras la pata va hacia adelante.
-		var levanta: float = _datos["rodilla"] * fuerza * maxf(cos(angulo), 0.0)
-		var huesos: Array = pata["huesos"]
 		var adelante := nombre.begins_with("0")
+		var cuanto: float = 1.0 if adelante else float(_datos.get("atras", 1.0))
+		var balanceo: float = _datos["patas"] * (1.0 + _trotando * 0.3) * fuerza * sin(angulo) * cuanto
+		# El pie se levanta mientras la pata va hacia adelante.
+		var levanta: float = _datos["rodilla"] * fuerza * maxf(cos(angulo), 0.0) * cuanto
+		var huesos: Array = pata["huesos"]
 		for k in huesos.size():
 			var giro := 0.0
 			if k == 0:
@@ -533,14 +959,40 @@ func _process(delta: float) -> void:
 				giro = levanta * 0.5 if adelante else -levanta
 			_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k] * Quaternion(pata["ejes"][k], giro))
 	var t := Time.get_ticks_msec() / 1000.0
+	_doblar_columna(fuerza)
 	if _cabeza != -1:
 		var cabeceo: float = _datos["cabeza"] * fuerza * sin(TAU * _ciclo * 2.0) - 0.35 * _agachado
-		_esqueleto.set_bone_pose_rotation(_cabeza, _cabeza_reposo * Quaternion(_cabeza_costado, cabeceo))
+		var compensa: float = -_torsion * float(_datos.get("columna", {}).get("cabeza", 0.0))
+		_esqueleto.set_bone_pose_rotation(_cabeza, _cabeza_reposo * Quaternion(_cabeza_costado, cabeceo) * Quaternion(_cabeza_arriba, compensa))
 	for k in _cola.size():
 		var meneo: float = _datos["cola"] * (0.4 + fuerza * 0.6) * sin(t * 2.2 + TAU * _ciclo - k * 0.6) * (0.4 + 0.25 * k)
 		_esqueleto.set_bone_pose_rotation(_cola[k], _cola_reposo[k] * Quaternion(_cola_arriba[k], meneo / maxf(_cola.size(), 1.0) * 2.0))
 	# Agazapado: el cuerpo baja un poco.
 	_pivote.position.y = -0.1 * _agachado
+	# La morsa: en cada envite el pecho sube y el cuerpo cabecea.
+	if _datos.has("envite"):
+		var envite: Dictionary = _datos["envite"]
+		_pivote.rotation.x = envite["cabecea"] * fuerza * sin(TAU * _ciclo - 0.6)
+		# Cabeceando, la punta que baja no se mete en el piso (se veía el
+		# interior de la aleta cortada por el suelo).
+		_pivote.position.y += envite["sube"] * fuerza * maxf(sin(TAU * _ciclo), 0.0) + absf(sin(_pivote.rotation.x)) * medida().z * 0.5
+
+
+## Con "columna": dobla las vértebras en onda con el paso. "estacionaria":
+## las de adelante para un lado y las de atrás para el otro (los lagartos);
+## si no, una onda que corre de adelante para atrás con "retraso" por hueso.
+func _doblar_columna(fuerza: float) -> void:
+	_torsion = 0.0
+	if _espina.is_empty():
+		return
+	var col: Dictionary = _datos["columna"]
+	var mitad := int(_espina.size() / 2.0)
+	for k in _espina.size():
+		var onda: float = col["amplitud"] * fuerza * sin(TAU * _ciclo - k * float(col.get("retraso", 0.0)))
+		if col.get("estacionaria", false) and k < mitad:
+			onda = -onda
+		_torsion += onda
+		_esqueleto.set_bone_pose_rotation(_espina[k], _espina_reposo[k] * Quaternion(_espina_eje[k], onda))
 
 
 ## Andar con pie clavado: cada pie va a un punto (apoyado, quieto en el piso

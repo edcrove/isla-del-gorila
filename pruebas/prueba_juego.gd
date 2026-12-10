@@ -156,15 +156,21 @@ func _probar_partida_ganada() -> void:
 	_revisar(isla.get_node("Arboles").get_child_count() > 300, "hay selva")
 	_revisar(hud._radar.objetivo is Gorila, "la brújula apunta al gorila")
 
-	# Un tiro mata a la serpiente.
+	# Un tiro mata a la serpiente. Los demás animales se sacan: los que se
+	# acercan solos podían morir de un machetazo en el medio y sumar puntos.
 	var serpiente := _primero(animales, "serpiente")
+	var pantera := _primero(animales, "pantera")
+	var cocodrilo := _primero(animales, "cocodrilo")
+	for otro in animales:
+		if not otro in [serpiente, pantera, cocodrilo]:
+			otro.queue_free()
+	await _cuadros(1)
 	_poner_jugador_frente_a(jugador, serpiente, 5.0)
 	await _apretar("disparar")
 	_revisar(not serpiente.esta_vivo(), "un tiro mata a la serpiente")
 	_revisar(jugador.balas == 4, "el tiro gasta una bala")
 
 	# La pantera necesita 4 machetazos.
-	var pantera := _primero(animales, "pantera")
 	_poner_jugador_frente_a(jugador, pantera, 1.2)
 	await _apretar("cambiar_arma")
 	_revisar(
@@ -185,7 +191,6 @@ func _probar_partida_ganada() -> void:
 	# Un cocodrilo ataca y después retrocede.
 	jugador.corazones = 3
 	await _segundos(1.5)
-	var cocodrilo := _primero(animales, "cocodrilo")
 	_poner_jugador_frente_a(jugador, cocodrilo, 1.5)
 	cocodrilo.alertar()
 	await _segundos(1.2)
@@ -2386,7 +2391,7 @@ func _probar_control_ps5() -> void:
 	_revisar(menu._ajustes._pestanas.current_tab == 1, "R1 pasa a la pestaña siguiente")
 	await _tocar_boton_ps(JOY_BUTTON_LEFT_SHOULDER)
 	_revisar(menu._ajustes._pestanas.current_tab == 0, "L1 vuelve")
-	var serpientes: SpinBox = menu._ajustes._animales["serpiente"]
+	var serpientes: SpinBox = menu._ajustes._numeros.values()[0]
 	var cuantas := serpientes.value
 	serpientes.get_line_edit().grab_focus()
 	await _tocar_boton_ps(JOY_BUTTON_DPAD_RIGHT)

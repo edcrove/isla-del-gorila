@@ -17,6 +17,8 @@ enum Estado { QUIETO, PERSIGUIENDO, PREPARANDO, RETROCEDIENDO, ESPERANDO, MUERTO
 ## si el jugador se aleja en ese tiempo, el ataque falla. "giro" es cuánto puede
 ## girar el cuerpo (radianes por segundo): avanzan siempre hacia donde miran,
 ## así que para cambiar de dirección primero giran (no se deslizan de costado).
+## Todos llevan "arco" (ver _girar_en_arco): ninguno gira sobre su eje como en
+## un plato giratorio; el mono, que no se mueve de su rama, solo se da vuelta.
 const ESPECIES := {
 	"serpiente":
 	{
@@ -27,6 +29,7 @@ const ESPECIES := {
 		"tamano": Vector3(0.35, 0.3, 1.5),
 		"largo_modelo": 3.4,
 		"giro": 6.0,
+		"arco": {"radio": 0.9, "parado": 1.6, "acelera": 6.0, "frena": 10.0, "patas_atras": 0.0},
 	},
 	"pantera":
 	{
@@ -37,6 +40,7 @@ const ESPECIES := {
 		"tamano": Vector3(0.6, 0.9, 1.6),
 		"largo_modelo": 2.0,
 		"giro": 8.0,
+		"arco": {"radio": 1.2, "parado": 3.0, "acelera": 11.0, "frena": 15.0, "patas_atras": 0.5},
 	},
 	"cocodrilo":
 	{
@@ -47,6 +51,7 @@ const ESPECIES := {
 		"tamano": Vector3(0.9, 0.5, 2.4),
 		"largo_modelo": 3.2,
 		"giro": 4.0,
+		"arco": {"radio": 1.4, "parado": 1.4, "acelera": 5.0, "frena": 8.0, "patas_atras": 0.0},
 	},
 	# Nivel 2. Más rápido que el jugador caminando (4,5 m/s) y más lento que
 	# corriendo (8). No trae animación de mordida: salta (ver ModeloAnimal).
@@ -63,6 +68,7 @@ const ESPECIES := {
 		# 1,6 m, y 0,9 m de alto en la cabeza.
 		"largo_modelo": 1.22,
 		"giro": 7.0,
+		"arco": {"radio": 1.1, "parado": 3.0, "acelera": 11.0, "frena": 15.0, "patas_atras": 0.45},
 	},
 	# Nivel 2. Se acerca al trote y, desde "rango_ataque", avisa y embiste: más
 	# rápido que el jugador corriendo (8 m/s), pero derecho, sin doblar.
@@ -80,6 +86,7 @@ const ESPECIES := {
 		"largo_modelo": 1.1,
 		"giro": 5.0,
 		"embestida": {"velocidad": 10.0, "metros": 13.0, "empuje": 13.0, "descanso": 1.3},
+		"arco": {"radio": 1.2, "parado": 2.8, "acelera": 8.0, "frena": 13.0, "patas_atras": 0.5, "salta": 26.0},
 	},
 	# Nivel 3 (ModeloSabana). Opcionales: "deteccion" (metros, en vez de
 	# RANGO_DETECCION), "sonido" (el efecto al alertarse), "jauria" (si otra
@@ -254,6 +261,7 @@ const ESPECIES := {
 		"deteccion": 9.0,
 		"escupe": 6.0,
 		"sonido": "serpiente",
+		"arco": {"radio": 0.7, "parado": 2.2, "acelera": 7.0, "frena": 11.0, "patas_atras": 0.0},
 	},
 	# Nivel 8, el Amazonas (PLAN_NIVEL_8.md: el más rápido a 7,6 m/s, 0,25 s).
 	# La piraña: solo en el agua honda; sale a morder y vuelve al fondo.
@@ -269,6 +277,7 @@ const ESPECIES := {
 		"deteccion": 7.0,
 		"hundido": 0.4,
 		"jauria": true,
+		"arco": {"radio": 0.5, "parado": 1.0, "acelera": 14.0, "frena": 10.0, "patas_atras": 0.0},
 	},
 	# El mono aullador: no baja de las ramas; tira frutos en arco.
 	"mono":
@@ -310,6 +319,7 @@ const ESPECIES := {
 		"largo_modelo": 0.0,
 		"giro": 6.0,
 		"deteccion": 4.0,
+		"arco": {"radio": 0.4, "parado": 3.0, "acelera": 8.0, "frena": 12.0, "patas_atras": 0.0},
 	},
 }
 

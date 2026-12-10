@@ -26,6 +26,8 @@ var _quieto := 0.0
 var _ultimo_firme := Vector3.ZERO
 var _grieta: MeshInstance3D
 var _aurora: Node3D
+## Con el trineo andando, los perros corren a su ritmo (ver _process).
+var _perros_corriendo := false
 
 
 func _configurar() -> void:
@@ -438,4 +440,13 @@ func _victoria(jugador: Jugador) -> void:
 		var nodo := perro as ModeloSabana
 		nodo.preparar(false)
 		nodo.reparent(_vehiculo, true)
-		nodo.mover(7.0)
+	# Corren a lo que va el trineo: arrancan al paso, trotan y terminan al
+	# galope, sin patinar.
+	_perros_corriendo = true
+
+
+func _process(_delta: float) -> void:
+	if not _perros_corriendo or not is_instance_valid(_vehiculo):
+		return
+	for perro in get_tree().get_nodes_in_group("perros"):
+		(perro as ModeloSabana).mover(_vehiculo.rapidez())

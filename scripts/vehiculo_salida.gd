@@ -234,6 +234,11 @@ func salir(segundos: float, polvo: Callable, altura := Callable()) -> Tween:
 	return tween
 
 
+## Metros por segundo a los que va saliendo (0 si está quieto).
+func rapidez() -> float:
+	return _rapidez if _andando else 0.0
+
+
 func _subir_globo(parte: float) -> void:
 	global_position = _inicio + Vector3.UP * parte * 38.0 + _hacia * parte * parte * 14.0
 	rotation.z = sin(parte * 6.0) * 0.02
