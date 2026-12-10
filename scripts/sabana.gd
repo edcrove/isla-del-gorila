@@ -113,13 +113,15 @@ const ARBUSTOS := [["arbusto_searsia", 70, 0.3, 0.6], ["arbolito_searsia", 130, 
 const DISTANCIA_ACACIAS := 200.0
 ## Pilas de cartuchos de escopeta (de a 3), antes de cada encuentro: tramo y
 ## parte. Menos que en la montaña: el nivel 3 es más difícil. Dos en la pista,
-## donde se llega del helicóptero (la montaña deja casi sin balas).
-const PILAS_DE_BALAS := [[0, 0.3], [0, 0.6], [2, 0.2], [3, 0.8], [4, 0.95], [5, 0.15], [7, 0.6], [8, 0.3], [8, 0.6], [9, 0.1]]
+## donde se llega del helicóptero (la montaña deja casi sin balas): la del
+## arranque (Recolectable.dejar_al_empezar) y esta.
+const PILAS_DE_BALAS := [[0, 0.6], [2, 0.2], [3, 0.8], [4, 0.95], [5, 0.15], [7, 0.6], [8, 0.3], [8, 0.6], [9, 0.1]]
 const BALAS_POR_PILA := 3
 ## Dónde puede ir un corazón, en orden. Se usa uno menos de los que diga el
 ## ajuste "corazones_camino" (4 de entrada: 3 acá, uno en la pista, uno
-## después de la aguada y uno en el kopje).
-const LUGARES_DE_CORAZONES := [[0, 0.3], [0, 0.5], [3, 0.5], [5, 0.5], [7, 0.3], [8, 0.8]]
+## después de la aguada y uno en el kopje). El de la pista es el del arranque;
+## este primero va más adelante (estaban los dos juntos).
+const LUGARES_DE_CORAZONES := [[1, 0.5], [0, 0.5], [3, 0.5], [5, 0.5], [7, 0.3], [8, 0.8]]
 const COSTADO_OBJETOS := 0.8
 ## En la arena, como en la cima: se reponen balas y corazones, más despacio.
 const BALAS_ARENA_MINIMO := 6
@@ -209,8 +211,10 @@ func _ready() -> void:
 	Recolectable.dejar_al_empezar(self, INICIO, SENDERO[1] - SENDERO[0], altura)
 	# Punto de control (murió con el elefante), o para probar la pelea sin
 	# cruzar: `-- arena` al final.
-	if Partida.arranca_en_el_jefe("sabana") or OS.get_cmdline_user_args().has("arena"):
+	var en_el_jefe := Partida.arranca_en_el_jefe("sabana") or OS.get_cmdline_user_args().has("arena")
+	if en_el_jefe:
 		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
+		_jugador.rotation.y = Fabrica.angulo_hacia(ARENA - SENDERO[SENDERO.size() - 1])
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
 	_jugador.agua = _agua_en
@@ -220,7 +224,8 @@ func _ready() -> void:
 	_hud.apuntar_a(_meta)
 	_hud.jugar_de_nuevo.connect(_jugar_de_nuevo)
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
-	_hud.mostrar_aviso("Llegaste a la sabana. Cruzá hasta el baobab", 5.0)
+	_hud.mostrar_aviso("Volviste a la entrada de la zona del elefante, con lo que traías al entrar" if en_el_jefe else "Llegaste a la sabana. Cruzá hasta el baobab", 5.0)
+	_camara.colocar()
 	Sonido.musica("selva")
 	Sonido.ambiente("")
 

@@ -133,12 +133,17 @@ func _ready() -> void:
 	_crear_piedras_del_sendero()
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
-	Recolectable.dejar_al_empezar(self, INICIO, Vector3.FORWARD)
+	# Hacia donde arranca el sendero (que sale torcido): con FORWARD el corazón
+	# quedaba entre las plantas, afuera del camino.
+	Recolectable.dejar_al_empezar(self, INICIO, Vector3(_x_sendero(INICIO.z - 3.0) - _x_sendero(INICIO.z), 0.0, -3.0))
 	# Punto de control: murió con el gorila; arranca en la entrada de su zona
 	# con lo que traía al entrar. Si no, una isla nueva (y se olvida un punto
 	# de control viejo de la isla).
 	if Partida.arranca_en_el_jefe("isla"):
-		var entrada := Vector3(0.0, 0.0, FIN_SENDERO_Z)
+		# En el final del sendero, afuera del claro (antes quedaba 8 m al
+		# costado y ya adentro: el gorila se despertaba enseguida).
+		var z_entrada := CENTRO_ZONA_GORILA.z + RADIO_ZONA_GORILA + 1.5
+		var entrada := Vector3(_x_sendero(z_entrada), 0.0, z_entrada)
 		_jugador.global_position = entrada + Vector3.UP * 0.5
 		_jugador.rotation.y = Fabrica.angulo_hacia(CENTRO_ZONA_GORILA - entrada)
 		_jugador.puntos = Partida.equipaje.get("puntos", 0)
@@ -154,6 +159,7 @@ func _ready() -> void:
 	_hud.apuntar_a(_gorila)
 	_hud.jugar_de_nuevo.connect(Partida.reintentar.bind("isla"))
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
+	_camara.colocar()
 	Sonido.musica("selva")
 	Sonido.ambiente("selva")
 

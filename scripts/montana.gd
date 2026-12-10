@@ -249,8 +249,11 @@ func _ready() -> void:
 	Recolectable.dejar_al_empezar(self, INICIO, SENDERO[1] - SENDERO[0], altura)
 	# Punto de control (murió con el yeti), o para probar la pelea sin subir:
 	# `-- cima` al final del comando.
-	if Partida.arranca_en_el_jefe("montana") or OS.get_cmdline_user_args().has("cima"):
+	var en_el_jefe := Partida.arranca_en_el_jefe("montana") or OS.get_cmdline_user_args().has("cima")
+	if en_el_jefe:
 		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
+		# Mirando a la cima, donde está el yeti (antes quedaba mirando al norte).
+		_jugador.rotation.y = Fabrica.angulo_hacia((CIMA - SENDERO[SENDERO.size() - 1]) * Vector3(1, 0, 1))
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
 	_jugador.agua = _agua_en
@@ -259,7 +262,8 @@ func _ready() -> void:
 	_hud.apuntar_a(_meta)
 	_hud.jugar_de_nuevo.connect(_jugar_de_nuevo)
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
-	_hud.mostrar_aviso("Llegaste a la montaña. Subí hasta la cima", 5.0)
+	_hud.mostrar_aviso("Volviste a la entrada de la cima, con lo que traías al entrar" if en_el_jefe else "Llegaste a la montaña. Subí hasta la cima", 5.0)
+	_camara.colocar()
 	Sonido.musica("montana")
 	Sonido.ambiente("")
 

@@ -77,6 +77,17 @@ func _ready() -> void:
 		look_at(objetivo.global_position + Vector3.UP * altura_mira)
 
 
+## Se pone de golpe detrás del jugador, mirando hacia donde mira él: al
+## cargar un nivel, después de que el nivel lo acomodó (si no, cruzaba
+## volando hasta 300 m desde donde estaba al armarse).
+func colocar() -> void:
+	if not is_instance_valid(objetivo):
+		return
+	giro = objetivo.rotation.y
+	global_position = _posicion_deseada()
+	look_at(objetivo.global_position + Vector3.UP * altura_mira)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var mouse := event as InputEventMouseMotion
 	if mouse and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and seguir_posicion:

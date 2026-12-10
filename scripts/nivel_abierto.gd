@@ -161,7 +161,8 @@ func _ready() -> void:
 	Recolectable.dejar_al_empezar(self, inicio, sendero[1] - sendero[0], altura)
 	# Punto de control (murió con el jefe), o para probar la pelea con el
 	# jefe sin cruzar: `-- arena` al final.
-	if Partida.arranca_en_el_jefe(nombre_nivel) or OS.get_cmdline_user_args().has("arena"):
+	var en_el_jefe := Partida.arranca_en_el_jefe(nombre_nivel) or OS.get_cmdline_user_args().has("arena")
+	if en_el_jefe:
 		var entrada := sendero[-1]
 		_jugador.global_position = Vector3(entrada.x, altura(entrada.x, entrada.z) + 0.5, entrada.z)
 		_jugador.rotation.y = Fabrica.angulo_hacia(arena - entrada)
@@ -173,7 +174,9 @@ func _ready() -> void:
 	_hud.apuntar_a(_meta)
 	_hud.jugar_de_nuevo.connect(_jugar_de_nuevo)
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
-	_hud.mostrar_aviso(aviso_inicio, 5.0)
+	# Volviendo al punto de control, no el aviso de llegada al nivel.
+	_hud.mostrar_aviso("Volviste a la entrada de la zona del jefe, con lo que traías al entrar" if en_el_jefe else aviso_inicio, 5.0)
+	_camara.colocar()
 	Sonido.musica(musica)
 	Sonido.ambiente("")
 
