@@ -433,8 +433,13 @@ func _caer() -> void:
 	global_position = destino + Vector3.UP * RADIO_TRONCO
 	Sonido.efecto("golpe_suelo", -2.0)
 	Efectos.polvo(get_parent(), destino, 1.3)
-	# Queda acostado cruzado a donde rueda (el largo, de costado).
+	# Queda acostado cruzado a donde rueda (el largo, de costado). Sin hacia
+	# dónde rodar, apoyado derecho con el giro que traía (con un costado nulo
+	# la base quedaba con escala 0 y la piedra desaparecía).
 	var costado := rodar_hacia.cross(Vector3.UP).normalized()
+	if costado.length() < 0.5:
+		var frente := (global_basis.z * Vector3(1, 0, 1)).normalized()
+		costado = frente.cross(Vector3.UP).normalized() if frente.length() > 0.5 else Vector3.RIGHT
 	global_basis = Basis(costado, Vector3.UP, costado.cross(Vector3.UP))
 	if objetivo and objetivo.vivo and not objetivo.fuera_de_alcance(destino.y):
 		var al_jugador := _plano(objetivo.global_position - destino)
