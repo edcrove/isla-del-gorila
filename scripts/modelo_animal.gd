@@ -283,7 +283,14 @@ func _andar(rapidez: float, caminar: float, correr: float, tope := INF) -> void:
 func preparar(si: bool, tiempo := 0.5) -> void:
 	_preparando = si
 	ojos_rojos(si)
-	if not si or _muerto:
+	if _muerto:
+		return
+	if not si:
+		# La pantera que se agazapó vuelve a su lugar (si la empujaban mientras
+		# se preparaba, quedaba hundida y corrida hasta el próximo ataque).
+		if especie == "pantera" and (_pivote.position.y != 0.0 or _pivote.position.z != 0.0):
+			var vuelve := create_tween()
+			vuelve.tween_property(_pivote, "position", Vector3.ZERO, 0.15)
 		return
 	match especie:
 		"gorila", "cocodrilo":
