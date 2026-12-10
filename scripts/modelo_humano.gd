@@ -16,7 +16,8 @@ const ANIMACIONES := CARPETA + "animaciones_humanoide.glb"
 ## de MPFB, poner "valentina.gltf" en "nena" o "nicolas.gltf" en "varon": lo
 ## demás se acomoda solo.)
 ## Con "_abrigo", los mismos con ropa de montaña, y con "_safari", con ropa de
-## safari (nivel 3): los pide crear() con esa ropa.
+## safari (nivel 3): los pide crear() con esa ropa. Lo mismo "_desierto",
+## "_bosque", "_artico", "_volcan" y "_amazonas" (niveles 4 a 8).
 const MODELOS := {
 	"nena": "protagonista_tripo.glb",
 	"varon": "protagonista_varon_tripo.glb",
@@ -24,6 +25,16 @@ const MODELOS := {
 	"varon_abrigo": "protagonista_varon_tripo_abrigo.glb",
 	"nena_safari": "protagonista_tripo_safari.glb",
 	"varon_safari": "protagonista_varon_tripo_safari.glb",
+	"nena_desierto": "protagonista_tripo_desierto.glb",
+	"varon_desierto": "protagonista_varon_tripo_desierto.glb",
+	"nena_bosque": "protagonista_tripo_bosque.glb",
+	"varon_bosque": "protagonista_varon_tripo_bosque.glb",
+	"nena_artico": "protagonista_tripo_artico.glb",
+	"varon_artico": "protagonista_varon_tripo_artico.glb",
+	"nena_volcan": "protagonista_tripo_volcan.glb",
+	"varon_volcan": "protagonista_varon_tripo_volcan.glb",
+	"nena_amazonas": "protagonista_tripo_amazonas.glb",
+	"varon_amazonas": "protagonista_varon_tripo_amazonas.glb",
 }
 ## Modelos que no vienen de MPFB: los arma una clase heredada de esta.
 const CLASES := {
@@ -33,6 +44,16 @@ const CLASES := {
 	"protagonista_varon_tripo_abrigo.glb": "res://scripts/modelo_tripo.gd",
 	"protagonista_tripo_safari.glb": "res://scripts/modelo_tripo.gd",
 	"protagonista_varon_tripo_safari.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_desierto.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_desierto.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_bosque.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_bosque.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_artico.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_artico.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_volcan.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_volcan.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_tripo_amazonas.glb": "res://scripts/modelo_tripo.gd",
+	"protagonista_varon_tripo_amazonas.glb": "res://scripts/modelo_tripo.gd",
 }
 ## Color de ojos de cada uno, como en la referencia (tools/ojos.gd).
 ## (Fase 9: los de Valentina eran marrones; en el recuadro ROSTRO son gris azulado.)
@@ -125,6 +146,42 @@ const ARMAS := {
 		"agarre": Vector3.ZERO,
 		"posicion": Vector3(0.0, 0.09, 0.23),
 	},
+	# Las de los niveles 4 a 8 (ver ArmaDeFilo), igual que la panga.
+	"cimitarra":
+	{
+		"crear": preload("res://scripts/cimitarra.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
+	"hacha":
+	{
+		"crear": preload("res://scripts/hacha.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
+	"arpon":
+	{
+		"crear": preload("res://scripts/arpon.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
+	"parang":
+	{
+		"crear": preload("res://scripts/parang.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
+	"lanza":
+	{
+		"crear": preload("res://scripts/lanza.gd"),
+		"escala": Vector3.ONE,
+		"agarre": Vector3.ZERO,
+		"posicion": Vector3(0.0, 0.09, 0.23),
+	},
 }
 ## Las armas vienen con colores planos (low poly): las partes de metal llevan
 ## el metal gastado del pack de texturas y las de madera, madera lustrada.
@@ -165,7 +222,8 @@ var _brazos: BrazosAlCostado
 ## versión del mismo personaje ("abrigo", en la montaña); si no la hay, queda
 ## la de siempre.
 static func crear(quien: String, ropa := "") -> ModeloHumano:
-	if ropa != "" and MODELOS.has(quien + "_" + ropa):
+	# (Si el modelo de esa ropa todavía no está, el de siempre.)
+	if ropa != "" and MODELOS.has(quien + "_" + ropa) and ResourceLoader.exists(CARPETA + MODELOS[quien + "_" + ropa]):
 		quien += "_" + ropa
 	var modelo: ModeloHumano
 	if CLASES.has(MODELOS[quien]):

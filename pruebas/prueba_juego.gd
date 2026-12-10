@@ -41,6 +41,7 @@ func _ready() -> void:
 	await _probar_helicoptero_aw101()
 	await _probar_continuar()
 	await _probar_sabana()
+	await _probar_niveles_abiertos()
 	await _probar_cocos()
 	await _probar_rio()
 	await _probar_de_a_uno()
@@ -3124,19 +3125,141 @@ func _probar_sabana() -> void:
 	await _cuadros(5)
 	_revisar(jugador.get_parent() == land_rover.asiento, "con el tesoro se sube al 4x4")
 	await _segundos(sabana.SEGUNDOS_SALIDA + 0.5)
-	var records := Records.lista()
+	# Nivel 4: el 4x4 lleva al desierto con lo que el jugador trae.
 	_revisar(
-		hud._final.visible and hud._titulo_final.text == "¡Ganaste!" and records.size() == 1 and records[0]["gano"],
-		"al irse el 4x4 sale ¡Ganaste! y queda el récord"
+		not hud._final.visible and Partida.destino == Partida.ESCENA_DESIERTO,
+		"al irse el 4x4 va al desierto (sin cartel final)"
 	)
-	_revisar(not Partida.hay_guardado(), "al ganar en la sabana se borra la partida guardada")
-	Partida.destino = ""
-	hud.jugar_de_nuevo.emit()
-	_revisar(Partida.destino == Partida.ESCENA_ISLA, "después de ganar, Jugar de nuevo empieza otra vez en la isla")
+	_revisar(
+		Partida.equipaje == {"puntos": jugador.puntos, "corazones": jugador.corazones, "balas": jugador.balas}
+		and Partida.hay_guardado() and Records.lista().is_empty(),
+		"llega al desierto con lo que traía, guardado, y todavía sin récord (%s)" % Partida.equipaje
+	)
+	Partida.borrar_guardado()
 	sabana.queue_free()
 	Records.borrar()
 	Partida.destino = ""
 	await _cuadros(2)
+
+
+## Niveles 4 a 8 (NivelAbierto, ver PLAN_NIVEL_4.md a PLAN_NIVEL_8.md), los que
+## ya están: llegar con lo que se trae (guardado y Continuar), el arma y la
+## ropa del nivel, cuántos animales hay (meta de la tabla de dificultad), el
+## jefe (despierta al entrar, su estocada saca un corazón, la carga contra una
+## roca lo aturde, fase 2), el cofre, el vehículo y a dónde lleva.
+const NIVELES_ABIERTOS := [
+	["desierto", "cimitarra", "globo", 15, 18],
+	["bosque", "hacha", "hidroavion", 18, 20],
+	["artico", "arpon", "trineo", 18, 20],
+	["volcan", "parang", "lancha", 20, 22],
+	["amazonas", "lanza", "barco_rio", 20, 24],
+]
+
+
+func _probar_niveles_abiertos() -> void:
+	for datos: Array in NIVELES_ABIERTOS:
+		var nombre: String = datos[0]
+		var escena: String = Partida.ESCENAS_GUARDADAS[nombre]
+		if not ResourceLoader.exists(escena):
+			continue
+		print("\n-- Nivel %s" % nombre)
+		Partida.borrar_guardado()
+		Partida.personaje = Partida.Personaje.VARON if nombre in ["bosque", "volcan"] else Partida.Personaje.NENA
+		Partida.llegar_a(nombre, 300, 2, 6)
+		_revisar(Partida.destino == escena and Partida.hay_guardado(), "%s: al llegar queda guardado" % nombre)
+		Partida.equipaje = {}
+		Partida.destino = ""
+		Partida.continuar()
+		_revisar(
+			Partida.destino == escena and Partida.equipaje == {"puntos": 300, "corazones": 2, "balas": 6},
+			"%s: Continuar vuelve con lo guardado (%s)" % [nombre, Partida.equipaje]
+		)
+		var nivel: NivelAbierto = load(escena).instantiate()
+		add_child(nivel)
+		await _cuadros(3)
+		var jugador: Jugador = nivel.get_node("Jugador")
+		var hud: Hud = nivel.get_node("Hud")
+		_revisar(jugador.puntos == 300 and jugador.corazones == 2 and jugador.balas == 6, "%s: trae puntos, corazones y balas" % nombre)
+		jugador.arma = Jugador.Arma.MACHETE
+		jugador._mostrar_arma()
+		_revisar(
+			jugador.secundaria == datos[1] and jugador._modelo.armas[datos[1]].visible and not jugador._modelo.armas["machete"].visible,
+			"%s: el arma de golpe es %s" % [nombre, datos[1]]
+		)
+		jugador.arma = Jugador.Arma.ESCOPETA
+		jugador._mostrar_arma()
+		var ropa := "_%s.glb" % nombre
+		_revisar(_archivo_del_modelo(jugador).ends_with(ropa), "%s: va con la ropa del nivel (%s)" % [nombre, _archivo_del_modelo(jugador)])
+		var cuantos := 0
+		var especies := {}
+		for enemigo in get_tree().get_nodes_in_group("enemigos"):
+			if enemigo is Jefe:
+				continue
+			cuantos += 1
+			var especie: String = str(enemigo.get("especie"))
+			especies[especie] = especies.get(especie, 0) + 1
+		_revisar(cuantos >= datos[3] and cuantos <= datos[4], "%s: hay %d animales (meta %d a %d): %s" % [nombre, cuantos, datos[3], datos[4], especies])
+		var jefe: Jefe = nivel.get_node("Jefe")
+		var vehiculo: VehiculoSalida = nivel.get_node("Vehiculo")
+		_revisar(jefe.vida == jefe.vida_max and jefe.estado() == Jefe.Estado.DORMIDO and vehiculo.nombre == datos[2], "%s: el jefe duerme y espera el %s" % [nombre, datos[2]])
+		# Sin el tesoro el vehículo no arranca.
+		_poner_en_la_montana(jugador, vehiculo.global_position + vehiculo.global_basis.x * 1.0)
+		await _cuadros(4)
+		_revisar(not jugador.tiene_oro and jugador.get_parent() != vehiculo.asiento, "%s: sin el tesoro no se sube" % nombre)
+		# Entrar a la zona lo despierta.
+		var entrada := nivel.sendero[-1].lerp(nivel.arena, 0.5)
+		entrada.y = nivel.altura(entrada.x, entrada.z)
+		_poner_en_la_montana(jugador, entrada)
+		await _cuadros(3)
+		_revisar(jefe.estado() != Jefe.Estado.DORMIDO and hud._barra_gorila.visible, "%s: entrar a la zona despierta al jefe y aparece su barra" % nombre)
+		# La estocada saca un corazón al que está adelante y cerca.
+		jefe.set_physics_process(false)
+		jugador.corazones = 3
+		jugador._invulnerable = 0.0
+		var frente := jefe.global_position - jefe.global_basis.z * (jefe._tamano.z * 0.5 + 1.2)
+		frente.y = nivel.altura(frente.x, frente.z)
+		_poner_en_la_montana(jugador, frente)
+		await _cuadros(2)
+		jefe.set_physics_process(true)
+		jefe._estocar()
+		await _cuadros(int(float(jefe.datos["aviso_estocada"]) * 60.0) + 5)
+		jefe.set_physics_process(false)
+		_revisar(jugador.corazones == 2, "%s: la estocada saca un corazón" % nombre)
+		# Fase 2 y vencerlo.
+		jefe.recibir_danio(jefe.vida - jefe.vida_max / 2, jugador.global_position)
+		_revisar(jefe.furioso() and jefe.esta_vivo(), "%s: con la mitad de la vida pasa a la fase 2" % nombre)
+		jefe.recibir_danio(jefe.vida, jugador.global_position)
+		await _cuadros(3)
+		var cofre := nivel.get_node_or_null("Cofre") as Cofre
+		_revisar(not jefe.esta_vivo() and cofre != null, "%s: vencido el jefe aparece el cofre" % nombre)
+		if cofre == null:
+			nivel.queue_free()
+			continue
+		cofre._al_entrar(jugador)
+		await _cuadros(3)
+		_revisar(jugador.tiene_oro and vehiculo.prendido, "%s: con el tesoro arranca el %s" % [nombre, datos[2]])
+		jugador.corazones = 3
+		_poner_en_la_montana(jugador, vehiculo.global_position + vehiculo.global_basis.x * 1.0 + Vector3.UP * 0.2)
+		await _cuadros(5)
+		_revisar(jugador.get_parent() == vehiculo.asiento, "%s: con el tesoro se sube al %s" % [nombre, datos[2]])
+		await _segundos(nivel.segundos_salida + 0.5)
+		if nivel.nivel_siguiente != "":
+			var siguiente: String = Partida.ESCENAS_GUARDADAS[nivel.nivel_siguiente]
+			_revisar(
+				not hud._final.visible and Partida.destino == siguiente and Partida.hay_guardado(),
+				"%s: al irse lleva a %s con lo que trae" % [nombre, nivel.nivel_siguiente]
+			)
+		else:
+			var records := Records.lista()
+			_revisar(
+				hud._final.visible and records.size() == 1 and records[0]["gano"] and not Partida.hay_guardado(),
+				"%s: al irse sale el cartel final y queda el récord" % nombre
+			)
+		Partida.borrar_guardado()
+		Partida.destino = ""
+		nivel.queue_free()
+		Records.borrar()
+		await _cuadros(2)
 
 
 func _animal_de(especie: String) -> Animal:

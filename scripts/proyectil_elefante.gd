@@ -59,6 +59,9 @@ var duracion := 1.2
 ## TRONCO: dónde cae y hacia dónde rueda.
 var destino := Vector3.ZERO
 var rodar_hacia := Vector3.FORWARD
+## TRONCO: si no es null, lo que vuela en lugar del tronco (las rocas o el
+## hielo de los jefes de los niveles 4 a 8, ver Jefe).
+var malla_propia: Node3D
 ## Para el bot y las pruebas: hacia dónde apunta el chorro ahora.
 var direccion := Vector3.FORWARD
 var activo := true
@@ -330,7 +333,8 @@ func _pegar(vel: Vector3) -> void:
 
 
 func _armar_tronco() -> void:
-	_tronco = ProyectilElefante.malla_tronco()
+	_tronco = malla_propia if malla_propia != null else ProyectilElefante.malla_tronco()
+	_tronco.visible = true
 	add_child(_tronco)
 	# Dónde cae: un aro que late y una sombra que crece mientras baja.
 	_marca = Node3D.new()

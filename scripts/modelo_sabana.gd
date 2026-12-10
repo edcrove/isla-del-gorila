@@ -16,6 +16,25 @@ const ARCHIVOS_SABANA := {
 	"leona": "res://assets/modelos/animales/leona/leona.glb",
 	"leon": "res://assets/modelos/animales/leon/leon.glb",
 	"hipopotamo": "res://assets/modelos/animales/hipopotamo/hipopotamo.glb",
+	# Nivel 4, el desierto (PLAN_NIVEL_4.md).
+	"caracal": "res://assets/modelos/animales/caracal/caracal.glb",
+	"escorpion": "res://assets/modelos/animales/escorpion/escorpion.glb",
+	"rinoceronte": "res://assets/modelos/animales/rinoceronte/rinoceronte.glb",
+	# Nivel 5, el bosque (PLAN_NIVEL_5.md).
+	"jabali": "res://assets/modelos/animales/jabali/jabali.glb",
+	"alce": "res://assets/modelos/animales/alce/alce.glb",
+	"oso": "res://assets/modelos/animales/oso/oso.glb",
+	# Nivel 6, el Ártico (PLAN_NIVEL_6.md); el perro tira del trineo.
+	"zorro": "res://assets/modelos/animales/zorro/zorro.glb",
+	"buey": "res://assets/modelos/animales/buey/buey.glb",
+	"morsa": "res://assets/modelos/animales/morsa/morsa.glb",
+	"perro": "res://assets/modelos/animales/perro/perro.glb",
+	# Niveles 7 y 8 (PLAN_NIVEL_7.md y PLAN_NIVEL_8.md).
+	"macaco": "res://assets/modelos/animales/macaco/macaco.glb",
+	"komodo": "res://assets/modelos/animales/komodo/komodo.glb",
+	"mono": "res://assets/modelos/animales/mono/mono.glb",
+	"nutria": "res://assets/modelos/animales/nutria/nutria.glb",
+	"jaguar": "res://assets/modelos/animales/jaguar/jaguar.glb",
 }
 ## Por especie: metros que avanza en un ciclo de pasos caminando y corriendo,
 ## desde qué rapidez trota, cuánto balancea las patas (radianes), cuánto
@@ -102,6 +121,145 @@ const ANDAR_CODIGO := {
 			"baja_max": 0.12, "hamaca": 0.07, "paleta": 0.14,
 		},
 	},
+	# Nivel 4. El caracal anda como la leona, más liviano y de paso corto.
+	"caracal":
+	{
+		"paso": 0.9, "paso_correr": 2.0, "trote": 3.0, "patas": 0.45, "rodilla": 0.75,
+		"cabeza": 0.06, "cola": 0.35, "ojos": [0.07, 0.42, 0.009],
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.22, "1_Right": 0.5, "0_Right": 0.72},
+			"fases_trote": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"fases_galope": {"1_Left": 0.0, "1_Right": 0.12, "0_Right": 0.48, "0_Left": 0.6},
+			"apoyo_caminar": [0.68, 0.66], "apoyo_trote": [0.5, 0.48],
+			"apoyo_galope": [0.36, 0.33], "apoyo_rapido": [0.26, 0.24],
+			"trota_desde": 1.4, "galopa_desde": 3.8, "rapido": [4.0, 9.0],
+			"paso": 0.35, "paso_por_ms": 0.28, "trote_paso": 0.65, "trote_por_ms": 0.12,
+			"galope": 1.1, "galope_por_ms": 0.15,
+			"dobla_atras": [0.6, 0.9, 0.3], "dobla_adelante": [0.9, -0.5],
+			"alza_caminar": [0.05, 0.04], "alza_trote": [0.07, 0.06], "alza_galope": [0.12, 0.09],
+			"baja_max": 0.06, "hamaca": 0.07, "paleta": 0.06,
+		},
+	},
+	# Nivel 5. El jabalí: patas cortas, trota y galopa corto como la hiena.
+	"jabali":
+	{
+		"paso": 0.8, "paso_correr": 1.8, "trote": 3.0, "patas": 0.45, "rodilla": 0.6,
+		"cabeza": 0.06, "cola": 0.4, "ojos": [0.2, 0.62, 0.012],
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.2, "1_Right": 0.5, "0_Right": 0.7},
+			"fases_trote": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"fases_galope": {"1_Left": 0.0, "1_Right": 0.15, "0_Left": 0.45, "0_Right": 0.6},
+			"apoyo_caminar": [0.68, 0.66], "apoyo_trote": [0.5, 0.48],
+			"apoyo_galope": [0.38, 0.35], "apoyo_rapido": [0.28, 0.26],
+			"trota_desde": 1.4, "galopa_desde": 4.0, "rapido": [4.5, 11.0],
+			"paso": 0.4, "paso_por_ms": 0.3, "trote_paso": 0.75, "trote_por_ms": 0.12,
+			"galope": 1.2, "galope_por_ms": 0.15,
+			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.5],
+			"alza_caminar": [0.05, 0.04], "alza_trote": [0.08, 0.06], "alza_galope": [0.13, 0.1],
+			"baja_max": 0.07, "hamaca": 0.05, "paleta": 0.06,
+		},
+	},
+	# El alce: patas largas, paso largo; trota y no galopa.
+	"alce":
+	{
+		"paso": 1.6, "paso_correr": 3.0, "trote": 3.0, "patas": 0.4, "rodilla": 0.7,
+		"cabeza": 0.05, "cola": 0.2, "ojos": [0.28, 0.62, 0.02],
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.2, "1_Right": 0.5, "0_Right": 0.7},
+			"fases_trote": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"fases_galope": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"apoyo_caminar": [0.7, 0.68], "apoyo_trote": [0.5, 0.48],
+			"apoyo_galope": [0.42, 0.4], "apoyo_rapido": [0.38, 0.36],
+			"trota_desde": 1.8, "galopa_desde": 99.0,
+			"paso": 1.0, "paso_por_ms": 0.55, "trote_paso": 1.8, "trote_por_ms": 0.18,
+			"galope": 2.4, "galope_por_ms": 0.12,
+			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.5],
+			"alza_caminar": [0.09, 0.07], "alza_trote": [0.14, 0.11], "alza_galope": [0.16, 0.12],
+			"baja_max": 0.12, "hamaca": 0.03, "paleta": 0.1,
+		},
+	},
+	# El oso (jefe del bosque, ver Jefe): pesado, trota y galopa corto.
+	"oso":
+	{
+		"paso": 1.2, "paso_correr": 2.6, "trote": 3.0, "patas": 0.38, "rodilla": 0.55,
+		"cabeza": 0.05, "cola": 0.1, "ojos": [0.16, 0.6, 0.018],
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.22, "1_Right": 0.5, "0_Right": 0.72},
+			"fases_trote": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"fases_galope": {"1_Left": 0.0, "1_Right": 0.15, "0_Left": 0.45, "0_Right": 0.6},
+			"apoyo_caminar": [0.7, 0.68], "apoyo_trote": [0.5, 0.48],
+			"apoyo_galope": [0.4, 0.38], "apoyo_rapido": [0.32, 0.3],
+			"trota_desde": 1.6, "galopa_desde": 5.5, "rapido": [6.0, 12.0],
+			"paso": 0.8, "paso_por_ms": 0.45, "trote_paso": 1.4, "trote_por_ms": 0.15,
+			"galope": 2.0, "galope_por_ms": 0.14,
+			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.5],
+			"alza_caminar": [0.07, 0.05], "alza_trote": [0.11, 0.08], "alza_galope": [0.16, 0.12],
+			"baja_max": 0.1, "hamaca": 0.05, "paleta": 0.1,
+		},
+	},
+	# Nivel 6. El zorro y el perro andan como la hiena (de a una, galope
+	# corto); el buey, como el alce; la morsa se arrastra (patas cortas, sin
+	# galope).
+	"zorro": {"copia": "jabali", "ojos": [0.06, 0.62, 0.008]},
+	"perro": {"copia": "jabali", "ojos": [0.07, 0.62, 0.009]},
+	"buey": {"copia": "alce", "ojos": [0.22, 0.6, 0.018]},
+	"macaco": {"copia": "jabali", "ojos": [0.05, 0.62, 0.008]},
+	"mono": {"copia": "jabali", "ojos": [0.06, 0.62, 0.009]},
+	"nutria": {"copia": "jabali", "ojos": [0.05, 0.62, 0.008]},
+	"jaguar": {"copia": "caracal", "ojos": [0.1, 0.5, 0.014]},
+	# El Komodo: patas cortas y abiertas, anda de a una y la cola se mece mucho.
+	"komodo":
+	{
+		"paso": 0.9, "paso_correr": 1.8, "trote": 9.0, "patas": 0.5, "rodilla": 0.5,
+		"cabeza": 0.08, "cola": 0.6, "ojos": [0.1, 0.7, 0.012],
+	},
+	"morsa":
+	{
+		"paso": 0.6, "paso_correr": 1.2, "trote": 9.0, "patas": 0.25, "rodilla": 0.3,
+		"cabeza": 0.06, "cola": 0.2, "ojos": [0.25, 0.75, 0.02],
+	},
+	# El escorpión: ocho patas de a cuatro (las alternadas de cada lado van
+	# juntas), pasitos cortos y la cola (de la raíz) que se mece arriba.
+	"escorpion":
+	{
+		"paso": 0.18, "paso_correr": 0.3, "trote": 9.0, "patas": 0.35, "rodilla": 0.5,
+		"cabeza": 0.0, "cola": 0.18, "ojos": [0.04, 0.8, 0.008],
+		"fases": {
+			"0_Left": 0.0, "1_Right": 0.0, "2_Left": 0.0, "3_Right": 0.0,
+			"0_Right": 0.5, "1_Left": 0.5, "2_Right": 0.5, "3_Left": 0.5,
+		},
+	},
+	# El jefe del desierto (ver Jefe): pesado como el hipopótamo pero de patas
+	# más largas; trota y no galopa.
+	"rinoceronte":
+	{
+		"paso": 1.3, "paso_correr": 2.4, "trote": 3.0, "patas": 0.34, "rodilla": 0.5,
+		"cabeza": 0.04, "cola": 0.5, "ojos": [0.62, 0.5, 0.022],
+		"amenaza": {"levanta": 0.4, "sacude": 0.2, "agacha": 0.1},
+		"marcha":
+		{
+			"hombro_padre": false,
+			"fases_caminar": {"1_Left": 0.0, "0_Left": 0.2, "1_Right": 0.5, "0_Right": 0.7},
+			"fases_trote": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"fases_galope": {"1_Left": 0.0, "0_Right": 0.0, "1_Right": 0.5, "0_Left": 0.5},
+			"apoyo_caminar": [0.7, 0.68], "apoyo_trote": [0.5, 0.48],
+			"apoyo_galope": [0.4, 0.38], "apoyo_rapido": [0.36, 0.34],
+			"trota_desde": 1.6, "galopa_desde": 99.0,
+			"paso": 0.9, "paso_por_ms": 0.5, "trote_paso": 1.5, "trote_por_ms": 0.16,
+			"galope": 2.2, "galope_por_ms": 0.12,
+			"dobla_atras": [-0.6, 0.9], "dobla_adelante": [0.9, -0.4],
+			"alza_caminar": [0.07, 0.05], "alza_trote": [0.12, 0.09], "alza_galope": [0.14, 0.1],
+			"baja_max": 0.12, "hamaca": 0.03, "paleta": 0.1,
+		},
+	},
 	# Hipopótamo: pesado, patas cortas; camina de a una y más rápido solo
 	# trota (no galopa), con pasos cortos y seguidos. Para amenazar no se
 	# agacha: levanta la cabeza y la sacude ("amenaza": cuánto levanta,
@@ -161,6 +319,13 @@ var _entre_patas := 0.0
 func armar(nombre: String, largo: float) -> void:
 	especie = nombre
 	_datos = ANDAR_CODIGO[nombre]
+	# "copia": anda como otra especie, con sus propios ojos.
+	if _datos.has("copia"):
+		var propios := _datos
+		_datos = ANDAR_CODIGO[propios["copia"]].duplicate()
+		for clave in propios:
+			if clave != "copia":
+				_datos[clave] = propios[clave]
 	_pivote = Node3D.new()
 	add_child(_pivote)
 	_cuerpo = Node3D.new()
@@ -274,7 +439,7 @@ func _preparar_andar() -> void:
 	var a_esqueleto := _esqueleto.global_basis.inverse()
 	var costado := (a_esqueleto * _pivote.global_basis.x).normalized()
 	var arriba := (a_esqueleto * _pivote.global_basis.y).normalized()
-	for pata: String in FASES_CAMINAR:
+	for pata: String in _datos.get("fases", FASES_CAMINAR):
 		var huesos: Array[int] = []
 		for n in range(0, 6):
 			var i := _buscar_sufijo("%s_Limb_%d" % [pata, n])
@@ -351,7 +516,8 @@ func _process(delta: float) -> void:
 	_agachado = move_toward(_agachado, 1.0 if _preparando else 0.0, delta * 4.0)
 	for pata in _patas:
 		var nombre: String = pata["nombre"]
-		var fase: float = lerpf(FASES_CAMINAR[nombre], FASES_TROTE[nombre], _trotando)
+		var fases: Dictionary = _datos.get("fases", {})
+		var fase: float = fases[nombre] if fases.has(nombre) else lerpf(FASES_CAMINAR[nombre], FASES_TROTE[nombre], _trotando)
 		var angulo := TAU * (_ciclo + fase)
 		var balanceo: float = _datos["patas"] * (1.0 + _trotando * 0.3) * fuerza * sin(angulo)
 		# El pie se levanta mientras la pata va hacia adelante.
@@ -540,20 +706,33 @@ func _medir_patas() -> void:
 		pata["centro"] = lerpf(cadera.z, pata["pie"].z, 0.3)
 		var largos := PackedFloat32Array()
 		var angulos := PackedFloat32Array()
-		for n in 31:
-			var d := n * PASO_TABLA
-			for k in range(1, huesos.size()):
-				_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k] * Quaternion(pata["ejes"][k], dobleces[k] * d))
-			var pie := al_pivote * _esqueleto.global_transform * _esqueleto.get_bone_global_pose(punta).origin
-			var hacia := pie - cadera
-			var largo := Vector2(hacia.z, hacia.y).length()
-			# Se corta donde deja de acortarse.
-			if n > 0 and largo >= largos[n - 1]:
+		# Si doblarla así la alarga (el rig de Tripo puso el hueso al revés),
+		# se dobla para el otro lado (animales de los niveles 4 a 8).
+		for intento in 2:
+			largos = PackedFloat32Array()
+			angulos = PackedFloat32Array()
+			for n in 31:
+				var d := n * PASO_TABLA
+				for k in range(1, huesos.size()):
+					_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k] * Quaternion(pata["ejes"][k], dobleces[k] * d))
+				var pie := al_pivote * _esqueleto.global_transform * _esqueleto.get_bone_global_pose(punta).origin
+				var hacia := pie - cadera
+				var largo := Vector2(hacia.z, hacia.y).length()
+				# Se corta donde deja de acortarse.
+				if n > 0 and largo >= largos[n - 1]:
+					break
+				largos.append(largo)
+				angulos.append(_angulo(hacia))
+			if largos.size() >= 3:
 				break
-			largos.append(largo)
-			angulos.append(_angulo(hacia))
+			for k in range(1, dobleces.size()):
+				dobleces[k] = -dobleces[k]
 		for k in range(1, huesos.size()):
 			_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k])
+		# Si ni así se acorta, queda rígida (una tabla de dos para no fallar).
+		if largos.size() < 2:
+			largos.append(largos[0] * 0.999)
+			angulos.append(angulos[0])
 		pata["largos"] = largos
 		pata["angulos"] = angulos
 

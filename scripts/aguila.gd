@@ -21,6 +21,15 @@ const MALLA := "res://assets/modelos/animales/aguila/aguila_malla.glb"
 ## Metros de la cabeza a la punta de la cola, medidos en los huesos: los de un
 ## águila real (de 66 a 100 cm). Con 0,6 se veía chica y no se la encontraba.
 const LARGO := 0.85
+## Las otras aves de los niveles 4 a 8: el mismo vuelo y el mismo aleteo, con
+## su cuerpo de Tripo pegado al esqueleto del águila (como MALLA), su largo y su
+## grito. Si falta la malla, la del águila.
+const OTRAS := {
+	"buitre": {"malla": "res://assets/modelos/animales/buitre/buitre_malla.glb", "largo": 0.95, "vida": Reglas.VIDA_BUITRE, "grito": "aguila", "tono": 0.7},
+	"pagalo": {"malla": "res://assets/modelos/animales/pagalo/pagalo_malla.glb", "largo": 0.6, "vida": Reglas.VIDA_PAGALO, "grito": "aguila", "tono": 1.4},
+	"zorro_volador": {"malla": "res://assets/modelos/animales/zorro_volador/zorro_volador_malla.glb", "largo": 0.55, "vida": Reglas.VIDA_ZORRO_VOLADOR, "grito": "aguila", "tono": 1.8},
+	"buho": {"malla": "res://assets/modelos/animales/buho/buho_malla.glb", "largo": 0.6, "vida": Reglas.VIDA_BUHO, "grito": "aguila", "tono": 0.5},
+}
 const HUESO_CABEZA := "Bip01 Head"
 const HUESO_COLA := "Bip01 TailNub"
 const HUESO_CENTRO := "Bip01 Pelvis"
@@ -105,7 +114,7 @@ var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	super._ready()
-	vida = Reglas.VIDA_AGUILA
+	vida = OTRAS[especie]["vida"] if OTRAS.has(especie) else Reglas.VIDA_AGUILA
 	vida_max = vida
 	# En el aire no choca ni frena a nadie.
 	collision_layer = 0
@@ -368,7 +377,8 @@ func _avisar() -> void:
 	_estado = Estado.AVISANDO
 	_temporizador = TIEMPO_AVISO
 	_animaciones.play(ANIMACION, 0.1, 1.8)
-	Sonido.efecto("aguila", -2.0, randf_range(0.95, 1.05))
+	var grito: Dictionary = OTRAS.get(especie, {})
+	Sonido.efecto(grito.get("grito", "aguila"), -2.0, randf_range(0.95, 1.05) * float(grito.get("tono", 1.0)))
 
 
 ## Se tira derecho hacia donde está el jugador ahora, con las alas en V.
@@ -432,7 +442,8 @@ func _armar_modelo() -> void:
 	var cola := _hueso(esqueleto, HUESO_COLA)
 	var adelante := cabeza - cola
 	_modelo.rotation.y = -atan2(-adelante.x, -adelante.z)
-	_modelo.scale *= LARGO / maxf(adelante.length(), 0.0001)
+	var largo: float = OTRAS[especie]["largo"] if OTRAS.has(especie) else LARGO
+	_modelo.scale *= largo / maxf(adelante.length(), 0.0001)
 	_modelo.position -= to_local(_hueso(esqueleto, HUESO_CENTRO))
 	_ponerle_borde()
 
@@ -443,7 +454,10 @@ func _cambiar_malla(esqueleto: Skeleton3D) -> void:
 	for vieja: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
 		vieja.get_parent().remove_child(vieja)
 		vieja.queue_free()
-	var archivo: Node = load(MALLA).instantiate()
+	var ruta := MALLA
+	if OTRAS.has(especie) and ResourceLoader.exists(OTRAS[especie]["malla"]):
+		ruta = OTRAS[especie]["malla"]
+	var archivo: Node = load(ruta).instantiate()
 	var malla: MeshInstance3D = archivo.find_children("*", "MeshInstance3D", true, false)[0]
 	malla.get_parent().remove_child(malla)
 	archivo.free()

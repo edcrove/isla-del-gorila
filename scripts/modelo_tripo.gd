@@ -149,6 +149,138 @@ const DATOS := {
 		"brazos": {"LeftUpperArm": -3.0, "RightUpperArm": -5.0},
 		"tinte": Color(0.9, 0.77, 0.74),
 		"rugosidad": 0.85,
+	},
+	# Niveles 4 a 8: mismas medidas que con la ropa de safari (mismas vistas en
+	# pose en A, mismo cuerpo, misma altura de la cadera).
+	"nena_desierto":
+	{
+		"subir": 0.015,
+		"corrimiento": Vector3(0.0, 0.0, 0.074),
+		"armas": {"escopeta": Vector3(-0.025, 0.03, 0.0)},
+		"machete": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"pico": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -82.0, 178.0), "posicion": Vector3(0.019, 0.109, 0.026)},
+		"dos_manos": 0.85,
+		"brazos": {"LeftUpperArm": 0.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.82, 0.76, 0.7),
+		"rugosidad": 0.85,
+	},
+	"varon_desierto":
+	{
+		"subir": 0.0,
+		"corrimiento": Vector3(0.0, 0.0, 0.095),
+		"armas": {"escopeta": Vector3.ZERO},
+		"machete": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"pico": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -80.5, 170.0), "posicion": Vector3(0.031, 0.060, 0.034)},
+		"dos_manos": 0.95,
+		"brazos": {"LeftUpperArm": -3.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.9, 0.77, 0.74),
+		"rugosidad": 0.85,
+	},
+	"nena_bosque":
+	{
+		"subir": 0.015,
+		"corrimiento": Vector3(0.0, 0.0, 0.074),
+		"armas": {"escopeta": Vector3(-0.025, 0.03, 0.0)},
+		"machete": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"pico": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -82.0, 178.0), "posicion": Vector3(0.019, 0.109, 0.026)},
+		"dos_manos": 0.85,
+		"brazos": {"LeftUpperArm": 0.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.82, 0.76, 0.7),
+		"rugosidad": 0.85,
+	},
+	"varon_bosque":
+	{
+		"subir": 0.0,
+		"corrimiento": Vector3(0.0, 0.0, 0.095),
+		"armas": {"escopeta": Vector3.ZERO},
+		"machete": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"pico": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -80.5, 170.0), "posicion": Vector3(0.031, 0.060, 0.034)},
+		"dos_manos": 0.95,
+		"brazos": {"LeftUpperArm": -3.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.9, 0.77, 0.74),
+		"rugosidad": 0.85,
+	},
+	"nena_artico":
+	{
+		"subir": 0.015,
+		"corrimiento": Vector3(0.0, 0.0, 0.074),
+		"armas": {"escopeta": Vector3(-0.025, 0.03, 0.0)},
+		"machete": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"pico": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -82.0, 178.0), "posicion": Vector3(0.019, 0.109, 0.026)},
+		"dos_manos": 0.85,
+		"brazos": {"LeftUpperArm": 0.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.82, 0.76, 0.7),
+		"rugosidad": 0.85,
+	},
+	"varon_artico":
+	{
+		"subir": 0.0,
+		"corrimiento": Vector3(0.0, 0.0, 0.095),
+		"armas": {"escopeta": Vector3.ZERO},
+		"machete": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"pico": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -80.5, 170.0), "posicion": Vector3(0.031, 0.060, 0.034)},
+		"dos_manos": 0.95,
+		"brazos": {"LeftUpperArm": -3.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.9, 0.77, 0.74),
+		"rugosidad": 0.85,
+	},
+	"nena_volcan":
+	{
+		"subir": 0.015,
+		"corrimiento": Vector3(0.0, 0.0, 0.074),
+		"armas": {"escopeta": Vector3(-0.025, 0.03, 0.0)},
+		"machete": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"pico": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -82.0, 178.0), "posicion": Vector3(0.019, 0.109, 0.026)},
+		"dos_manos": 0.85,
+		"brazos": {"LeftUpperArm": 0.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.82, 0.76, 0.7),
+		"rugosidad": 0.85,
+	},
+	"varon_volcan":
+	{
+		"subir": 0.0,
+		"corrimiento": Vector3(0.0, 0.0, 0.095),
+		"armas": {"escopeta": Vector3.ZERO},
+		"machete": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"pico": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -80.5, 170.0), "posicion": Vector3(0.031, 0.060, 0.034)},
+		"dos_manos": 0.95,
+		"brazos": {"LeftUpperArm": -3.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.9, 0.77, 0.74),
+		"rugosidad": 0.85,
+	},
+	"nena_amazonas":
+	{
+		"subir": 0.015,
+		"corrimiento": Vector3(0.0, 0.0, 0.074),
+		"armas": {"escopeta": Vector3(-0.025, 0.03, 0.0)},
+		"machete": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"pico": {"giro": Vector3(-48.0, -38.0, -37.0), "posicion": Vector3(0.211, 0.233, -0.014)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -82.0, 178.0), "posicion": Vector3(0.019, 0.109, 0.026)},
+		"dos_manos": 0.85,
+		"brazos": {"LeftUpperArm": 0.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.82, 0.76, 0.7),
+		"rugosidad": 0.85,
+	},
+	"varon_amazonas":
+	{
+		"subir": 0.0,
+		"corrimiento": Vector3(0.0, 0.0, 0.095),
+		"armas": {"escopeta": Vector3.ZERO},
+		"machete": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"pico": {"giro": Vector3(-50.0, -40.0, -35.0), "posicion": Vector3(0.217, 0.212, -0.016)},
+		"escopeta_quieta": {"giro": Vector3(40.0, -80.5, 170.0), "posicion": Vector3(0.031, 0.060, 0.034)},
+		"dos_manos": 0.95,
+		"brazos": {"LeftUpperArm": -3.0, "RightUpperArm": -5.0},
+		"tinte": Color(0.9, 0.77, 0.74),
+		"rugosidad": 0.85,
 	},}
 
 ## La escopeta en la mano como la usa el juego y como la lleva estando quieto.
@@ -220,9 +352,11 @@ func _armar_armas() -> void:
 	pico.transform = _en_la_mano(DATOS[_quien]["pico"], pico.scale)
 	# La panga de la sabana está armada en los ejes del pico: se toma igual
 	# (o con "panga" propio si el modelo lo trae).
-	if armas.has("panga"):
-		var panga: Node3D = armas["panga"]
-		panga.transform = _en_la_mano(DATOS[_quien].get("panga", DATOS[_quien]["pico"]), panga.scale)
+	# Lo mismo las de los niveles 4 a 8 (ver ArmaDeFilo).
+	for nombre in ["panga", "cimitarra", "hacha", "arpon", "parang", "lanza"]:
+		if armas.has(nombre):
+			var arma: Node3D = armas[nombre]
+			arma.transform = _en_la_mano(DATOS[_quien].get(nombre, DATOS[_quien]["pico"]), arma.scale)
 
 
 ## El arma en el hueso de la mano, con el giro (grados) y la posición de "datos".

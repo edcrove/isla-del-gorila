@@ -8,15 +8,31 @@ const ESCENA_SELECCION := "res://escenas/seleccion.tscn"
 const ESCENA_ISLA := "res://escenas/isla.tscn"
 const ESCENA_MONTANA := "res://escenas/montana.tscn"
 const ESCENA_SABANA := "res://escenas/sabana.tscn"
+## Niveles 4 a 8 (ver NivelAbierto).
+const ESCENA_DESIERTO := "res://escenas/desierto.tscn"
+const ESCENA_BOSQUE := "res://escenas/bosque.tscn"
+const ESCENA_ARTICO := "res://escenas/artico.tscn"
+const ESCENA_VOLCAN := "res://escenas/volcan.tscn"
+const ESCENA_AMAZONAS := "res://escenas/amazonas.tscn"
 ## Los niveles tardan un par de segundos en armarse: mientras tanto se muestra
 ## un cartel con este texto.
 const CARTELES_DE_CARGA := {
 	ESCENA_ISLA: "Cruzando a la isla…",
 	ESCENA_MONTANA: "Navegando hacia la montaña…",
 	ESCENA_SABANA: "Volando hacia la sabana…",
+	ESCENA_DESIERTO: "Cruzando hacia el desierto…",
+	ESCENA_BOSQUE: "Volando en globo hacia el bosque…",
+	ESCENA_ARTICO: "Volando hacia el Ártico…",
+	ESCENA_VOLCAN: "Navegando hacia la isla del volcán…",
+	ESCENA_AMAZONAS: "Remontando el Amazonas…",
 }
 ## Escena de cada nivel que se guarda al llegar.
-const ESCENAS_GUARDADAS := {"montana": ESCENA_MONTANA, "sabana": ESCENA_SABANA}
+const ESCENAS_GUARDADAS := {
+	"montana": ESCENA_MONTANA, "sabana": ESCENA_SABANA, "desierto": ESCENA_DESIERTO,
+	"bosque": ESCENA_BOSQUE, "artico": ESCENA_ARTICO, "volcan": ESCENA_VOLCAN, "amazonas": ESCENA_AMAZONAS,
+}
+## El orden de los niveles que se guardan (el que sigue a cada uno).
+const ORDEN := ["montana", "sabana", "desierto", "bosque", "artico", "volcan", "amazonas"]
 
 var personaje := Personaje.NENA
 var nombre := "Explorador"
@@ -75,6 +91,11 @@ func llegar_a_la_sabana(puntos: int, corazones: int, balas: int) -> void:
 	_llegar_a("sabana", puntos, corazones, balas)
 
 
+## Del nivel 4 en adelante (ver NivelAbierto): lo mismo, a cualquier nivel.
+func llegar_a(nivel: String, puntos: int, corazones: int, balas: int) -> void:
+	_llegar_a(nivel, puntos, corazones, balas)
+
+
 func _llegar_a(nivel: String, puntos: int, corazones: int, balas: int) -> void:
 	equipaje = {"puntos": puntos, "corazones": corazones, "balas": balas}
 	var datos := equipaje.duplicate()
@@ -117,6 +138,11 @@ func reintentar_montana() -> void:
 ## Lo mismo en la sabana.
 func reintentar_sabana() -> void:
 	_reintentar("sabana")
+
+
+## Empezar otra vez cualquier nivel guardado.
+func reintentar(nivel: String) -> void:
+	_reintentar(nivel)
 
 
 func _reintentar(nivel: String) -> void:

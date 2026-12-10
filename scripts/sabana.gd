@@ -7,7 +7,7 @@ extends Node3D
 ## En el pastizal y el cubil hay hienas, en la aguada hipopótamos y en el kopje
 ## leonas al acecho y un león. En la arena, al pie del baobab, espera el
 ## elefante: vencido, deja el cofre, y con el tesoro el 4x4 de safari que está
-## en el camino de salida prende las luces y termina la partida.
+## en el camino de salida prende las luces y lleva al desierto (nivel 4).
 
 ## Qué hay en cada tramo del sendero (del punto i al i + 1).
 enum Zona { PISTA, PASTIZAL, AGUADA, CUBIL, KOPJE, LLEGADA }
@@ -274,10 +274,9 @@ func _victoria(jugador: Jugador) -> void:
 	_land_rover.salir(SEGUNDOS_SALIDA, func(lugar: Vector3, empuje: Vector3, tamano: float) -> void: Efectos.polvareda(self, lugar, empuje, tamano), altura).tween_callback(_ganar)
 
 
+## El 4x4 lleva al desierto (nivel 4) con lo que el jugador trae.
 func _ganar() -> void:
-	Sonido.efecto("victoria")
-	Partida.borrar_guardado()
-	_terminar_partida(true)
+	Partida.llegar_a("desierto", _jugador.puntos, _jugador.corazones, _jugador.balas)
 
 
 func _al_morir_jugador() -> void:

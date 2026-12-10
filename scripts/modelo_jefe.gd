@@ -1,0 +1,140 @@
+class_name ModeloJefe
+extends ModeloSabana
+## El cuerpo de los jefes de los niveles 4 a 8 (ver Jefe): un modelo de Tripo
+## de cuatro patas que anda por código como los animales de la sabana
+## (ModeloSabana), más las poses de la pelea, que inclinan el cuerpo entero
+## (girando sobre las patas de atrás) y mueven la cabeza:
+##   carga: cabeza gacha, el cuerpo apenas hacia adelante.
+##   estocada: baja la cabeza y la revolea de abajo para arriba.
+##   pisotón: se para en las patas de atrás y cae.
+##   amenaza: sacude la cabeza de lado a lado y pisa fuerte.
+##   agarrar, tronco y tirar: baja la cabeza al piso, levanta lo que agarró
+##   sobre la cabeza y lo revolea para adelante.
+## Lo que tira lo lleva sobre la cabeza (ver mostrar_tronco).
+
+## Cada vez que apoya una pata andando (para el ruido y el polvo).
+signal pisa(donde: Vector3)
+
+enum Pose { NORMAL, TIRO, AGARRAR, TRONCO, TIRAR, PISOTON, AMENAZA, CARGA, ESTOCADA, MUERTO }
+
+## En la amenaza, cuándo pisa (segundos desde que empieza la pose).
+const PISA_AMENAZA := 1.2
+## En la estocada, cuándo revolea la cabeza y cuánto dura el revoleo.
+const REVOLEA_ESTOCADA := 0.55
+const DURA_REVOLEO := 0.3
+## Metros que avanza entre pisada y pisada que se oye.
+const ENTRE_PISADAS := 1.1
+
+var pose := Pose.NORMAL:
+	set(nueva):
+		if nueva != pose:
+			_en_pose = 0.0
+		pose = nueva
+var _en_pose := 0.0
+var _furia := false
+var _inclinacion := 0.0
+var _cabeceo_pose := 0.0
+var _sacudida := 0.0
+var _recorrido := 0.0
+var _largo := 2.0
+var _alto := 1.0
+var _piedra: Node3D
+
+
+## Arma el modelo de "nombre" (ver ModeloSabana) y lo que va a tirar
+## ("piedra": una roca, un tronco o un bloque de hielo, que va sobre la
+## cabeza mientras lo levanta).
+func armar_jefe(nombre: String, piedra: Node3D) -> void:
+	armar(nombre, 0.0)
+	var caja := medida()
+	_largo = caja.z
+	_alto = caja.y
+	_piedra = piedra
+	_piedra.visible = false
+	add_child(_piedra)
+	_piedra.position = Vector3(0.0, _alto * 1.08, -_largo * 0.3)
+
+
+func mostrar_tronco(si: bool) -> void:
+	if _piedra:
+		_piedra.visible = si
+
+
+func tronco_en_la_trompa() -> Transform3D:
+	return _piedra.global_transform if _piedra else global_transform
+
+
+## La punta del hocico (o del cuerno), en el mundo.
+func punta_de_la_trompa() -> Vector3:
+	return to_global(Vector3(0.0, _alto * 0.6, -_largo * 0.52))
+
+
+func enfurecer() -> void:
+	_furia = true
+	ojos_rojos(true)
+
+
+func ojos_rojos(si: bool) -> void:
+	super.ojos_rojos(si or _furia)
+
+
+func morir() -> void:
+	pose = Pose.MUERTO
+	super.morir()
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _muerto or _esqueleto == null:
+		return
+	_en_pose += delta
+	# Las pisadas: cada tanto, mientras anda.
+	_recorrido += absf(_rapidez) * delta
+	if _recorrido > ENTRE_PISADAS:
+		_recorrido = 0.0
+		pisa.emit(to_global(Vector3(0.0, 0.0, -_largo * 0.3)))
+	var inclinar := 0.0
+	var cabeza := 0.0
+	var sacudir := 0.0
+	match pose:
+		Pose.CARGA:
+			inclinar = -0.06
+			cabeza = -0.45
+		Pose.ESTOCADA:
+			if _en_pose < REVOLEA_ESTOCADA:
+				inclinar = -0.08
+				cabeza = -0.55
+			elif _en_pose < REVOLEA_ESTOCADA + DURA_REVOLEO:
+				inclinar = 0.12
+				cabeza = 0.6
+		Pose.PISOTON:
+			inclinar = 0.5
+			cabeza = 0.2
+		Pose.AMENAZA:
+			cabeza = -0.15
+			sacudir = 0.35 * sin(_en_pose * 14.0)
+			if absf(_en_pose - PISA_AMENAZA) < 0.15:
+				inclinar = 0.12
+		Pose.AGARRAR, Pose.TIRO:
+			inclinar = -0.1
+			cabeza = -0.6
+		Pose.TRONCO:
+			inclinar = 0.08
+			cabeza = 0.35
+		Pose.TIRAR:
+			inclinar = -0.08
+			cabeza = -0.4
+	_inclinacion = move_toward(_inclinacion, inclinar, delta * (3.5 if pose == Pose.PISOTON else 2.5))
+	_cabeceo_pose = move_toward(_cabeceo_pose, cabeza, delta * 4.0)
+	_sacudida = move_toward(_sacudida, sacudir, delta * 8.0)
+	# Gira sobre las patas de atrás (+Z): sin hundirlas en el piso.
+	var atras := _largo * 0.4
+	transform = Transform3D(
+		Basis(Vector3.RIGHT, _inclinacion),
+		Vector3(0.0, atras * sin(absf(_inclinacion)) * (1.0 if _inclinacion > 0.0 else 0.0), atras - atras * cos(_inclinacion))
+	)
+	if _cabeza != -1 and (absf(_cabeceo_pose) > 0.01 or absf(_sacudida) > 0.01):
+		_esqueleto.set_bone_pose_rotation(
+			_cabeza,
+			_cabeza_reposo * Quaternion(_cabeza_costado, _cabeceo_pose) * Quaternion(_cabeza_arriba, _sacudida)
+		)

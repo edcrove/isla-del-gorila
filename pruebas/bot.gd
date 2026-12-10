@@ -31,6 +31,10 @@ var _en_sabana := false
 var _tiempo_montana := 0.0
 ## Corazones perdidos en cada nivel (para comparar la dificultad).
 var _golpes := {"isla": 0, "montana": 0, "sabana": 0}
+## Niveles 4 a 8 (NivelAbierto): el que está jugando ("" si es uno de los
+## tres primeros) y cuándo empezó cada uno.
+var _abierto := ""
+var _tiempos := {}
 var _jugador: Jugador
 var _hud: Hud
 var _tiempo := 0.0
@@ -59,6 +63,15 @@ func _ready() -> void:
 	Partida.cambia_escenas = false
 	Partida.ruta_guardado = "user://partida_bot.json"
 	Partida.borrar_guardado()
+	# `-- desierto` (u otro de los niveles 4 a 8): empieza ahí.
+	for nombre: String in Partida.ORDEN.slice(2):
+		if nombre in OS.get_cmdline_user_args():
+			_en_montana = true
+			_en_sabana = true
+			if "pobre" in OS.get_cmdline_user_args():
+				Partida.equipaje = {"puntos": 0, "corazones": 2, "balas": 3}
+			_empezar_abierto(nombre)
+			return
 	if "sabana" in OS.get_cmdline_user_args():
 		_en_montana = true
 		# `-- sabana pobre`: llega como suele llegar de la montaña.
@@ -107,10 +120,23 @@ func _empezar_sabana() -> void:
 	_empezar(ESCENA_SABANA.instantiate())
 
 
+## Uno de los niveles 4 a 8: lo arma él mismo, como los otros.
+func _empezar_abierto(nombre: String) -> void:
+	_tiempos[nombre] = _tiempo
+	if _nivel:
+		_nivel.queue_free()
+	_abierto = nombre
+	_golpes[nombre] = 0
+	_fase = "sendero"
+	Partida.destino = ""
+	print("  [%.0f s] empieza %s con %s" % [_tiempo, nombre, Partida.equipaje])
+	_empezar(load(Partida.ESCENAS_GUARDADAS[nombre]).instantiate())
+
+
 ## Anota cada golpe que recibe, para entender dónde se pierde.
 func _registrar() -> void:
 	if _jugador.corazones < _corazones_antes:
-		var nivel := "sabana" if _en_sabana else ("montana" if _en_montana else "isla")
+		var nivel := _abierto if _abierto != "" else ("sabana" if _en_sabana else ("montana" if _en_montana else "isla"))
 		_golpes[nivel] += _corazones_antes - _jugador.corazones
 		var jefe := _jefe()
 		print(
@@ -151,10 +177,23 @@ func _physics_process(delta: float) -> void:
 		print("  [%.0f s] ganó la montaña: vuela a la sabana" % _tiempo)
 		_empezar_sabana()
 		return
+	# Del 4x4 de la sabana al desierto, y de cada nivel 4 a 8 al que sigue.
+	if _en_sabana and Partida.destino != "" and Partida.destino != Partida.ESCENA_SABANA:
+		for nombre: String in Partida.ORDEN.slice(2):
+			if Partida.destino == Partida.ESCENAS_GUARDADAS[nombre] and nombre != _abierto:
+				print("  [%.0f s] ganó %s: sigue en %s" % [_tiempo, _abierto if _abierto != "" else "la sabana", nombre])
+				# Mientras se arma el juego, el que sigue puede no estar todavía.
+				if not ResourceLoader.exists(Partida.ESCENAS_GUARDADAS[nombre]):
+					print("  (%s todavía no existe: termina acá)" % nombre)
+					_terminar(true)
+					return
+				_empezar_abierto(nombre)
+				return
 	if _hud._final.visible:
 		_terminar(_en_sabana and _nivel._gano)
 		return
-	if _tiempo - maxf(_tiempo_isla, _tiempo_montana) > TIEMPO_MAXIMO:
+	var empezo: float = _tiempos.get(_abierto, maxf(_tiempo_isla, _tiempo_montana))
+	if _tiempo - empezo > TIEMPO_MAXIMO:
 		print("Se trabó en la fase ", _fase, " en ", _jugador.global_position)
 		print("  pausa %s, controlable %s, vivo %s, process_mode del bot %d" % [get_tree().paused, _jugador.controlable, _jugador.vivo, process_mode])
 		var jefe := _jefe()
@@ -171,7 +210,9 @@ func _physics_process(delta: float) -> void:
 	if not _jugador.vivo or not _jugador.controlable:
 		return
 	_detectar_traba()
-	if _en_sabana:
+	if _abierto != "":
+		_jugar_abierto()
+	elif _en_sabana:
 		_jugar_sabana()
 	elif _en_montana:
 		_jugar_montana()
@@ -284,6 +325,38 @@ func _jugar_sabana() -> void:
 		_recorrer(sendero, _nivel.ARENA)
 
 
+# --- Los niveles 4 a 8 ------------------------------------------------------------
+
+
+func _jugar_abierto() -> void:
+	if _jugador.trepando != null:
+		if _fase != "trepando":
+			_rocas_trepadas += 1
+		_fase = "trepando"
+		var arriba := false
+		for bala in get_tree().get_nodes_in_group("balas_nivel"):
+			var hasta := (bala as Node3D).global_position - _jugador.global_position
+			arriba = arriba or (hasta.y > 0.3 and _plano(hasta).length() < 6.0)
+		Input.action_press("adelante" if arriba else "atras")
+		return
+	var jefe := _jefe() as Jefe
+	var vehiculo := _nivel.get_node_or_null("Vehiculo") as VehiculoSalida
+	var cofre := _nivel.get_node_or_null("Cofre") as Cofre
+	if jefe and jefe.esta_vivo() and jefe.estado() != Jefe.Estado.DORMIDO:
+		if _fase != "jefe":
+			print("  [%.0f s] empieza la pelea con el jefe de %s: %d corazones, %d balas" % [_tiempo, _abierto, _jugador.corazones, _jugador.balas])
+		_fase = "jefe"
+		_pelear_con_jefe(jefe, DISTANCIA_PELEA_ELEFANTE)
+	elif vehiculo and vehiculo.prendido:
+		_fase = "vehiculo"
+		_caminar_hacia(_rodeando(cofre, vehiculo.global_position))
+	elif cofre:
+		_fase = "cofre"
+		_caminar_hacia(cofre.global_position)
+	else:
+		_recorrer(PackedVector3Array(_nivel.sendero), _nivel.arena)
+
+
 # --- Lo que es igual en los dos niveles ---------------------------------------------
 
 
@@ -345,6 +418,7 @@ func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
 	# Elige el lado al verlo agazaparse y no lo cambia (cambiando de lado
 	# quedaba en la línea de la carga).
 	var carga_elefante := jefe is Elefante and (jefe as Elefante).estado() in [Elefante.Estado.AGAZAPADO, Elefante.Estado.CARGANDO]
+	carga_elefante = carga_elefante or (jefe is Jefe and (jefe as Jefe).estado() in [Jefe.Estado.AGAZAPADO, Jefe.Estado.CARGANDO])
 	if (jefe is Yeti and (jefe as Yeti).cargando()) or carga_elefante:
 		if _esquive_carga == Vector3.ZERO:
 			_esquive_carga = hacia_jefe.normalized().cross(Vector3.UP)
@@ -365,6 +439,14 @@ func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
 	if jefe is Elefante and (jefe as Elefante).estado() == Elefante.Estado.PREPARANDO_PISOTON and hacia_jefe.length() < Elefante.ALCANCE_PISOTON + 2.0:
 		_alejarse_de(hacia_jefe)
 		return
+	if jefe is Jefe:
+		var otro := jefe as Jefe
+		if otro.estado() == Jefe.Estado.ESTOCADA and hacia_jefe.length() < float(otro.datos["alcance_estocada"]) + 3.0:
+			_alejarse_de(hacia_jefe)
+			return
+		if otro.estado() == Jefe.Estado.PREPARANDO_PISOTON and hacia_jefe.length() < float(otro.datos["alcance_pisoton"]) + 2.0:
+			_alejarse_de(hacia_jefe)
+			return
 	# Muy cerca del jefe, primero alejarse (golpea a 2,4 m).
 	if hacia_jefe.length() < 5.0:
 		_alejarse_de(hacia_jefe)
@@ -398,7 +480,7 @@ func _alejarse_de(hacia_jefe: Vector3) -> void:
 	var huir := -hacia_jefe.normalized()
 	if _en_montana:
 		var desde_centro := _plano(_jugador.global_position - _centro_de_la_pelea())
-		var radio: float = _nivel.RADIO_ARENA if _en_sabana else _nivel.RADIO_CIMA
+		var radio: float = _nivel.radio_arena if _abierto != "" else (_nivel.RADIO_ARENA if _en_sabana else _nivel.RADIO_CIMA)
 		if desde_centro.length() > radio - 6.0:
 			var costado := huir.cross(Vector3.UP)
 			if costado.dot(desde_centro) > 0.0:
@@ -455,13 +537,15 @@ func _presionar_eje(positiva: String, negativa: String, valor: float) -> void:
 ## El gorila, el yeti o el elefante.
 func _jefe() -> Enemigo:
 	for nodo in get_tree().get_nodes_in_group("enemigos"):
-		if nodo is Gorila or nodo is Yeti or nodo is Elefante:
+		if nodo is Gorila or nodo is Yeti or nodo is Elefante or nodo is Jefe:
 			return nodo
 	return null
 
 
 ## El medio de la cima (montaña) o de la arena (sabana).
 func _centro_de_la_pelea() -> Vector3:
+	if _abierto != "":
+		return _nivel.arena
 	return _nivel.ARENA if _en_sabana else _nivel.CIMA
 
 
@@ -585,7 +669,7 @@ func _detectar_traba() -> void:
 	if _jugador.global_position.distance_to(_posicion_avance) > 3.0:
 		_posicion_avance = _jugador.global_position
 		_ultimo_avance = _tiempo
-	elif _tiempo - _ultimo_avance > 25.0 and _fase not in ["gorila", "yeti", "elefante"]:
+	elif _tiempo - _ultimo_avance > 25.0 and _fase not in ["gorila", "yeti", "elefante", "jefe"]:
 		# Esquivar un árbol: un paso al costado. Queda contado: en una partida
 		# limpia no hace falta.
 		_ultimo_avance = _tiempo
@@ -601,7 +685,7 @@ func _plano(vector: Vector3) -> Vector3:
 func _terminar(gano: bool) -> void:
 	set_physics_process(false)
 	var resultado := "GANÓ" if gano else "PERDIÓ"
-	var nivel := "la sabana" if _en_sabana else ("la montaña" if _en_montana else "la isla")
+	var nivel := _abierto if _abierto != "" else ("la sabana" if _en_sabana else ("la montaña" if _en_montana else "la isla"))
 	var fin_montana := _tiempo_montana if _en_sabana else _tiempo
 	print(
 		(
@@ -614,5 +698,7 @@ func _terminar(gano: bool) -> void:
 		)
 	)
 	print("  corazones perdidos por nivel: %s" % _golpes)
+	if not _tiempos.is_empty():
+		print("  empezó cada nivel abierto a los: %s" % _tiempos)
 	Partida.borrar_guardado()
 	get_tree().quit(0 if gano else 1)

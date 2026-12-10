@@ -353,6 +353,31 @@ func esta_aturdido() -> bool:
 	return _aturdido > 0.0
 
 
+## La vista se nubla "segundos" (la escupida de la cobra, la ceniza del
+## Komodo): un velo verdoso sobre la pantalla que se va de a poco.
+var nublado := 0.0
+var _velo: ColorRect
+
+
+func nublar(segundos: float, color := Color(0.55, 0.62, 0.35)) -> void:
+	if not vivo:
+		return
+	nublado = segundos
+	if _velo == null:
+		var capa := CanvasLayer.new()
+		capa.layer = 5
+		add_child(capa)
+		_velo = ColorRect.new()
+		_velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		capa.add_child(_velo)
+	_velo.color = Color(color, 0.82)
+	var tween := _velo.create_tween()
+	tween.tween_interval(segundos * 0.6)
+	tween.tween_property(_velo, "color:a", 0.0, segundos * 0.4)
+	tween.tween_callback(func() -> void: nublado = 0.0)
+
+
 func recoger_balas(cantidad: int) -> bool:
 	if balas >= Reglas.BALAS_MAX:
 		return false

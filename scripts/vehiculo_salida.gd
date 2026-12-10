@@ -1,0 +1,262 @@
+class_name VehiculoSalida
+extends Node3D
+## El vehículo con que se escapa al final de los niveles 4 a 8 (lo que el
+## barco, el helicóptero y el 4x4 en los primeros): el globo del desierto, el
+## hidroavión del bosque, el trineo del Ártico, la lancha de la isla volcánica
+## y el barco de río del Amazonas. Modelos de Tripo (ver CREDITOS.md).
+## Espera quieto; con el tesoro "arrancar" lo prende (el quemador del globo,
+## la hélice, el motor o los perros) y subirse termina el nivel: "salir" lo
+## lleva lejos y la cámara lo sigue. Sin el tesoro, avisa (falta_oro).
+## También sirve para el que trajo al jugador al empezar el nivel, quieto
+## (sin "con_subida").
+
+signal abordado(jugador: Jugador)
+signal falta_oro
+
+enum Modo { GLOBO, AVION, BARCO, TRINEO, AUTO }
+
+## Por vehículo: el archivo, su largo (la medida más larga, metros), cómo se
+## va, dónde va el jugador (en la caja del modelo: 0 abajo, 1 arriba) y el
+## tamaño de la zona donde se sube.
+const VEHICULOS := {
+	"globo":
+	{
+		"archivo": "res://assets/modelos/vehiculos/globo/globo.glb", "modo": Modo.GLOBO,
+		"asiento": Vector3(0.0, 0.25, 0.0), "zona": Vector3(5.0, 3.0, 5.0),
+	},
+	"hidroavion":
+	{
+		"archivo": "res://assets/modelos/vehiculos/hidroavion/hidroavion.glb", "modo": Modo.AVION,
+		"asiento": Vector3(0.0, 0.62, -0.1), "zona": Vector3(9.0, 3.0, 8.0),
+	},
+	"trineo":
+	{
+		"archivo": "res://assets/modelos/vehiculos/trineo/trineo.glb", "modo": Modo.TRINEO,
+		"asiento": Vector3(0.0, 0.45, 0.2), "zona": Vector3(4.0, 3.0, 7.0),
+	},
+	"lancha":
+	{
+		"archivo": "res://assets/modelos/vehiculos/lancha/lancha.glb", "modo": Modo.BARCO,
+		"asiento": Vector3(0.0, 0.55, 0.15), "zona": Vector3(5.0, 3.0, 8.0),
+	},
+	"barco_rio":
+	{
+		"archivo": "res://assets/modelos/vehiculos/barco_rio/barco_rio.glb", "modo": Modo.BARCO,
+		"asiento": Vector3(0.0, 0.5, 0.2), "zona": Vector3(6.0, 3.0, 12.0),
+	},
+}
+
+@export var nombre := "globo"
+## Si se puede subir (el del final) o es solo el que trajo al jugador.
+@export var con_subida := true
+var asiento: Node3D
+var prendido := false
+var _datos := {}
+var _modelo: Node3D
+var _caja := AABB()
+var _subida: Area3D
+var _avisado := false
+var _llama: OmniLight3D
+var _fuego: MeshInstance3D
+var _helice: MeshInstance3D
+var _tiempo := 0.0
+var _inicio := Vector3.ZERO
+var _hacia := Vector3.FORWARD
+var _altura := Callable()
+var _polvo := Callable()
+var _polvo_espera := 0.0
+var _rapidez := 0.0
+var _antes := Vector3.ZERO
+var _andando := false
+
+
+func _ready() -> void:
+	_datos = VEHICULOS[nombre]
+	_armar_modelo()
+	var cuerpo := StaticBody3D.new()
+	cuerpo.collision_layer = Reglas.CAPA_MUNDO
+	# El globo choca solo con la canasta (la tela queda arriba).
+	var choque := _caja.size * Vector3(0.8, 0.6, 0.8)
+	if _datos["modo"] == Modo.GLOBO:
+		choque = Vector3(_caja.size.x * 0.28, 1.2, _caja.size.z * 0.28)
+	cuerpo.add_child(Fabrica.colision_caja(choque, Vector3(_caja.get_center().x, choque.y * 0.5, _caja.get_center().z)))
+	add_child(cuerpo)
+	asiento = Node3D.new()
+	var lugar: Vector3 = _datos["asiento"]
+	asiento.position = Vector3(lugar.x * _caja.size.x, lugar.y * (_caja.size.y if _datos["modo"] != Modo.GLOBO else 1.0), lugar.z * _caja.size.z)
+	add_child(asiento)
+	_armar_extras()
+	if not con_subida:
+		return
+	var zona: Vector3 = _datos["zona"]
+	_subida = Area3D.new()
+	_subida.collision_layer = Reglas.CAPA_RECOLECTABLES
+	_subida.collision_mask = Reglas.CAPA_JUGADOR
+	_subida.add_child(Fabrica.colision_caja(zona, Vector3.UP * zona.y * 0.5))
+	_subida.body_entered.connect(_al_entrar)
+	_subida.body_exited.connect(func(_c: Node3D) -> void: _avisado = false)
+	add_child(_subida)
+
+
+## Carga el modelo (ya en metros, apoyado en el piso y mirando a -Z, ver
+## tools/objeto_glb.py). Sin el archivo, una caja.
+func _armar_modelo() -> void:
+	var ruta: String = _datos["archivo"]
+	if ResourceLoader.exists(ruta):
+		_modelo = (load(ruta) as PackedScene).instantiate()
+	else:
+		_modelo = Fabrica.caja(Vector3(2.0, 1.5, 4.0), Color(0.6, 0.5, 0.4), Vector3.UP * 0.75)
+	_modelo.name = "Modelo"
+	add_child(_modelo)
+	var primera := true
+	for malla: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		var suya := malla.transform * malla.get_aabb()
+		var nodo := malla.get_parent()
+		while nodo != _modelo and nodo is Node3D:
+			suya = (nodo as Node3D).transform * suya
+			nodo = nodo.get_parent()
+		_caja = suya if primera else _caja.merge(suya)
+		primera = false
+	if _modelo is MeshInstance3D:
+		_caja = (_modelo as MeshInstance3D).get_aabb()
+		_caja.position += _modelo.position
+
+
+## El quemador del globo (llama y luz), la hélice del avión.
+func _armar_extras() -> void:
+	match _datos["modo"]:
+		Modo.GLOBO:
+			# El quemador va arriba de la canasta, debajo de la boca de la tela.
+			var alto := minf(_caja.size.y * 0.3, 4.0)
+			_fuego = MeshInstance3D.new()
+			var cono := CylinderMesh.new()
+			cono.top_radius = 0.0
+			cono.bottom_radius = 0.22
+			cono.height = 0.9
+			_fuego.mesh = cono
+			var llama := StandardMaterial3D.new()
+			llama.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			llama.albedo_color = Color(1.0, 0.55, 0.15)
+			llama.emission_enabled = true
+			llama.emission = Color(1.0, 0.6, 0.2)
+			llama.emission_energy_multiplier = 3.0
+			_fuego.material_override = llama
+			_fuego.position = Vector3(0.0, alto + 0.4, 0.0)
+			_fuego.visible = false
+			add_child(_fuego)
+			_llama = OmniLight3D.new()
+			_llama.light_color = Color(1.0, 0.6, 0.3)
+			_llama.light_energy = 0.0
+			_llama.omni_range = 8.0
+			_llama.position = _fuego.position
+			add_child(_llama)
+		Modo.AVION:
+			# La hélice: un disco borroso delante de la nariz que gira.
+			_helice = MeshInstance3D.new()
+			var disco := CylinderMesh.new()
+			disco.top_radius = 1.0
+			disco.bottom_radius = 1.0
+			disco.height = 0.02
+			_helice.mesh = disco
+			var borroso := StandardMaterial3D.new()
+			borroso.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			borroso.albedo_color = Color(0.15, 0.15, 0.15, 0.0)
+			borroso.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_helice.material_override = borroso
+			_helice.rotation.x = PI / 2.0
+			_helice.position = Vector3(0.0, _caja.get_center().y + _caja.size.y * 0.12, _caja.position.z - 0.05)
+			add_child(_helice)
+
+
+func _al_entrar(cuerpo: Node3D) -> void:
+	var jugador := cuerpo as Jugador
+	if jugador == null or not jugador.vivo:
+		return
+	if prendido:
+		abordado.emit(jugador)
+	elif not _avisado:
+		_avisado = true
+		falta_oro.emit()
+
+
+## Con el tesoro: prende el quemador, la hélice, el motor o los perros.
+func arrancar() -> void:
+	prendido = true
+	match _datos["modo"]:
+		Modo.GLOBO:
+			_fuego.visible = true
+			_llama.light_energy = 3.0
+			Sonido.efecto("motor_4x4_arranque", -8.0, 0.6)
+		Modo.AVION:
+			Sonido.efecto("motor_4x4_arranque", -2.0, 1.3)
+			(_helice.material_override as StandardMaterial3D).albedo_color.a = 0.35
+			Efectos.humo(get_parent(), to_global(Vector3(0.0, _caja.get_center().y, _caja.position.z + 0.5)), global_basis.z)
+		_:
+			Sonido.efecto("motor_4x4_arranque", -2.0, 0.9)
+			Efectos.humo(get_parent(), to_global(Vector3(0.0, _caja.size.y * 0.5, _caja.end.z)), global_basis.z + Vector3.UP * 0.3)
+	if _subida:
+		for cuerpo in _subida.get_overlapping_bodies():
+			_al_entrar(cuerpo)
+
+
+## Se va: el globo sube despacio y se deja llevar; el avión carretea por el
+## agua y despega; el barco, la lancha y el trineo se alejan derecho. "polvo"
+## recibe dónde, hacia dónde y el tamaño de lo que levanta (agua, nieve o
+## polvo); con "altura" (x, z) el trineo sigue el piso.
+func salir(segundos: float, polvo: Callable, altura := Callable()) -> Tween:
+	_andando = true
+	_polvo = polvo
+	_altura = altura
+	_inicio = global_position
+	_antes = global_position
+	_hacia = (-global_basis.z * Vector3(1, 0, 1)).normalized()
+	var tween := create_tween()
+	match _datos["modo"]:
+		Modo.GLOBO:
+			Sonido.efecto("motor_4x4_acelera", -10.0, 0.5)
+			tween.tween_method(_subir_globo, 0.0, 1.0, segundos).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		Modo.AVION:
+			Sonido.efecto("motor_4x4_acelera", 0.0, 1.4)
+			tween.tween_method(_despegar, 0.0, 1.0, segundos).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		_:
+			Sonido.efecto("motor_4x4_acelera", 0.0, 0.8)
+			tween.tween_method(_avanzar, 0.0, 70.0, segundos).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	return tween
+
+
+func _subir_globo(parte: float) -> void:
+	global_position = _inicio + Vector3.UP * parte * 38.0 + _hacia * parte * parte * 14.0
+	rotation.z = sin(parte * 6.0) * 0.02
+
+
+func _despegar(parte: float) -> void:
+	var metros := parte * 160.0
+	var sube := maxf(metros - 70.0, 0.0)
+	global_position = _inicio + _hacia * metros + Vector3.UP * sube * 0.35
+	rotation.x = minf(sube * 0.01, 0.18)
+
+
+func _avanzar(metros: float) -> void:
+	var lugar := _inicio + _hacia * metros
+	if _altura.is_valid():
+		lugar.y = _altura.call(lugar.x, lugar.z)
+	global_position = lugar
+
+
+func _process(delta: float) -> void:
+	_tiempo += delta
+	if _fuego and _fuego.visible:
+		var latido := 0.85 + 0.15 * sin(_tiempo * 23.0) + 0.1 * sin(_tiempo * 7.0)
+		_fuego.scale = Vector3(1.0, latido, 1.0)
+		_llama.light_energy = 2.5 * latido
+	if _helice and prendido:
+		_helice.rotation.y += delta * 40.0
+	if not _andando or delta <= 0.0:
+		return
+	_rapidez = (global_position - _antes).length() / delta
+	_antes = global_position
+	_polvo_espera -= delta
+	if _polvo.is_valid() and _rapidez > 1.0 and _polvo_espera <= 0.0 and _datos["modo"] != Modo.GLOBO:
+		_polvo_espera = clampf(0.6 / _rapidez, 0.05, 0.2)
+		for x in [-0.6, 0.6]:
+			_polvo.call(to_global(Vector3(x * _caja.size.x * 0.5, 0.1, _caja.end.z)), -_hacia * minf(_rapidez, 12.0) * 0.4, clampf(_rapidez / 8.0, 0.6, 1.6))

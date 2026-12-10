@@ -1,0 +1,628 @@
+class_name Jefe
+extends Enemigo
+## Los jefes de los niveles 4 a 8 (rinoceronte, oso, morsa, dragón de Komodo y
+## jaguar): la pelea del elefante (ver Elefante) con los números y los ataques
+## de cada uno en "datos" (ver JEFES), y el cuerpo en ModeloJefe.
+## Como el gorila, el yeti y el elefante: duerme hasta que el jugador entra a
+## su zona, tiene barra de vida y vuelve a dormirse si el jugador se va lejos.
+## Se acomoda a unos metros del jugador y lo rodea; entre pausa y pausa ataca:
+##   carga: después de amenazar (sacude la cabeza y pisa fuerte), baja la
+##          cabeza y corre derecho. Si "aturde", al chocar contra una roca o
+##          un árbol queda aturdido unos segundos: es el momento de pegarle.
+##   estocada: de cerca, baja la cabeza y la revolea (cuerno, colmillos,
+##          zarpazo o mordida). Saca un corazón.
+##   pisotón: muy de cerca se para en las patas de atrás y cae: saca un
+##          corazón y empuja.
+##   tiro: agarra lo que hay en el piso (una roca, un tronco, hielo) y lo
+##          revolea en arco hacia el jugador; un aro marca dónde cae.
+##   abanico: clava la cabeza en el suelo y tira varias piedras en abanico.
+## Con menos de la mitad de la vida (fase 2) la pausa baja, carga más seguido
+## y, con "cargas_furioso", encadena dos cargas.
+
+signal vida_cambiada(vida: int, maxima: int)
+signal desperto
+signal se_durmio
+
+enum Estado {
+	DORMIDO, ANDANDO, PREPARANDO_CHORRO, CHORRO, PREPARANDO_TRONCO, PREPARANDO_PISOTON,
+	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA
+}
+
+## Por jefe. "tamano": caja de choque (ancho, alto, largo). "piedra": lo que
+## tira ("roca", "tronco" o "hielo"). "ataques": los que usa, de los de arriba.
+const JEFES := {
+	"rinoceronte":
+	{
+		"vida": Reglas.VIDA_RINOCERONTE, "tamano": Vector3(1.4, 1.7, 3.4), "sonido": "hipopotamo",
+		"velocidad": 2.6, "distancia_ideal": 10.0, "pausa": 2.4, "pausa_furioso": 1.5,
+		"velocidad_carga": 12.5, "aviso_carga": 0.5, "carga_maxima": 2.0, "empuje_carga": 16.0,
+		"prob_carga": 0.4, "prob_carga_furioso": 0.6, "cargas_furioso": 2,
+		"aturde": 3.0, "aturde_furioso": 2.0,
+		"distancia_estocada": 4.2, "alcance_estocada": 3.4, "aviso_estocada": 1.1,
+		"distancia_pisoton": 0.0, "alcance_pisoton": 0.0,
+		"piedra": "roca", "aviso_tiro": 1.4, "abanico": 5,
+		"ataques": ["carga", "estocada", "abanico", "amenaza"],
+	},
+	# El oso pardo (PLAN_NIVEL_5.md): carga, zarpazo parado en dos patas,
+	# arranca troncos y los revolea; en la fase 2 suma el pisotón.
+	"oso":
+	{
+		"vida": Reglas.VIDA_OSO, "tamano": Vector3(1.3, 1.5, 2.6), "sonido": "leon",
+		"velocidad": 3.2, "distancia_ideal": 9.0, "pausa": 2.4, "pausa_furioso": 1.4,
+		"velocidad_carga": 11.5, "aviso_carga": 0.8, "carga_maxima": 1.9, "empuje_carga": 14.0,
+		"prob_carga": 0.35, "prob_carga_furioso": 0.5, "cargas_furioso": 1,
+		"aturde": 0.0, "aturde_furioso": 0.0,
+		"distancia_estocada": 3.8, "alcance_estocada": 3.2, "aviso_estocada": 1.0,
+		"distancia_pisoton": 5.0, "alcance_pisoton": 5.0,
+		"piedra": "tronco", "aviso_tiro": 1.5, "abanico": 0,
+		"ataques": ["carga", "estocada", "pisoton", "tiro", "amenaza"],
+	},
+	# La morsa gigante (PLAN_NIVEL_6.md): se arrastra de panza (carga),
+	# colmillazo de cerca, y rompe el hielo: tira bloques en abanico; en la
+	# fase 2 se arrastra dos veces seguidas.
+	"morsa":
+	{
+		"vida": Reglas.VIDA_MORSA, "tamano": Vector3(1.6, 1.4, 3.2), "sonido": "hipopotamo",
+		"velocidad": 2.2, "distancia_ideal": 9.0, "pausa": 2.6, "pausa_furioso": 1.5,
+		"velocidad_carga": 11.0, "aviso_carga": 1.0, "carga_maxima": 1.8, "empuje_carga": 14.0,
+		"prob_carga": 0.4, "prob_carga_furioso": 0.55, "cargas_furioso": 2,
+		"aturde": 2.0, "aturde_furioso": 1.5,
+		"distancia_estocada": 3.8, "alcance_estocada": 3.2, "aviso_estocada": 1.0,
+		"distancia_pisoton": 0.0, "alcance_pisoton": 0.0,
+		"piedra": "hielo", "aviso_tiro": 1.2, "abanico": 4,
+		"ataques": ["carga", "estocada", "abanico", "tiro", "amenaza"],
+	},
+	# El dragón de Komodo (PLAN_NIVEL_7.md): mordida venenosa de cerca,
+	# embestida corta, coletazo (el pisotón, en arco) y la nube de ceniza que
+	# nubla la vista (el abanico).
+	"komodo":
+	{
+		"vida": Reglas.VIDA_KOMODO, "tamano": Vector3(1.0, 0.9, 3.0), "sonido": "cocodrilo",
+		"velocidad": 3.0, "distancia_ideal": 8.0, "pausa": 2.4, "pausa_furioso": 1.4,
+		"velocidad_carga": 12.0, "aviso_carga": 0.6, "carga_maxima": 0.8, "empuje_carga": 13.0,
+		"prob_carga": 0.45, "prob_carga_furioso": 0.6, "cargas_furioso": 2,
+		"aturde": 0.0, "aturde_furioso": 0.0,
+		"distancia_estocada": 3.4, "alcance_estocada": 2.8, "aviso_estocada": 0.8,
+		"distancia_pisoton": 4.0, "alcance_pisoton": 4.0,
+		"piedra": "ceniza", "aviso_tiro": 0.8, "abanico": 0, "veneno": 2,
+		"ataques": ["carga", "estocada", "pisoton", "abanico", "amenaza"],
+		"color_piedra": Color(0.3, 0.27, 0.25),
+	},
+	# El jaguar (PLAN_NIVEL_8.md, el jefe final): zarpazo y mordida de cerca,
+	# carrera en zigzag (cargas seguidas), y el salto (el pisotón).
+	"jaguar":
+	{
+		"vida": Reglas.VIDA_JAGUAR, "tamano": Vector3(0.8, 1.1, 2.2), "sonido": "pantera",
+		"velocidad": 4.0, "distancia_ideal": 9.0, "pausa": 2.2, "pausa_furioso": 1.3,
+		"velocidad_carga": 13.5, "aviso_carga": 0.8, "carga_maxima": 1.3, "empuje_carga": 13.0,
+		"prob_carga": 0.45, "prob_carga_furioso": 0.6, "cargas_furioso": 3,
+		"aturde": 0.0, "aturde_furioso": 0.0,
+		"distancia_estocada": 3.4, "alcance_estocada": 2.9, "aviso_estocada": 0.6,
+		"distancia_pisoton": 4.5, "alcance_pisoton": 3.5,
+		"piedra": "roca", "aviso_tiro": 1.0, "abanico": 0,
+		"ataques": ["carga", "estocada", "pisoton", "amenaza"],
+	},
+}
+
+const GIRO := 2.2
+const GIRO_PARADO := 0.8
+const ANDAR_PARA_GIRAR := 1.0
+const ACELERACION := 2.4
+const FRENADA := 3.5
+const ACELERACION_CARGA := 15.0
+const FRENADA_CARGA := 22.0
+const RODEO := 1.2
+const CAMBIA_LADO := 4.0
+const RECUPERARSE := 0.6
+const RECUPERARSE_CARGA := 1.3
+const DISTANCIA_DORMIR := 30.0
+const DURA_AMENAZA := 1.6
+const PROBABILIDAD_AMENAZA := 0.15
+const ABERTURA_ESTOCADA := 0.8
+const PASO_ESTOCADA := 5.0
+const EMPUJE_ESTOCADA := 11.0
+const EMPUJE_PISOTON := 12.0
+const AVISO_PISOTON := 0.9
+const AGARRA_TRONCO := 0.5
+const REVOLEA_TRONCO := 0.3
+const ADELANTO_TRONCO := 0.8
+## El abanico: hasta dónde caen las piedras y cuánto se abren (radianes).
+const LARGO_ABANICO := 11.0
+const ABERTURA_ABANICO := 0.9
+
+var especie := "rinoceronte"
+var objetivo: Jugador
+var centro_zona := Vector3.ZERO
+var radio_zona := 20.0
+var datos := {}
+
+var _estado := Estado.DORMIDO
+var _temporizador := 0.0
+var _pausa := 2.0
+var _furioso := false
+var _agarro := false
+var _despues_carga := false
+var _cargas_seguidas := 0
+var _piso := false
+var _estocada_pego := false
+var _lado := 1.0
+var _cambiar_lado := CAMBIA_LADO
+var _carga := Vector3.FORWARD
+var _carga_pego := false
+var _avance := 0.0
+var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _modelo: ModeloJefe
+var _azar := RandomNumberGenerator.new()
+var _tamano := Vector3.ONE
+var _abanico := false
+## Para el bot: aturdido después de chocar (en RECUPERANDO).
+var aturdido := false
+
+
+func _ready() -> void:
+	super._ready()
+	if datos.is_empty():
+		datos = JEFES[especie]
+	vida = datos["vida"]
+	vida_max = vida
+	_pausa = 1.5
+	_azar.seed = 37
+	_tamano = datos["tamano"]
+	add_child(Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5))
+	_modelo = ModeloJefe.new()
+	add_child(_modelo)
+	_modelo.armar_jefe(especie, _malla_piedra())
+	_modelo.pisa.connect(_al_pisar)
+
+
+func centro() -> Vector3:
+	return global_position + Vector3.UP * _tamano.y * 0.6
+
+
+func radio() -> float:
+	return maxf(_tamano.x, _tamano.z) * 0.4
+
+
+func furioso() -> bool:
+	return _furioso
+
+
+func estado() -> Estado:
+	return _estado
+
+
+func despertar() -> void:
+	if _estado != Estado.DORMIDO or not esta_vivo():
+		return
+	_estado = Estado.ANDANDO
+	_pausa = 1.5
+	Sonido.efecto(datos["sonido"], -2.0, 0.9)
+	desperto.emit()
+
+
+func recibir_danio(cantidad: int, _desde: Vector3) -> void:
+	if not esta_vivo():
+		return
+	# Aturdido después de chocar: los golpes pegan doble (es el momento).
+	if aturdido:
+		cantidad *= 2
+	vida -= cantidad
+	Sonido.efecto("golpe", -3.0, 0.8)
+	_modelo.destello()
+	vida_cambiada.emit(vida, vida_max)
+	if vida <= 0:
+		_morir()
+		return
+	if _estado == Estado.DORMIDO:
+		despertar()
+	if not _furioso and vida <= vida_max / 2:
+		_furioso = true
+		_modelo.enfurecer()
+		Sonido.efecto(datos["sonido"], 0.0, 0.8)
+		Efectos.polvo(get_parent(), global_position, 1.6)
+
+
+func empujar(_direccion: Vector3, _metros: float) -> void:
+	pass
+
+
+func _physics_process(delta: float) -> void:
+	if _estado == Estado.MUERTO or objetivo == null:
+		return
+	_seguir_veneno(delta)
+	_temporizador -= delta
+	var al_jugador := (objetivo.global_position - global_position) * Vector3(1, 0, 1)
+	var distancia := al_jugador.length()
+	var hacia := al_jugador.normalized() if distancia > 0.01 else -global_basis.z
+	var rumbo := hacia
+	var rapidez := 0.0
+	var velocidad: float = datos["velocidad"]
+	if _estado != Estado.DORMIDO and (not objetivo.vivo or _plano(objetivo.global_position - centro_zona).length() > radio_zona + DISTANCIA_DORMIR * 0.3):
+		_dormirse()
+	match _estado:
+		Estado.DORMIDO:
+			rumbo = -global_basis.z
+		Estado.ANDANDO:
+			_pausa -= delta
+			_cambiar_lado -= delta
+			if _cambiar_lado <= 0.0 or _al_borde(hacia.rotated(Vector3.UP, RODEO * _lado)):
+				_lado = -_lado
+				_cambiar_lado = CAMBIA_LADO + _azar.randf_range(-1.0, 1.5)
+			var ideal: float = datos["distancia_ideal"]
+			if distancia > ideal + 2.0:
+				rapidez = velocidad
+			elif distancia < ideal - 4.0 and distancia > 3.0:
+				rapidez = -velocidad * 0.6
+			else:
+				rumbo = hacia.rotated(Vector3.UP, RODEO * _lado)
+				rapidez = velocidad * 0.7
+			if _pausa <= 0.0:
+				_elegir_ataque(distancia)
+		Estado.PREPARANDO_TRONCO:
+			_preparar_tiro()
+		Estado.AMENAZA:
+			if not _piso and DURA_AMENAZA - _temporizador >= ModeloJefe.PISA_AMENAZA:
+				_piso = true
+				_pisar_fuerte()
+			if _temporizador <= 0.0:
+				if _despues_carga:
+					_despues_carga = false
+					_empezar(Estado.AGAZAPADO, datos["aviso_carga"], ModeloJefe.Pose.CARGA)
+				else:
+					_recuperarse(0.2)
+		Estado.ESTOCADA:
+			var revolea: float = datos["aviso_estocada"] - _temporizador - ModeloJefe.REVOLEA_ESTOCADA
+			rumbo = -global_basis.z
+			if revolea >= 0.0 and revolea < ModeloJefe.DURA_REVOLEO:
+				rapidez = PASO_ESTOCADA
+				if not _estocada_pego and _alcanza(al_jugador):
+					_estocada_pego = true
+					objetivo.recibir_danio(1, global_position, EMPUJE_ESTOCADA)
+					Sonido.efecto("golpe", -2.0, 0.7)
+					if datos.has("veneno"):
+						_envenenar()
+			if _temporizador <= 0.0:
+				_recuperarse(RECUPERARSE + 0.2)
+		Estado.PREPARANDO_PISOTON:
+			rumbo = -global_basis.z
+			if _temporizador <= 0.0:
+				_pisar()
+		Estado.AGAZAPADO:
+			if _temporizador <= 0.0:
+				_estado = Estado.CARGANDO
+				Sonido.efecto(datos["sonido"], -1.0, 1.0)
+				_temporizador = datos["carga_maxima"]
+				_carga = -global_basis.z
+				_carga_pego = false
+			else:
+				# Mientras escarba, apunta al jugador.
+				rumbo = hacia
+		Estado.CARGANDO:
+			rumbo = _carga
+			rapidez = datos["velocidad_carga"]
+			if not _carga_pego and _topa(al_jugador):
+				_carga_pego = true
+				objetivo.recibir_danio(1, global_position, datos["empuje_carga"])
+			if _temporizador <= 0.0 or _al_borde(_carga):
+				_terminar_carga(false)
+				rapidez = 0.0
+		Estado.RECUPERANDO:
+			rumbo = -global_basis.z
+			if _temporizador <= 0.0:
+				aturdido = false
+				_estado = Estado.ANDANDO
+				_pausa = datos["pausa_furioso"] if _furioso else datos["pausa"]
+				_modelo.pose = ModeloJefe.Pose.NORMAL
+	_moverse(rumbo, rapidez, delta)
+	# La carga que da contra una roca o un árbol lo deja aturdido.
+	if _estado == Estado.CARGANDO and is_on_wall() and absf(_avance) > 4.0:
+		_terminar_carga(true)
+
+
+## El veneno (la mordida del Komodo): un corazón más cada 4 s, "veneno"
+## veces, salvo que el jugador agarre un corazón (se cura).
+var _veneno := 0
+var _espera_veneno := 0.0
+var _corazones_veneno := 0
+
+
+func _envenenar() -> void:
+	_veneno = int(datos["veneno"])
+	_espera_veneno = 4.0
+	_corazones_veneno = objetivo.corazones
+	objetivo.aviso.emit("¡Veneno! Agarrá un corazón para curarte")
+
+
+func _seguir_veneno(delta: float) -> void:
+	if _veneno <= 0 or not objetivo.vivo:
+		return
+	# Se curó: agarró un corazón.
+	if objetivo.corazones > _corazones_veneno:
+		_veneno = 0
+		return
+	_espera_veneno -= delta
+	if _espera_veneno <= 0.0:
+		_veneno -= 1
+		_espera_veneno = 4.0
+		objetivo._invulnerable = 0.0
+		objetivo.recibir_danio(1, objetivo.global_position)
+		_corazones_veneno = objetivo.corazones
+		Efectos.impacto(get_parent(), objetivo.global_position + Vector3.UP, Color(0.4, 0.8, 0.2), 12)
+
+
+func _terminar_carga(choco: bool) -> void:
+	var aturde: float = datos.get("aturde_furioso" if _furioso else "aturde", 0.0)
+	if choco and aturde > 0.0:
+		_avance = 0.0
+		aturdido = true
+		_cargas_seguidas = 0
+		Sonido.efecto("golpe_suelo", 2.0, 0.6)
+		Efectos.polvo(get_parent(), global_position - global_basis.z * _tamano.z * 0.5, 1.5)
+		Efectos.sacudir(objetivo, 0.2, 0.3)
+		_recuperarse(aturde)
+		_modelo.pose = ModeloJefe.Pose.AGARRAR
+		return
+	# Fase 2: vuelve a cargar enseguida (sin amenazar), hasta "cargas_furioso".
+	_cargas_seguidas += 1
+	if _furioso and _cargas_seguidas < int(datos.get("cargas_furioso", 1)):
+		_empezar(Estado.AGAZAPADO, datos["aviso_carga"] * 1.2, ModeloJefe.Pose.CARGA)
+		return
+	_cargas_seguidas = 0
+	_recuperarse(RECUPERARSE_CARGA)
+
+
+## Anda siempre para donde mira, girando en arco (ver Elefante._moverse).
+func _moverse(rumbo: Vector3, rapidez: float, delta: float) -> void:
+	var embiste := _estado in [Estado.CARGANDO, Estado.ESTOCADA]
+	var falta := wrapf(Fabrica.angulo_hacia(rumbo) - rotation.y, -PI, PI)
+	var quiere := rapidez
+	var velocidad: float = datos["velocidad"]
+	if not embiste and rapidez > 0.0 and absf(falta) > 0.4:
+		quiere = maxf(rapidez * 0.55, ANDAR_PARA_GIRAR)
+	if _estado == Estado.ESTOCADA:
+		_avance = quiere
+	elif embiste:
+		_avance = move_toward(_avance, quiere, ACELERACION_CARGA * delta)
+	else:
+		var frena := absf(quiere) < absf(_avance) or quiere * _avance < 0.0
+		var cuanto := ACELERACION
+		if _avance > velocidad + 0.5:
+			cuanto = FRENADA_CARGA
+		elif frena:
+			cuanto = FRENADA
+		_avance = move_toward(_avance, quiere, cuanto * delta)
+	var giro_max := GIRO * 0.25
+	var patas_atras := _tamano.z * 0.35
+	if not embiste:
+		var anda := clampf(absf(_avance) / ANDAR_PARA_GIRAR, 0.0, 1.0)
+		giro_max = absf(_avance) / (_tamano.z * 0.7) + GIRO_PARADO * (1.0 - anda)
+	if _estado == Estado.AGAZAPADO:
+		giro_max = GIRO
+	var giro := clampf(falta, -giro_max * delta, giro_max * delta)
+	var antes := -global_basis.z
+	rotation.y += giro
+	var adelante := -global_basis.z
+	var mover := adelante * _avance + (adelante - antes) * patas_atras / delta
+	velocity.x = mover.x
+	velocity.z = mover.z
+	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravedad * delta
+	move_and_slide()
+	_quedarse_en_su_zona()
+	_modelo.mover(_avance)
+
+
+func _al_pisar(donde: Vector3) -> void:
+	if objetivo == null or _estado == Estado.DORMIDO:
+		return
+	var lejos := _plano(objetivo.global_position - global_position).length()
+	var fuerte := clampf(absf(_avance) / float(datos["velocidad_carga"]), 0.0, 1.0)
+	if lejos < 24.0:
+		Sonido.efecto("golpe_suelo", -14.0 - lejos * 0.4 + fuerte * 8.0, 0.6 + _azar.randf() * 0.08)
+	Efectos.polvo(get_parent(), Vector3(donde.x, global_position.y + 0.05, donde.z), 0.25 + fuerte * 0.5)
+	if lejos < 6.0 + fuerte * 6.0:
+		Efectos.sacudir(objetivo, 0.03 + fuerte * 0.1, 0.12)
+
+
+func _elegir_ataque(distancia: float) -> void:
+	var ataques: Array = datos["ataques"]
+	var tirada := _azar.randf()
+	var carga: float = datos["prob_carga_furioso"] if _furioso else datos["prob_carga"]
+	if "pisoton" in ataques and distancia < float(datos["distancia_pisoton"]) and tirada < 0.5:
+		_empezar(Estado.PREPARANDO_PISOTON, AVISO_PISOTON, ModeloJefe.Pose.PISOTON)
+	elif "estocada" in ataques and distancia < float(datos["distancia_estocada"]):
+		_estocar()
+	elif "carga" in ataques and distancia > 6.0 and tirada < carga:
+		_amenazar(true)
+	elif "amenaza" in ataques and tirada > 1.0 - PROBABILIDAD_AMENAZA:
+		_amenazar(false)
+	elif "abanico" in ataques and (_azar.randf() < 0.5 or not "tiro" in ataques):
+		_agarrar(true)
+	elif "tiro" in ataques:
+		_agarrar(false)
+	elif "carga" in ataques:
+		_amenazar(true)
+	else:
+		_estocar()
+
+
+func _amenazar(y_cargar: bool) -> void:
+	_despues_carga = y_cargar
+	_piso = false
+	_empezar(Estado.AMENAZA, DURA_AMENAZA, ModeloJefe.Pose.AMENAZA)
+	Sonido.efecto(datos["sonido"], 0.0, 1.0 if y_cargar else 1.1)
+
+
+func _pisar_fuerte() -> void:
+	var pata := global_position - global_basis.z * _tamano.z * 0.4
+	Sonido.efecto("golpe_suelo", -1.0, 0.8)
+	Efectos.polvo(get_parent(), pata, 1.0)
+	if objetivo.vivo and _plano(objetivo.global_position - global_position).length() < 12.0:
+		Efectos.sacudir(objetivo, 0.2, 0.3)
+
+
+func _estocar() -> void:
+	_estocada_pego = false
+	_empezar(Estado.ESTOCADA, datos["aviso_estocada"], ModeloJefe.Pose.ESTOCADA)
+	Sonido.efecto(datos["sonido"], -4.0, 1.15)
+
+
+func _alcanza(al_jugador: Vector3) -> bool:
+	if not objetivo.vivo or objetivo.fuera_de_alcance(global_position.y):
+		return false
+	var adelante := -global_basis.z
+	return al_jugador.length() < float(datos["alcance_estocada"]) and adelante.angle_to(al_jugador) < ABERTURA_ESTOCADA
+
+
+func _empezar(estado_nuevo: Estado, aviso: float, pose: ModeloJefe.Pose) -> void:
+	_estado = estado_nuevo
+	_temporizador = aviso
+	_modelo.pose = pose
+
+
+func _recuperarse(segundos: float) -> void:
+	_estado = Estado.RECUPERANDO
+	_temporizador = segundos
+	_modelo.pose = ModeloJefe.Pose.NORMAL
+
+
+## Baja la cabeza al piso: con "abanico", la clava y tira piedras en abanico;
+## si no, agarra una y la revolea.
+func _agarrar(abanico: bool) -> void:
+	_agarro = false
+	_abanico = abanico
+	_empezar(Estado.PREPARANDO_TRONCO, datos["aviso_tiro"], ModeloJefe.Pose.TIRO if abanico else ModeloJefe.Pose.AGARRAR)
+	Sonido.efecto("golpe_suelo", -10.0, 0.6)
+
+
+func _preparar_tiro() -> void:
+	var aviso: float = datos["aviso_tiro"]
+	var pasado := aviso - _temporizador
+	if not _abanico and not _agarro and pasado >= AGARRA_TRONCO:
+		_agarro = true
+		_modelo.mostrar_tronco(true)
+		_modelo.pose = ModeloJefe.Pose.TRONCO
+	if _temporizador <= REVOLEA_TRONCO:
+		_modelo.pose = ModeloJefe.Pose.TIRAR
+	if _temporizador <= 0.0:
+		if _abanico:
+			_tirar_abanico()
+		else:
+			_tirar(objetivo.global_position + objetivo.velocity * Vector3(1, 0, 1) * ADELANTO_TRONCO, _modelo.tronco_en_la_trompa())
+			_modelo.mostrar_tronco(false)
+		Sonido.efecto(datos["sonido"], -6.0, 1.2)
+		_recuperarse(RECUPERARSE)
+
+
+func _tirar_abanico() -> void:
+	var hacia := _plano(objetivo.global_position - global_position)
+	# La ceniza (el Komodo): una nube hacia el jugador que nubla la vista.
+	if datos.get("piedra", "") == "ceniza":
+		Efectos.polvareda(get_parent(), _modelo.punta_de_la_trompa(), hacia.normalized() * 8.0, 2.5)
+		if hacia.length() < 12.0 and (-global_basis.z).angle_to(hacia) < 0.8:
+			objetivo.nublar(1.0, Color(0.35, 0.33, 0.32))
+		return
+	var base := Fabrica.angulo_hacia(hacia)
+	var cuantas: int = datos.get("abanico", 5) + (2 if _furioso else 0)
+	var boca := _modelo.punta_de_la_trompa()
+	Efectos.polvo(get_parent(), boca, 1.4)
+	for i in cuantas:
+		var angulo := base + lerpf(-ABERTURA_ABANICO, ABERTURA_ABANICO, float(i) / maxf(cuantas - 1, 1))
+		var lejos := minf(hacia.length() + _azar.randf_range(-1.5, 2.0), LARGO_ABANICO)
+		var destino := global_position + Vector3(sin(angulo), 0.0, cos(angulo)) * maxf(lejos, 4.0)
+		_tirar(destino, Transform3D(Basis(), boca))
+
+
+func _tirar(destino: Vector3, desde: Transform3D) -> void:
+	destino = _dentro_de_la_zona(destino)
+	destino.y = objetivo.global_position.y
+	var tiro := ProyectilElefante.new()
+	tiro.tipo = ProyectilElefante.Tipo.TRONCO
+	tiro.malla_propia = _malla_piedra()
+	tiro.objetivo = objetivo
+	tiro.destino = destino
+	tiro.rodar_hacia = _plano(destino - global_position).normalized()
+	get_parent().add_child(tiro)
+	tiro.lanzar(desde)
+
+
+func _pisar() -> void:
+	Sonido.efecto("golpe_suelo", 2.0, 0.7)
+	Efectos.polvo(get_parent(), global_position - global_basis.z * _tamano.z * 0.4)
+	var al_jugador := _plano(objetivo.global_position - global_position)
+	if objetivo.vivo and al_jugador.length() < float(datos["alcance_pisoton"]) and not objetivo.fuera_de_alcance(global_position.y):
+		objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)
+	_recuperarse(RECUPERARSE + 0.3)
+
+
+func _topa(al_jugador: Vector3) -> bool:
+	var adelante := al_jugador.dot(_carga)
+	var de_costado := (al_jugador - _carga * adelante).length()
+	return objetivo.vivo and adelante > 0.0 and adelante < _tamano.z * 0.5 + 1.0 and de_costado < _tamano.x * 0.9
+
+
+func _al_borde(direccion: Vector3) -> bool:
+	return _plano(global_position + direccion * 2.5 - centro_zona).length() > radio_zona - 1.0
+
+
+func _dentro_de_la_zona(lugar: Vector3) -> Vector3:
+	var desde := _plano(lugar - centro_zona)
+	if desde.length() > radio_zona - 2.0:
+		desde = desde.normalized() * (radio_zona - 2.0)
+	return centro_zona + desde
+
+
+func _quedarse_en_su_zona() -> void:
+	var desde := _plano(global_position - centro_zona)
+	if desde.length() > radio_zona - 2.0:
+		desde = desde.normalized() * (radio_zona - 2.0)
+		global_position.x = centro_zona.x + desde.x
+		global_position.z = centro_zona.z + desde.z
+
+
+func _dormirse() -> void:
+	_estado = Estado.DORMIDO
+	aturdido = false
+	_modelo.pose = ModeloJefe.Pose.NORMAL
+	_modelo.mostrar_tronco(false)
+	se_durmio.emit()
+
+
+func _morir() -> void:
+	_estado = Estado.MUERTO
+	aturdido = false
+	collision_layer = 0
+	collision_mask = Reglas.CAPA_MUNDO
+	_modelo.mostrar_tronco(false)
+	_modelo.morir()
+	Efectos.polvo(get_parent(), global_position)
+	Sonido.efecto(datos["sonido"], 0.0, 0.7)
+	murio.emit(self)
+
+
+## Lo que tira, según "piedra": una roca, un tronco o un bloque de hielo, con
+## el largo a lo largo de X (como el tronco del elefante).
+func _malla_piedra() -> Node3D:
+	match datos.get("piedra", "roca"):
+		"tronco":
+			return ProyectilElefante.malla_tronco()
+		"hielo":
+			var hielo := Fabrica.caja(Vector3(0.9, 0.55, 0.6), Color(0.75, 0.88, 0.95))
+			(hielo.material_override as StandardMaterial3D).roughness = 0.15
+			return hielo
+		_:
+			var roca := MeshInstance3D.new()
+			var esfera := SphereMesh.new()
+			esfera.radius = 0.35
+			esfera.height = 0.55
+			esfera.radial_segments = 10
+			esfera.rings = 6
+			roca.mesh = esfera
+			var material := StandardMaterial3D.new()
+			material.albedo_color = datos.get("color_piedra", Color(0.6, 0.45, 0.35))
+			material.roughness = 0.95
+			roca.material_override = material
+			return roca
+
+
+static func _plano(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z)

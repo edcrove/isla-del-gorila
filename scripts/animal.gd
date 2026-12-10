@@ -151,6 +151,166 @@ const ESPECIES := {
 		"embestida": {"velocidad": 9.0, "metros": 11.0, "empuje": 15.0, "descanso": 1.5},
 		"arco": {"radio": 2.2, "parado": 1.8, "acelera": 5.0, "frena": 9.0, "patas_atras": 0.95, "salta": 14.0},
 	},
+	# Nivel 4, el desierto (PLAN_NIVEL_4.md, tabla de dificultad: el más rápido
+	# a 7 m/s y 0,33 s de aviso). El caracal espera echado en la cresta de las
+	# dunas y baja corriendo; más rápido que la hiena y con menos aviso.
+	"caracal":
+	{
+		"vida": Reglas.VIDA_CARACAL,
+		"velocidad": 7.0,
+		"rango_ataque": 1.5,
+		"tiempo_preparacion": 0.33,
+		"tamano": Vector3(0.4, 0.6, 1.0),
+		"largo_modelo": 0.0,
+		"giro": 9.0,
+		"sonido": "leona",
+		"arco": {"radio": 1.0, "parado": 3.5, "acelera": 11.0, "frena": 16.0, "patas_atras": 0.3},
+	},
+	# Nivel 5, el bosque (PLAN_NIVEL_5.md: el más rápido a 7,2 m/s). El
+	# jabalí embiste de a uno, corto y rápido: pasa de largo, frena, se da
+	# vuelta y vuelve.
+	"jabali":
+	{
+		"vida": Reglas.VIDA_JABALI,
+		"velocidad": 7.2,
+		"rango_ataque": 6.0,
+		"tiempo_preparacion": 0.5,
+		"tamano": Vector3(0.6, 0.9, 1.4),
+		"largo_modelo": 0.0,
+		"giro": 7.0,
+		"jauria": true,
+		"embestida": {"velocidad": 11.0, "metros": 9.0, "empuje": 11.0, "descanso": 0.9},
+		"arco": {"radio": 1.1, "parado": 3.0, "acelera": 10.0, "frena": 15.0, "patas_atras": 0.45, "salta": 30.0},
+	},
+	# El alce pasta en el arroyo; desde 8 m baja las astas y embiste, como la
+	# cabra pero más pesado y más lejos.
+	"alce":
+	{
+		"vida": Reglas.VIDA_ALCE,
+		"velocidad": 4.5,
+		"rango_ataque": 8.0,
+		"tiempo_preparacion": 1.0,
+		"tamano": Vector3(1.0, 2.0, 2.6),
+		"largo_modelo": 0.0,
+		"giro": 4.0,
+		"deteccion": 11.0,
+		"embestida": {"velocidad": 10.0, "metros": 13.0, "empuje": 15.0, "descanso": 1.5},
+		"arco": {"radio": 2.0, "parado": 2.0, "acelera": 6.0, "frena": 10.0, "patas_atras": 0.9, "salta": 16.0},
+	},
+	# Nivel 6, el Ártico (PLAN_NIVEL_6.md: el más rápido a 7,4 m/s, 0,30 s de
+	# aviso). El zorro ártico: chico, blanco y muy rápido; muerde y escapa.
+	"zorro":
+	{
+		"vida": Reglas.VIDA_ZORRO,
+		"velocidad": 7.4,
+		"rango_ataque": 1.4,
+		"tiempo_preparacion": 0.3,
+		"tamano": Vector3(0.35, 0.5, 0.9),
+		"largo_modelo": 0.0,
+		"giro": 9.0,
+		"sonido": "hiena",
+		"arco": {"radio": 0.9, "parado": 3.5, "acelera": 12.0, "frena": 16.0, "patas_atras": 0.25},
+	},
+	# El buey almizclero: en manada; desde 10 m embiste en línea.
+	"buey":
+	{
+		"vida": Reglas.VIDA_BUEY,
+		"velocidad": 4.2,
+		"rango_ataque": 10.0,
+		"tiempo_preparacion": 1.0,
+		"tamano": Vector3(1.0, 1.5, 2.3),
+		"largo_modelo": 0.0,
+		"giro": 4.0,
+		"jauria": true,
+		"sonido": "hipopotamo",
+		"embestida": {"velocidad": 10.5, "metros": 13.0, "empuje": 15.0, "descanso": 1.4},
+		"arco": {"radio": 2.0, "parado": 2.0, "acelera": 6.0, "frena": 10.0, "patas_atras": 0.8, "salta": 16.0},
+	},
+	# Nivel 7, la isla volcánica (PLAN_NIVEL_7.md: el más rápido a 7,5 m/s,
+	# 0,28 s de aviso). El macaco no muerde: roba 2 balas y escapa.
+	"macaco":
+	{
+		"vida": Reglas.VIDA_MACACO,
+		"velocidad": 7.5,
+		"rango_ataque": 1.3,
+		"tiempo_preparacion": 0.5,
+		"tamano": Vector3(0.4, 0.6, 0.8),
+		"largo_modelo": 0.0,
+		"giro": 9.0,
+		"roba_balas": 2,
+		"sonido": "hiena",
+		"arco": {"radio": 0.8, "parado": 4.0, "acelera": 12.0, "frena": 16.0, "patas_atras": 0.2},
+	},
+	# La cobra escupidora: de lejos escupe y nubla la vista; de cerca muerde.
+	"cobra":
+	{
+		"vida": Reglas.VIDA_COBRA,
+		"velocidad": 3.2,
+		"rango_ataque": 1.6,
+		"tiempo_preparacion": 0.28,
+		"tamano": Vector3(0.35, 0.6, 1.2),
+		"largo_modelo": 0.0,
+		"giro": 6.0,
+		"deteccion": 9.0,
+		"escupe": 6.0,
+		"sonido": "serpiente",
+	},
+	# Nivel 8, el Amazonas (PLAN_NIVEL_8.md: el más rápido a 7,6 m/s, 0,25 s).
+	# La piraña: solo en el agua honda; sale a morder y vuelve al fondo.
+	"pirana":
+	{
+		"vida": Reglas.VIDA_PIRANA,
+		"velocidad": 7.6,
+		"rango_ataque": 1.0,
+		"tiempo_preparacion": 0.25,
+		"tamano": Vector3(0.3, 0.3, 0.45),
+		"largo_modelo": 0.0,
+		"giro": 10.0,
+		"deteccion": 7.0,
+		"hundido": 0.4,
+		"jauria": true,
+	},
+	# El mono aullador: no baja de las ramas; tira frutos en arco.
+	"mono":
+	{
+		"vida": Reglas.VIDA_MONO,
+		"velocidad": 0.0,
+		"rango_ataque": 14.0,
+		"tiempo_preparacion": 1.0,
+		"tamano": Vector3(0.5, 0.7, 0.8),
+		"largo_modelo": 0.0,
+		"giro": 4.0,
+		"deteccion": 15.0,
+		"tira": 3.2,
+		"sonido": "pecho",
+	},
+	# La nutria gigante: en familia, rápida; sale del agua a morder.
+	"nutria":
+	{
+		"vida": Reglas.VIDA_NUTRIA,
+		"velocidad": 7.2,
+		"rango_ataque": 1.4,
+		"tiempo_preparacion": 0.3,
+		"tamano": Vector3(0.45, 0.5, 1.4),
+		"largo_modelo": 0.0,
+		"giro": 8.0,
+		"jauria": true,
+		"sonido": "hiena",
+		"arco": {"radio": 1.0, "parado": 3.5, "acelera": 11.0, "frena": 16.0, "patas_atras": 0.35},
+	},
+	# El escorpión: escondido entre las piedras del cañón, ve al jugador recién
+	# a 4 m; lento pero con aviso corto (levanta la cola).
+	"escorpion":
+	{
+		"vida": Reglas.VIDA_ESCORPION,
+		"velocidad": 2.6,
+		"rango_ataque": 1.1,
+		"tiempo_preparacion": 0.45,
+		"tamano": Vector3(0.6, 0.3, 0.7),
+		"largo_modelo": 0.0,
+		"giro": 6.0,
+		"deteccion": 4.0,
+	},
 }
 
 const RANGO_DETECCION := 13.0
@@ -228,6 +388,12 @@ var _rumbo_embestida := Vector3.FORWARD
 var _chocado := false
 var _deteccion := RANGO_DETECCION
 var _datos := {}
+## Niveles 7 y 8: "roba_balas" (el macaco: en vez de morder, le saca balas, y
+## las suelta si lo bajan) y "escupe" (la cobra: de lejos escupe y nubla la
+## vista; "escupe" son los metros, y cada cuántos segundos puede).
+var _robadas := 0
+var _espera_escupida := 0.0
+const ENTRE_ESCUPIDAS := 3.5
 
 
 func _ready() -> void:
@@ -369,6 +535,16 @@ func _physics_process(delta: float) -> void:
 		_preparacion_pendiente = -1.0
 		_modelo.preparar(false)
 
+	# La cobra escupe de lejos mientras persigue: nubla la vista.
+	if _datos.has("escupe") and _estado == Estado.PERSIGUIENDO:
+		_espera_escupida -= delta
+		if _espera_escupida <= 0.0 and distancia > _rango_ataque + 0.5 and distancia < float(_datos["escupe"]) and _a_la_vista():
+			_espera_escupida = ENTRE_ESCUPIDAS
+			_modelo.atacar()
+			Sonido.efecto(_datos.get("sonido", especie), -4.0, 1.3)
+			Efectos.impacto(get_parent(), objetivo.global_position + Vector3.UP * 1.5, Color(0.7, 0.85, 0.3), 16)
+			objetivo.nublar(1.0)
+
 	match _estado:
 		Estado.QUIETO:
 			if (
@@ -496,10 +672,35 @@ func _girar_hacia(rumbo: Vector3, delta: float) -> Vector3:
 
 func _morder(distancia: float) -> void:
 	_modelo.atacar()
+	# El mono aullador tira un fruto en arco hacia donde está el jugador.
+	if _datos.has("tira"):
+		var fruto := ProyectilElefante.new()
+		fruto.tipo = ProyectilElefante.Tipo.TRONCO
+		var bola := Fabrica.esfera(0.16, Color(0.55, 0.45, 0.12))
+		fruto.malla_propia = bola
+		fruto.objetivo = objetivo
+		fruto.destino = objetivo.global_position + objetivo.velocity * Vector3(1, 0, 1) * 0.5
+		fruto.rodar_hacia = Vector3.ZERO
+		get_parent().add_child(fruto)
+		fruto.lanzar(Transform3D(Basis(), global_position + Vector3.UP * 0.8))
+		_estado = Estado.ESPERANDO
+		_temporizador = float(_datos["tira"])
+		return
 	if (
 		objetivo.vivo and distancia <= _rango_ataque + TOLERANCIA_ATAQUE and _a_la_vista()
 		and not objetivo.fuera_de_alcance(global_position.y)
 	):
+		if _datos.has("roba_balas") and objetivo.balas > 0:
+			var cuantas := mini(int(_datos["roba_balas"]), objetivo.balas)
+			objetivo.balas -= cuantas
+			_robadas += cuantas
+			objetivo.estado_cambiado.emit()
+			objetivo.aviso.emit("¡Un macaco te robó %d balas! Bajalo para recuperarlas" % cuantas)
+			Sonido.efecto("sin_balas", -4.0, 1.4)
+			# Escapa: se aleja más de lo común.
+			_estado = Estado.RETROCEDIENDO
+			_temporizador = TIEMPO_RETROCESO * 3.0
+			return
 		objetivo.recibir_danio(1, global_position)
 	_estado = Estado.RETROCEDIENDO
 	_temporizador = TIEMPO_RETROCESO
@@ -657,6 +858,14 @@ func _mantener_en_la_isla() -> void:
 
 
 func _morir() -> void:
+	# El macaco suelta las balas que robó.
+	for i in _robadas:
+		var bala := Recolectable.new()
+		bala.tipo = Recolectable.Tipo.BALA
+		bala.add_to_group("balas_nivel")
+		get_parent().add_child.call_deferred(bala)
+		bala.set_deferred("global_position", global_position + Vector3(cos(i * 2.1), 0.0, sin(i * 2.1)) * 0.5)
+	_robadas = 0
 	_estado = Estado.MUERTO
 	_soltar_turno()
 	collision_layer = 0

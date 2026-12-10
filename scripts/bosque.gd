@@ -1,0 +1,556 @@
+extends NivelAbierto
+## Nivel 5: el bosque templado (PLAN_NIVEL_5.md). Se llega en el globo del
+## desierto, que baja en un prado. Amanecer de otoño con niebla baja: el
+## bosque de pinos y hayas (piaras de jabalíes), el arroyo con el dique de
+## castores (alces en el agua), el bosque viejo con niebla (búhos), la cascada
+## que se trepa (arriba, jabalíes y balas) y el claro del oso frente a la
+## cueva. Con el tesoro, el hidroavión amarrado al muelle del lago arranca y
+## lleva al Ártico (nivel 6).
+
+## El lago toca el borde norte del claro: el hidroavión flota en la orilla,
+## al alcance desde el claro.
+const LAGO := Vector3(0.0, 0.0, -86.0)
+const RADIO_LAGO := 18.0
+const NIVEL_AGUA := -0.7
+## El arroyo cruza el sendero de oeste a este a esta z.
+const Z_ARROYO := 122.0
+const ANCHO_ARROYO := 12.0
+## La cascada: tramo, parte y a cuántos metros del medio queda la cara.
+const CASCADA := [6, 0.5, 5.5]
+const ALTO_CASCADA := 5.5
+const ARENA_OSO := Vector3(0.0, 0.0, -48.0)
+const RADIO_CLARO := 22.0
+const TEXTURA_HOJAS := "res://assets/texturas/forest_leaves_02/forest_leaves_02_%s_2k.jpg"
+const TEXTURA_BARRO := "res://assets/texturas/brown_mud_leaves_01/brown_mud_leaves_01_%s_4k.jpg"
+const TRONCOS_CLARO := [Vector3(-11.0, 0.0, -42.0), Vector3(12.0, 0.0, -40.0), Vector3(-6.0, 0.0, -56.0)]
+const ROCAS_CLARO := [Vector3(8.0, 0.0, -54.0), Vector3(-15.0, 0.0, -50.0), Vector3(3.0, 0.0, -36.0)]
+
+var _corteza: StandardMaterial3D
+var _musgo: StandardMaterial3D
+var _material_roca: StandardMaterial3D
+
+
+func _configurar() -> void:
+	nombre_nivel = "bosque"
+	nivel_siguiente = "artico"
+	sendero = [
+		Vector3(0.0, 0.0, 250.0),  # 0: el prado donde bajó el globo
+		Vector3(0.0, 0.0, 226.0),  # 1: entra al bosque
+		Vector3(-10.0, 0.0, 192.0),
+		Vector3(6.0, 0.0, 156.0),
+		Vector3(0.0, 0.0, 130.0),  # 4: el arroyo
+		Vector3(-4.0, 0.0, 100.0),  # 5: el bosque viejo
+		Vector3(4.0, 0.0, 62.0),
+		Vector3(0.0, 0.0, 30.0),  # 7: arriba de la cascada
+		Vector3(0.0, 0.0, -24.0),  # 8: entrada al claro del oso
+	]
+	anchos = [26.0, 16.0, 14.0, 14.0, 18.0, 14.0, 10.0, 14.0, 12.0]
+	arena = ARENA_OSO
+	radio_arena = RADIO_CLARO
+	terreno_desde = Vector2(-90.0, -130.0)
+	terreno_hasta = Vector2(90.0, 280.0)
+	semilla = 55
+	relieve_camino = 0.3
+	relieve_afuera = 2.2
+	suelo = {
+		"fondo": {"textura": TEXTURA_HOJAS, "tinte": Color(1.05, 0.85, 0.6), "tinte_2": Color(0.85, 0.6, 0.38), "metros": 4.0},
+		"camino": {"textura": TEXTURA_BARRO, "tinte": Color(0.8, 0.68, 0.55), "metros": 3.0},
+		"extra": {"textura": TEXTURA_BARRO, "tinte": Color(0.45, 0.38, 0.28), "metros": 3.0},
+		"rugosidad_extra": 0.5,
+	}
+	# Amanecer de otoño: sol bajo y dorado, niebla baja.
+	cielo = {
+		"arriba": Color(0.42, 0.55, 0.72), "horizonte": Color(0.95, 0.78, 0.6),
+		"suelo_horizonte": Color(0.6, 0.5, 0.4), "suelo_abajo": Color(0.25, 0.2, 0.15),
+		"sol": Color(1.0, 0.82, 0.6), "energia_sol": 1.2, "giro_sol": Vector3(-18.0, 60.0, 0.0),
+		"ambiente": 0.55, "niebla": Color(0.82, 0.78, 0.72), "densidad_niebla": 0.0035,
+		"niebla_volumetrica": 0.006, "exposicion": 1.05,
+	}
+	# 18 animales: 11 jabalíes en piaras, 3 alces y 4 búhos.
+	animales = [
+		["jabali", 1, 0.7, 7.0, 2, 2.0], ["jabali", 2, 0.6, -7.0, 3, 2.2],
+		["alce", 3, 0.85, -9.0], ["alce", 4, 0.5, 9.0], ["alce", 5, 0.4, -9.0],
+		["jabali", 7, 0.3, 5.0, 3, 2.0], ["jabali", 7, 0.75, -6.0, 3, 1.8],
+	]
+	aves = [["buho", 5, 0.75, 6.0], ["buho", 6, 0.3, 6.0], ["buho", 6, 0.7, 7.0], ["buho", 7, 0.5, 6.0]]
+	# Tiros que hacen falta (22 + 9 + 4 = 35) / balas (30 + 3 arriba de la
+	# cascada = 33) = 1,06: por debajo de la meta (1,3 a 1,5), porque con
+	# menos el bot de siempre llegaba al oso sin balas. Repartidas antes de
+	# cada encuentro.
+	pilas_de_balas = [[0, 0.3], [0, 0.7], [1, 0.4], [2, 0.2], [2, 0.8], [3, 0.5], [4, 0.2], [5, 0.2], [6, 0.6], [7, 0.1]]
+	lugares_de_corazones = [[0, 0.6], [3, 0.2], [5, 0.2], [7, 0.6]]
+	especie_jefe = "oso"
+	nombre_jefe = "Oso pardo"
+	lugar_jefe = ARENA_OSO + Vector3(0.0, 0.0, -10.0)
+	vehiculo = "hidroavion"
+	lugar_vehiculo = ARENA_OSO + Vector3(5.0, 0.0, -RADIO_CLARO + 3.0)
+	altura_vehiculo = NIVEL_AGUA - 0.15
+	aviso_inicio = "Llegaste al bosque. Seguí las marcas de los árboles hasta el claro del oso"
+	aviso_jefe = "¡El oso! Corréte de su carga y de los troncos; si se para en dos patas, alejate"
+	aviso_vencido = "¡Venciste al oso! Agarrá el tesoro del claro"
+	aviso_cofre = "¡Tenés el tesoro! El hidroavión arrancó en el muelle: subite"
+	aviso_falta_oro = "Primero vencé al oso y agarrá el tesoro"
+	arma_secundaria = "hacha"
+	# Con 40 s y 6 balas el bot de siempre perdía con el oso a 10 de vida.
+	espera_reponer_corazon = 32.0
+	espera_reponer_balas = 4.5
+	balas_arena_minimo = 9
+
+
+func _relieve(x: float, z: float, afuera: float, h: float) -> float:
+	# El arroyo, una zanja poco honda.
+	var al_arroyo := absf(z - _z_arroyo(x))
+	if al_arroyo < ANCHO_ARROYO * 0.5 + 3.0:
+		h = minf(h, lerpf(h, -1.0, smoothstep(ANCHO_ARROYO * 0.5 + 3.0, ANCHO_ARROYO * 0.5 - 1.0, al_arroyo)))
+	# Arriba de la cascada el terreno sube.
+	h += smoothstep(sendero[6].z + 8.0, sendero[7].z - 6.0, z) * ALTO_CASCADA
+	# El lago, al norte del claro.
+	var al_lago := Vector2(x - LAGO.x, z - LAGO.z).length()
+	if al_lago < RADIO_LAGO + 6.0:
+		h = lerpf(h, -1.6, smoothstep(RADIO_LAGO + 6.0, RADIO_LAGO - 2.0, al_lago))
+	# Colinas fuera del paso.
+	h += smoothstep(4.0, 30.0, afuera) * 6.0 * (0.5 + 0.5 * _ruido.get_noise_2d(x * 0.2, z * 0.2))
+	return h
+
+
+func _z_arroyo(x: float) -> float:
+	return Z_ARROYO + sin(x * 0.05) * 6.0
+
+
+## El barro de las orillas del arroyo y del lago.
+func _marca_extra(x: float, z: float) -> float:
+	var al_arroyo := absf(z - _z_arroyo(x))
+	var al_lago := Vector2(x - LAGO.x, z - LAGO.z).length()
+	return maxf(1.0 - smoothstep(ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5 + 3.0, al_arroyo), 1.0 - smoothstep(RADIO_LAGO, RADIO_LAGO + 4.0, al_lago))
+
+
+## En el arroyo se camina más despacio.
+func _cada_cuadro(_delta: float, lugar: Vector3) -> void:
+	if absf(lugar.z - _z_arroyo(lugar.x)) < ANCHO_ARROYO * 0.5 and lugar.y < -0.4:
+		_jugador.frenar(0.65, 0.1)
+
+
+func _al_crear_animal(animal: Animal, datos: Array) -> void:
+	if animal.especie == "alce" and datos[1] == 4:
+		animal.casa = animal.global_position
+		animal.correa = 16.0
+
+
+func _crear_paisaje() -> void:
+	_corteza = _material_textura("bark_brown_02", 0.8, Color(0.9, 0.82, 0.72))
+	_musgo = _material_textura("mossy_stone_wall", 1.5, Color(0.75, 0.9, 0.65))
+	_material_roca = _material_textura("rock_face_03", 3.0, Color(0.8, 0.8, 0.78))
+	_crear_agua()
+	_crear_prado()
+	_crear_arboles()
+	_crear_arroyo()
+	_crear_bosque_viejo()
+	_crear_cascada()
+	_crear_claro()
+	_crear_muelle()
+
+
+func _crear_agua() -> void:
+	var ruido := FastNoiseLite.new()
+	ruido.frequency = 0.05
+	var textura := NoiseTexture2D.new()
+	textura.noise = ruido
+	textura.seamless = true
+	var relieve := NoiseTexture2D.new()
+	relieve.noise = ruido
+	relieve.seamless = true
+	relieve.as_normal_map = true
+	var agua := ShaderMaterial.new()
+	agua.shader = load("res://shaders/agua.gdshader")
+	agua.set_shader_parameter("es_rio", true)
+	agua.set_shader_parameter("color_hondo", Color(0.06, 0.12, 0.13))
+	agua.set_shader_parameter("color_orilla", Color(0.15, 0.22, 0.2))
+	agua.set_shader_parameter("color_destello", Color(0.6, 0.62, 0.58))
+	agua.set_shader_parameter("ruido", textura)
+	agua.set_shader_parameter("ruido_relieve", relieve)
+	var arroyo := PlaneMesh.new()
+	arroyo.size = Vector2(terreno_hasta.x - terreno_desde.x, ANCHO_ARROYO + 14.0)
+	var plano := MeshInstance3D.new()
+	plano.name = "Arroyo"
+	plano.mesh = arroyo
+	plano.material_override = agua
+	plano.position = Vector3(0.0, -0.55, Z_ARROYO)
+	add_child(plano)
+	var lago := CylinderMesh.new()
+	lago.top_radius = RADIO_LAGO + 4.0
+	lago.bottom_radius = RADIO_LAGO + 4.0
+	lago.height = 0.02
+	var plano_lago := MeshInstance3D.new()
+	plano_lago.name = "Lago"
+	plano_lago.mesh = lago
+	plano_lago.material_override = agua
+	plano_lago.position = LAGO + Vector3.UP * NIVEL_AGUA
+	add_child(plano_lago)
+
+
+## El prado de llegada: el cerco, la cabaña del guardabosques y el globo que
+## los trajo, posado en el pasto.
+func _crear_prado() -> void:
+	var tablas := _material_textura("weathered_planks", 1.5, Color(0.95, 0.85, 0.75))
+	var cabana := Vector3(-11.0, 0.0, 240.0)
+	cabana.y = altura(cabana.x, cabana.z)
+	var cuerpo := StaticBody3D.new()
+	cuerpo.collision_layer = Reglas.CAPA_MUNDO
+	add_child(cuerpo)
+	cuerpo.global_position = cabana
+	var paredes := MeshInstance3D.new()
+	var caja := BoxMesh.new()
+	caja.size = Vector3(5.0, 2.8, 4.0)
+	paredes.mesh = caja
+	paredes.material_override = tablas
+	paredes.position.y = 1.4
+	cuerpo.add_child(paredes)
+	var techo := MeshInstance3D.new()
+	var prisma := PrismMesh.new()
+	prisma.size = Vector3(5.8, 1.6, 4.6)
+	techo.mesh = prisma
+	techo.material_override = Fabrica.material(Color(0.35, 0.22, 0.16))
+	techo.position.y = 3.6
+	cuerpo.add_child(techo)
+	cuerpo.add_child(Fabrica.colision_caja(Vector3(5.0, 3.0, 4.0), Vector3.UP * 1.5))
+	_obstaculos.append(Vector4(cabana.x, cabana.z, 3.2, 0.0))
+	# El cerco de madera a un costado del prado.
+	for i in 12:
+		var poste := Vector3(8.0, 0.0, 236.0 + i * 2.0)
+		poste.y = altura(poste.x, poste.z)
+		add_child(Fabrica.cilindro(0.07, 1.2, Color(0.45, 0.33, 0.22), poste + Vector3.UP * 0.6))
+		if i < 11:
+			for alto in [0.5, 0.95]:
+				var travesano := Fabrica.caja(Vector3(0.06, 0.08, 2.0), Color(0.5, 0.37, 0.25), poste + Vector3(0.0, alto, 1.0))
+				add_child(travesano)
+	# El globo del desierto, desinflándose en el prado (no se sube).
+	var globo := VehiculoSalida.new()
+	globo.name = "GloboLlegada"
+	globo.nombre = "globo"
+	globo.con_subida = false
+	add_child(globo)
+	var lugar_globo := Vector3(12.0, 0.0, 250.0)
+	lugar_globo.y = altura(lugar_globo.x, lugar_globo.z)
+	globo.global_position = lugar_globo
+	globo.rotation.z = 0.08
+	_obstaculos.append(Vector4(lugar_globo.x, lugar_globo.z, 2.5, 0.0))
+	# Matas de pasto alto con flores en el prado (láminas cruzadas, como el
+	# pasto de la sabana).
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/hierba_seca.gdshader")
+	var cruz := SurfaceTool.new()
+	cruz.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for giro in [0.0, PI / 2.0, PI / 4.0]:
+		var lamina := QuadMesh.new()
+		lamina.size = Vector2(1.0, 0.7)
+		lamina.center_offset = Vector3(0.0, 0.35, 0.0)
+		cruz.append_from(lamina, 0, Transform3D(Basis(Vector3.UP, giro), Vector3.ZERO))
+	var mata := cruz.commit()
+	mata.surface_set_material(0, material)
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla + 3
+	var lugares: Array[Transform3D] = []
+	for i in 900:
+		var x := azar.randf_range(-40.0, 40.0)
+		var z := azar.randf_range(200.0, 270.0)
+		if _sobre_el_sendero(x, z)["distancia"] < ancho_camino:
+			continue
+		var e := azar.randf_range(0.6, 1.1)
+		lugares.append(Transform3D(Basis(Vector3.UP, azar.randf() * TAU).scaled(Vector3.ONE * e), Vector3(x, altura(x, z), z)))
+	_sembrar(mata, lugares, "Pasto", false, 80.0)
+
+
+## Pinos y hayas de otoño fuera del paso; los cercanos al paso chocan.
+func _crear_arboles() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla + 11
+	var pino := _malla_de_pino()
+	var haya := _malla_de_haya(Color(0.85, 0.45, 0.12))
+	var haya_amarilla := _malla_de_haya(Color(0.92, 0.72, 0.2))
+	var mallas := [pino, haya, haya_amarilla, pino]
+	var grupos: Array = [[], [], [], []]
+	var lugares := _lugares_afuera(560, 1.0, 45.0, Vector2(0.8, 1.35), azar, 0.2)
+	for k in lugares.size():
+		var lugar := lugares[k]
+		var en_el_agua := absf(lugar.origin.z - _z_arroyo(lugar.origin.x)) < ANCHO_ARROYO * 0.5 + 2.0
+		en_el_agua = en_el_agua or Vector2(lugar.origin.x - LAGO.x, lugar.origin.z - LAGO.z).length() < RADIO_LAGO + 3.0
+		if en_el_agua:
+			continue
+		grupos[k % 4].append(lugar)
+		# Los que quedan al borde del paso chocan (el jugador no los atraviesa).
+		if _fuera_del_recorrido(lugar.origin.x, lugar.origin.z) < 4.0:
+			var cuerpo := StaticBody3D.new()
+			cuerpo.collision_layer = Reglas.CAPA_MUNDO
+			var forma := CollisionShape3D.new()
+			var cilindro := CylinderShape3D.new()
+			cilindro.radius = 0.35
+			cilindro.height = 4.0
+			forma.shape = cilindro
+			forma.position.y = 2.0
+			cuerpo.add_child(forma)
+			add_child(cuerpo)
+			cuerpo.global_position = lugar.origin
+			_obstaculos.append(Vector4(lugar.origin.x, lugar.origin.z, 0.7, 0.0))
+	for i in 4:
+		var en_grupo: Array[Transform3D] = []
+		en_grupo.assign(grupos[i])
+		_sembrar(mallas[i], en_grupo, "Arboles%d" % i, true, 160.0)
+	# Marcas pintadas en los árboles del borde del sendero (de día, sin
+	# antorchas): manchas blancas y rojas a la altura de la vista.
+	for tramo in range(1, 8):
+		var pasos := int(_largo[tramo] / 10.0)
+		for i in pasos:
+			var lado := 1.0 if i % 2 == 0 else -1.0
+			var en_sendero := _sobre_el_sendero(sendero[tramo].lerp(sendero[tramo + 1], (i + 0.5) / pasos).x, sendero[tramo].lerp(sendero[tramo + 1], (i + 0.5) / pasos).z)
+			var lugar := _al_costado(tramo, (i + 0.5) / pasos, lado * (_ancho(en_sendero) * 0.5 - 0.6))
+			lugar.y = altura(lugar.x, lugar.z)
+			var tronco := Fabrica.cilindro(0.25, 6.0, Color(0.4, 0.3, 0.22), lugar + Vector3.UP * 3.0)
+			tronco.material_override = _corteza
+			add_child(tronco)
+			var hacia := (_al_costado(tramo, (i + 0.5) / pasos, 0.0) - lugar).normalized()
+			var marca := Fabrica.caja(Vector3(0.22, 0.14, 0.04), Color(0.95, 0.95, 0.92), lugar + Vector3.UP * 1.6 + hacia * 0.25)
+			marca.rotation.y = Fabrica.angulo_hacia(hacia)
+			add_child(marca)
+			var roja := Fabrica.caja(Vector3(0.22, 0.07, 0.045), Color(0.85, 0.12, 0.08), lugar + Vector3.UP * 1.6 + hacia * 0.25)
+			roja.rotation.y = marca.rotation.y
+			add_child(roja)
+			var cuerpo := StaticBody3D.new()
+			cuerpo.collision_layer = Reglas.CAPA_MUNDO
+			cuerpo.add_child(Fabrica.colision_caja(Vector3(0.5, 4.0, 0.5), Vector3.UP * 2.0))
+			add_child(cuerpo)
+			cuerpo.global_position = lugar
+			_obstaculos.append(Vector4(lugar.x, lugar.z, 0.6, 0.0))
+
+
+## Un pino: tronco y cinco conos de ramas, de 9 m.
+func _malla_de_pino() -> ArrayMesh:
+	var mallas := SurfaceTool.new()
+	mallas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.12
+	tronco.bottom_radius = 0.3
+	tronco.height = 9.0
+	tronco.radial_segments = 8
+	mallas.append_from(tronco, 0, Transform3D(Basis(), Vector3.UP * 4.5))
+	var malla := mallas.commit()
+	var ramas := SurfaceTool.new()
+	ramas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 5:
+		var cono := CylinderMesh.new()
+		cono.top_radius = 0.0
+		cono.bottom_radius = 2.4 - i * 0.4
+		cono.height = 2.6
+		cono.radial_segments = 10
+		ramas.append_from(cono, 0, Transform3D(Basis(), Vector3.UP * (3.0 + i * 1.35)))
+	ramas.generate_normals()
+	ramas.commit(malla)
+	malla.surface_set_material(0, _corteza)
+	var verde := Fabrica.material(Color(0.13, 0.28, 0.15))
+	verde.roughness = 0.95
+	malla.surface_set_material(1, verde)
+	return malla
+
+
+## Una haya de otoño: tronco y una copa de esferas del color pedido.
+func _malla_de_haya(color: Color) -> ArrayMesh:
+	var mallas := SurfaceTool.new()
+	mallas.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tronco := CylinderMesh.new()
+	tronco.top_radius = 0.15
+	tronco.bottom_radius = 0.35
+	tronco.height = 6.0
+	tronco.radial_segments = 8
+	mallas.append_from(tronco, 0, Transform3D(Basis(), Vector3.UP * 3.0))
+	var malla := mallas.commit()
+	var copa := SurfaceTool.new()
+	copa.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var azar := RandomNumberGenerator.new()
+	azar.seed = int(color.r * 100.0)
+	for i in 7:
+		var esfera := SphereMesh.new()
+		esfera.radius = azar.randf_range(1.3, 1.9)
+		esfera.height = esfera.radius * 1.6
+		esfera.radial_segments = 10
+		esfera.rings = 6
+		var lugar := Vector3(azar.randf_range(-1.4, 1.4), azar.randf_range(5.5, 7.8), azar.randf_range(-1.4, 1.4))
+		copa.append_from(esfera, 0, Transform3D(Basis(), lugar))
+	copa.generate_normals()
+	copa.commit(malla)
+	malla.surface_set_material(0, _corteza)
+	var hojas := Fabrica.material(color)
+	hojas.roughness = 0.95
+	hojas.backlight_enabled = true
+	hojas.backlight = color * 0.4
+	malla.surface_set_material(1, hojas)
+	return malla
+
+
+## El dique de castores (ramas apiladas que cruzan el arroyo) y el puente de
+## troncos donde pasa el sendero.
+func _crear_arroyo() -> void:
+	var cruce := sendero[4]
+	cruce.z = _z_arroyo(cruce.x)
+	for i in 5:
+		var tronco := Fabrica.cilindro(0.22, ANCHO_ARROYO + 3.0, Color(0.4, 0.3, 0.2), Vector3(cruce.x - 1.0 + i * 0.45, -0.45, cruce.z))
+		tronco.rotation.x = PI / 2.0
+		tronco.material_override = _corteza
+		add_child(tronco)
+	var dique := Vector3(cruce.x + 14.0, -0.5, _z_arroyo(cruce.x + 14.0))
+	for i in 40:
+		var rama := Fabrica.cilindro(0.06, randf_range(1.2, 2.4), Color(0.35, 0.26, 0.18), dique + Vector3(randf_range(-0.6, 0.6), randf_range(0.0, 0.7), randf_range(-ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5)))
+		rama.rotation = Vector3(randf_range(-1.4, 1.4), randf() * TAU, randf_range(-1.4, 1.4))
+		rama.material_override = _corteza
+		add_child(rama)
+
+
+## El bosque viejo: árboles caídos cubiertos de musgo y troncos huecos.
+func _crear_bosque_viejo() -> void:
+	# Los caídos, a lo largo del sendero y fuera del paso (cruzados, el bot y
+	# el jugador quedaban trabados contra ellos).
+	for i in 10:
+		var tramo := 5
+		var lado := 1.0 if i % 2 == 0 else -1.0
+		var lugar := _al_costado(tramo, _azar.randf_range(0.1, 0.9), lado * (anchos[tramo] * 0.5 + _azar.randf_range(1.5, 5.0)))
+		lugar.y = altura(lugar.x, lugar.z) + 0.35
+		var largo := _azar.randf_range(4.0, 7.0)
+		var cuerpo := StaticBody3D.new()
+		cuerpo.collision_layer = Reglas.CAPA_MUNDO
+		add_child(cuerpo)
+		cuerpo.global_position = lugar
+		cuerpo.rotation.y = Fabrica.angulo_hacia(sendero[tramo + 1] - sendero[tramo]) + PI / 2.0 + _azar.randf_range(-0.3, 0.3)
+		var tronco := Fabrica.cilindro(0.4, largo, Color(0.4, 0.4, 0.3))
+		tronco.rotation.z = PI / 2.0
+		tronco.material_override = _musgo
+		cuerpo.add_child(tronco)
+		cuerpo.add_child(Fabrica.colision_caja(Vector3(largo, 0.8, 0.8)))
+		_obstaculos.append(Vector4(lugar.x, lugar.z, largo * 0.5, 0.0))
+	for i in 18:
+		var tramo := 5 + i % 2
+		var lugar := _al_costado(tramo, _azar.randf(), (1.0 if i % 2 == 0 else -1.0) * (anchos[tramo] * 0.5 + _azar.randf_range(0.8, 5.0)))
+		lugar.y = altura(lugar.x, lugar.z) + 0.2
+		_roca(lugar, Vector3(1.2, 0.8, 1.0) * _azar.randf_range(0.7, 1.4), _musgo)
+
+
+## La cascada: la roca que se trepa junto al agua que cae, con tres cartuchos
+## arriba.
+func _crear_cascada() -> void:
+	var tramo: int = CASCADA[0]
+	var pie := _al_costado(tramo, CASCADA[1], CASCADA[2])
+	var afuera := (pie - sendero[tramo].lerp(sendero[tramo + 1], CASCADA[1])) * Vector3(1, 0, 1)
+	afuera = afuera.normalized()
+	pie.y = altura(pie.x, pie.z)
+	var roca := RocaTrepable.new()
+	roca.name = "Cascada"
+	add_child(roca)
+	roca.look_at_from_position(pie, pie + afuera, Vector3.UP)
+	roca.armar(9.0, 6.0, ALTO_CASCADA, 5.0, _material_roca)
+	_obstaculos.append(Vector4(pie.x + afuera.x * 2.5, pie.z + afuera.z * 2.5, 4.5, 0.0))
+	var arriba := pie + afuera * 2.5 + Vector3.UP * ALTO_CASCADA
+	for j in balas_por_pila:
+		var objeto := Recolectable.new()
+		objeto.tipo = Recolectable.Tipo.BALA
+		objeto.add_to_group("balas_nivel")
+		add_child(objeto)
+		objeto.global_position = arriba + Vector3(cos(TAU * j / balas_por_pila), 0.0, sin(TAU * j / balas_por_pila)) * 0.45
+	# El agua que cae: una lámina blanca y celeste que se mueve, al costado.
+	var costado := afuera.cross(Vector3.UP)
+	var caida := MeshInstance3D.new()
+	var lamina := QuadMesh.new()
+	lamina.size = Vector2(3.0, ALTO_CASCADA + 1.5)
+	caida.mesh = lamina
+	var material := ShaderMaterial.new()
+	var sombreador := Shader.new()
+	sombreador.code = """shader_type spatial;
+render_mode cull_disabled;
+void fragment() {
+	float raya = fract(UV.x * 7.0 + sin(UV.x * 31.0) * 0.3);
+	float baja = fract(UV.y * 2.0 - TIME * 1.6 + raya * 0.7);
+	vec3 color = mix(vec3(0.7, 0.82, 0.86), vec3(1.0), smoothstep(0.4, 0.9, baja));
+	ALBEDO = color;
+	ALPHA = 0.6 + 0.35 * baja;
+	ROUGHNESS = 0.2;
+}"""
+	material.shader = sombreador
+	caida.material_override = material
+	caida.position = pie + costado * 6.5 + afuera * 1.0 + Vector3.UP * (ALTO_CASCADA * 0.5 + 0.2)
+	caida.rotation.y = Fabrica.angulo_hacia(-afuera)
+	add_child(caida)
+	Efectos.polvo(self, caida.position - Vector3.UP * ALTO_CASCADA * 0.5, 0.6)
+
+
+## El claro del oso: troncos caídos y rocas (la cobertura), la boca de la
+## cueva al norte y la colmena en un árbol hueco.
+func _crear_claro() -> void:
+	for lugar: Vector3 in TRONCOS_CLARO:
+		var donde := lugar
+		donde.y = altura(donde.x, donde.z) + 0.4
+		var cuerpo := StaticBody3D.new()
+		cuerpo.collision_layer = Reglas.CAPA_MUNDO
+		add_child(cuerpo)
+		cuerpo.global_position = donde
+		cuerpo.rotation.y = _azar.randf() * PI
+		var tronco := Fabrica.cilindro(0.45, 4.5, Color(0.4, 0.3, 0.2))
+		tronco.rotation.z = PI / 2.0
+		tronco.material_override = _corteza
+		cuerpo.add_child(tronco)
+		cuerpo.add_child(Fabrica.colision_caja(Vector3(4.5, 0.9, 0.9)))
+		_obstaculos.append(Vector4(donde.x, donde.z, 2.3, 0.0))
+	for lugar: Vector3 in ROCAS_CLARO:
+		var donde := lugar
+		donde.y = altura(donde.x, donde.z) + 0.6
+		_roca(donde, Vector3(2.4, 1.8, 2.0), _material_roca)
+	# La cueva: un arco de rocas grandes al oeste del claro.
+	var cueva := arena + Vector3(-RADIO_CLARO - 2.0, 0.0, -4.0)
+	for i in 7:
+		var angulo := PI * i / 6.0
+		var lugar := cueva + Vector3(0.0, sin(angulo) * 4.5, cos(angulo) * 4.5)
+		lugar.y += altura(cueva.x, cueva.z)
+		_roca(lugar, Vector3(3.0, 2.6, 2.4), _material_roca)
+	var boca := MeshInstance3D.new()
+	var disco := CylinderMesh.new()
+	disco.top_radius = 3.4
+	disco.bottom_radius = 3.4
+	disco.height = 0.2
+	boca.mesh = disco
+	boca.material_override = Fabrica.material(Color(0.02, 0.02, 0.02))
+	boca.rotation.z = PI / 2.0
+	boca.position = cueva + Vector3(-1.0, altura(cueva.x, cueva.z) + 1.5, 0.0)
+	add_child(boca)
+	# La colmena en el árbol hueco.
+	var arbol := arena + Vector3(RADIO_CLARO - 3.0, 0.0, 6.0)
+	arbol.y = altura(arbol.x, arbol.z)
+	var tronco_hueco := Fabrica.cilindro(0.6, 7.0, Color(0.35, 0.28, 0.2), arbol + Vector3.UP * 3.5)
+	tronco_hueco.material_override = _corteza
+	add_child(tronco_hueco)
+	add_child(Fabrica.esfera(0.45, Color(0.85, 0.65, 0.2), arbol + Vector3(-0.6, 3.2, 0.0)))
+	var cuerpo_arbol := StaticBody3D.new()
+	cuerpo_arbol.collision_layer = Reglas.CAPA_MUNDO
+	cuerpo_arbol.add_child(Fabrica.colision_caja(Vector3(1.2, 7.0, 1.2), Vector3.UP * 3.5))
+	add_child(cuerpo_arbol)
+	cuerpo_arbol.global_position = arbol
+	_obstaculos.append(Vector4(arbol.x, arbol.z, 1.0, 0.0))
+
+
+## El muelle de tablas del lago, con la bandera, donde espera el hidroavión.
+func _crear_muelle() -> void:
+	var tablas := _material_textura("weathered_planks", 1.2)
+	var desde := lugar_vehiculo + Vector3(-4.0, 0.0, 6.0)
+	var hasta := lugar_vehiculo + Vector3(-4.0, 0.0, -2.0)
+	desde.y = altura(desde.x, desde.z) + 0.1
+	hasta.y = NIVEL_AGUA + 0.35
+	var largo := Vector2(hasta.x - desde.x, hasta.z - desde.z).length()
+	var muelle := StaticBody3D.new()
+	muelle.collision_layer = Reglas.CAPA_MUNDO
+	add_child(muelle)
+	muelle.global_position = (desde + hasta) * 0.5
+	muelle.look_at((desde + hasta) * 0.5 + (hasta - desde), Vector3.UP)
+	var piso := MeshInstance3D.new()
+	var caja := BoxMesh.new()
+	caja.size = Vector3(2.4, 0.15, largo)
+	piso.mesh = caja
+	piso.material_override = tablas
+	muelle.add_child(piso)
+	muelle.add_child(Fabrica.colision_caja(Vector3(2.4, 0.3, largo)))
+	var mastil := hasta + Vector3(1.5, 0.0, 0.0)
+	add_child(Fabrica.cilindro(0.06, 4.0, Color(0.42, 0.3, 0.18), mastil + Vector3.UP * 2.0))
+	add_child(Fabrica.caja(Vector3(0.03, 0.7, 1.1), Color(0.85, 0.12, 0.1), mastil + Vector3(0.0, 3.6, 0.56)))
