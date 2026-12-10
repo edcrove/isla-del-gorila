@@ -74,7 +74,8 @@ func _configurar() -> void:
 		["nutria", 6, 0.55, -5.0, 2, 1.4],
 	]
 	# Tiros (8 + 6 + 16 = 30) / balas (27) = 1,1.
-	pilas_de_balas = [[0, 0.4], [0, 0.7], [1, 0.2], [2, 0.1], [3, 0.1], [4, 0.1], [5, 0.2], [6, 0.3], [7, 0.3]]
+	# 11 pilas (33 balas; los animales del camino piden 30, antes había 27).
+	pilas_de_balas = [[0, 0.4], [0, 0.7], [1, 0.2], [2, 0.1], [2, 0.6], [3, 0.1], [4, 0.1], [4, 0.6], [5, 0.2], [6, 0.3], [7, 0.3]]
 	lugares_de_corazones = [[0, 0.6], [3, 0.0], [5, 0.0], [7, 0.1]]
 	especie_jefe = "jaguar"
 	nombre_jefe = "Jaguar"

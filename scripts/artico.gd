@@ -79,7 +79,8 @@ func _configurar() -> void:
 		["pagalo", 6, 0.6, 10.0], ["pagalo", 6, 0.65, 11.0],
 	]
 	# Tiros (6 + 18 + 6 = 30) / balas (18 + 3 arriba = 21) = 1,43, meta 1,4 a 1,6.
-	pilas_de_balas = [[0, 0.5], [1, 0.2], [2, 0.9], [3, 0.2], [4, 0.6], [5, 0.9]]
+	# 10 pilas (30 balas, lo que piden los animales del camino; antes 18).
+	pilas_de_balas = [[0, 0.5], [1, 0.2], [1, 0.7], [2, 0.9], [3, 0.2], [3, 0.7], [4, 0.6], [5, 0.9], [6, 0.3], [7, 0.2]]
 	lugares_de_corazones = [[0, 0.6], [3, 0.1], [5, 0.1], [7, 0.6]]
 	especie_jefe = "morsa"
 	nombre_jefe = "Morsa gigante"

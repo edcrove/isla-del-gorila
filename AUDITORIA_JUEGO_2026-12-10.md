@@ -151,6 +151,14 @@ Para chicos de 6 a 12 años. Esfuerzo: S = horas, M = un día, L = varios días.
 | `volcan.gd:145` | Si nunca pisó firme, vuelve a `sendero[3]` sin calcular la altura del suelo |
 | La suite | Un SCRIPT ERROR no la hace fallar. Así pasó inadvertido el de la prueba del control de PS5 |
 
-## 4. Lo que Ed tiene que decidir
+## 4. Lo que decidió Ed y cómo quedó (10/12)
 
-Qué mejoras de la sección 3 hacer. Recomendación: las 1 a 5 juntas (un día de trabajo, todas de números y reglas) y probar con los chicos antes de seguir.
+| # | Decisión | Cómo quedó |
+|---|---|---|
+| 1 | No reintentar con 3 corazones: cada nivel arranca con lo que se trae del anterior, y además hay 5 balas y un corazón en el piso al arrancar | En los 8 niveles, unos pasos adelante del inicio: las balas a la derecha del camino y el corazón a la izquierda (`Recolectable.dejar_al_empezar`) |
+| 2 | Punto de control en la zona del jefe: sí | En los 8 niveles. Al despertar al jefe se guarda lo que el jugador trae en ese momento. Si muere, "Jugar de nuevo" (o Continuar desde el menú) lo deja en la entrada de la zona con eso (`Partida.punto_de_control`). Llegar al nivel siguiente lo borra |
+| 3 | En Fácil, la mitad de los tiros; en Difícil, la misma vida pero más agresivo | Los 8 jefes con la mitad de la vida en Fácil. En Difícil las esperas entre ataques pasan un 40 % más rápido. En los jefes de los niveles 4 a 8 además avisan un 20 % menos, se mueven un 15 % más rápido y cargan más seguido (`Dificultad.vida_jefe`, `ritmo_jefe`, `datos_jefe`) |
+| 4 | Disparo sostenido: no | Sin cambios |
+| 5 | Más balas en el camino: sí | Desierto de 12 a 21, Ártico de 18 a 30, Amazonas de 27 a 33 |
+
+Las mejoras 6 a 12 quedan para más adelante.

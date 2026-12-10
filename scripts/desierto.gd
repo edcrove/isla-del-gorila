@@ -87,7 +87,8 @@ func _configurar() -> void:
 	aves = [["buitre", 4, 0.3, 9.0], ["buitre", 4, 0.75, 10.0], ["buitre", 7, 0.6, 11.0]]
 	# Balas: tiros que hacen falta (19) / balas del camino (12 + 3 arriba de la
 	# pared) = 1,27, dentro de la meta de 1,2 a 1,4 (PLAN_NIVEL_4.md).
-	pilas_de_balas = [[0, 0.5], [1, 0.4], [4, 0.2], [5, 0.1]]
+	# 7 pilas (21 balas, lo que piden los animales del camino; antes 12).
+	pilas_de_balas = [[0, 0.5], [1, 0.4], [2, 0.5], [3, 0.5], [4, 0.2], [5, 0.1], [6, 0.3]]
 	lugares_de_corazones = [[0, 0.6], [4, 0.5], [6, 0.9], [8, 0.6]]
 	especie_jefe = "rinoceronte"
 	nombre_jefe = "Rinoceronte"
