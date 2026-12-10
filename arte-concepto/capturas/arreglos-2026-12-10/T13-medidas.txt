@@ -1,0 +1,11 @@
+medida: estados: { "DORMIDO": 1, "ANDANDO": 9, "AMENAZA": 3, "RECUPERANDO": 8, "AGAZAPADO": 2, "CARGANDO": 2, "PREPARANDO_PISOTON": 5, "SALTANDO": 5, "ESTOCADA": 1 }
+medida: golpes al jugador en 40 s: 7, por ataque: { "CARGANDO": 2, "SALTANDO": 5 }
+medida: estados: { "DORMIDO": 1, "ANDANDO": 10, "AMENAZA": 3, "RECUPERANDO": 9, "AGAZAPADO": 2, "CARGANDO": 2, "PREPARANDO_PISOTON": 3, "ESTOCADA": 3 }
+medida: golpes al jugador en 40 s: 3, por ataque: { "CARGANDO": 1, "PREPARANDO_PISOTON": 2 }
+medida: estados: { "DORMIDO": 1, "ANDANDO": 9, "AMENAZA": 5, "RECUPERANDO": 8, "AGAZAPADO": 1, "CARGANDO": 1, "ESTOCADA": 2, "PREPARANDO_PISOTON": 1 }
+medida: golpes al jugador en 40 s: 3, por ataque: { "CARGANDO": 1, "ESTOCADA": 1, "PREPARANDO_PISOTON": 1 }
+medida: estados: { "DORMIDO": 1, "ANDANDO": 7, "AMENAZA": 7, "RECUPERANDO": 7, "AGAZAPADO": 4, "CARGANDO": 4 }
+medida: golpes al jugador en 40 s: 3, por ataque: { "CARGANDO": 3 }
+medida: estocadas que pegaron: 5 de 5 (aviso 0.48 s)
+medida: desde afuera (a 30 m del centro): vida 80 -> 80; jefe DORMIDO
+medida: desde adentro: vida 75

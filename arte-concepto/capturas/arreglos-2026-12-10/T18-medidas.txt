@@ -1,0 +1,7 @@
+medida: al cargar, la cámara está a 5.7 m del jugador
+medida: cámara: se movió como mucho 0.00 m por cuadro al empezar; a 5.7 m del jugador
+medida: aviso: Volviste a la entrada de la zona del jefe, con lo que traías al entrar
+medida: al cargar, la cámara está a 5.7 m del jugador
+medida: cámara: se movió como mucho 0.00 m por cuadro al empezar; a 5.7 m del jugador
+medida: aviso: 
+medida: isla: el gorila despierto al empezar = false; jugador a 20.0 m del centro del claro

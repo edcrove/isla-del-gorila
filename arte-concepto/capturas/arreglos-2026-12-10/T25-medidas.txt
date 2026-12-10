@@ -1,0 +1,7 @@
+medida: al cargar, la cámara está a 5.7 m del jugador
+medida: objetos del camino: 40, bajo el agua: 0
+medida: 40 repuestos en la arena: bajo el agua 0
+medida: al cargar, la cámara está a 5.7 m del jugador
+medida: objetos del camino: 30, bajo el agua: 0
+medida: 40 repuestos en la arena: bajo el agua 0
+medida: monos, metros sobre el piso: 4.6, 4.6, 4.6, 4.6, 4.6, 4.6, 4.6, 4.5, 4.6, 4.6, 4.5, 4.5

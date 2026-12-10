@@ -1,0 +1,4 @@
+medida: al cargar, la cámara está a 5.7 m del jugador
+medida: +N: 1 s después del segundo, se ve con alfa 0.66 (tiene que ser 1)
+medida: velo: 0,55 s después del segundo, alfa 0.82 (tiene que ser 0,82)
+medida: clic con el mouse suelto: balas 12 -> 12 (no tiene que disparar)
