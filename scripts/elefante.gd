@@ -113,6 +113,7 @@ var especie := "elefante"
 var objetivo: Jugador
 var centro_zona := Vector3.ZERO
 var radio_zona := 20.0
+var _aviso_afuera := false
 
 var _estado := Estado.DORMIDO
 var _temporizador := 0.0
@@ -173,6 +174,12 @@ func despertar() -> void:
 
 func recibir_danio(cantidad: int, _desde: Vector3) -> void:
 	if not esta_vivo():
+		return
+	# Desde afuera de su zona no le hace nada (ver Jefe.recibir_danio).
+	if objetivo and _plano(objetivo.global_position - centro_zona).length() > radio_zona + 1.5:
+		if not _aviso_afuera:
+			_aviso_afuera = true
+			objetivo.aviso.emit("Desde afuera no le hacés nada: entrá a su zona")
 		return
 	vida -= cantidad
 	Sonido.efecto("golpe", -3.0, 0.8)

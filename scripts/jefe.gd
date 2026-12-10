@@ -25,7 +25,7 @@ signal se_durmio
 
 enum Estado {
 	DORMIDO, ANDANDO, PREPARANDO_CHORRO, CHORRO, PREPARANDO_TRONCO, PREPARANDO_PISOTON,
-	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA
+	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA, SALTANDO
 }
 
 ## Por jefe. "tamano": caja de choque (ancho, alto, largo). "piedra": lo que
@@ -41,37 +41,41 @@ const JEFES := {
 		"distancia_estocada": 4.2, "alcance_estocada": 3.4, "aviso_estocada": 1.1,
 		"distancia_pisoton": 0.0, "alcance_pisoton": 0.0,
 		"piedra": "roca", "aviso_tiro": 1.4, "abanico": 5,
-		"ataques": ["carga", "estocada", "abanico", "amenaza"],
+		# Como un rinoceronte de verdad: resopla y escarba (amenaza), embiste
+		# (y si choca queda aturdido) y, de cerca, cornea. No tira piedras.
+		"ataques": ["carga", "estocada", "amenaza"],
 	},
-	# El oso pardo (PLAN_NIVEL_5.md): carga, zarpazo parado en dos patas,
-	# arranca troncos y los revolea; en la fase 2 suma el pisotón.
+	# El oso pardo: carga corta, dos zarpazos seguidos y se para en dos patas
+	# para caer encima con todo el peso. (Antes arrancaba troncos y los
+	# revoleaba: un oso no hace eso.)
 	"oso":
 	{
 		"vida": Reglas.VIDA_OSO, "tamano": Vector3(1.3, 1.5, 2.6), "sonido": "leon",
-		"velocidad": 3.2, "distancia_ideal": 9.0, "pausa": 2.4, "pausa_furioso": 1.4,
+		"velocidad": 3.2, "distancia_ideal": 6.0, "golpes_estocada": 2, "pausa": 2.4, "pausa_furioso": 1.4,
 		"velocidad_carga": 11.5, "aviso_carga": 0.8, "carga_maxima": 1.9, "empuje_carga": 14.0,
 		"prob_carga": 0.35, "prob_carga_furioso": 0.5, "cargas_furioso": 1,
 		"aturde": 0.0, "aturde_furioso": 0.0,
 		"distancia_estocada": 3.8, "alcance_estocada": 3.2, "aviso_estocada": 1.0,
 		"distancia_pisoton": 5.0, "alcance_pisoton": 5.0,
 		"piedra": "tronco", "aviso_tiro": 1.5, "abanico": 0,
-		"ataques": ["carga", "estocada", "pisoton", "tiro", "amenaza"],
+		"ataques": ["carga", "estocada", "pisoton", "amenaza"],
 	},
-	# La morsa gigante (PLAN_NIVEL_6.md): se arrastra de panza (carga),
-	# colmillazo de cerca, y rompe el hielo: tira bloques en abanico; en la
-	# fase 2 se arrastra dos veces seguidas.
+	# La morsa gigante: se arrastra de panza (carga), clava los colmillos de
+	# cerca y se levanta para dejarse caer con todo el cuerpo: el golpe parte
+	# el hielo alrededor. En la fase 2 se arrastra dos veces seguidas. (Antes
+	# tiraba bloques de hielo en abanico.)
 	"morsa":
 	{
 		"vida": Reglas.VIDA_MORSA, "tamano": Vector3(1.6, 1.4, 3.2), "sonido": "hipopotamo",
 		# Con 2,6 s de pausa y abanicos de 4 el bot de siempre perdía.
-		"velocidad": 2.2, "distancia_ideal": 9.0, "pausa": 3.2, "pausa_furioso": 1.9,
+		"velocidad": 2.2, "distancia_ideal": 6.0, "parte_hielo": true, "pausa": 3.2, "pausa_furioso": 1.9,
 		"velocidad_carga": 11.0, "aviso_carga": 1.0, "carga_maxima": 1.8, "empuje_carga": 14.0,
 		"prob_carga": 0.4, "prob_carga_furioso": 0.55, "cargas_furioso": 2,
 		"aturde": 2.0, "aturde_furioso": 1.5,
 		"distancia_estocada": 3.8, "alcance_estocada": 3.2, "aviso_estocada": 1.0,
-		"distancia_pisoton": 0.0, "alcance_pisoton": 0.0,
+		"distancia_pisoton": 4.5, "alcance_pisoton": 5.5,
 		"piedra": "hielo", "aviso_tiro": 1.2, "abanico": 3,
-		"ataques": ["carga", "estocada", "abanico", "tiro", "amenaza"],
+		"ataques": ["carga", "estocada", "pisoton", "amenaza"],
 	},
 	# El dragón de Komodo (PLAN_NIVEL_7.md): mordida venenosa de cerca,
 	# embestida corta, coletazo (el pisotón, en arco) y la nube de ceniza que
@@ -90,17 +94,19 @@ const JEFES := {
 		"color_piedra": Color(0.3, 0.27, 0.25),
 	},
 	# El jaguar (PLAN_NIVEL_8.md, el jefe final): zarpazo y mordida de cerca,
-	# carrera en zigzag (cargas seguidas), y el salto (el pisotón).
+	# carrera en zigzag (cargas seguidas) y el salto: se agazapa y se tira
+	# encima desde unos metros (el pisotón, con "salto": vuela de verdad y
+	# pega al caer, así que correrse lo esquiva).
 	"jaguar":
 	{
 		"vida": Reglas.VIDA_JAGUAR, "tamano": Vector3(0.8, 1.1, 2.2), "sonido": "pantera",
 		# Con 2,2 s de pausa y tres cargas seguidas el bot de siempre perdía.
-		"velocidad": 4.0, "distancia_ideal": 9.0, "pausa": 2.8, "pausa_furioso": 1.7,
+		"velocidad": 4.0, "distancia_ideal": 7.0, "pausa": 2.8, "pausa_furioso": 1.7, "salto": 6.5,
 		"velocidad_carga": 13.5, "aviso_carga": 0.8, "carga_maxima": 1.3, "empuje_carga": 13.0,
 		"prob_carga": 0.45, "prob_carga_furioso": 0.6, "cargas_furioso": 2,
 		"aturde": 0.0, "aturde_furioso": 0.0,
 		"distancia_estocada": 3.4, "alcance_estocada": 2.9, "aviso_estocada": 0.6,
-		"distancia_pisoton": 4.5, "alcance_pisoton": 3.5,
+		"distancia_pisoton": 7.0, "alcance_pisoton": 1.6,
 		"piedra": "roca", "aviso_tiro": 1.0, "abanico": 0,
 		"ataques": ["carga", "estocada", "pisoton", "amenaza"],
 	},
@@ -159,6 +165,23 @@ var _tamano := Vector3.ONE
 var _abanico := false
 ## Para el bot: aturdido después de chocar (en RECUPERANDO).
 var aturdido := false
+## Quiere pegar de cerca pero quedó lejos: se acerca antes de atacar (sin
+## esto revoleaba el zarpazo al aire).
+var _acercarse := false
+## Zarpazos que le quedan de la tanda (el oso pega dos seguidos).
+var _golpes_restantes := 0
+## Cuándo revolea la estocada y cuánto dura: una parte del aviso (con un
+## tiempo fijo, en Difícil el aviso terminaba antes y la estocada no pegaba).
+var _revolea_en := 0.55
+var _dura_revoleo := 0.3
+## El salto del jaguar: de dónde, a dónde y cuánto lleva (0 a 1).
+var _salto_desde := Vector3.ZERO
+var _salto_hasta := Vector3.ZERO
+var _salto_t := 0.0
+var _salto_pego := false
+const DURA_SALTO := 0.45
+## Si ya avisó que desde afuera de la zona no le hace nada.
+var _aviso_afuera := false
 
 
 func _ready() -> void:
@@ -205,6 +228,14 @@ func despertar() -> void:
 func recibir_danio(cantidad: int, _desde: Vector3) -> void:
 	if not esta_vivo():
 		return
+	# Desde afuera de su zona no le hace nada: si no, se lo podía tirotear
+	# desde el sendero sin que pudiera atacar nunca.
+	if objetivo and _plano(objetivo.global_position - centro_zona).length() > radio_zona + 1.5:
+		if not _aviso_afuera:
+			_aviso_afuera = true
+			objetivo.aviso.emit("Desde afuera no le hacés nada: entrá a su zona")
+		Efectos.polvo(get_parent(), centro(), 0.4)
+		return
 	# Aturdido después de chocar: los golpes pegan doble (es el momento).
 	if aturdido:
 		cantidad *= 2
@@ -250,7 +281,7 @@ func _physics_process(delta: float) -> void:
 			if _cambiar_lado <= 0.0 or _al_borde(hacia.rotated(Vector3.UP, RODEO * _lado)):
 				_lado = -_lado
 				_cambiar_lado = CAMBIA_LADO + _azar.randf_range(-1.0, 1.5)
-			var ideal: float = datos["distancia_ideal"]
+			var ideal: float = float(datos["distancia_estocada"]) - 1.0 if _acercarse else float(datos["distancia_ideal"])
 			if distancia > ideal + 2.0:
 				rapidez = velocidad
 			elif distancia < ideal - 4.0 and distancia > 3.0:
@@ -273,9 +304,9 @@ func _physics_process(delta: float) -> void:
 				else:
 					_recuperarse(0.2)
 		Estado.ESTOCADA:
-			var revolea: float = datos["aviso_estocada"] - _temporizador - ModeloJefe.REVOLEA_ESTOCADA
+			var revolea: float = _aviso_estocada - _temporizador - _revolea_en
 			rumbo = -global_basis.z
-			if revolea >= 0.0 and revolea < ModeloJefe.DURA_REVOLEO:
+			if revolea >= 0.0 and revolea < _dura_revoleo:
 				rapidez = PASO_ESTOCADA
 				if not _estocada_pego and _alcanza(al_jugador):
 					_estocada_pego = true
@@ -284,11 +315,23 @@ func _physics_process(delta: float) -> void:
 					if datos.has("veneno"):
 						_envenenar()
 			if _temporizador <= 0.0:
-				_recuperarse(RECUPERARSE + 0.2)
+				if _golpes_restantes > 0:
+					_golpes_restantes -= 1
+					_estocar(float(datos["aviso_estocada"]) * 0.6)
+				else:
+					_recuperarse(RECUPERARSE + 0.2)
 		Estado.PREPARANDO_PISOTON:
-			rumbo = -global_basis.z
+			# El jaguar, agazapado, sigue apuntando al jugador hasta soltarse.
+			rumbo = hacia if datos.has("salto") else -global_basis.z
 			if _temporizador <= 0.0:
-				_pisar()
+				if datos.has("salto"):
+					_saltar()
+				else:
+					_pisar()
+		Estado.SALTANDO:
+			_seguir_salto(delta)
+			rapidez = 0.0
+			rumbo = -global_basis.z
 		Estado.AGAZAPADO:
 			if _temporizador <= 0.0:
 				_estado = Estado.CARGANDO
@@ -315,7 +358,8 @@ func _physics_process(delta: float) -> void:
 				_estado = Estado.ANDANDO
 				_pausa = datos["pausa_furioso"] if _furioso else datos["pausa"]
 				_modelo.pose = ModeloJefe.Pose.NORMAL
-	_moverse(rumbo, rapidez, delta)
+	if _estado != Estado.SALTANDO:
+		_moverse(rumbo, rapidez, delta)
 	# La carga que da contra una roca o un árbol lo deja aturdido.
 	if _estado == Estado.CARGANDO and is_on_wall() and absf(_avance) > 4.0:
 		_terminar_carga(true)
@@ -441,10 +485,16 @@ func _elegir_ataque(distancia: float) -> void:
 		_agarrar(true)
 	elif "tiro" in ataques:
 		_agarrar(false)
-	elif "carga" in ataques:
+	elif "carga" in ataques and distancia > 6.0:
 		_amenazar(true)
-	else:
+	elif distancia < float(datos["distancia_estocada"]):
 		_estocar()
+	else:
+		# Lejos para pegar y sin ganas de cargar: se acerca y vuelve a elegir.
+		_acercarse = true
+		_pausa = 0.5
+		return
+	_acercarse = false
 
 
 func _amenazar(y_cargar: bool) -> void:
@@ -462,9 +512,20 @@ func _pisar_fuerte() -> void:
 		Efectos.sacudir(objetivo, 0.2, 0.3)
 
 
-func _estocar() -> void:
+var _aviso_estocada := 1.0
+
+
+func _estocar(aviso := -1.0) -> void:
+	if aviso < 0.0:
+		aviso = float(datos["aviso_estocada"])
+		_golpes_restantes = int(datos.get("golpes_estocada", 1)) - 1
+	_aviso_estocada = aviso
+	_revolea_en = minf(ModeloJefe.REVOLEA_ESTOCADA, aviso * 0.55)
+	_dura_revoleo = minf(ModeloJefe.DURA_REVOLEO, aviso - _revolea_en)
+	_modelo.revolea_en = _revolea_en
+	_modelo.dura_revoleo = _dura_revoleo
 	_estocada_pego = false
-	_empezar(Estado.ESTOCADA, datos["aviso_estocada"], ModeloJefe.Pose.ESTOCADA)
+	_empezar(Estado.ESTOCADA, aviso, ModeloJefe.Pose.ESTOCADA)
 	Sonido.efecto(datos["sonido"], -4.0, 1.15)
 
 
@@ -549,9 +610,46 @@ func _tirar(destino: Vector3, desde: Transform3D) -> void:
 	tiro.lanzar(desde)
 
 
+## El jaguar se suelta: vuela hasta donde estaba el jugador (hasta "salto"
+## metros) y pega al caer, si sigue ahí. Correrse de costado lo esquiva.
+func _saltar() -> void:
+	_estado = Estado.SALTANDO
+	_modelo.pose = ModeloJefe.Pose.NORMAL
+	_salto_desde = global_position
+	var hasta := _plano(objetivo.global_position - global_position)
+	hasta = hasta.limit_length(float(datos["salto"]))
+	_salto_hasta = _dentro_de_la_zona(global_position + hasta)
+	_salto_hasta.y = global_position.y
+	_salto_t = 0.0
+	_salto_pego = false
+	Sonido.efecto(datos["sonido"], -2.0, 1.2)
+
+
+func _seguir_salto(delta: float) -> void:
+	_salto_t = minf(_salto_t + delta / DURA_SALTO, 1.0)
+	var lugar := _salto_desde.lerp(_salto_hasta, _salto_t)
+	global_position.x = lugar.x
+	global_position.z = lugar.z
+	# Pega en la segunda mitad, cuando cae.
+	if _salto_t > 0.55 and not _salto_pego and objetivo.vivo and not objetivo.fuera_de_alcance(global_position.y):
+		if _plano(objetivo.global_position - global_position).length() < float(datos["alcance_pisoton"]) + _tamano.z * 0.4:
+			_salto_pego = true
+			objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)
+	if _salto_t >= 1.0:
+		Efectos.polvo(get_parent(), global_position, 0.8)
+		Sonido.efecto("golpe_suelo", -4.0, 1.1)
+		_recuperarse(RECUPERARSE + 0.4)
+
+
 func _pisar() -> void:
 	Sonido.efecto("golpe_suelo", 2.0, 0.7)
 	Efectos.polvo(get_parent(), global_position - global_basis.z * _tamano.z * 0.4)
+	# La morsa parte el hielo: astillas para todos lados y la cámara tiembla.
+	if datos.get("parte_hielo", false):
+		var golpe := global_position - global_basis.z * _tamano.z * 0.3
+		Efectos.impacto(get_parent(), golpe + Vector3.UP * 0.2, Color(0.8, 0.92, 1.0), 40)
+		Efectos.salpicadura(get_parent(), golpe, Vector3.ZERO, 2.2)
+		Efectos.sacudir(objetivo, 0.35, 0.4)
 	var al_jugador := _plano(objetivo.global_position - global_position)
 	if objetivo.vivo and al_jugador.length() < float(datos["alcance_pisoton"]) and not objetivo.fuera_de_alcance(global_position.y):
 		objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)

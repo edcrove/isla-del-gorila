@@ -95,7 +95,7 @@ func _configurar() -> void:
 	ruta_vehiculo = [Vector3(30.0, 0.0, RIO_NORTE_Z + 2.0), Vector3(60.0, 0.0, RIO_NORTE_Z - 1.0), Vector3(85.0, 0.0, RIO_NORTE_Z - 6.0), Vector3(140.0, 0.0, RIO_NORTE_Z - 14.0)]
 	lugar_subida_vehiculo = CLARO + Vector3(MUELLE_X, 0.0, -RADIO_CLARO + 3.0)
 	aviso_inicio = "Llegaste al Amazonas, el último tramo. Ojo con el agua honda: hay pirañas"
-	aviso_jefe = "¡El jaguar! Corréte cuando corre en zigzag y alejate de sus zarpazos"
+	aviso_jefe = "¡El jaguar! Si se agazapa, salta: correte de costado. Y alejate de sus zarpazos"
 	aviso_vencido = "¡Venciste al jaguar! Agarrá el último tesoro"
 	aviso_cofre = "¡Tenés el último tesoro! El barco de río tocó la bocina: subite"
 	aviso_falta_oro = "Primero vencé al jaguar y agarrá el tesoro"

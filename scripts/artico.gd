@@ -91,7 +91,7 @@ func _configurar() -> void:
 	lugar_vehiculo = BAHIA + Vector3(-5.0, 0.0, -RADIO_BAHIA - 2.5)
 	ruta_vehiculo = [Vector3(-8.0, 0.0, -100.0), Vector3(-22.0, 0.0, -128.0), Vector3(-34.0, 0.0, -170.0)]
 	aviso_inicio = "Llegaste al Ártico. No te quedes quieto sobre el hielo fino"
-	aviso_jefe = "¡La morsa! Corréte cuando se arrastra y alejate de los colmillos"
+	aviso_jefe = "¡La morsa! Correte cuando se arrastra; si se levanta, alejate: cae y parte el hielo"
 	aviso_vencido = "¡Venciste a la morsa! Agarrá el tesoro del hielo"
 	aviso_cofre = "¡Tenés el tesoro! Los perros del trineo se pararon: subite"
 	aviso_falta_oro = "Primero vencé a la morsa y agarrá el tesoro"

@@ -92,7 +92,7 @@ func _configurar() -> void:
 	giro_vehiculo = Fabrica.angulo_hacia(Vector3.FORWARD)
 	lugar_subida_vehiculo = ARENA_OSO + Vector3(MUELLE_X, 0.0, -RADIO_CLARO + 3.0)
 	aviso_inicio = "Llegaste al bosque. Seguí las marcas de los árboles hasta el claro del oso"
-	aviso_jefe = "¡El oso! Corréte de su carga y de los troncos; si se para en dos patas, alejate"
+	aviso_jefe = "¡El oso! Pega dos zarpazos seguidos y, si se para en dos patas, se te tira encima: alejate"
 	aviso_vencido = "¡Venciste al oso! Agarrá el tesoro del claro"
 	aviso_cofre = "¡Tenés el tesoro! El hidroavión arrancó en el muelle: subite"
 	aviso_falta_oro = "Primero vencé al oso y agarrá el tesoro"

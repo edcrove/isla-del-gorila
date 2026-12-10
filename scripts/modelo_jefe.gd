@@ -24,12 +24,16 @@ const PISA_AMENAZA := 1.2
 ## En la estocada, cuándo revolea la cabeza y cuánto dura el revoleo.
 const REVOLEA_ESTOCADA := 0.55
 const DURA_REVOLEO := 0.3
+## Los de esta estocada (Jefe los acorta si el aviso es corto).
+var revolea_en := REVOLEA_ESTOCADA
+var dura_revoleo := DURA_REVOLEO
 ## Metros que avanza entre pisada y pisada que se oye.
 const ENTRE_PISADAS := 1.1
 
 var pose := Pose.NORMAL:
 	set(nueva):
-		if nueva != pose:
+		# Una estocada seguida de otra (el oso) también empieza de cero.
+		if nueva != pose or nueva == Pose.ESTOCADA:
 			_en_pose = 0.0
 		pose = nueva
 var _en_pose := 0.0
@@ -109,10 +113,10 @@ func _process(delta: float) -> void:
 			inclinar = -0.06
 			cabeza = -0.45
 		Pose.ESTOCADA:
-			if _en_pose < REVOLEA_ESTOCADA:
+			if _en_pose < revolea_en:
 				inclinar = -0.08
 				cabeza = -0.55
-			elif _en_pose < REVOLEA_ESTOCADA + DURA_REVOLEO:
+			elif _en_pose < revolea_en + dura_revoleo:
 				inclinar = 0.12
 				cabeza = 0.6
 		Pose.PISOTON:
