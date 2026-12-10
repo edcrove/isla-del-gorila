@@ -136,7 +136,9 @@ func _marca_extra(x: float, z: float) -> float:
 func _cada_cuadro(delta: float, lugar: Vector3) -> void:
 	_aurora.position = Vector3(lugar.x * 0.5, 0.0, lugar.z)
 	var en_sendero := _sobre_el_sendero(lugar.x, lugar.z)
-	var sobre_fino: bool = en_sendero["tramo"] == TRAMO_HIELO_FINO and not _jugador.trepando
+	# Muerto no cuenta (antes, quieto en el hielo, a los 3,2 s el cuerpo saltaba
+	# a tierra firme con el cartel de derrota en pantalla).
+	var sobre_fino: bool = en_sendero["tramo"] == TRAMO_HIELO_FINO and not _jugador.trepando and _jugador.vivo
 	if not sobre_fino:
 		_quieto = 0.0
 		_grieta.visible = false
