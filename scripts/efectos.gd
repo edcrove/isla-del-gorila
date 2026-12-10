@@ -113,6 +113,63 @@ static func _textura_anillo() -> GradientTexture2D:
 	return _anillo
 
 
+## Un animal que cae muerto con su peso: primero se le doblan las patas y el
+## cuerpo baja (más despacio cuanto más pesa), después se vence de costado
+## acelerando, como cae algo pesado, golpea el piso (polvo y ruido sordo, y
+## la cámara tiembla con los grandes) y rebota apenas antes de quedar quieto.
+## "cuerpo" gira sobre su origen, a la altura del piso bajo el animal; "peso"
+## va de 0 (un zorro) a 1 (un elefante). Antes caían de costado de golpe, en
+## medio segundo y rebotando como un juguete.
+static func desplomar(cuerpo: Node3D, peso: float, padre: Node, alzar := 0.0) -> Tween:
+	var caja := _caja_local(cuerpo)
+	var alto := maxf(caja.end.y, 0.2)
+	# Rueda sobre su eje largo (en algunos modelos es X, no Z).
+	var largo_en_x := caja.size.x > caja.size.z * 1.15
+	var rueda := "rotation:x" if largo_en_x else "rotation:z"
+	var cabecea := "rotation:z" if largo_en_x else "rotation:x"
+	var ancho := maxf(caja.size.z if largo_en_x else caja.size.x, 0.15)
+	var giro_rueda: float = cuerpo.rotation.x if largo_en_x else cuerpo.rotation.z
+	var giro_cabeceo: float = cuerpo.rotation.z if largo_en_x else cuerpo.rotation.x
+	peso = clampf(peso, 0.0, 1.0)
+	var lado := 1.0 if randf() < 0.5 else -1.0
+	var dobla := lerpf(0.18, 0.55, peso)
+	var cae := lerpf(0.3, 0.7, peso)
+	var tumbado := giro_rueda + lado * deg_to_rad(lerpf(84.0, 78.0, peso))
+	var tween := cuerpo.create_tween()
+	# 1. Se le aflojan las patas: baja y cabecea hacia adelante.
+	tween.tween_property(cuerpo, "position:y", cuerpo.position.y - alto * lerpf(0.12, 0.28, peso), dobla).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(cuerpo, cabecea, giro_cabeceo - 0.14, dobla).set_trans(Tween.TRANS_SINE)
+	# 2. Se vence de costado, cada vez más rápido; de costado apoya el lomo,
+	# así que el centro queda a medio ancho del piso.
+	tween.tween_property(cuerpo, rueda, tumbado, cae).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(cuerpo, "position:y", cuerpo.position.y + ancho * 0.42 - alto * 0.12 + alzar, cae).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(cuerpo, cabecea, giro_cabeceo, cae)
+	# 3. El golpe contra el piso y un rebote chico.
+	tween.tween_callback(func() -> void:
+		if not is_instance_valid(cuerpo) or not cuerpo.is_inside_tree():
+			return
+		polvo(padre, cuerpo.global_position, lerpf(0.6, 2.2, peso))
+		Sonido.efecto("golpe_suelo", lerpf(-10.0, 0.0, peso), lerpf(1.3, 0.6, peso))
+		if peso > 0.5:
+			sacudir(cuerpo, peso * 0.25, 0.3)
+	)
+	tween.tween_property(cuerpo, rueda, tumbado - lado * lerpf(0.12, 0.05, peso), lerpf(0.1, 0.16, peso)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_property(cuerpo, rueda, tumbado, lerpf(0.15, 0.3, peso)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return tween
+
+
+## La caja de las mallas debajo de "nodo", en su espacio.
+static func _caja_local(nodo: Node3D) -> AABB:
+	var caja := AABB()
+	var primera := true
+	var al_nodo := nodo.global_transform.affine_inverse()
+	for malla: MeshInstance3D in nodo.find_children("*", "MeshInstance3D", true, false):
+		var suya := al_nodo * malla.global_transform * malla.get_aabb()
+		caja = suya if primera else caja.merge(suya)
+		primera = false
+	return caja
+
+
 ## Humo que sale del caño de la escopeta: bocanadas redondas y suaves que se
 ## agrandan, suben despacio y se desvanecen.
 static func humo(padre: Node, punto: Vector3, direccion: Vector3) -> void:

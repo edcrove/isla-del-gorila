@@ -883,9 +883,11 @@ func _morir() -> void:
 	_modelo.morir()
 	Efectos.polvo(get_parent(), global_position)
 	Sonido.efecto("muerte", -6.0, randf_range(0.9, 1.1))
+	# Queda tirado un rato y después se hunde despacio en el suelo (antes se
+	# aplastaba de golpe como una hoja).
 	var tween := create_tween()
-	tween.tween_interval(3.4)
-	tween.tween_property(self, "scale", Vector3(1.0, 0.01, 1.0), 0.5)
+	tween.tween_interval(4.0)
+	tween.tween_property(self, "position:y", position.y - maxf(_tamano.y, 0.6) * 1.2, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
 	murio.emit(self)
 

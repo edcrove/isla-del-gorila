@@ -385,6 +385,12 @@ func morir() -> void:
 		return
 	if _animaciones and especie != "serpiente":
 		_animaciones.pause()
+	# Los de cuatro patas caen con su peso (ver Efectos.desplomar); el peso
+	# sale del alto: un zorro casi nada, un alce o un hipopótamo mucho.
+	if not especie in ["cocodrilo", "serpiente", "pirana", "pez"]:
+		var alto := Efectos._caja_local(_pivote).end.y
+		Efectos.desplomar(_pivote, clampf((alto - 0.4) / 2.6, 0.0, 1.0), get_parent().get_parent() if get_parent() else self)
+		return
 	var giro := PI if especie in ["cocodrilo", "serpiente"] else PI / 2.0
 	var tween := create_tween()
 	tween.tween_property(_pivote, "rotation:z", giro, 0.5).set_trans(Tween.TRANS_BOUNCE)

@@ -284,9 +284,8 @@ func morir() -> void:
 	_muerto = true
 	pose = Pose.MUERTO
 	mostrar_tronco(false)
-	var tween := create_tween()
-	tween.tween_property(self, "rotation:z", PI / 2.0, 1.2).set_trans(Tween.TRANS_BOUNCE)
-	tween.parallel().tween_property(self, "position:y", 1.2, 1.2)
+	# Cae con todo su peso (ver Efectos.desplomar): rebotaba como un juguete.
+	Efectos.desplomar(self, 1.0, get_parent().get_parent() if get_parent() else self, 0.3)
 
 
 func _process(delta: float) -> void:
