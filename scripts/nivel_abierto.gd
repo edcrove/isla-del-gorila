@@ -438,7 +438,7 @@ func _suelo() -> ShaderMaterial:
 	return _material_suelo
 
 
-## Los límites del paso y de la arena: paredes que no se ven.
+## Los límites del paso y de la arena: paredes que no se ven (ver Reglas.CAPA_BARRERA).
 func _crear_limites() -> void:
 	var cortes := []
 	for i in sendero.size():
@@ -464,7 +464,9 @@ func _crear_limites() -> void:
 		var hasta := hacia_la_entrada + lerpf(hueco, TAU - hueco, float(i + 1) / pasos)
 		var a := _punto_de_la_arena(desde, radio_arena)
 		_tramo_de_pared(pared, a, _punto_de_la_arena(hasta, radio_arena), arena - a)
-	_solido("Limites", pared.commit(), null)
+	# Solo frenan al jugador: los animales que viven del otro lado (en el monte o
+	# en el agua) pueden venir a morder, y la mira y los tiros pasan.
+	_solido("Limites", pared.commit(), null).collision_layer = Reglas.CAPA_BARRERA
 
 
 func _punto_de_la_arena(angulo: float, radio: float) -> Vector3:
