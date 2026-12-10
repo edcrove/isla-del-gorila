@@ -55,6 +55,13 @@ const VEHICULOS := {
 @export var nombre := "globo"
 ## Si se puede subir (el del final) o es solo el que trajo al jugador.
 @export var con_subida := true
+## Por dónde se va (puntos en x, z; la altura no cuenta): sigue la línea
+## girando de a poco. Vacía: derecho hacia adelante. Los barcos se quedan a la
+## altura del agua; el trineo y el auto siguen el piso y se inclinan con él.
+var ruta: Array[Vector3] = []
+## Dónde se sube, si no es junto al vehículo (en el mundo; NAN: junto a él).
+## Para el barco que espera en el río, al pie del muelle dentro de la arena.
+var lugar_subida := Vector3(NAN, NAN, NAN)
 var asiento: Node3D
 var prendido := false
 var _datos := {}
@@ -106,6 +113,10 @@ func _ready() -> void:
 	_subida.body_entered.connect(_al_entrar)
 	_subida.body_exited.connect(func(_c: Node3D) -> void: _avisado = false)
 	add_child(_subida)
+	if not is_nan(lugar_subida.x):
+		_subida.top_level = true
+		_subida.global_transform = Transform3D(Basis(), lugar_subida)
+		(_subida.get_child(0) as CollisionShape3D).shape.size = Vector3(8.0, zona.y, 8.0)
 
 
 ## Carga el modelo (ya en metros, apoyado en el piso y mirando a -Z, ver
@@ -212,12 +223,14 @@ func arrancar() -> void:
 ## Se va: el globo sube despacio y se deja llevar; el avión carretea por el
 ## agua y despega; el barco, la lancha y el trineo se alejan derecho. "polvo"
 ## recibe dónde, hacia dónde y el tamaño de lo que levanta (agua, nieve o
-## polvo); con "altura" (x, z) el trineo sigue el piso.
+## polvo); con "altura" (x, z) el trineo sigue el piso (los barcos no: flotan).
 func salir(segundos: float, polvo: Callable, altura := Callable()) -> Tween:
 	_andando = true
 	_polvo = polvo
-	_altura = altura
+	_altura = altura if _datos["modo"] in [Modo.TRINEO, Modo.AUTO] else Callable()
 	_inicio = global_position
+	if not ruta.is_empty():
+		_preparar_ruta()
 	_antes = global_position
 	_hacia = (-global_basis.z * Vector3(1, 0, 1)).normalized()
 	var tween := create_tween()
@@ -246,16 +259,70 @@ func _subir_globo(parte: float) -> void:
 
 func _despegar(parte: float) -> void:
 	var metros := parte * 160.0
-	var sube := maxf(metros - 70.0, 0.0)
-	global_position = _inicio + _hacia * metros + Vector3.UP * sube * 0.35
-	rotation.x = minf(sube * 0.01, 0.18)
+	# Carretea 35 m por el agua y sube (empezaba a los 70 m y atravesaba la
+	# orilla del lago chico del bosque).
+	var sube := maxf(metros - 35.0, 0.0)
+	global_position = _inicio + _hacia * metros + Vector3.UP * sube * 0.4
+	rotation.x = minf(sube * 0.012, 0.2)
 
 
 func _avanzar(metros: float) -> void:
 	var lugar := _inicio + _hacia * metros
+	var adelante := _hacia
+	if not _ruta.is_empty():
+		lugar = _en_la_ruta(metros)
+		# El rumbo mira unos metros adelante: gira en arco, no de golpe.
+		adelante = (_en_la_ruta(metros + 4.0) - _en_la_ruta(maxf(metros - 1.0, 0.0))) * Vector3(1, 0, 1)
+		if adelante.length() > 0.01:
+			rotation.y = Fabrica.angulo_hacia(adelante)
+		lugar.y = _inicio.y
 	if _altura.is_valid():
 		lugar.y = _altura.call(lugar.x, lugar.z)
+		_inclinar_con_el_piso(lugar)
+	elif _datos["modo"] == Modo.BARCO:
+		# Se mece un poco en el agua.
+		lugar.y += sin(_tiempo * 1.7) * 0.06
+		rotation.z = sin(_tiempo * 1.3) * 0.025
 	global_position = lugar
+
+
+## La ruta con el punto de partida adelante y sus largos acumulados.
+var _ruta: Array[Vector3] = []
+var _largos: Array[float] = []
+
+
+func _preparar_ruta() -> void:
+	_ruta = [_inicio * Vector3(1, 0, 1)]
+	for punto in ruta:
+		_ruta.append(punto * Vector3(1, 0, 1))
+	_largos = [0.0]
+	for i in range(1, _ruta.size()):
+		_largos.append(_largos[-1] + _ruta[i].distance_to(_ruta[i - 1]))
+
+
+## El punto a "metros" del principio de la ruta (pasado el final, sigue derecho).
+func _en_la_ruta(metros: float) -> Vector3:
+	for i in range(1, _ruta.size()):
+		if metros <= _largos[i] or i == _ruta.size() - 1:
+			var tramo := _largos[i] - _largos[i - 1]
+			var parte := (metros - _largos[i - 1]) / maxf(tramo, 0.01)
+			return _ruta[i - 1].lerp(_ruta[i], parte)
+	return _ruta[0]
+
+
+## El trineo y el auto acompañan la pendiente: cabecean y se ladean con el piso.
+func _inclinar_con_el_piso(lugar: Vector3) -> void:
+	var frente := -global_basis.z * Vector3(1, 0, 1)
+	frente = frente.normalized() if frente.length() > 0.01 else _hacia
+	var costado := frente.cross(Vector3.UP)
+	var largo := maxf(_caja.size.z * 0.5, 1.0)
+	var ancho := maxf(_caja.size.x * 0.5, 0.6)
+	var delante: float = _altura.call(lugar.x + frente.x * largo, lugar.z + frente.z * largo)
+	var detras: float = _altura.call(lugar.x - frente.x * largo, lugar.z - frente.z * largo)
+	var derecha: float = _altura.call(lugar.x + costado.x * ancho, lugar.z + costado.z * ancho)
+	var izquierda: float = _altura.call(lugar.x - costado.x * ancho, lugar.z - costado.z * ancho)
+	rotation.x = lerp_angle(rotation.x, atan2(delante - detras, largo * 2.0), 0.3)
+	rotation.z = lerp_angle(rotation.z, atan2(derecha - izquierda, ancho * 2.0), 0.3)
 
 
 func _process(delta: float) -> void:
@@ -271,7 +338,8 @@ func _process(delta: float) -> void:
 	_rapidez = (global_position - _antes).length() / delta
 	_antes = global_position
 	_polvo_espera -= delta
-	if _polvo.is_valid() and _rapidez > 1.0 and _polvo_espera <= 0.0 and _datos["modo"] != Modo.GLOBO:
+	var en_el_piso: bool = _datos["modo"] != Modo.AVION or global_position.y < _inicio.y + 0.5
+	if _polvo.is_valid() and _rapidez > 1.0 and _polvo_espera <= 0.0 and _datos["modo"] != Modo.GLOBO and en_el_piso:
 		_polvo_espera = clampf(0.6 / _rapidez, 0.05, 0.2)
 		for x in [-0.6, 0.6]:
 			_polvo.call(to_global(Vector3(x * _caja.size.x * 0.5, 0.1, _caja.end.z)), -_hacia * minf(_rapidez, 12.0) * 0.4, clampf(_rapidez / 8.0, 0.6, 1.6))

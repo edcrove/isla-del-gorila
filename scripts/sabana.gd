@@ -65,7 +65,12 @@ const FRENO_EN_EL_AGUA := 0.6
 const FUERA_MAXIMO := 5.0
 const ALTURA_CAIDA := -15.0
 const CELDA := 2.0
-const TERRENO_DESDE := Vector2(-90.0, -130.0)
+## Al norte llega hasta donde termina la salida del 4x4 (70 m pasado el lugar
+## donde espera; antes los últimos metros iban sobre el vacío).
+const TERRENO_DESDE := Vector2(-90.0, -180.0)
+## Donde hay árboles y pasto (el terreno de antes: lo de más al norte es campo
+## abierto, por donde se va el 4x4).
+const PLANTAS_DESDE := Vector2(-90.0, -130.0)
 const TERRENO_HASTA := Vector2(90.0, 280.0)
 const ALTO_PARED := 4.0
 const PROFUNDIDAD_PARED := 1.0
@@ -967,10 +972,13 @@ func _crear_acacias() -> void:
 	var intentos := 0
 	while puestas < ACACIAS and intentos < ACACIAS * 20:
 		intentos += 1
-		var x := _azar.randf_range(TERRENO_DESDE.x + 4.0, TERRENO_HASTA.x - 4.0)
-		var z := _azar.randf_range(TERRENO_DESDE.y + 4.0, TERRENO_HASTA.y - 4.0)
+		var x := _azar.randf_range(PLANTAS_DESDE.x + 4.0, TERRENO_HASTA.x - 4.0)
+		var z := _azar.randf_range(PLANTAS_DESDE.y + 4.0, TERRENO_HASTA.y - 4.0)
 		var afuera := _fuera_del_recorrido(x, z)
 		if afuera < 2.0 or afuera > 45.0 or absf(z - z_del_rio(x)) < ANCHO_RIO * 0.5 + 2.0:
+			continue
+		# Ninguna en el camino por donde se va el 4x4 (lo atravesaba).
+		if absf(x - LUGAR_4X4.x) < 6.0 and z < LUGAR_4X4.z + 4.0:
 			continue
 		var escala := _azar.randf_range(0.8, 1.3)
 		var giro := Basis(Vector3.UP, _azar.randf() * TAU).scaled(Vector3.ONE * escala)
@@ -1047,8 +1055,8 @@ func _crear_pasto() -> void:
 	var intentos := 0
 	while bajas.size() < MATAS_DE_PASTO and intentos < MATAS_DE_PASTO * 6:
 		intentos += 1
-		var x := _azar.randf_range(TERRENO_DESDE.x, TERRENO_HASTA.x)
-		var z := _azar.randf_range(TERRENO_DESDE.y, TERRENO_HASTA.y)
+		var x := _azar.randf_range(PLANTAS_DESDE.x, TERRENO_HASTA.x)
+		var z := _azar.randf_range(PLANTAS_DESDE.y, TERRENO_HASTA.y)
 		var sobre := _sobre_el_sendero(x, z)
 		if sobre["distancia"] < ANCHO_SENDERO or _fuera(sobre, x, z) > 30.0 or en_el_rio(x, z):
 			continue
@@ -1111,8 +1119,8 @@ func _crear_arbustos() -> void:
 		var intentos := 0
 		while lugares.size() < int(arbusto[1] * fraccion) and intentos < 4000:
 			intentos += 1
-			var x := azar.randf_range(TERRENO_DESDE.x + 2.0, TERRENO_HASTA.x - 2.0)
-			var z := azar.randf_range(TERRENO_DESDE.y + 2.0, TERRENO_HASTA.y - 2.0)
+			var x := azar.randf_range(PLANTAS_DESDE.x + 2.0, TERRENO_HASTA.x - 2.0)
+			var z := azar.randf_range(PLANTAS_DESDE.y + 2.0, TERRENO_HASTA.y - 2.0)
 			var sobre := _sobre_el_sendero(x, z)
 			if sobre["distancia"] < ANCHO_SENDERO * 1.5 or _fuera(sobre, x, z) > 40.0 or en_el_rio(x, z):
 				continue

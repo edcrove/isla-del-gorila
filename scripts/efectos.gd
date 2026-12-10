@@ -8,6 +8,8 @@ const POLVO := Color(0.45, 0.38, 0.28)
 const HUMO := Color(0.78, 0.78, 0.76, 0.45)
 const ASTILLAS := Color(0.35, 0.24, 0.14)
 const TIERRA_ROJA := Color(0.5, 0.26, 0.15, 0.7)
+const AGUA := Color(0.82, 0.9, 0.95, 0.8)
+const NIEVE := Color(0.92, 0.95, 1.0, 0.6)
 
 
 ## Chispazo donde pega un tiro o un machetazo.
@@ -37,8 +39,8 @@ static func polvo(padre: Node, punto: Vector3, tamano := 1.0) -> void:
 ## Polvareda roja que levantan las ruedas de un vehículo: nubes grandes que
 ## se agrandan, quedan flotando atrás ("empuje": hacia dónde las tira la
 ## rueda) y tardan en asentarse.
-static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.0) -> void:
-	var p := _particulas(int(10 * tamano) + 4, 2.6, TIERRA_ROJA, 1.5 * tamano, false, true)
+static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.0, color := TIERRA_ROJA) -> void:
+	var p := _particulas(int(10 * tamano) + 4, 2.6, color, 1.5 * tamano, false, true)
 	p.explosiveness = 0.6
 	p.direction = (empuje + Vector3.UP * 0.6).normalized()
 	p.spread = 35.0
@@ -52,6 +54,63 @@ static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.
 	crece.add_point(Vector2(1.0, 2.6))
 	p.scale_amount_curve = crece
 	_lanzar(padre, p, punto)
+
+
+## Agua que salta: la estela de un barco o los pasos en el agua. Gotas que
+## caen y un anillo de espuma que se abre sobre el agua ("alto": la altura del
+## agua; "empuje": hacia dónde salen las gotas).
+static func salpicadura(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.0) -> void:
+	var gotas := _particulas(int(14 * tamano) + 4, 0.7, AGUA, 0.12 * tamano)
+	gotas.direction = (empuje + Vector3.UP * 1.5).normalized()
+	gotas.spread = 30.0
+	gotas.initial_velocity_min = 1.5 * tamano
+	gotas.initial_velocity_max = 3.0 * tamano + empuje.length() * 0.2
+	gotas.gravity = Vector3(0, -9.0, 0)
+	_lanzar(padre, gotas, punto)
+	onda(padre, punto, tamano)
+
+
+## Un anillo de agua que se abre y se apaga, plano sobre el agua.
+static func onda(padre: Node, punto: Vector3, tamano := 1.0) -> void:
+	if padre == null or not padre.is_inside_tree():
+		return
+	var anillo := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE
+	anillo.mesh = plano
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _textura_anillo()
+	mat.albedo_color = Color(0.85, 0.92, 0.95, 0.55)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	anillo.material_override = mat
+	anillo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	padre.add_child(anillo)
+	anillo.global_position = punto + Vector3.UP * 0.03
+	anillo.scale = Vector3.ONE * 0.3 * tamano
+	var tween := anillo.create_tween().set_parallel()
+	tween.tween_property(anillo, "scale", Vector3.ONE * 2.2 * tamano, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(mat, "albedo_color:a", 0.0, 1.1).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(anillo.queue_free)
+
+
+static var _anillo: GradientTexture2D
+
+
+static func _textura_anillo() -> GradientTexture2D:
+	if _anillo == null:
+		var degradado := Gradient.new()
+		degradado.offsets = PackedFloat32Array([0.0, 0.62, 0.8, 0.92, 1.0])
+		degradado.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0)])
+		_anillo = GradientTexture2D.new()
+		_anillo.gradient = degradado
+		_anillo.fill = GradientTexture2D.FILL_RADIAL
+		_anillo.fill_from = Vector2(0.5, 0.5)
+		_anillo.fill_to = Vector2(1.0, 0.5)
+		_anillo.width = 128
+		_anillo.height = 128
+	return _anillo
 
 
 ## Humo que sale del caño de la escopeta: bocanadas redondas y suaves que se

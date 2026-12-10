@@ -54,6 +54,12 @@ var lugar_vehiculo := Vector3.ZERO
 ## Si no es NAN, la altura donde queda el vehículo (el hidroavión y los barcos
 ## flotan en el agua); si no, apoyado en el suelo.
 var altura_vehiculo := NAN
+## Hacia dónde mira el vehículo mientras espera (NAN: de espaldas a la arena)
+## y por dónde se va (ver VehiculoSalida.ruta; vacía: derecho).
+var giro_vehiculo := NAN
+var ruta_vehiculo: Array[Vector3] = []
+## Dónde se sube al vehículo si espera lejos de la arena (ver VehiculoSalida.lugar_subida).
+var lugar_subida_vehiculo := Vector3(NAN, NAN, NAN)
 var segundos_salida := 7.0
 ## Lo que se dice al llegar, al despertar al jefe, al vencerlo y al abrir el cofre.
 var aviso_inicio := ""
@@ -173,6 +179,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _gano:
+		# La cámara acompaña los giros del vehículo que se va por su ruta.
+		if is_instance_valid(_vehiculo):
+			_camara.giro = lerp_angle(_camara.giro, _vehiculo.rotation.y, minf(delta * 1.5, 1.0))
 		return
 	var lugar := _jugador.global_position
 	if _pelea:
@@ -222,7 +231,7 @@ func _victoria(jugador: Jugador) -> void:
 	_hud.ocultar_para_el_final()
 	_camara.objetivo = _vehiculo
 	_camara.giro = _vehiculo.rotation.y
-	_camara.distancia = 14.0 if vehiculo in ["globo", "hidroavion"] else 9.0
+	_camara.distancia = 14.0 if vehiculo in ["globo", "hidroavion", "barco_rio"] else 9.0
 	_camara.angulo_grados = 18.0
 	_camara.suavizado = 25.0
 	Sonido.parar_musica()
@@ -231,7 +240,12 @@ func _victoria(jugador: Jugador) -> void:
 
 ## Lo que levanta el vehículo al irse (polvo, agua o nieve).
 func _levantar(lugar: Vector3, empuje: Vector3, tamano: float) -> void:
-	Efectos.polvareda(self, lugar, empuje, tamano)
+	if vehiculo in ["lancha", "barco_rio", "hidroavion"]:
+		# En el agua: gotas y espuma a la altura del agua, no polvo.
+		lugar.y = _vehiculo.global_position.y
+		Efectos.salpicadura(self, lugar, empuje, tamano * 0.8)
+		return
+	Efectos.polvareda(self, lugar, empuje, tamano, Efectos.NIEVE if vehiculo == "trineo" else Efectos.TIERRA_ROJA)
 
 
 func _ganar() -> void:
@@ -583,11 +597,16 @@ func _crear_vehiculo() -> void:
 	_vehiculo = VehiculoSalida.new()
 	_vehiculo.name = "Vehiculo"
 	_vehiculo.nombre = vehiculo
+	if not is_nan(lugar_subida_vehiculo.x):
+		var subida := lugar_subida_vehiculo
+		subida.y = altura(subida.x, subida.z)
+		_vehiculo.lugar_subida = subida
 	add_child(_vehiculo)
 	var lugar := lugar_vehiculo
 	lugar.y = altura(lugar.x, lugar.z) if is_nan(altura_vehiculo) else altura_vehiculo
 	_vehiculo.global_position = lugar
-	_vehiculo.rotation.y = Fabrica.angulo_hacia((lugar - arena) * Vector3(1, 0, 1))
+	_vehiculo.rotation.y = Fabrica.angulo_hacia((lugar - arena) * Vector3(1, 0, 1)) if is_nan(giro_vehiculo) else giro_vehiculo
+	_vehiculo.ruta = ruta_vehiculo
 	_vehiculo.abordado.connect(_victoria, CONNECT_DEFERRED)
 	_vehiculo.falta_oro.connect(_hud.mostrar_aviso.bind(aviso_falta_oro, 3.0))
 	_obstaculos.append(Vector4(lugar.x, lugar.z, 3.0, 0.0))
@@ -885,11 +904,41 @@ func _lugares_afuera(cuantos: int, cerca: float, lejos: float, escala: Vector2, 
 		var x := azar.randf_range(terreno_desde.x + 3.0, terreno_hasta.x - 3.0)
 		var z := azar.randf_range(terreno_desde.y + 3.0, terreno_hasta.y - 3.0)
 		var afuera := _fuera_del_recorrido(x, z)
-		if afuera < cerca or afuera > lejos:
+		if afuera < cerca or afuera > lejos or not _se_puede_sembrar(x, z):
 			continue
 		var e := azar.randf_range(escala.x, escala.y)
 		lugares.append(Transform3D(Basis(Vector3.UP, azar.randf() * TAU).scaled(Vector3.ONE * e), Vector3(x, altura(x, z) - hundir, z)))
 	return lugares
+
+
+## Un muelle de tablas sobre pilotes, de "desde" a "hasta" (a la altura de las
+## tablas). Solo se ve: la pared de la arena no deja caminar por él.
+func _muelle(desde: Vector3, hasta: Vector3, corteza: Material) -> void:
+	var tablas := _material_textura("weathered_planks", 1.4, Color(0.75, 0.68, 0.6))
+	var largo := (hasta - desde).length()
+	var giro := Fabrica.angulo_hacia(hasta - desde)
+	var piso := MeshInstance3D.new()
+	var caja := BoxMesh.new()
+	caja.size = Vector3(2.4, 0.16, largo)
+	piso.mesh = caja
+	piso.material_override = tablas
+	piso.position = (desde + hasta) * 0.5
+	piso.rotation.y = giro
+	add_child(piso)
+	var costado := (hasta - desde).normalized().cross(Vector3.UP) * 1.1
+	var pilotes := int(largo / 2.5) + 1
+	for i in pilotes:
+		var punto := desde.lerp(hasta, float(i) / maxf(pilotes - 1, 1))
+		for lado in [-1.0, 1.0]:
+			var pilote := Fabrica.cilindro(0.12, 3.0, Color(0.3, 0.24, 0.18), punto + costado * lado + Vector3.DOWN * 1.2)
+			if corteza:
+				pilote.material_override = corteza
+			add_child(pilote)
+
+
+## Si en (x, z) puede ir una planta o una piedra (no adentro del agua).
+func _se_puede_sembrar(_x: float, _z: float) -> bool:
+	return true
 
 
 ## Una estaca de madera (marca el camino de día, en lugar de antorchas).

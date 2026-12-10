@@ -11,6 +11,9 @@ extends NivelAbierto
 
 const CRATER := Vector3(0.0, 0.0, -50.0)
 const RADIO_CRATER := 22.0
+## El mar (el de la playa y el de la caleta del oeste, donde espera la lancha).
+const NIVEL_MAR := -0.5
+const CALETA := Vector3(-38.0, 0.0, -50.0)
 ## El río de lava cruza el sendero a esta z; se pasa por piedras negras.
 const Z_LAVA := 150.0
 const ANCHO_LAVA := 14.0
@@ -89,7 +92,13 @@ func _configurar() -> void:
 	nombre_jefe = "Dragón de Komodo"
 	lugar_jefe = CRATER + Vector3(0.0, 0.0, -8.0)
 	vehiculo = "lancha"
-	lugar_vehiculo = CRATER + Vector3(-5.0, 0.0, -RADIO_CRATER - 5.5)
+	# La lancha espera en una caleta del mar, al oeste del cráter, al final de
+	# un muelle; se va mar adentro (antes trepaba la ladera del cono).
+	lugar_vehiculo = CALETA
+	altura_vehiculo = NIVEL_MAR - 0.05
+	giro_vehiculo = Fabrica.angulo_hacia(Vector3.LEFT)
+	ruta_vehiculo = [Vector3(-62.0, 0.0, CRATER.z - 2.0), Vector3(-95.0, 0.0, CRATER.z - 8.0), Vector3(-160.0, 0.0, CRATER.z - 16.0)]
+	lugar_subida_vehiculo = CRATER + Vector3(-RADIO_CRATER + 3.0, 0.0, 0.0)
 	aviso_inicio = "Llegaste a la isla del volcán. No pises la lava y mirá el cielo: el volcán tira rocas"
 	aviso_jefe = "¡El Komodo! Su mordida envenena: agarrá corazones para curarte"
 	aviso_vencido = "¡Venciste al dragón de Komodo! Agarrá el tesoro del cráter"
@@ -114,10 +123,21 @@ func _relieve(x: float, z: float, afuera: float, h: float) -> float:
 	h += smoothstep(6.0, 40.0, afuera) * 8.0 * (0.4 + 0.6 * _ruido.get_noise_2d(x * 0.1, z * 0.1))
 	var al_cono := Vector2(x - _cono.x, z - _cono.z).length()
 	h += maxf(0.0, 1.0 - al_cono / 70.0) * 40.0
-	# La laguna del cráter donde espera la lancha: un pozo poco hondo.
-	var a_la_caleta := Vector2(x - lugar_vehiculo.x, z - lugar_vehiculo.z).length()
-	h -= 0.9 * (1.0 - smoothstep(3.5, 6.0, a_la_caleta))
+	# La caleta del oeste: un brazo de mar que llega hasta el borde del cráter.
+	var a_la_caleta := _distancia_al_tramo(Vector2(x, z), Vector2(CALETA.x - 4.0, CALETA.z), Vector2(-200.0, CALETA.z - 20.0))
+	h = lerpf(h, -2.6, 1.0 - smoothstep(8.0, 26.0, a_la_caleta))
 	return h
+
+
+static func _distancia_al_tramo(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+## Nada crece adentro del mar.
+func _se_puede_sembrar(x: float, z: float) -> bool:
+	return altura(x, z) > NIVEL_MAR + 0.4
 
 
 func _z_lava(x: float) -> float:
@@ -235,10 +255,13 @@ func _crear_mar() -> void:
 	agua.set_shader_parameter("color_hondo", Color(0.03, 0.08, 0.1))
 	agua.set_shader_parameter("color_orilla", Color(0.08, 0.14, 0.15))
 	agua.set_shader_parameter("color_destello", Color(0.9, 0.5, 0.3))
+	# Pocos destellos y grandes: con muchos, el mar abierto de la caleta parecía
+	# un tejido de pelos naranjas.
+	agua.set_shader_parameter("umbral_destello", 0.42)
 	agua.set_shader_parameter("ruido", textura)
 	agua.set_shader_parameter("ruido_relieve", relieve)
 	# El mar al sur de la playa y la caleta junto al cráter.
-	for lugar_tamano in [[Vector3(0.0, -0.5, 285.0), Vector2(220.0, 60.0)], [Vector3(lugar_vehiculo.x, altura(lugar_vehiculo.x, lugar_vehiculo.z) + 0.6, lugar_vehiculo.z), Vector2(10.0, 10.0)]]:
+	for lugar_tamano in [[Vector3(0.0, NIVEL_MAR, 285.0), Vector2(220.0, 60.0)], [Vector3(-160.0, NIVEL_MAR, -55.0), Vector2(270.0, 170.0)]]:
 		var plano := PlaneMesh.new()
 		plano.size = lugar_tamano[1]
 		var mar := MeshInstance3D.new()
@@ -246,6 +269,9 @@ func _crear_mar() -> void:
 		mar.material_override = agua
 		mar.position = lugar_tamano[0]
 		add_child(mar)
+	# El muelle de la caleta, al costado de la lancha.
+	var alto := NIVEL_MAR + 0.55
+	_muelle(Vector3(-27.0, alto, CALETA.z + 2.6), Vector3(CALETA.x - 2.5, alto, CALETA.z + 2.6), null)
 
 
 ## La lava: una franja que brilla y se mueve despacio, con piedras negras

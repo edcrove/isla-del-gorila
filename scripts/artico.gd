@@ -47,7 +47,9 @@ func _configurar() -> void:
 	anchos = [24.0, 16.0, 14.0, 22.0, 22.0, 16.0, 10.0, 14.0, 12.0]
 	arena = BAHIA
 	radio_arena = RADIO_BAHIA
-	terreno_desde = Vector2(-90.0, -110.0)
+	# Al norte, hasta donde termina la salida del trineo (antes, los últimos
+	# metros iban sobre el vacío).
+	terreno_desde = Vector2(-90.0, -180.0)
 	terreno_hasta = Vector2(90.0, 280.0)
 	semilla = 66
 	relieve_camino = 0.2
@@ -87,6 +89,7 @@ func _configurar() -> void:
 	lugar_jefe = BAHIA + Vector3(0.0, 0.0, -8.0)
 	vehiculo = "trineo"
 	lugar_vehiculo = BAHIA + Vector3(-5.0, 0.0, -RADIO_BAHIA - 2.5)
+	ruta_vehiculo = [Vector3(-8.0, 0.0, -100.0), Vector3(-22.0, 0.0, -128.0), Vector3(-34.0, 0.0, -170.0)]
 	aviso_inicio = "Llegaste al Ártico. No te quedes quieto sobre el hielo fino"
 	aviso_jefe = "¡La morsa! Corréte cuando se arrastra y alejate de los colmillos"
 	aviso_vencido = "¡Venciste a la morsa! Agarrá el tesoro del hielo"

@@ -16,6 +16,12 @@ const CANAL := 7.5
 const LAGO := Vector3(-24.0, 0.0, 64.0)
 const RADIO_LAGO := 16.0
 const RIO_Z := 262.0
+## El río ancho al norte del claro, por donde se va el barco al final: corre de
+## oeste a este, con su orilla sur a 4 m del borde del claro.
+const RIO_NORTE_Z := -92.0
+const ANCHO_RIO_NORTE := 30.0
+## El muelle de tablas: del borde del claro hasta el costado del barco.
+const MUELLE_X := 4.0
 const TEXTURA_BARRO := "res://assets/texturas/brown_mud_leaves_01/brown_mud_leaves_01_%s_4k.jpg"
 const TEXTURA_HOJAS := "res://assets/texturas/forest_leaves_02/forest_leaves_02_%s_4k.jpg"
 const RAICES_CLARO := [Vector3(-12.0, 0.0, -42.0), Vector3(12.0, 0.0, -44.0), Vector3(-6.0, 0.0, -62.0), Vector3(9.0, 0.0, -60.0)]
@@ -45,7 +51,7 @@ func _configurar() -> void:
 	anchos = [20.0, 12.0, 12.0, 14.0, 14.0, 16.0, 14.0, 14.0, 12.0]
 	arena = CLARO
 	radio_arena = RADIO_CLARO
-	terreno_desde = Vector2(-90.0, -110.0)
+	terreno_desde = Vector2(-90.0, -150.0)
 	terreno_hasta = Vector2(90.0, 290.0)
 	semilla = 88
 	relieve_camino = 0.15
@@ -81,8 +87,13 @@ func _configurar() -> void:
 	nombre_jefe = "Jaguar"
 	lugar_jefe = CLARO + Vector3(0.0, 0.0, -8.0)
 	vehiculo = "barco_rio"
-	lugar_vehiculo = CLARO + Vector3(0.0, 0.0, -RADIO_CLARO - 5.0)
+	# El barco espera amarrado al muelle, mirando río abajo (al este), y se va
+	# por el medio del río.
+	lugar_vehiculo = Vector3(6.0, 0.0, RIO_NORTE_Z + 6.0)
 	altura_vehiculo = NIVEL_AGUA - 0.1
+	giro_vehiculo = Fabrica.angulo_hacia(Vector3.RIGHT)
+	ruta_vehiculo = [Vector3(30.0, 0.0, RIO_NORTE_Z + 2.0), Vector3(60.0, 0.0, RIO_NORTE_Z - 1.0), Vector3(85.0, 0.0, RIO_NORTE_Z - 6.0), Vector3(140.0, 0.0, RIO_NORTE_Z - 14.0)]
+	lugar_subida_vehiculo = CLARO + Vector3(MUELLE_X, 0.0, -RADIO_CLARO + 3.0)
 	aviso_inicio = "Llegaste al Amazonas, el último tramo. Ojo con el agua honda: hay pirañas"
 	aviso_jefe = "¡El jaguar! Corréte cuando corre en zigzag y alejate de sus zarpazos"
 	aviso_vencido = "¡Venciste al jaguar! Agarrá el último tesoro"
@@ -114,10 +125,20 @@ func _relieve(x: float, z: float, afuera: float, h: float) -> float:
 	# El río ancho de la llegada, al sur.
 	h = lerpf(h, -2.0, smoothstep(RIO_Z - 6.0, RIO_Z + 4.0, z))
 	h += smoothstep(10.0, 40.0, afuera) * 3.0 * (0.5 + 0.5 * _ruido.get_noise_2d(x * 0.15, z * 0.15))
-	# El muelle del barco de río: agua honda al norte del claro.
-	var al_barco := Vector2(x - lugar_vehiculo.x, (z - lugar_vehiculo.z) * 0.6).length()
-	h = lerpf(h, -1.8, 1.0 - smoothstep(4.0, 9.0, al_barco))
+	# El río ancho del norte, donde espera el barco: la orilla baja suave.
+	var al_rio := absf(z - _z_rio_norte(x))
+	h = lerpf(h, -2.2, 1.0 - smoothstep(ANCHO_RIO_NORTE * 0.5 - 4.0, ANCHO_RIO_NORTE * 0.5 + 2.0, al_rio))
 	return h
+
+
+## Nada crece adentro del agua (el río del norte, los canales, el lago).
+func _se_puede_sembrar(x: float, z: float) -> bool:
+	return altura(x, z) > NIVEL_AGUA + 0.4
+
+
+## El medio del río del norte, que serpentea un poco.
+func _z_rio_norte(x: float) -> float:
+	return RIO_NORTE_Z + sin(x * 0.03) * 4.0 - smoothstep(40.0, 110.0, x) * 10.0
 
 
 func _marca_extra(x: float, z: float) -> float:
@@ -373,8 +394,16 @@ func _crear_claro() -> void:
 		cuerpo.add_child(tronco)
 		cuerpo.add_child(Fabrica.colision_caja(Vector3(4.5, 1.0, 1.0)))
 		_obstaculos.append(Vector4(donde.x, donde.z, 2.3, 0.0))
-	for lado in [-1.0, 1.0]:
-		_farol(lugar_vehiculo + Vector3(lado * 4.0, 0.0, 3.0))
+	_crear_muelle()
+
+
+## El muelle, del borde del claro al costado del barco, con dos faroles en la punta.
+func _crear_muelle() -> void:
+	var alto := NIVEL_AGUA + 0.55
+	var hasta := lugar_vehiculo.z + 2.4
+	_muelle(Vector3(MUELLE_X, alto, CLARO.z - RADIO_CLARO + 3.0), Vector3(MUELLE_X, alto, hasta), _corteza)
+	for x in [-1.1, 1.1]:
+		_farol(Vector3(MUELLE_X + x, alto + 0.08, hasta + 0.4))
 
 
 ## Al irse el barco: en la cubierta, los ocho cofres del viaje, uno por nivel.
