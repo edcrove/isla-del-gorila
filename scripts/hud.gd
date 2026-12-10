@@ -206,7 +206,8 @@ func actualizar_gorila(vida: int, maxima: int) -> void:
 
 ## Cartel final con el puntaje y el top 10 ("puesto" es el lugar que sacó en
 ## los récords, o -1 si no entró).
-func mostrar_final(gano: bool, puntos: int, puesto: int) -> void:
+## "imagen": la de ganar de cada nivel (sin ella, la del barco de la isla).
+func mostrar_final(gano: bool, puntos: int, puesto: int, imagen: Texture2D = null) -> void:
 	var texto := "Hiciste %d puntos" % puntos
 	if puesto == 0 and puntos > 0:
 		texto += " · ¡Nuevo récord!"
@@ -216,7 +217,7 @@ func mostrar_final(gano: bool, puntos: int, puesto: int) -> void:
 	for hijo in _tabla_final.get_children():
 		hijo.queue_free()
 	_tabla_final.add_child(Pantallas.tabla_records(Records.lista(), puesto))
-	_imagen_final.texture = IMAGEN_GANASTE if gano else IMAGEN_PERDISTE
+	_imagen_final.texture = (imagen if imagen else IMAGEN_GANASTE) if gano else IMAGEN_PERDISTE
 	if gano:
 		_mostrar_final("¡Ganaste!", Color(1.0, 0.85, 0.3))
 	else:

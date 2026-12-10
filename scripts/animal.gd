@@ -53,9 +53,11 @@ const ESPECIES := {
 	"lobo":
 	{
 		"vida": Reglas.VIDA_LOBO,
-		"velocidad": 5.5,
+		# 7/12 (auditoría): de 5,5 a 6,5 y de 0,5 a 0,4 s de aviso, para que el
+		# nivel 2 sea más difícil que la isla (la pantera corre a 6).
+		"velocidad": 6.5,
 		"rango_ataque": 1.7,
-		"tiempo_preparacion": 0.5,
+		"tiempo_preparacion": 0.4,
 		"tamano": Vector3(0.5, 0.8, 1.3),
 		# Del hocico al último hueso de la cola; con la punta de la cola mide
 		# 1,6 m, y 0,9 m de alto en la cabeza.
@@ -96,6 +98,11 @@ const ESPECIES := {
 		"giro": 8.0,
 		"jauria": true,
 		"sonido": "hiena",
+		# Gira en arco (nunca sobre su eje): "radio" en metros andando;
+		# parada, gira de a pasitos a "parado" radianes por segundo. Arranca y
+		# frena con "acelera" y "frena" (m/s²). "patas_atras": metros de las
+		# patas de atrás al centro (gira alrededor de ellas).
+		"arco": {"radio": 1.3, "parado": 3.0, "acelera": 9.0, "frena": 14.0, "patas_atras": 0.45},
 	},
 	# Leona: al acecho en el pasto alto; desde 10 m salta con una carrera corta.
 	"leona":
@@ -111,6 +118,8 @@ const ESPECIES := {
 		"acecha": true,
 		"sonido": "leona",
 		"embestida": {"velocidad": 12.0, "metros": 13.0, "empuje": 11.0, "descanso": 1.2},
+		# "salta": con qué aceleración (m/s²) arranca la embestida.
+		"arco": {"radio": 1.5, "parado": 2.5, "acelera": 8.0, "frena": 14.0, "patas_atras": 0.55, "salta": 32.0},
 	},
 	"leon":
 	{
@@ -123,6 +132,7 @@ const ESPECIES := {
 		"giro": 5.0,
 		"sonido": "leon",
 		"embestida": {"velocidad": 11.0, "metros": 13.0, "empuje": 14.0, "descanso": 1.4},
+		"arco": {"radio": 1.8, "parado": 2.2, "acelera": 7.0, "frena": 12.0, "patas_atras": 0.65, "salta": 28.0},
 	},
 	# Hipopótamo: en la aguada, hundido; ve al jugador recién a 9 m, embiste
 	# y no lo sigue lejos del agua (ver "correa").
@@ -139,6 +149,7 @@ const ESPECIES := {
 		"hundido": 0.6,
 		"sonido": "hipopotamo",
 		"embestida": {"velocidad": 9.0, "metros": 11.0, "empuje": 15.0, "descanso": 1.5},
+		"arco": {"radio": 2.2, "parado": 1.8, "acelera": 5.0, "frena": 9.0, "patas_atras": 0.95, "salta": 14.0},
 	},
 }
 
@@ -146,6 +157,8 @@ const RANGO_DETECCION := 13.0
 ## Si el jugador se aleja hasta acá, el que lo perseguía se da por vencido.
 const RANGO_OLVIDO := RANGO_DETECCION + 5.0
 const VELOCIDAD_RETROCESO := 3.0
+## Con "arco": la rapidez a la que afloja para doblar cerrado.
+const ANDAR_PARA_GIRAR := 1.8
 ## Pasos hacia atrás después de atacar.
 const TIEMPO_RETROCESO := 0.6
 ## Pausa después de retroceder, antes de volver a atacar. Ajustar probando.
@@ -195,6 +208,8 @@ var _velocidad := 3.0
 var _rango_ataque := 1.5
 var _tiempo_preparacion := 0.5
 var _giro := 3.0
+## Con "arco": rapidez hacia adelante que lleva ahora (acelera y frena de a poco).
+var _avance := 0.0
 var _tamano := Vector3.ONE
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _desvio := 0.0
@@ -266,6 +281,7 @@ func empujar(direccion: Vector3, metros: float) -> void:
 	if not esta_vivo() or metros <= 0.0 or direccion.length() < 0.01:
 		return
 	_empuje = direccion.normalized() * metros
+	_avance *= 0.3
 	if _estado == Estado.EMBISTIENDO:
 		# Un golpe en plena carrera la frena.
 		_terminar_embestida()
@@ -419,7 +435,7 @@ func _physics_process(delta: float) -> void:
 			if _temporizador <= 0.0:
 				_estado = Estado.PERSIGUIENDO
 
-	var mover := _girar_hacia(rumbo, delta) * rapidez
+	var mover := _girar_en_arco(rumbo, rapidez, delta) if _datos.has("arco") else _girar_hacia(rumbo, delta) * rapidez
 	# El empujón se recorre rápido y no deja avanzar mientras dura.
 	if _empuje != Vector3.ZERO:
 		var paso := minf(VELOCIDAD_EMPUJE * delta, _empuje.length())
@@ -437,6 +453,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_chocado = is_on_wall() and not (en_terrazas and _subir_el_reborde(mover))
 	var real := Vector2(velocity.x, velocity.z).length()
+	if _chocado and _datos.has("arco"):
+		_avance = minf(_avance, real)
 	_modelo.tranquilo = _estado == Estado.QUIETO
 	_modelo.mover(-real if rapidez < 0.0 else real)
 	_mantener_en_la_isla()
@@ -493,6 +511,9 @@ func _embestir() -> void:
 	_estado = Estado.EMBISTIENDO
 	_rumbo_embestida = -transform.basis.z
 	_temporizador = _embestida["metros"] / _embestida["velocidad"]
+	# Con "arco" arranca de a poco: corre un poco más para hacer los mismos metros.
+	if _datos.has("arco") and _datos["arco"].has("salta"):
+		_temporizador += _embestida["velocidad"] / (2.0 * _datos["arco"]["salta"])
 	_modelo.preparar(false)
 	_modelo.ojos_rojos(true)
 
@@ -568,6 +589,26 @@ func _a_la_vista() -> bool:
 ## primero a la entrada del puente de este lado y, ya arriba, hasta la salida
 ## del otro (en la mitad del puente ya está "del lado" del jugador, pero si
 ## encara derecho choca contra la baranda).
+## Como un animal de verdad: avanza para donde mira y dobla en arco (cuanto
+## más rápido, más abierto); si tiene que girar mucho, afloja. Parado gira de
+## a pasitos, alrededor de las patas de atrás. Devuelve la velocidad (m/s).
+func _girar_en_arco(rumbo: Vector3, rapidez: float, delta: float) -> Vector3:
+	var arco: Dictionary = _datos["arco"]
+	var falta := wrapf(Fabrica.angulo_hacia(rumbo) - rotation.y, -PI, PI)
+	var quiere := rapidez
+	if rapidez > 0.0 and absf(falta) > 0.5:
+		quiere = maxf(rapidez * 0.45, minf(rapidez, ANDAR_PARA_GIRAR))
+	var frena := absf(quiere) < absf(_avance) or quiere * _avance < 0.0
+	var acelera: float = arco.get("salta", arco["acelera"]) if _estado == Estado.EMBISTIENDO else arco["acelera"]
+	_avance = move_toward(_avance, quiere, (arco["frena"] if frena else acelera) * delta)
+	var anda := clampf(absf(_avance) / ANDAR_PARA_GIRAR, 0.0, 1.0)
+	var giro_max: float = absf(_avance) / arco["radio"] + arco["parado"] * (1.0 - anda)
+	var antes := -transform.basis.z
+	rotation.y += clampf(falta, -giro_max * delta, giro_max * delta)
+	var adelante := -transform.basis.z
+	return adelante * _avance + (adelante - antes) * arco["patas_atras"] / delta
+
+
 func _por_donde_ir() -> Vector3:
 	var destino := objetivo.global_position
 	if _datos.get("jauria", false):

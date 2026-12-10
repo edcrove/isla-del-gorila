@@ -11,6 +11,8 @@ var _continuar: Button
 var _contenido: Control
 var _pantalla_completa: Button
 var _sonido: Button
+## El botón que tenía el foco al abrir Ajustes o Créditos.
+var _foco_antes: Control
 
 
 func _ready() -> void:
@@ -81,17 +83,24 @@ func _mostrar_records() -> void:
 
 
 func _mostrar_ajustes() -> void:
+	_foco_antes = get_viewport().gui_get_focus_owner()
 	_records.visible = false
 	_contenido.visible = false
 	_ajustes.abrir()
 
 
 func _mostrar_creditos() -> void:
+	_foco_antes = get_viewport().gui_get_focus_owner()
 	_records.visible = false
 	_contenido.visible = false
 	_creditos.abrir()
 
 
+## Vuelve el foco al botón que abrió Ajustes o Créditos (con el control, antes
+## saltaba siempre a "Jugar").
 func _cerrar_ajustes() -> void:
 	_contenido.visible = true
-	_jugar.grab_focus()
+	if is_instance_valid(_foco_antes) and _foco_antes.is_visible_in_tree():
+		_foco_antes.grab_focus()
+	else:
+		_jugar.grab_focus()

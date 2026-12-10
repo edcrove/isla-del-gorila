@@ -32,7 +32,13 @@ const ARCHIVOS := {
 ## el original, por su esqueleto y sus animaciones, y se le cambia la malla.
 const MALLA_NUEVA := {
 	"pantera": "res://assets/modelos/animales/pantera/pantera_malla.glb",
+	"cocodrilo": "res://assets/modelos/animales/cocodrilo/cocodrilo_malla.glb",
+	"lobo": "res://assets/modelos/animales/lobo/lobo_malla.glb",
+	"cabra": "res://assets/modelos/animales/cabra/cabra_malla.glb",
 }
+## Huesos de la mandíbula que no se animan: la boca de la malla de Tripo viene
+## cerrada y soldada, y al abrirla se estiraba una membrana entre los dientes.
+const MANDIBULA_QUIETA := {"cocodrilo": ["Bone01", "Bone02"]}
 ## Huesos para saber hacia dónde mira cada archivo: de la pelvis (o la mitad
 ## del cuerpo) a la cabeza.
 const HUESOS_FRENTE := {
@@ -122,12 +128,12 @@ const OJOS := {
 		"huesos_ojos": ["BN_Eye_L", "BN_Eye_R"],
 	},
 	"cocodrilo":
-	{"hueso": "Bip01 Head", "adelante": 0.12, "arriba": 0.165, "separacion": 0.095, "radio": 0.02},
+	{"hueso": "Bip01 Head", "adelante": 0.27, "arriba": 0.065, "separacion": 0.09, "radio": 0.02},
 	"serpiente":
 	{"hueso": "Tail_0", "adelante": 0.15, "arriba": 0.03, "separacion": 0.072, "radio": 0.013},
-	# Sobre los ojos del modelo (medidos con .medir/lobo_medir.tscn), que miden
-	# menos de 1 cm y de noche no se verían.
-	"lobo": {"hueso": "Kopf_Wolf", "adelante": 0.114, "arriba": 0.057, "separacion": 0.037, "radio": 0.016},
+	# Sobre los ojos pintados de la malla de Tripo (más ancha que la anterior:
+	# con los valores viejos quedaban adentro de la cabeza).
+	"lobo": {"hueso": "Kopf_Wolf", "adelante": 0.155, "arriba": 0.03, "separacion": 0.042, "radio": 0.013},
 	# Sobre los ojos pintados del modelo, a los costados de la cabeza.
 	"cabra": {"hueso": "Head_020", "adelante": 0.134, "arriba": 0.013, "separacion": 0.1, "radio": 0.022},
 }
@@ -190,6 +196,7 @@ func armar(nombre: String, largo: float) -> void:
 			_repetir(["Idle", "Walk", "Run"])
 		"cocodrilo":
 			_repetir(["crocodileidle", "crocodilerun"])
+			_sin_pistas(MANDIBULA_QUIETA["cocodrilo"])
 		"lobo":
 			_repetir(["Wolf_Idle_", "Wolf_Walk_", "Wolf_Run_", "Wolf_creep"])
 			_ocultar_material(PELO_SUELTO_DEL_LOBO)
@@ -200,6 +207,19 @@ func armar(nombre: String, largo: float) -> void:
 			# se sube hasta que la panza toque el suelo.
 			_modelo.position.y -= _piso_de_la_malla()
 			_preparar_columna()
+
+
+## Saca de todas las animaciones las pistas de esos huesos (las animaciones
+## son del archivo y se comparten: basta una vez).
+func _sin_pistas(huesos: Array) -> void:
+	for nombre in _animaciones.get_animation_list():
+		var animacion := _animaciones.get_animation(nombre)
+		for pista in range(animacion.get_track_count() - 1, -1, -1):
+			var hueso := str(animacion.track_get_path(pista)).get_slice(":", 1)
+			for h: String in huesos:
+				if hueso.begins_with(h):
+					animacion.remove_track(pista)
+					break
 
 
 ## Saca las mallas del archivo original y pone la nueva en el mismo

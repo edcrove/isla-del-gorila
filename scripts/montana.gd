@@ -142,7 +142,9 @@ const ARCHIVO_PINOS := "res://assets/modelos/plantas/pinos_nevados/pinos_nevados
 const SEMILLA := 7
 ## Las manadas de lobos del bosque: en qué tramo del sendero está cada una y
 ## en qué parte de él (de 0 a 1). La primera queda a unos 45 m del inicio.
-const MANADAS_DE_LOBOS := [[2, 0.6], [4, 0.5]]
+## Nivel 2 más difícil que la isla (auditoría del 7/12): tres manadas en vez
+## de dos, la última justo antes del primer escalón.
+const MANADAS_DE_LOBOS := [[2, 0.6], [4, 0.5], [5, 0.6]]
 const LOBOS_POR_MANADA := 3
 ## A cuántos metros del centro de la manada se para cada lobo.
 const RADIO_MANADA := 2.5
@@ -152,11 +154,12 @@ const CABRAS := [[10, 0.7], [12, 0.75], [14, 0.9]]
 ## Las águilas reales: sobre qué tramo vuela cada una, en qué parte de él y a
 ## cuántos metros del sendero. Una cuida la pared (vuela por encima de su
 ## borde, que está a 18 m) y la otra el puente colgante.
-const AGUILAS := [[17, 0.9, 22.0], [20, 0.5, 12.0]]
+## La tercera (auditoría del 7/12) caza sobre la cornisa angosta.
+const AGUILAS := [[17, 0.9, 22.0], [20, 0.5, 12.0], [15, 0.3, 14.0]]
 ## Pilas de cartuchos de escopeta (de a 3), en lugares a pie (ni en las rocas
 ## que se trepan ni en el puente), antes de cada encuentro: tramo y parte.
 const PILAS_DE_BALAS := [
-	[1, 0.5], [3, 0.5], [6, 0.5], [8, 0.5], [12, 0.3], [16, 0.5], [19, 0.5], [21, 0.5],
+	[1, 0.5], [3, 0.5], [4, 0.95], [5, 0.15], [6, 0.5], [8, 0.5], [12, 0.3], [16, 0.5], [19, 0.5], [21, 0.5],
 ]
 const BALAS_POR_PILA := 3
 ## Dónde puede ir un corazón, en orden de subida. Se usan tantos como diga el
@@ -175,7 +178,8 @@ const TRAMO_VENTISCA := 13
 const BALAS_CIMA_MINIMO := 8
 const ESPERA_REPONER_BALAS := 5.0
 const BALAS_POR_REPOSICION := 3
-const ESPERA_REPONER_CORAZON := 15.0
+## En la isla es cada 15 s; acá, más espaciado (la montaña es más difícil).
+const ESPERA_REPONER_CORAZON := 25.0
 
 var _ruido := FastNoiseLite.new()
 var _suelo: ShaderMaterial
@@ -227,7 +231,9 @@ func _ready() -> void:
 	_crear_meta()
 	_crear_plataforma()
 	# Al final: usan el azar del nivel y, antes, cambiarían de lugar rocas y pinos.
+	var antes := get_child_count()
 	_crear_animales()
+	Dificultad.ajustar_animales(self, antes, altura)
 	_crear_objetos()
 
 	_crear_nevada()
@@ -248,7 +254,7 @@ func _ready() -> void:
 	_hud.jugar_de_nuevo.connect(_jugar_de_nuevo)
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
 	_hud.mostrar_aviso("Llegaste a la montaña. Subí hasta la cima", 5.0)
-	Sonido.musica("selva")
+	Sonido.musica("montana")
 	Sonido.ambiente("")
 
 
@@ -326,7 +332,7 @@ func _al_morir_jugador() -> void:
 ## Guarda el puntaje en los récords y muestra el cartel final.
 func _terminar_partida(gano: bool) -> void:
 	var puesto := Records.agregar(Partida.nombre, _jugador.puntos, gano)
-	_hud.mostrar_final(gano, _jugador.puntos, puesto)
+	_hud.mostrar_final(gano, _jugador.puntos, puesto, preload("res://assets/graficos/final_ganaste_montana.jpg"))
 
 
 ## Después de ganar se vuelve a empezar el juego desde la isla; si no (murió o
@@ -1229,12 +1235,14 @@ func _crear_animales() -> void:
 
 ## Balas y corazones tirados a lo largo de la subida (los mismos del nivel 1).
 func _crear_objetos() -> void:
+	var balas := Dificultad.objetos(PILAS_DE_BALAS.size() * BALAS_POR_PILA)
 	for i in PILAS_DE_BALAS.size():
 		var base := _lugar_de_objeto(PILAS_DE_BALAS[i], 1.0 if i % 2 == 0 else -1.0)
-		for j in BALAS_POR_PILA:
-			var corrida := Vector3(cos(TAU * j / BALAS_POR_PILA), 0.0, sin(TAU * j / BALAS_POR_PILA)) * 0.45
+		var en_esta := Dificultad.por_pila(balas, PILAS_DE_BALAS.size(), i)
+		for j in en_esta:
+			var corrida := Vector3(cos(TAU * j / en_esta), 0.0, sin(TAU * j / en_esta)) * 0.45
 			_objeto(Recolectable.Tipo.BALA, base + corrida, "balas_montana")
-	var cuantos := mini(Ajustes.numero("corazones_camino"), LUGARES_DE_CORAZONES.size())
+	var cuantos := mini(Dificultad.objetos(Ajustes.numero("corazones_camino")), LUGARES_DE_CORAZONES.size())
 	for i in cuantos:
 		var lugar: Array = LUGARES_DE_CORAZONES[int((i + 0.5) / cuantos * LUGARES_DE_CORAZONES.size())]
 		_objeto(Recolectable.Tipo.CORAZON, _lugar_de_objeto(lugar, -1.0 if i % 2 == 0 else 1.0), "corazones_montana")
@@ -1503,17 +1511,22 @@ func _al_despertar_yeti() -> void:
 	_hud.mostrar_gorila(true, "Yeti")
 	_hud.actualizar_gorila(_yeti.vida, _yeti.vida_max)
 	_hud.apuntar_a(_yeti)
-	_hud.mostrar_aviso("¡El yeti! Agachate ante el hielo, corréte de las rocas y salí de la nieve", 5.0)
+	# Como el gorila: música de jefe y el botón de agacharse en el aviso (con
+	# el control dice el botón del control).
+	Sonido.musica("gorila")
+	_hud.mostrar_aviso("¡El yeti! Agachate (%s) ante el hielo, corréte de las rocas y salí de la nieve" % Controles.nombre("agacharse"), 5.0)
 
 
 func _al_dormirse_yeti() -> void:
 	_pelea_yeti = false
+	Sonido.musica("montana")
 	_hud.mostrar_gorila(false)
 	_hud.apuntar_a(_meta)
 
 
 func _al_vencer_yeti(_enemigo: Enemigo) -> void:
 	_pelea_yeti = false
+	Sonido.musica("montana")
 	_jugador.sumar_puntos(Reglas.PUNTOS["yeti"])
 	_hud.mostrar_puntos_ganados(Reglas.PUNTOS["yeti"])
 	_hud.mostrar_gorila(false)

@@ -578,8 +578,9 @@ func _poner_animal(especie: String, lugar: Vector3, giro: float) -> void:
 
 
 func _crear_balas() -> void:
-	for i in PILAS_DE_BALAS:
-		var indice := int((i + 0.5) / PILAS_DE_BALAS * (_sendero.size() - 1))
+	var pilas := Dificultad.objetos(PILAS_DE_BALAS)
+	for i in pilas:
+		var indice := int((i + 0.5) / pilas * (_sendero.size() - 1))
 		var lado := 1.0 if _azar.randf() < 0.5 else -1.0
 		var base := _sendero[indice] + _perpendicular(indice) * lado * _azar.randf_range(0.5, 3.0)
 		if _rio.distancia(base) < 1.5:
@@ -590,7 +591,7 @@ func _crear_balas() -> void:
 			)
 			_recolectable(Recolectable.Tipo.BALA, punto)
 	var colocadas := 0
-	while colocadas < BALAS_SUELTAS:
+	while colocadas < Dificultad.objetos(BALAS_SUELTAS):
 		var punto := _punto_al_azar(RADIO_SELVA - 4.0)
 		if _distancia_al_sendero(punto) < 6.0 or _en_zona_gorila(punto, 4.0):
 			continue
@@ -601,7 +602,7 @@ func _crear_balas() -> void:
 
 
 func _crear_corazones() -> void:
-	var cuantos := Ajustes.numero("corazones_camino")
+	var cuantos := Dificultad.objetos(Ajustes.numero("corazones_camino"))
 	for i in cuantos:
 		var indice := int((i + 1.0) / (cuantos + 1) * (_sendero.size() - 1))
 		var lado := 1.0 if i % 2 == 0 else -1.0

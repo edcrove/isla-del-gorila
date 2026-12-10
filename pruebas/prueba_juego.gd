@@ -78,22 +78,42 @@ func _probar_pantallas() -> void:
 
 
 func _probar_cantidad_animales() -> void:
-	print("\n-- Cantidad de animales")
-	Ajustes.guardar_animales({"serpiente": 3, "pantera": 1, "cocodrilo": 0})
-	var isla := await _nueva_isla()
-	var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
-	var especies := animales.map(func(a): return a.especie)
-	_revisar(
-		especies.count("serpiente") == 3 and especies.count("pantera") == 1 and especies.count("cocodrilo") == 0,
-		"respeta las cantidades elegidas (hay %s)" % [especies]
-	)
-	var en_ruinas := animales.filter(
-		func(a): return a.global_position.distance_to(isla.POSICION_RUINAS) < 6.0)
-	_revisar(en_ruinas.size() == 1, "la única pantera cuida las ruinas")
-	Ajustes.restaurar_animales()
-	_revisar(Ajustes.animales() == Ajustes.ANIMALES_POR_DEFECTO, "restaurar vuelve a los valores de siempre")
-	isla.queue_free()
-	await _cuadros(2)
+	print("\n-- Dificultad: animales, corazones y balas")
+	var de_siempre := {}
+	for dificultad in [Dificultad.Nivel.MEDIA, Dificultad.Nivel.FACIL, Dificultad.Nivel.DIFICIL]:
+		Ajustes.guardar_numero("dificultad", dificultad)
+		var isla := await _nueva_isla()
+		var animales := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal)
+		var especies := animales.map(func(a): return a.especie)
+		var balas := isla.find_children("*", "Recolectable", true, false).filter(
+			func(r): return r.tipo == Recolectable.Tipo.BALA).size()
+		var corazones := _corazones_del_camino(isla)
+		var nombre: String = Dificultad.NOMBRES[dificultad]
+		if dificultad == Dificultad.Nivel.MEDIA:
+			de_siempre = {"animales": animales.size(), "balas": balas, "corazones": corazones}
+			_revisar(
+				especies.count("serpiente") == 10 and especies.count("pantera") == 8 and especies.count("cocodrilo") == 7,
+				"media: los animales de siempre (hay %s)" % [especies.size()]
+			)
+		else:
+			var factor: float = Dificultad.ANIMALES[dificultad]
+			var objetos: float = Dificultad.OBJETOS[dificultad]
+			_revisar(
+				absf(animales.size() - de_siempre["animales"] * factor) <= 2.0,
+				"%s: %d animales (media %d)" % [nombre, animales.size(), de_siempre["animales"]]
+			)
+			_revisar(
+				corazones == int(round(de_siempre["corazones"] * objetos)),
+				"%s: %d corazones (media %d)" % [nombre, corazones, de_siempre["corazones"]]
+			)
+			_revisar(
+				absf(balas - de_siempre["balas"] * objetos) <= de_siempre["balas"] * 0.15,
+				"%s: %d balas (media %d)" % [nombre, balas, de_siempre["balas"]]
+			)
+		isla.queue_free()
+		await _cuadros(2)
+	Ajustes.restaurar_juego()
+	_revisar(Ajustes.numero("dificultad") == Dificultad.Nivel.MEDIA, "restaurar vuelve a dificultad media")
 
 
 func _probar_silencio() -> void:
@@ -206,18 +226,35 @@ func _probar_partida_ganada() -> void:
 	var barco: Barco = _buscar(isla, Barco)
 	_revisar(cofre != null and barco != null, "aparecen el cofre y el barco")
 	_revisar(hud._radar.objetivo == cofre, "muerto el gorila, la brújula apunta al cofre")
-	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
-	await _segundos(0.3)
-	_revisar(jugador.controlable, "sin el oro no se sube al barco")
+	(isla.get_node("Camara") as CamaraSeguimiento).giro = 0.0
+	var pie := barco.global_position + Barco.PASARELA_DESDE + Vector3(0, 0, 1.5)
+	_mover_jugador(jugador, pie)
+	var subida: Dictionary = await _subir_por_la_plancha(jugador, 1.5)
+	_revisar(
+		jugador.controlable and jugador.global_position.z - barco.global_position.z > 4.3,
+		"sin el oro no se sube al barco: la plancha no deja pasar el borde de la isla"
+	)
 	_mover_jugador(jugador, cofre.global_position)
 	await _segundos(0.3)
 	_revisar(jugador.tiene_oro, "agarra el oro del cofre")
 	_revisar(hud._radar.objetivo == barco, "con el oro, la brújula apunta al barco")
-	_mover_jugador(jugador, barco.global_position + Vector3(0, 0, 4.5))
-	await _segundos(0.5)
-	_revisar(not jugador.controlable, "con el oro se sube al barco")
+	_mover_jugador(jugador, pie)
+	_revisar(barco.pasarela.freeze, "amarrado, la plancha está quieta sobre la borda")
+	subida = await _subir_por_la_plancha(jugador, 6.0)
+	_revisar(not jugador.controlable, "con el oro sube caminando por la plancha y se sube al barco")
+	_revisar(
+		subida["alto"] > 0.3 and subida["bajo"] > -0.2,
+		"la plancha se camina hasta la borda sin caerse (alto %.2f m, bajo %.2f m)" % [subida["alto"], subida["bajo"]]
+	)
 	_revisar(not hud._panel.visible and not hud._radar.visible, "navegando, el panel y la brújula se ocultan")
-	await _segundos(8.0)
+	_revisar(not barco.pasarela.freeze and barco.pasarela.get_parent() == isla, "al zarpar, la plancha se suelta del barco")
+	await _segundos(3.0)
+	var plancha := barco.pasarela.global_position
+	_revisar(
+		plancha.y < -0.1 and plancha.y > -1.0 and plancha.distance_to(barco.global_position) > 3.0,
+		"sin el barco, la plancha cae al agua y queda flotando (alto %.2f m)" % plancha.y
+	)
+	await _segundos(5.0)
 	_revisar(Partida.destino == Partida.ESCENA_MONTANA, "al zarpar, el barco lleva a la montaña")
 	_revisar(not hud._final.visible, "la isla ya no muestra el cartel final")
 	_revisar(
@@ -247,7 +284,12 @@ func _probar_montana() -> void:
 		% [jugador.puntos, jugador.corazones, jugador.balas]
 	)
 	_revisar(hud._radar.objetivo == montana.get_node("Meta"), "la brújula apunta a la señal de la cima")
-	var lobos := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "lobo")
+	_revisar(Sonido._musica_actual == "montana", "en la montaña suena su propia música")
+	_revisar(
+		Sonido._efectos.has("lobo") and Sonido._efectos.has("cabra"),
+		"el lobo y la cabra tienen sonido al alertarse"
+	)
+	var lobos :=get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "lobo")
 	var cabras := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Animal and e.especie == "cabra")
 	var aguilas := get_tree().get_nodes_in_group("enemigos").filter(func(e): return e is Aguila)
 	_revisar(
@@ -475,8 +517,10 @@ func _probar_montana() -> void:
 		and hud._caja_gorila.visible and hud._titulo_gorila.text == "Yeti",
 		"en la cima se pisa, se despierta el yeti y se ve su vida; todavía no se gana"
 	)
+	_revisar(Sonido._musica_actual == "gorila", "con el yeti despierto suena la música de jefe")
 	yeti.recibir_danio(yeti.vida, jugador.global_position)
 	await _segundos(0.5)
+	_revisar(Sonido._musica_actual == "montana", "vencido el yeti vuelve la música del nivel")
 	var cofre := montana.get_node_or_null("Cofre") as Cofre
 	_revisar(
 		cofre != null and montana.get_node_or_null("Meta") == null and not hud._caja_gorila.visible,
@@ -498,6 +542,10 @@ func _probar_montana() -> void:
 	_revisar(
 		helicoptero._girando > 0.0 and helicoptero._motor.playing,
 		"con el rotor girando y su ruido"
+	)
+	_revisar(
+		helicoptero._motor.bus == Sonido.BUS_EFECTOS,
+		"el ruido del rotor va por el canal de efectos (respeta su volumen)"
 	)
 	var antes_de_subir := helicoptero.global_position
 	# Caminando desde el cofre: la losa tiene el borde en rampa (con un escalón
@@ -996,7 +1044,9 @@ func _probar_lobos() -> void:
 		"llega hasta el jugador, avisa y lo muerde (en %.1f s)" % espera
 	)
 	_revisar(
-		lobos.all(func(l): return montana._fuera_del_recorrido(l.global_position.x, l.global_position.z) < 0.5),
+		# Solo los lobos: las águilas vuelan en círculo y sobre la cornisa
+		# angosta el círculo sale del paso.
+		lobos.filter(func(l): return l.get("especie") == "lobo").all(func(l): return montana._fuera_del_recorrido(l.global_position.x, l.global_position.z) < 0.5),
 		"ningún lobo sale del paso"
 	)
 
@@ -1925,9 +1975,10 @@ func _probar_ajustes_de_juego() -> void:
 	add_child(pantalla)
 	await _cuadros(2)
 	pantalla._numeros["corazones_camino"].value = 0
-	pantalla._animales["serpiente"].value = 2
+	pantalla._dificultad.select(Dificultad.Nivel.DIFICIL)
+	pantalla._dificultad.item_selected.emit(Dificultad.Nivel.DIFICIL)
 	_revisar(
-		Ajustes.numero("corazones_camino") == 0 and Ajustes.animales()["serpiente"] == 2,
+		Ajustes.numero("corazones_camino") == 0 and Ajustes.numero("dificultad") == Dificultad.Nivel.DIFICIL,
 		"la pantalla Ajustes guarda cada cambio"
 	)
 	isla = await _nueva_isla()
@@ -1936,7 +1987,7 @@ func _probar_ajustes_de_juego() -> void:
 	await _cuadros(2)
 	pantalla._restaurar_juego()
 	_revisar(
-		Ajustes.numero("corazones_camino") == 4 and Ajustes.animales() == Ajustes.ANIMALES_POR_DEFECTO
+		Ajustes.numero("corazones_camino") == 4 and Ajustes.numero("dificultad") == Dificultad.Nivel.MEDIA
 		and Ajustes.numero("atacan_a_la_vez") == 1,
 		"restaurar vuelve todo a los valores de siempre"
 	)
@@ -2051,6 +2102,10 @@ func _probar_menus() -> void:
 		and autores.any(func(a): return "planeta-elefante" in a),
 		"los créditos salen de CREDITOS.md (%d renglones)" % creditos.size()
 	)
+	_revisar(
+		creditos.filter(func(c): return c["licencia"].begins_with("CC-BY")).all(func(c): return c["enlace"].begins_with("http")),
+		"cada crédito CC-BY muestra su enlace"
+	)
 	var menu: Node = load(Partida.ESCENA_MENU).instantiate()
 	add_child(menu)
 	await _cuadros(2)
@@ -2058,6 +2113,11 @@ func _probar_menus() -> void:
 	_revisar(menu._creditos.visible and not menu._contenido.visible, "el menú abre los créditos")
 	menu._creditos.cerrar()
 	_revisar(menu._contenido.visible, "y Volver regresa al menú")
+	var boton_creditos: Button = menu.find_children("*", "Button", true, false).filter(func(b): return b.text == "Créditos")[0]
+	boton_creditos.grab_focus()
+	menu._mostrar_creditos()
+	menu._creditos.cerrar()
+	_revisar(boton_creditos.has_focus(), "al volver de los créditos el foco queda en su botón")
 	menu.queue_free()
 	await _cuadros(2)
 
@@ -2761,6 +2821,24 @@ func _poner_jugador_frente_a(jugador: Jugador, animal: Animal, distancia: float)
 	jugador.direccion_mirada.y = 0.0
 
 
+## Camina hacia adelante (al norte, hacia el barco) hasta abordar o hasta que
+## pase el tiempo; devuelve el punto más alto y más bajo por el que pasó.
+func _subir_por_la_plancha(jugador: Jugador, segundos: float) -> Dictionary:
+	var alto := -INF
+	var bajo := INF
+	var cuadros := int(segundos * Engine.physics_ticks_per_second)
+	for i in cuadros:
+		if not jugador.controlable:
+			break
+		Input.action_press("adelante")
+		await get_tree().physics_frame
+		if jugador.controlable:
+			alto = maxf(alto, jugador.global_position.y)
+			bajo = minf(bajo, jugador.global_position.y)
+	Input.action_release("adelante")
+	return {"alto": alto, "bajo": bajo}
+
+
 func _mover_jugador(jugador: Jugador, lugar: Vector3) -> void:
 	jugador.global_position = Vector3(lugar.x, 0.1, lugar.z)
 	jugador.velocity = Vector3.ZERO
@@ -2923,7 +3001,8 @@ func _probar_sabana() -> void:
 
 	# La leona al acecho: mientras el jugador la mira, no avanza.
 	var claro: Vector3 = sabana.SENDERO[2].lerp(sabana.SENDERO[3], 0.5)
-	var leona: Animal = sabana._animal("leona", claro, 0.0)
+	# Ya mirándolo (dar la vuelta la corre: gira alrededor de las patas de atrás).
+	var leona: Animal = sabana._animal("leona", claro, PI)
 	_poner_en_la_montana(jugador, claro + Vector3(0.0, 0.0, 12.0 + leona.radio()))
 	jugador.global_position.y = sabana.altura(jugador.global_position.x, jugador.global_position.z) + 0.1
 	jugador.direccion_mirada = Vector3.FORWARD
@@ -2976,35 +3055,54 @@ func _probar_sabana() -> void:
 	await _cuadros(3)
 	_revisar(elefante.estado() != Elefante.Estado.DORMIDO and hud._caja_gorila.visible, "entrar a la arena despierta al elefante")
 	elefante.set_physics_process(false)
-	# Chorro: empuja y frena, sin sacar corazones.
+	# Chorro: el agua vuela en arco y lo deja aturdido 1 s, sin sacar corazones.
 	jugador.corazones = 3
 	jugador._invulnerable = 0.0
 	var al_jugador := ((jugador.global_position - elefante.global_position) * Vector3(1, 0, 1)).normalized()
-	antes = jugador.global_position
 	elefante._lanzar_chorro(al_jugador)
-	# El barrido pasa por el jugador a la mitad (0,65 s).
-	await _cuadros(60)
+	var aturdido := 0
+	var hubo_gotas_altas := false
+	for i in 240:
+		await _cuadros(1)
+		if jugador.esta_aturdido():
+			aturdido += 1
+		for hijo in sabana.get_children():
+			if hijo is ProyectilElefante and (hijo as ProyectilElefante)._gotas.any(func(g): return g["pos"].y > elefante.global_position.y + 2.5):
+				hubo_gotas_altas = true
 	_revisar(
-		jugador.corazones == 3 and jugador.global_position.distance_to(antes) > 1.5 and jugador.esta_frenado(),
-		"el chorro empuja (%.1f m) y tira al piso sin sacar corazones" % jugador.global_position.distance_to(antes)
+		jugador.corazones == 3 and absi(aturdido - 60) <= 2 and hubo_gotas_altas,
+		"el chorro vuela en arco y deja aturdido %.2f s sin sacar corazones" % (aturdido / 60.0)
 	)
-	await _cuadros(90)
-	# Agachado, el chorro pasa por arriba.
+	# Agachado, el arco le pasa por arriba.
 	_poner_en_la_montana(jugador, elefante.global_position + al_jugador * 8.0)
 	Input.action_press("agacharse")
 	await _cuadros(2)
-	antes = jugador.global_position
 	elefante._lanzar_chorro(al_jugador)
-	await _cuadros(80)
-	_revisar(jugador.global_position.distance_to(antes) < 0.5, "agachado, el chorro le pasa por arriba")
+	aturdido = 0
+	for i in 200:
+		await _cuadros(1)
+		if jugador.esta_aturdido():
+			aturdido += 1
+	_revisar(aturdido == 0, "agachado, el chorro le pasa por arriba")
 	Input.action_release("agacharse")
 	await _cuadros(60)
 	# El tronco saca un corazón al que está donde cae.
 	jugador.corazones = 3
 	jugador._invulnerable = 0.0
-	elefante._tirar_troncos()
+	elefante._tirar_tronco()
 	await _cuadros(int(ProyectilElefante.VUELO_TRONCO * 60.0) + 10)
 	_revisar(jugador.corazones == 2, "el tronco que cae encima saca un corazón")
+	# La estocada con los colmillos pega al que está adelante y cerca.
+	await _cuadros(70)
+	jugador.corazones = 3
+	jugador._invulnerable = 0.0
+	_poner_en_la_montana(jugador, elefante.global_position - elefante.global_basis.z * 4.0)
+	await _cuadros(2)
+	elefante.set_physics_process(true)
+	elefante._estocar()
+	await _cuadros(int(Elefante.AVISO_ESTOCADA * 60.0) + 5)
+	elefante.set_physics_process(false)
+	_revisar(jugador.corazones == 2, "la estocada con los colmillos saca un corazón")
 	# Fase 2 con menos de la mitad de la vida.
 	elefante.recibir_danio(elefante.vida - elefante.vida_max / 2, jugador.global_position)
 	_revisar(elefante.furioso() and elefante.esta_vivo(), "con la mitad de la vida el elefante pasa a la fase 2")
@@ -3018,6 +3116,7 @@ func _probar_sabana() -> void:
 	cofre._al_entrar(jugador)
 	await _cuadros(3)
 	_revisar(jugador.tiene_oro and land_rover.prendido, "con el tesoro el 4x4 prende las luces")
+	_revisar(land_rover._ruedas.size() == 4, "el 4x4 tiene las 4 ruedas sueltas para girar (%d)" % land_rover._ruedas.size())
 	jugador.corazones = 3
 	_poner_en_la_montana(jugador, land_rover.global_position + land_rover.global_basis.x * 6.0)
 	await _cuadros(3)

@@ -16,6 +16,8 @@ extends Enemigo
 enum Estado { PLANEANDO, ACERCANDOSE, ACECHANDO, AVISANDO, PICANDO, SUBIENDO, MUERTA }
 
 const ARCHIVO := "res://assets/modelos/animales/aguila/aguila.glb"
+## El cuerpo generado con Tripo, pegado al esqueleto de ARCHIVO.
+const MALLA := "res://assets/modelos/animales/aguila/aguila_malla.glb"
 ## Metros de la cabeza a la punta de la cola, medidos en los huesos: los de un
 ## águila real (de 66 a 100 cm). Con 0,6 se veía chica y no se la encontraba.
 const LARGO := 0.85
@@ -425,6 +427,7 @@ func _armar_modelo() -> void:
 	_animaciones.play(ANIMACION, -1.0, 0.6)
 	_animaciones.advance(0.0)
 	var esqueleto: Skeleton3D = _modelo.find_children("*", "Skeleton3D", true, false)[0]
+	_cambiar_malla(esqueleto)
 	var cabeza := _hueso(esqueleto, HUESO_CABEZA)
 	var cola := _hueso(esqueleto, HUESO_COLA)
 	var adelante := cabeza - cola
@@ -432,6 +435,21 @@ func _armar_modelo() -> void:
 	_modelo.scale *= LARGO / maxf(adelante.length(), 0.0001)
 	_modelo.position -= to_local(_hueso(esqueleto, HUESO_CENTRO))
 	_ponerle_borde()
+
+
+## Del archivo original quedan el esqueleto y el aleteo; el cuerpo es el de
+## Tripo, ya pesado a esos huesos (MALLA).
+func _cambiar_malla(esqueleto: Skeleton3D) -> void:
+	for vieja: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
+		vieja.get_parent().remove_child(vieja)
+		vieja.queue_free()
+	var archivo: Node = load(MALLA).instantiate()
+	var malla: MeshInstance3D = archivo.find_children("*", "MeshInstance3D", true, false)[0]
+	malla.get_parent().remove_child(malla)
+	archivo.free()
+	esqueleto.add_child(malla)
+	malla.transform = Transform3D.IDENTITY
+	malla.skeleton = NodePath("..")
 
 
 func _ponerle_borde() -> void:

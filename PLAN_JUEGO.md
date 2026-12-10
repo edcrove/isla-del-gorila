@@ -158,6 +158,14 @@ Termina cuando: se cumplen las 4 vueltas de cada personaje y el plan a futuro es
 2. Actualizar `README.md` y `REVISION_JUEGO.md`.
 3. Informe final: qué quedó hecho, qué se salteó, qué falta verificar con codex, la lista de sonido para revisar, y un plan a futuro con lo que quedó pendiente de cada fase.
 
+## Niveles siguientes
+
+- Nivel 4, el desierto (caracal, escorpión y buitre; jefe rinoceronte; cimitarra): [`PLAN_NIVEL_4.md`](PLAN_NIVEL_4.md), propuesto el 6/12, decisiones de Ed pendientes.
+- Nivel 5, el bosque templado (alce, jabalí y búho; jefe oso pardo; hacha): [`PLAN_NIVEL_5.md`](PLAN_NIVEL_5.md), propuesto el 6/12, decisiones de Ed pendientes.
+- Nivel 6, el Ártico (zorro ártico, buey almizclero y págalo; jefe morsa gigante; arpón): [`PLAN_NIVEL_6.md`](PLAN_NIVEL_6.md), propuesto el 7/12, decisiones de Ed pendientes. Tiene la tabla de dificultad de los niveles 3 a 8.
+- Nivel 7, la isla volcánica (macaco, cobra escupidora y zorro volador; jefe dragón de Komodo; parang): [`PLAN_NIVEL_7.md`](PLAN_NIVEL_7.md), propuesto el 7/12, decisiones de Ed pendientes.
+- Nivel 8, el Amazonas inundado, el final (piraña, mono aullador y nutria gigante; jefe jaguar; lanza): [`PLAN_NIVEL_8.md`](PLAN_NIVEL_8.md), propuesto el 7/12, decisiones de Ed pendientes.
+
 ## Seguimiento
 
 Pendiente de aprobar. La propuesta:

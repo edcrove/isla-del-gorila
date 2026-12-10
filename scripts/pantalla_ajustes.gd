@@ -2,23 +2,23 @@ class_name PantallaAjustes
 extends PanelContainer
 ## Ajustes del juego, en pestañas. Se abre desde el menú de inicio y desde la
 ## pausa. Cada cambio se guarda al instante (ver Ajustes).
-## Pestaña Juego: animales por especie, cuántos atacan a la vez y corazones en
-## el camino. Valen para la próxima partida: la isla se arma al empezar.
+## Pestaña Juego: dificultad (cuántos animales, corazones y balas hay en los
+## tres niveles, ver Dificultad), cuántos atacan a la vez y corazones en el
+## camino. Valen para la próxima partida: cada nivel se arma al empezar.
 ## Pestaña Gráficos: calidad baja, media o alta (ver Calidad).
 ## Pestaña Sonido: volumen de la música y de los efectos.
 ## Pestaña Controles: sensibilidad del mouse e invertir el eje vertical.
 
 signal cerrada
 
-const NOMBRES_ANIMALES := {"serpiente": "Serpientes", "pantera": "Panteras", "cocodrilo": "Cocodrilos"}
 const NOMBRES_NUMEROS := {
 	"atacan_a_la_vez": "Animales que atacan a la vez",
 	"corazones_camino": "Corazones en el camino",
 }
 
 ## Un selector por especie y uno por cada número de Ajustes.NUMEROS.
-var _animales := {}
 var _numeros := {}
+var _dificultad: OptionButton
 var _calidad: OptionButton
 var _invertir: CheckButton
 var _pestanas: TabContainer
@@ -96,18 +96,22 @@ func _armar_juego() -> Control:
 	tabla.add_theme_constant_override("h_separation", 24)
 	tabla.add_theme_constant_override("v_separation", 8)
 	caja.add_child(tabla)
-	var cantidades := Ajustes.animales()
-	for especie: String in NOMBRES_ANIMALES:
-		_animales[especie] = _fila(
-			tabla, NOMBRES_ANIMALES[especie], cantidades[especie], 0, Ajustes.MAXIMO_POR_ESPECIE,
-			_guardar_animales
-		)
+	tabla.add_child(Pantallas.texto("Dificultad", 22))
+	_dificultad = OptionButton.new()
+	for nombre: String in Dificultad.NOMBRES:
+		_dificultad.add_item(nombre)
+	_dificultad.selected = Ajustes.numero("dificultad")
+	_dificultad.item_selected.connect(func(elegida: int) -> void: Ajustes.guardar_numero("dificultad", elegida))
+	tabla.add_child(_dificultad)
+	var explica := Pantallas.texto("Fácil: la mitad de los animales y 50 % más de corazones y balas.\nDifícil: el doble de animales y 30 % menos de corazones y balas.", 16)
+	explica.modulate.a = 0.75
 	for clave: String in NOMBRES_NUMEROS:
 		var dato: Dictionary = Ajustes.NUMEROS[clave]
 		_numeros[clave] = _fila(
 			tabla, NOMBRES_NUMEROS[clave], Ajustes.numero(clave), dato["minimo"], dato["maximo"],
 			_guardar_numero.bind(clave)
 		)
+	caja.add_child(explica)
 	var nota := Pantallas.texto("Valen para la próxima partida", 18)
 	nota.modulate.a = 0.75
 	caja.add_child(nota)
@@ -243,20 +247,12 @@ func _cambiar_con_el_control(event: InputEvent, numero: SpinBox) -> void:
 	numero.get_line_edit().accept_event()
 
 
-func _guardar_animales() -> void:
-	var cantidades := {}
-	for especie: String in _animales:
-		cantidades[especie] = int(_animales[especie].value)
-	Ajustes.guardar_animales(cantidades)
-
-
 func _guardar_numero(clave: String) -> void:
 	Ajustes.guardar_numero(clave, int(_numeros[clave].value))
 
 
 func _restaurar_juego() -> void:
 	Ajustes.restaurar_juego()
-	for especie: String in _animales:
-		_animales[especie].value = Ajustes.ANIMALES_POR_DEFECTO[especie]
-	for clave: String in Ajustes.NUMEROS_DE_JUEGO:
+	_dificultad.selected = Ajustes.NUMEROS["dificultad"]["defecto"]
+	for clave: String in _numeros:
 		_numeros[clave].value = Ajustes.NUMEROS[clave]["defecto"]

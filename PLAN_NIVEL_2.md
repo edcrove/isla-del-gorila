@@ -169,6 +169,10 @@ La hacen las sesiones de personajes, en Blender con MPFB, igual que la ropa actu
 5. Vale la regla de siempre: primero la forma en gris validada por Ed, después las texturas.
 6. Sin estimar: la ropa del nivel 1 llevó 4 vueltas por personaje.
 
+## Dificultad (auditoría del 7/12)
+
+Pedido de Ed: cada nivel más difícil que el anterior. Medido con un bot que juega como un chico (tarda en reaccionar y erra la mitad de los tiros), el camino de la montaña era más fácil que el de la isla: 0 golpes contra 2,8. Cambios, sin commitear: tercera manada de lobos (tramo 5) con dos pilas de balas antes; lobo de 5,5 a 6,5 m/s y aviso de 0,5 a 0,4 s; tercera águila sobre la cornisa angosta; corazón nuevo en la cima cada 25 s en vez de 15. Resultado: 4,7 golpes en la montaña contra 3 en la isla, y el bot de siempre sigue ganando. Detalle y tabla en `AUDITORIA_JUEGO_2026-12-07.md`.
+
 ## Pendiente para más adelante
 
 - Antorchas de fuego en canasta, como en la referencia del puente, en lugar de las bolas de luz. Decidido por Ed (28/11): se hace más adelante y para los dos niveles a la vez (la isla y la montaña usan la misma `Fabrica.antorcha`).

@@ -1,37 +1,57 @@
 class_name ProyectilElefante
 extends Node3D
 ## Lo que tira el elefante (ver Elefante):
-##   AGUA: un chorro recto desde la trompa, a la altura del pecho, que barre de
-##         costado. Empuja lejos y deja al jugador en el piso un segundo, sin
-##         sacar corazones. Se esquiva agachado, detrás de algo (un tronco, una
-##         roca, el baobab) o corriendo en contra del barrido.
-##   TRONCO: vuela en arco hasta donde marca su sombra; al caer saca un
-##         corazón al que esté debajo y después rueda unos metros: también
-##         saca uno al que lo toca sin saltarlo.
+##   AGUA: un chorro de gotas que salen de la punta de la trompa y vuelan con
+##         gravedad y rozamiento del aire: hacen un arco, caen y salpican en
+##         el piso. El elefante apunta al pecho del jugador y barre de
+##         costado. La gota que lo toca lo deja aturdido 1 s (ver
+##         Jugador.aturdir), sin sacar corazones. Se esquiva agachado (el
+##         arco pasa por arriba), detrás de algo (las gotas chocan con las
+##         rocas, los troncos y el baobab), o acercándose o alejándose (el
+##         arco pasa alto o cae antes).
+##   TRONCO: un tronco de verdad (corteza y anillos en el corte) que vuela en
+##         tiro parabólico girando, hasta donde lo marca el aro del piso; al
+##         caer saca un corazón al que esté debajo y después rueda unos
+##         metros: también saca uno al que lo toca sin saltarlo.
 
 enum Tipo { AGUA, TRONCO }
 
-## El chorro: largo, alto sobre el piso del elefante, ancho que pega y
-## cuánto empuja (Jugador.recibir_danio "fuerza").
+const TRONCO := "res://assets/modelos/sabana/tronco/tronco.glb"
+
+## El chorro. Hasta dónde llega como mucho (para el bot) y a qué altura sobre
+## los pies del jugador apunta.
 const LARGO_CHORRO := 17.0
-const ALTO_CHORRO := 1.25
-const ANCHO_CHORRO := 0.8
-const EMPUJE_CHORRO := 13.0
-## Cuánto queda en el piso (casi sin poder moverse).
-const EN_EL_PISO := 1.0
-const VUELO_TRONCO := 1.35
-const ALTO_ARCO := 5.0
+const ALTO_CHORRO := 1.35
+## Rapidez con que sale el agua de la trompa (m/s) y rozamiento del aire (1/s).
+const RAPIDEZ_AGUA := 15.0
+const ROZAMIENTO := 0.45
+## Paquetes de gotas por segundo; cada uno es una gota grande (la que pega),
+## dos chicas que se abren y una nube de rocío, más lenta y transparente.
+const GOTAS_POR_SEGUNDO := 110.0
+const POR_PAQUETE := 4
+const VIDA_GOTA := 2.5
+## Radio del cuerpo del jugador para el chorro.
+const ANCHO_CHORRO := 0.45
+const ATURDIDO := 1.0
+## Un empujoncito del agua (m/s), mucho menos que un golpe.
+const EMPUJE_CHORRO := 4.0
+## El tronco: cuánto tarda en llegar, cuánto gira por segundo en el aire.
+const VUELO_TRONCO := 1.5
+const GIRO_TRONCO := 7.0
 ## Al caer pega a esta distancia de donde cae; rodando, a esta del tronco.
 const ALCANCE_CAIDA := 2.0
 const ALCANCE_RODANDO := 1.0
-const LARGO_TRONCO := 2.6
+const LARGO_TRONCO := 2.75
+const RADIO_TRONCO := 0.21
 const RODAR := 5.0
 const RAPIDEZ_RODAR := 5.0
 const EMPUJE_TRONCO := 9.0
 
 var tipo := Tipo.AGUA
 var objetivo: Jugador
-## AGUA: desde dónde y hacia qué ángulos barre (radianes, como Fabrica.angulo_hacia).
+## AGUA: de dónde sale (si hay modelo, la punta de su trompa) y hacia qué
+## ángulos barre (radianes, como Fabrica.angulo_hacia).
+var modelo: ModeloElefante
 var origen := Vector3.ZERO
 var angulo_desde := 0.0
 var angulo_hasta := 0.0
@@ -45,122 +65,344 @@ var activo := true
 
 var _t := 0.0
 var _pego := false
-var _chorro: MeshInstance3D
-var _tronco: MeshInstance3D
+var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+# Agua.
+var _gotas: Array[Dictionary] = []
+var _por_soltar := 0.0
+var _elevacion := 0.0
+var _azar := RandomNumberGenerator.new()
+var _dibujo: MultiMeshInstance3D
+# Tronco.
+var _tronco: Node3D
+var _marca: Node3D
+var _aro: MeshInstance3D
 var _sombra: MeshInstance3D
-var _desde := Vector3.ZERO
+var _velocidad := Vector3.ZERO
+var _eje_giro := Vector3.RIGHT
 var _rodado := 0.0
 var _cayo := false
 
 
 func _ready() -> void:
 	if tipo == Tipo.AGUA:
-		var malla := CylinderMesh.new()
-		malla.top_radius = 0.22
-		malla.bottom_radius = 0.45
-		malla.height = LARGO_CHORRO
-		var agua := StandardMaterial3D.new()
-		agua.albedo_color = Color(0.75, 0.82, 0.88, 0.55)
-		agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		agua.roughness = 0.1
-		agua.emission_enabled = true
-		agua.emission = Color(0.3, 0.35, 0.4)
-		_chorro = MeshInstance3D.new()
-		_chorro.mesh = malla
-		_chorro.material_override = agua
-		_chorro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_chorro)
-		Sonido.efecto("golpe_suelo", -8.0, 1.6)
+		_armar_agua()
 	else:
-		_desde = global_position
-		var malla := CylinderMesh.new()
-		malla.top_radius = 0.26
-		malla.bottom_radius = 0.28
-		malla.height = LARGO_TRONCO
-		_tronco = MeshInstance3D.new()
-		_tronco.mesh = malla
-		_tronco.material_override = Fabrica.material_textura("corteza", 0.6, Color(0.6, 0.5, 0.42))
-		add_child(_tronco)
-		var disco := CylinderMesh.new()
-		disco.top_radius = ALCANCE_CAIDA
-		disco.bottom_radius = ALCANCE_CAIDA
-		disco.height = 0.02
-		var oscuro := StandardMaterial3D.new()
-		oscuro.albedo_color = Color(0.05, 0.03, 0.02, 0.5)
-		oscuro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		oscuro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_sombra = MeshInstance3D.new()
-		_sombra.mesh = disco
-		_sombra.material_override = oscuro
-		_sombra.top_level = true
-		add_child(_sombra)
-		_sombra.global_position = destino + Vector3.UP * 0.05
+		_armar_tronco()
 
 
 func _physics_process(delta: float) -> void:
 	_t += delta
 	if tipo == Tipo.AGUA:
-		_barrer()
+		_mover_agua(delta)
 	else:
 		_volar_y_rodar(delta)
 
 
-func _barrer() -> void:
+# --- Agua -------------------------------------------------------------------
+
+
+func _armar_agua() -> void:
+	_azar.seed = 7
+	_dibujo = MultiMeshInstance3D.new()
+	_dibujo.top_level = true
+	_dibujo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gota := SphereMesh.new()
+	gota.radius = 0.5
+	gota.height = 1.0
+	gota.radial_segments = 8
+	gota.rings = 4
+	var agua := StandardMaterial3D.new()
+	agua.albedo_color = Color(0.82, 0.9, 0.97, 1.0)
+	agua.vertex_color_use_as_albedo = true
+	agua.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	agua.roughness = 0.15
+	agua.metallic_specular = 0.8
+	agua.emission_enabled = true
+	agua.emission = Color(0.42, 0.48, 0.55)
+	gota.material = agua
+	var varias := MultiMesh.new()
+	varias.transform_format = MultiMesh.TRANSFORM_3D
+	varias.use_colors = true
+	varias.mesh = gota
+	varias.instance_count = int(GOTAS_POR_SEGUNDO * (POR_PAQUETE + 1) * (duracion + VIDA_GOTA)) + 300
+	varias.visible_instance_count = 0
+	_dibujo.multimesh = varias
+	add_child(_dibujo)
+	_dibujo.global_transform = Transform3D.IDENTITY
+	_elevacion = _apuntar()
+	Sonido.efecto("chorro", -2.0)
+
+
+func _boca() -> Vector3:
+	if not (modelo and is_instance_valid(modelo)):
+		return origen + Vector3.UP * 3.0
+	# La punta de la trompa colgando puede rozar el piso (o meterse un poco
+	# al mecerse): el agua sale siempre por arriba del piso.
+	var punta := modelo.punta_de_la_trompa()
+	if is_inside_tree():
+		var consulta := PhysicsRayQueryParameters3D.create(punta + Vector3.UP * 2.0, punta + Vector3.DOWN * 1.0, Reglas.CAPA_MUNDO)
+		var choque := get_world_3d().direct_space_state.intersect_ray(consulta)
+		if not choque.is_empty():
+			punta.y = maxf(punta.y, choque["position"].y + 0.25)
+	return punta
+
+
+## El ángulo hacia arriba con que tiene que salir el agua para pasar a la
+## altura del pecho del jugador (sin agacharse) donde está ahora. Se busca
+## tirando gotas de prueba con la misma física.
+func _apuntar() -> float:
+	var boca := _boca()
+	var hasta := 6.0
+	var alto := ALTO_CHORRO
+	if objetivo:
+		hasta = clampf(_plano(objetivo.global_position - boca).length(), 4.0, LARGO_CHORRO - 1.0)
+		alto += objetivo.global_position.y - boca.y
+	else:
+		alto += origen.y - boca.y
+	var bajo := deg_to_rad(-35.0)
+	var arriba := deg_to_rad(40.0)
+	for i in 20:
+		var medio := (bajo + arriba) * 0.5
+		if _altura_a(medio, hasta) < alto:
+			bajo = medio
+		else:
+			arriba = medio
+	return (bajo + arriba) * 0.5
+
+
+## A qué altura (respecto de la boca) pasa una gota que sale con "elevacion"
+## cuando avanzó "hasta" metros de costado.
+func _altura_a(elevacion: float, hasta: float) -> float:
+	var pos := Vector2.ZERO
+	var vel := Vector2(cos(elevacion), sin(elevacion)) * RAPIDEZ_AGUA
+	var paso := 1.0 / 120.0
+	for i in 600:
+		vel += (Vector2(0.0, -_gravedad) - vel * ROZAMIENTO) * paso
+		pos += vel * paso
+		if pos.x >= hasta:
+			return pos.y
+		if vel.x < 0.5:
+			break
+	return -100.0
+
+
+func _mover_agua(delta: float) -> void:
 	var parte := clampf(_t / duracion, 0.0, 1.0)
 	var angulo := lerp_angle(angulo_desde, angulo_hasta, parte)
 	direccion = Vector3(-sin(angulo), 0.0, -cos(angulo))
-	var alto := origen + Vector3.UP * ALTO_CHORRO
-	global_position = alto
-	# El cilindro va a lo largo de su eje Y: se lo acuesta en la dirección del chorro.
-	var costado := direccion.cross(Vector3.UP).normalized()
-	_chorro.global_transform = Transform3D(
-		Basis(costado, direccion, costado.cross(direccion)), alto + direccion * LARGO_CHORRO * 0.5
-	)
-	if not _pego and objetivo and objetivo.vivo and _toca_al_jugador(alto):
-		_pego = true
-		objetivo._empuje = (objetivo.global_position - origen) * Vector3(1, 0, 1)
-		objetivo._empuje = objetivo._empuje.normalized() * EMPUJE_CHORRO
-		objetivo.frenar(0.1, EN_EL_PISO)
-		Sonido.efecto("dano", -4.0, 1.3)
-		Efectos.sacudir(objetivo, 0.3, 0.3)
-	if parte >= 1.0:
+	var boca := _boca()
+	global_position = boca
+	if _t <= duracion:
+		_por_soltar += GOTAS_POR_SEGUNDO * delta
+		while _por_soltar >= 1.0:
+			_por_soltar -= 1.0
+			_soltar_paquete(boca)
+	var espacio := get_world_3d().direct_space_state
+	var vivas: Array[Dictionary] = []
+	for gota in _gotas:
+		gota["vida"] -= delta
+		var antes: Vector3 = gota["pos"]
+		var vel: Vector3 = gota["vel"]
+		vel += (Vector3.DOWN * _gravedad - vel * ROZAMIENTO) * delta
+		var ahora := antes + vel * delta
+		gota["vel"] = vel
+		if gota["vida"] <= 0.0:
+			continue
+		if gota["salpica"]:
+			gota["pos"] = ahora
+			if ahora.y > gota["piso"]:
+				vivas.append(gota)
+			continue
+		if gota["grande"] and not _pego and _toca_al_jugador(ahora):
+			_pegar(vel)
+		var consulta := PhysicsRayQueryParameters3D.create(antes, ahora, Reglas.CAPA_MUNDO)
+		var choque := espacio.intersect_ray(consulta)
+		if not choque.is_empty():
+			_salpicar(choque["position"], choque["normal"], gota["grande"], vivas)
+			continue
+		gota["pos"] = ahora
+		vivas.append(gota)
+	_gotas = vivas
+	_dibujar()
+	if _t > duracion and _gotas.is_empty():
 		activo = false
 		queue_free()
 
 
-## Lo toca si está a lo largo del chorro, cerca de su línea, parado (agachado
-## pasa por debajo) y sin nada sólido en el medio.
-func _toca_al_jugador(alto: Vector3) -> bool:
-	var al_jugador := (objetivo.global_position - origen) * Vector3(1, 0, 1)
-	var adelante := al_jugador.dot(direccion)
-	if adelante < 0.0 or adelante > LARGO_CHORRO:
+func _soltar_paquete(boca: Vector3) -> void:
+	var costado := direccion.cross(Vector3.UP).normalized()
+	for k in POR_PAQUETE:
+		var rocio := k == POR_PAQUETE - 1
+		var abre := 0.0 if k == 0 else _azar.randf_range(-0.06, 0.06) * (2.0 if rocio else 1.0)
+		var sube := _elevacion + (0.0 if k == 0 else _azar.randf_range(-0.05, 0.045))
+		var rapidez := RAPIDEZ_AGUA * (1.0 if k == 0 else _azar.randf_range(0.86, 1.03))
+		if rocio:
+			rapidez *= 0.8
+		var hacia := (direccion + costado * abre).normalized()
+		var vel := (hacia * cos(sube) + Vector3.UP * sin(sube)) * rapidez
+		var tamano := 0.15
+		var alfa := 0.7
+		if rocio:
+			tamano = _azar.randf_range(0.22, 0.36)
+			alfa = 0.14
+		elif k > 0:
+			tamano = _azar.randf_range(0.05, 0.1)
+			alfa = 0.6
+		_gotas.append({
+			"pos": boca + costado * _azar.randf_range(-0.08, 0.08), "vel": vel, "vida": VIDA_GOTA,
+			"grande": k == 0, "salpica": false, "piso": 0.0, "tamano": tamano, "alfa": alfa,
+		})
+
+
+## Al chocar con el piso (o con una roca) la gota se abre en gotitas que saltan
+## un poco para arriba y caen enseguida.
+func _salpicar(punto: Vector3, normal: Vector3, grande: bool, vivas: Array[Dictionary]) -> void:
+	var cuantas := 5 if grande else 1
+	for i in cuantas:
+		var al_costado := Vector3(_azar.randf_range(-1.0, 1.0), 0.0, _azar.randf_range(-1.0, 1.0))
+		var vel := (normal * _azar.randf_range(1.5, 3.4) + al_costado * _azar.randf_range(0.6, 2.0))
+		vivas.append({
+			"pos": punto + normal * 0.05, "vel": vel, "vida": 0.5, "grande": false, "salpica": true,
+			"piso": punto.y - 0.05, "tamano": _azar.randf_range(0.04, 0.08), "alfa": 0.6,
+		})
+	# Donde cae mucha agua, el piso queda mojado un rato.
+	if grande and _azar.randf() < 0.25:
+		var mancha := MeshInstance3D.new()
+		var disco := CylinderMesh.new()
+		disco.top_radius = _azar.randf_range(0.35, 0.6)
+		disco.bottom_radius = disco.top_radius
+		disco.height = 0.01
+		disco.radial_segments = 12
+		var mojado := StandardMaterial3D.new()
+		mojado.albedo_color = Color(0.12, 0.06, 0.03, 0.35)
+		mojado.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mojado.roughness = 0.15
+		disco.material = mojado
+		mancha.mesh = disco
+		mancha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(mancha)
+		mancha.global_position = punto + Vector3.UP * 0.02
+		var seca := mancha.create_tween()
+		seca.tween_interval(1.5)
+		seca.tween_property(mojado, "albedo_color:a", 0.0, 2.0)
+		seca.tween_callback(mancha.queue_free)
+
+
+func _dibujar() -> void:
+	var varias := _dibujo.multimesh
+	var n := mini(_gotas.size(), varias.instance_count)
+	for i in n:
+		var gota := _gotas[i]
+		var vel: Vector3 = gota["vel"]
+		var tamano: float = gota["tamano"]
+		# Estirada a lo largo de hacia dónde va, como una gota que cae.
+		var largo := tamano * clampf(1.0 + vel.length() * 0.09, 1.0, 2.6)
+		var y := vel.normalized() if vel.length() > 0.01 else Vector3.UP
+		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
+		var z := x.cross(y)
+		varias.set_instance_transform(i, Transform3D(Basis(x * tamano, y * largo, z * tamano), gota["pos"]))
+		varias.set_instance_color(i, Color(1, 1, 1, gota["alfa"]))
+	varias.visible_instance_count = n
+
+
+## La toca si la gota grande pasa por su cuerpo (agachado es más bajo).
+func _toca_al_jugador(punto: Vector3) -> bool:
+	if objetivo == null or not objetivo.vivo:
 		return false
-	if (al_jugador - direccion * adelante).length() > ANCHO_CHORRO:
+	var pies := objetivo.global_position
+	if _plano(punto - pies).length() > ANCHO_CHORRO:
 		return false
-	var cabeza := objetivo.global_position.y + (Jugador.ALTURA_AGACHADO if objetivo.agachado else Jugador.ALTURA_PARADO)
-	if cabeza < alto.y - 0.1 or objetivo.global_position.y > alto.y + 0.3:
-		return false
-	var hasta := objetivo.global_position + Vector3.UP * minf(ALTO_CHORRO, cabeza - objetivo.global_position.y - 0.1)
-	var consulta := PhysicsRayQueryParameters3D.create(alto, hasta, Reglas.CAPA_MUNDO)
-	return get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
+	var cabeza := pies.y + (Jugador.ALTURA_AGACHADO if objetivo.agachado else Jugador.ALTURA_PARADO)
+	return punto.y > pies.y and punto.y < cabeza
+
+
+func _pegar(vel: Vector3) -> void:
+	_pego = true
+	var empuje := _plano(vel)
+	if empuje.length() > 0.01:
+		objetivo._empuje = empuje.normalized() * EMPUJE_CHORRO
+	objetivo.aturdir(ATURDIDO)
+	Sonido.efecto("salpicon", -2.0)
+	Efectos.sacudir(objetivo, 0.2, 0.25)
+
+
+# --- Tronco -----------------------------------------------------------------
+
+
+func _armar_tronco() -> void:
+	_tronco = ProyectilElefante.malla_tronco()
+	add_child(_tronco)
+	# Dónde cae: un aro que late y una sombra que crece mientras baja.
+	_marca = Node3D.new()
+	_marca.top_level = true
+	add_child(_marca)
+	_marca.global_position = destino + Vector3.UP * 0.06
+	var aro := TorusMesh.new()
+	aro.inner_radius = ALCANCE_CAIDA - 0.14
+	aro.outer_radius = ALCANCE_CAIDA
+	aro.rings = 40
+	aro.ring_segments = 6
+	var rojo := StandardMaterial3D.new()
+	rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rojo.albedo_color = Color(1.0, 0.35, 0.15, 0.85)
+	_aro = MeshInstance3D.new()
+	_aro.mesh = aro
+	_aro.material_override = rojo
+	_aro.scale = Vector3(1.0, 0.15, 1.0)
+	_aro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marca.add_child(_aro)
+	var disco := CylinderMesh.new()
+	disco.top_radius = 1.0
+	disco.bottom_radius = 1.0
+	disco.height = 0.02
+	var oscuro := StandardMaterial3D.new()
+	oscuro.albedo_color = Color(0.05, 0.03, 0.02, 0.45)
+	oscuro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	oscuro.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_sombra = MeshInstance3D.new()
+	_sombra.mesh = disco
+	_sombra.material_override = oscuro
+	_sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marca.add_child(_sombra)
+
+
+## Tiro parabólico desde donde está ahora: la velocidad que lo lleva a
+## "destino" en VUELO_TRONCO segundos. Lo llama el elefante al soltarlo, con
+## el tronco ya donde lo tenía en la trompa.
+func lanzar(desde: Transform3D) -> void:
+	global_transform = desde
+	_velocidad = (destino + Vector3.UP * RADIO_TRONCO - desde.origin) / VUELO_TRONCO
+	_velocidad += Vector3.UP * 0.5 * _gravedad * VUELO_TRONCO
+	# Gira de punta a punta, alrededor del eje de costado al tiro.
+	var hacia := _plano(_velocidad).normalized()
+	_eje_giro = hacia.cross(Vector3.UP).normalized() if hacia.length() > 0.1 else Vector3.RIGHT
+
+
+## El tronco solo, mirando su largo a lo largo de X (el que el elefante tiene
+## en la trompa y el que tira).
+static func malla_tronco() -> Node3D:
+	var tronco: Node3D = (load(TRONCO) as PackedScene).instantiate()
+	return tronco
 
 
 func _volar_y_rodar(delta: float) -> void:
 	if not _cayo:
 		var parte := clampf(_t / VUELO_TRONCO, 0.0, 1.0)
-		var punto := _desde.lerp(destino, parte)
-		punto.y = lerpf(_desde.y, destino.y + 0.28, parte) + ALTO_ARCO * 4.0 * parte * (1.0 - parte)
-		global_position = punto
-		_tronco.rotation = Vector3(_t * 5.0, 0.0, PI / 2.0)
-		_sombra.scale = Vector3.ONE * (0.4 + 0.6 * parte)
+		_velocidad += Vector3.DOWN * _gravedad * delta
+		global_position += _velocidad * delta
+		global_basis = Basis(_eje_giro, -GIRO_TRONCO * delta) * global_basis
+		_sombra.scale = Vector3(1.0, 1.0, 1.0) * (0.3 + 1.2 * parte)
+		_aro.scale = Vector3(1.0, 0.15, 1.0) * (1.0 + 0.06 * sin(_t * 18.0))
+		(_aro.material_override as StandardMaterial3D).albedo_color.a = 0.55 + 0.4 * absf(sin(_t * 9.0))
 		if parte >= 1.0:
 			_caer()
 		return
 	if _rodado < RODAR:
-		var paso := RAPIDEZ_RODAR * delta
+		var paso := RAPIDEZ_RODAR * delta * (1.0 - _rodado / RODAR * 0.6)
 		_rodado += paso
 		global_position += rodar_hacia * paso
-		_tronco.rotation.x += paso / 0.28
+		global_basis = Basis(rodar_hacia.cross(Vector3.UP).normalized(), -paso / RADIO_TRONCO) * global_basis
 		if not _pego and objetivo and objetivo.vivo and _rodando_toca():
 			_pego = true
 			objetivo.recibir_danio(1, global_position - rodar_hacia, EMPUJE_TRONCO)
@@ -171,14 +413,15 @@ func _volar_y_rodar(delta: float) -> void:
 
 func _caer() -> void:
 	_cayo = true
-	_sombra.visible = false
+	_marca.visible = false
+	global_position = destino + Vector3.UP * RADIO_TRONCO
 	Sonido.efecto("golpe_suelo", -2.0)
-	Efectos.polvo(get_parent(), destino)
-	# Rueda de costado: el largo del tronco queda cruzado a donde va.
-	basis = Basis.looking_at(rodar_hacia)
-	_tronco.rotation = Vector3(0.0, 0.0, PI / 2.0)
+	Efectos.polvo(get_parent(), destino, 1.3)
+	# Queda acostado cruzado a donde rueda (el largo, de costado).
+	var costado := rodar_hacia.cross(Vector3.UP).normalized()
+	global_basis = Basis(costado, Vector3.UP, costado.cross(Vector3.UP))
 	if objetivo and objetivo.vivo and not objetivo.fuera_de_alcance(destino.y):
-		var al_jugador := (objetivo.global_position - destino) * Vector3(1, 0, 1)
+		var al_jugador := _plano(objetivo.global_position - destino)
 		if al_jugador.length() < ALCANCE_CAIDA:
 			_pego = true
 			objetivo.recibir_danio(1, destino, EMPUJE_TRONCO)
@@ -187,7 +430,11 @@ func _caer() -> void:
 ## Rodando lo toca si está a la altura del piso (no saltando) y pegado al
 ## tronco, a lo largo de él.
 func _rodando_toca() -> bool:
-	var al_jugador := (objetivo.global_position - global_position) * Vector3(1, 0, 1)
+	var al_jugador := _plano(objetivo.global_position - global_position)
 	var de_frente := absf(al_jugador.dot(rodar_hacia))
 	var a_lo_largo := absf(al_jugador.dot(rodar_hacia.cross(Vector3.UP)))
 	return de_frente < ALCANCE_RODANDO and a_lo_largo < LARGO_TRONCO * 0.5 + 0.3 and objetivo.global_position.y < destino.y + 0.45
+
+
+static func _plano(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z)

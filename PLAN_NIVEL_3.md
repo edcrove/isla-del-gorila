@@ -71,6 +71,16 @@ Para volver atrás: `ATACAN_DE_MAS` en `scripts/sabana.gd`, `tiempo_preparacion`
 
 Lo que falta ajustar: el elefante le pega poco (1 golpe por partida al bot torpe, con 3 troncos en la fase 2 y 2 m de alcance al caer); casi todos los golpes de la sabana son del camino (hienas 8 o 9, leones 2). Con pausas de 2,2 s entre ataques el bot de siempre perdía; con 2,6 s gana. Hay que probarlo jugando.
 
+## Arreglos que pidió Ed el 8/12 (hechos el 9/12)
+
+| Arreglo | Qué quedó |
+|---|---|
+| Elefante | Se mueve más, amenaza (orejas, trompa, barrito, sacude la cabeza, pisotón) y embiste con los colmillos. Chorro de agua con física (gravedad y freno del aire) que aturde 1 s; troncos de verdad que agarra con la trompa y tira en arco con aviso de dónde caen. 20 % más grande (3,84 m a la cruz) |
+| Movimiento de los animales | Todos por código con el pie clavado (`ModeloSabana._marchar`) y giran en arco, nunca sobre su eje (`Animal._girar_en_arco`). Hiena: camina de a una y pasa de golpe a galope lento, sin trote. León y leona: caminan de a una, trotan en diagonal y galopan en rotación en la embestida. Hipopótamo: camina y trota pesado, sin galope; para amenazar levanta y sacude la cabeza (la malla no tiene mandíbula: no abre la boca) |
+| 4x4 | Referencia de codex: `arte-concepto/nivel-3/referencia_4x4.png`. Las 4 ruedas se separan de la malla y giran según lo que avanza; suspensión con resorte (se sienta al acelerar, rebota y se ladea), tiembla en ralentí, sacudón y humo al arrancar, polvareda roja de las ruedas de atrás, sigue el piso. Sonidos diésel CC0 de BigSoundBank: arranque, ralentí en bucle y aceleración (`CREDITOS.md`) |
+
+Instaladores 1.4: `tools/instaladores.sh` arma en `build/instaladores/` el `.dmg` de Mac, el instalador `.exe` de Windows (NSIS, `tools/instalador_windows.nsi`) y el `.run` de Linux (`tools/instalador_linux.sh`).
+
 ## Diseño
 
 ### Las reglas que se heredan

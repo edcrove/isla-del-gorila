@@ -1,4 +1,5 @@
-Gislinge Viking Boat
-Autor: OpusPoly (https://sketchfab.com/OpusPoly)
-Fuente: https://sketchfab.com/3d-models/gislinge-viking-boat-01098ad7973647a9b558f41d2ebc5193
+Mini Schooner Pirateship Sailboat (goleta.glb)
+Autor: Savy (https://sketchfab.com/SavyTheCreator)
+Fuente: https://sketchfab.com/3d-models/mini-schooner-pirateship-sailboat-9dc7cc2b94584ed8bfa89af668887c18
 Licencia: CC-BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Cambios: en el juego se le saca el plano de agua y se tiñen velas y madera.

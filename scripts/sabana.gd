@@ -37,6 +37,10 @@ const ZONAS: Array[Zona] = [
 const ANCHOS: Array[float] = [26.0, 22.0, 22.0, 22.0, 26.0, 24.0, 16.0, 12.0, 8.0, 20.0, 22.0, 12.0]
 const ANCHO_SENDERO := 3.2
 const INICIO := Vector3(0.0, 0.0, 244.0)
+## Pantalla de ¡Ganaste!: el 4x4 yéndose con el tesoro (codex, 9/12).
+const IMAGEN_GANASTE := "res://assets/graficos/final_ganaste_sabana.jpg"
+## Metros al costado del sendero donde queda el helicóptero de la llegada.
+const LADO_HELICOPTERO := 12.0
 ## La arena del elefante: un claro redondo con el baobab, la charca y pilas de
 ## troncos. Del otro lado de la entrada, el camino de salida con el 4x4.
 const ARENA := Vector3(0.0, 0.0, -74.0)
@@ -185,7 +189,9 @@ func _ready() -> void:
 	_crear_meta()
 	_crear_land_rover()
 	# Al final: usan el azar del nivel.
+	var antes := get_child_count()
 	_crear_animales()
+	Dificultad.ajustar_animales(self, antes, altura)
 	_crear_objetos()
 
 	# En la sabana, en lugar del machete, la panga (mismo golpe y alcance).
@@ -201,6 +207,7 @@ func _ready() -> void:
 	_jugador.murio.connect(_al_morir_jugador)
 	_hud.conectar(_jugador)
 	_crear_elefante()
+	_crear_helicoptero_llegada()
 	_hud.apuntar_a(_meta)
 	_hud.jugar_de_nuevo.connect(_jugar_de_nuevo)
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
@@ -257,10 +264,14 @@ func _victoria(jugador: Jugador) -> void:
 	# Va adentro del 4x4, que tiene techo: parado se le salía la cabeza.
 	jugador.visible = false
 	_hud.ocultar_para_el_final()
-	_camara.seguir_posicion = false
+	# La cámara la sigue de atrás mientras se va.
 	_camara.objetivo = _land_rover
+	_camara.giro = _land_rover.rotation.y
+	_camara.distancia = 9.0
+	_camara.angulo_grados = 16.0
+	_camara.suavizado = 25.0
 	Sonido.parar_musica()
-	_land_rover.salir(SEGUNDOS_SALIDA, func(lugar: Vector3) -> void: Efectos.polvo(self, lugar)).tween_callback(_ganar)
+	_land_rover.salir(SEGUNDOS_SALIDA, func(lugar: Vector3, empuje: Vector3, tamano: float) -> void: Efectos.polvareda(self, lugar, empuje, tamano), altura).tween_callback(_ganar)
 
 
 func _ganar() -> void:
@@ -278,7 +289,7 @@ func _al_morir_jugador() -> void:
 
 func _terminar_partida(gano: bool) -> void:
 	var puesto := Records.agregar(Partida.nombre, _jugador.puntos, gano)
-	_hud.mostrar_final(gano, _jugador.puntos, puesto)
+	_hud.mostrar_final(gano, _jugador.puntos, puesto, load(IMAGEN_GANASTE) if ResourceLoader.exists(IMAGEN_GANASTE) else null)
 
 
 ## Después de ganar se vuelve a empezar desde la isla; si no, otra vez la
@@ -1282,6 +1293,26 @@ func _al_abrir_cofre() -> void:
 
 
 ## El 4x4 espera apagado en el borde norte de la arena, mirando a la salida.
+## El helicóptero rojo que los trajo de la montaña queda estacionado al lado
+## de la llegada, con el rotor frenando de a poco (no se puede subir).
+func _crear_helicoptero_llegada() -> void:
+	var helicoptero := Helicoptero.new()
+	helicoptero.name = "HelicopteroLlegada"
+	helicoptero.modelo = Helicoptero.Modelo.ROJO
+	var adelante := (SENDERO[1] - SENDERO[0]) * Vector3(1, 0, 1)
+	var lugar := INICIO + adelante.normalized().cross(Vector3.UP) * LADO_HELICOPTERO - adelante.normalized() * 4.0
+	lugar.y = altura(lugar.x, lugar.z)
+	helicoptero.piso_debajo = lugar.y
+	helicoptero.levantar_polvo = func(punto: Vector3, hacia: Vector3, cuanto: float) -> void:
+		Efectos.polvareda(self, punto, hacia * 2.0, cuanto * 0.5)
+	add_child(helicoptero)
+	helicoptero.global_position = lugar
+	helicoptero.rotation.y = Fabrica.angulo_hacia(adelante)
+	helicoptero._subida.monitoring = false
+	helicoptero._girando = 1.0
+	helicoptero.arrancar(false)
+
+
 func _crear_land_rover() -> void:
 	_land_rover = LandRover.new()
 	_land_rover.name = "LandRover"
@@ -1343,12 +1374,14 @@ func _animal(especie: String, lugar: Vector3, giro: float) -> Animal:
 
 
 func _crear_objetos() -> void:
+	var balas := Dificultad.objetos(PILAS_DE_BALAS.size() * BALAS_POR_PILA)
 	for i in PILAS_DE_BALAS.size():
 		var base := _lugar_de_objeto(PILAS_DE_BALAS[i], 1.0 if i % 2 == 0 else -1.0)
-		for j in BALAS_POR_PILA:
-			var corrida := Vector3(cos(TAU * j / BALAS_POR_PILA), 0.0, sin(TAU * j / BALAS_POR_PILA)) * 0.45
+		var en_esta := Dificultad.por_pila(balas, PILAS_DE_BALAS.size(), i)
+		for j in en_esta:
+			var corrida := Vector3(cos(TAU * j / en_esta), 0.0, sin(TAU * j / en_esta)) * 0.45
 			_objeto(Recolectable.Tipo.BALA, base + corrida, "balas_sabana")
-	var cuantos := mini(maxi(Ajustes.numero("corazones_camino") - 1, 0), LUGARES_DE_CORAZONES.size())
+	var cuantos := mini(Dificultad.objetos(maxi(Ajustes.numero("corazones_camino") - 1, 0)), LUGARES_DE_CORAZONES.size())
 	for i in cuantos:
 		var lugar: Array = LUGARES_DE_CORAZONES[int((i + 0.5) / cuantos * LUGARES_DE_CORAZONES.size())]
 		_objeto(Recolectable.Tipo.CORAZON, _lugar_de_objeto(lugar, -1.0 if i % 2 == 0 else 1.0), "corazones_sabana")

@@ -7,6 +7,7 @@ const IMPACTO := Color(1.0, 0.85, 0.5)
 const POLVO := Color(0.45, 0.38, 0.28)
 const HUMO := Color(0.78, 0.78, 0.76, 0.45)
 const ASTILLAS := Color(0.35, 0.24, 0.14)
+const TIERRA_ROJA := Color(0.5, 0.26, 0.15, 0.7)
 
 
 ## Chispazo donde pega un tiro o un machetazo.
@@ -30,6 +31,26 @@ static func polvo(padre: Node, punto: Vector3, tamano := 1.0) -> void:
 	p.gravity = Vector3(0, 0.3, 0)
 	p.damping_min = 2.0
 	p.damping_max = 3.0
+	_lanzar(padre, p, punto)
+
+
+## Polvareda roja que levantan las ruedas de un vehículo: nubes grandes que
+## se agrandan, quedan flotando atrás ("empuje": hacia dónde las tira la
+## rueda) y tardan en asentarse.
+static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.0) -> void:
+	var p := _particulas(int(10 * tamano) + 4, 2.6, TIERRA_ROJA, 1.5 * tamano, false, true)
+	p.explosiveness = 0.6
+	p.direction = (empuje + Vector3.UP * 0.6).normalized()
+	p.spread = 35.0
+	p.initial_velocity_min = 1.0
+	p.initial_velocity_max = 2.5 + empuje.length() * 0.3
+	p.gravity = Vector3(0, 0.15, 0)
+	p.damping_min = 1.5
+	p.damping_max = 2.5
+	var crece := Curve.new()
+	crece.add_point(Vector2(0.0, 0.5))
+	crece.add_point(Vector2(1.0, 2.6))
+	p.scale_amount_curve = crece
 	_lanzar(padre, p, punto)
 
 

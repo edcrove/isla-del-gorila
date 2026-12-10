@@ -17,6 +17,8 @@ var _canales: Array[AudioStreamPlayer] = []
 var _musica: AudioStreamPlayer
 var _ambiente: AudioStreamPlayer
 var _musica_actual := ""
+## El fundido en curso: parar_musica() lo corta para que el tema no vuelva.
+var _fundido: Tween
 
 
 func _ready() -> void:
@@ -93,7 +95,10 @@ func musica(nombre: String) -> void:
 	if tema == null:
 		return
 	_musica_actual = nombre
+	if _fundido:
+		_fundido.kill()
 	var tween := create_tween()
+	_fundido = tween
 	if _musica.playing:
 		tween.tween_property(_musica, "volume_db", -40.0, FUNDIDO * 0.5)
 	tween.tween_callback(_empezar_musica.bind(tema))
@@ -102,6 +107,8 @@ func musica(nombre: String) -> void:
 
 func parar_musica() -> void:
 	_musica_actual = ""
+	if _fundido:
+		_fundido.kill()
 	_musica.stop()
 
 

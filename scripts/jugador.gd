@@ -135,6 +135,9 @@ var _invulnerable := 0.0
 ## por cuántos segundos más.
 var _freno := 1.0
 var _frenado := 0.0
+## Segundos que le quedan aturdido (el chorro del elefante): no se mueve ni ataca.
+var _aturdido := 0.0
+var _estrellas: Node3D
 var _empuje := Vector3.ZERO
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _modelo: ModeloHumano
@@ -225,7 +228,11 @@ func _physics_process(delta: float) -> void:
 
 	var direccion := Vector3.ZERO
 	var corriendo := false
-	if controlable:
+	_aturdido = maxf(_aturdido - delta, 0.0)
+	if _estrellas and _aturdido == 0.0:
+		_estrellas.queue_free()
+		_estrellas = null
+	if controlable and _aturdido == 0.0:
 		_actualizar_agachado(Input.is_action_pressed("agacharse"))
 		var entrada := Input.get_vector("izquierda", "derecha", "adelante", "atras")
 		direccion = Vector3(entrada.x, 0.0, entrada.y)
@@ -313,6 +320,37 @@ func frenar(factor: float, segundos: float) -> void:
 ## Si está frenado ahora (para las pruebas y el HUD).
 func esta_frenado() -> bool:
 	return _frenado > 0.0
+
+
+## Lo deja quieto y sin atacar "segundos" (no saca corazones), con estrellitas
+## girando sobre la cabeza.
+func aturdir(segundos: float) -> void:
+	if not vivo:
+		return
+	_aturdido = maxf(_aturdido, segundos)
+	_modelo.golpeado()
+	if _estrellas == null:
+		_estrellas = Node3D.new()
+		_estrellas.position.y = ALTURA_PARADO + 0.25
+		var brillo := StandardMaterial3D.new()
+		brillo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		brillo.albedo_color = Color(1.0, 0.86, 0.25)
+		var forma := PrismMesh.new()
+		forma.size = Vector3(0.14, 0.14, 0.04)
+		for k in 3:
+			var estrella := MeshInstance3D.new()
+			estrella.mesh = forma
+			estrella.material_override = brillo
+			estrella.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			estrella.position = Vector3(cos(TAU * k / 3.0), 0.0, sin(TAU * k / 3.0)) * 0.32
+			_estrellas.add_child(estrella)
+		add_child(_estrellas)
+		var giro := _estrellas.create_tween().set_loops()
+		giro.tween_property(_estrellas, "rotation:y", TAU, 0.6).from(0.0)
+
+
+func esta_aturdido() -> bool:
+	return _aturdido > 0.0
 
 
 func recoger_balas(cantidad: int) -> bool:

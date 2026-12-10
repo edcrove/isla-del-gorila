@@ -447,6 +447,26 @@ func _ajustar_material(material: StandardMaterial3D, nombre: String) -> void:
 		material.roughness = 0.8
 		material.metallic_specular = 0.2
 		return
+	if "pelo_casco" in nombre:
+		# El pelo de casco (tools/blender_mpfb.py, _pelo_casco): una malla con
+		# la forma de los mechones, textura de hebras que se repite y relieve.
+		# El color por vértice trae la sombra de los surcos y, en el alfa, el
+		# borde que se desvanece en flecos (línea de la frente, patillas, nuca
+		# y puntas); se multiplica por el alfa por hebra de la textura y se
+		# recorta. (Mezclado con prepaso de profundidad no sirve: el alfa por
+		# hebra deja todo el pelo translúcido y se ve el cráneo.)
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		material.alpha_scissor_threshold = 0.3
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.vertex_color_use_as_albedo = true
+		# Poco brillo y relieve a la mitad: con rugosidad 0,5 y el relieve
+		# entero parecía plástico mojado con rayas blancas, y con anisotropía
+		# (0,6) pelo engominado. El color va en la textura, medido contra la
+		# referencia de perfil.
+		material.roughness = 0.6
+		material.metallic_specular = 0.15
+		material.normal_scale = 0.5
+		return
 	if "pelo_tarjetas" in nombre or "mechones" in nombre or "flequillo" in nombre or "copete" in nombre or "costados" in nombre or "nuca" in nombre or nombre.ends_with("_cola"):
 		# Pelo de tarjetas (tools/blender_mpfb.py): ya viene teñido. Recortado
 		# (alpha scissor): cada mechón tiene su borde y el FXAA lo suaviza.

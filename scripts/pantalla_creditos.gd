@@ -38,7 +38,11 @@ func _ready() -> void:
 	lista.add_theme_constant_override("separation", 6)
 	rollo.add_child(lista)
 	for credito in leer():
-		var renglon := Pantallas.texto("%s — %s (%s)" % [credito["que"], credito["autor"], credito["licencia"]], 16)
+		var texto := "%s — %s (%s)" % [credito["que"], credito["autor"], credito["licencia"]]
+		# CC-BY pide nombrar la fuente: el enlace va al final del renglón.
+		if credito["enlace"] != "":
+			texto += " — " + credito["enlace"]
+		var renglon := Pantallas.texto(texto, 16)
 		renglon.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		renglon.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		renglon.add_theme_constant_override("outline_size", 3)
@@ -74,7 +78,8 @@ func _process(delta: float) -> void:
 		_rollo.scroll_vertical += int(clampf(paso, -1.0, 1.0) * VELOCIDAD_ROLLO * delta)
 
 
-## [{que, autor, licencia}] de las tablas de CREDITOS.md.
+## [{que, autor, licencia, enlace}] de las tablas de CREDITOS.md ("enlace"
+## vacío si la fila no tiene uno).
 static func leer() -> Array:
 	var creditos: Array = []
 	if not FileAccess.file_exists(ARCHIVO):
@@ -90,5 +95,8 @@ static func leer() -> Array:
 		# Se saltean los encabezados y la línea de guiones de cada tabla.
 		if que.begins_with("-") or que.begins_with(":") or licencia.to_lower() == "licencia":
 			continue
-		creditos.append({"que": que.replace("`", ""), "autor": celdas[1].strip_edges(), "licencia": licencia})
+		var enlace := celdas[3].strip_edges() if celdas.size() > 3 else ""
+		if not enlace.begins_with("http"):
+			enlace = ""
+		creditos.append({"que": que.replace("`", ""), "autor": celdas[1].strip_edges(), "licencia": licencia, "enlace": enlace})
 	return creditos

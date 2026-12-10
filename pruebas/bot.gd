@@ -195,7 +195,18 @@ func _jugar_isla() -> void:
 		if bala and _jugador.balas < Reglas.BALAS_MAX:
 			_caminar_hacia(bala.global_position)
 			return
-		var destino: Vector3 = _nivel.POSICION_BARCO + Vector3(0, 0, 3)
+		# Al barco se sube por la plancha: primero al pie, alineado con ella,
+		# y después derecho hasta la borda.
+		var barco: Vector3 = _nivel.POSICION_BARCO
+		var destino: Vector3 = barco + Vector3(0, 0, -0.5)
+		var pie: Vector3 = barco + Barco.PASARELA_DESDE + Vector3(0, 0, 1.0)
+		var desde_barco := _jugador.global_position - barco
+		if (
+			desde_barco.z > Barco.PASARELA_DESDE.z + 0.3
+			and absf(desde_barco.x) > 0.1
+			and _plano(pie - _jugador.global_position).length() > 0.25
+		):
+			destino = pie
 		if not _jugador.tiene_oro:
 			destino = _nivel.CENTRO_ZONA_GORILA + Vector3(0, 0, -5)
 		_caminar_hacia(destino)
@@ -347,6 +358,10 @@ func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
 		_alejarse_de(hacia_jefe)
 		return
 	# El elefante se para en dos patas: alejarse antes del pisotón.
+	# Y lo mismo antes de la estocada con los colmillos.
+	if jefe is Elefante and (jefe as Elefante).estado() == Elefante.Estado.ESTOCADA and hacia_jefe.length() < Elefante.ALCANCE_ESTOCADA + Elefante.PASO_ESTOCADA * 0.3 + 1.5:
+		_alejarse_de(hacia_jefe)
+		return
 	if jefe is Elefante and (jefe as Elefante).estado() == Elefante.Estado.PREPARANDO_PISOTON and hacia_jefe.length() < Elefante.ALCANCE_PISOTON + 2.0:
 		_alejarse_de(hacia_jefe)
 		return

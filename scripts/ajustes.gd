@@ -13,6 +13,8 @@ const MAXIMO_POR_ESPECIE := 30
 ## "corazones_camino": corazones a lo largo del sendero (los requisitos
 ## originales pedían 0; con 4 es más llevadero para los chicos).
 const NUMEROS := {
+	# 0 fácil, 1 media, 2 difícil (ver Dificultad).
+	"dificultad": {"defecto": 1, "minimo": 0, "maximo": 2},
 	"atacan_a_la_vez": {"defecto": 1, "minimo": 1, "maximo": 5},
 	"corazones_camino": {"defecto": 4, "minimo": 0, "maximo": 8},
 	# Calidad gráfica: 0 baja, 1 media, 2 alta (ver Calidad).
@@ -29,19 +31,18 @@ const NUMEROS := {
 	"invertir_vertical": {"defecto": 0, "minimo": 0, "maximo": 1, "seccion": "controles"},
 }
 ## Los que están en la pestaña Juego (los que "Restaurar" vuelve a su valor).
-const NUMEROS_DE_JUEGO := ["atacan_a_la_vez", "corazones_camino"]
+const NUMEROS_DE_JUEGO := ["dificultad", "atacan_a_la_vez", "corazones_camino"]
 
 ## Las pruebas usan otro archivo para no tocar los ajustes de verdad.
 static var ruta := "user://ajustes.cfg"
 
 
+## Cuántos de cada especie hay en la isla: los de siempre, por la
+## dificultad (ya no se eligen uno por uno).
 static func animales() -> Dictionary:
-	var archivo := ConfigFile.new()
-	archivo.load(ruta)
 	var cantidades := {}
 	for especie: String in ANIMALES_POR_DEFECTO:
-		var valor = archivo.get_value("animales", especie, ANIMALES_POR_DEFECTO[especie])
-		cantidades[especie] = clampi(int(valor), 0, MAXIMO_POR_ESPECIE)
+		cantidades[especie] = clampi(Dificultad.animales(ANIMALES_POR_DEFECTO[especie]), 0, MAXIMO_POR_ESPECIE * 2)
 	return cantidades
 
 
