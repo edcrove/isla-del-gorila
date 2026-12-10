@@ -125,7 +125,10 @@ func _relieve(x: float, z: float, afuera: float, h: float) -> float:
 	h += maxf(0.0, 1.0 - al_cono / 70.0) * 40.0
 	# La caleta del oeste: un brazo de mar que llega hasta el borde del cráter.
 	var a_la_caleta := _distancia_al_tramo(Vector2(x, z), Vector2(CALETA.x - 4.0, CALETA.z), Vector2(-200.0, CALETA.z - 20.0))
-	h = lerpf(h, -2.6, 1.0 - smoothstep(8.0, 26.0, a_la_caleta))
+	# Adentro del cráter no baja: la arena del jefe queda plana; la orilla cae
+	# a la caleta justo afuera de la pared.
+	var en_el_crater := 1.0 - smoothstep(RADIO_CRATER - 1.0, RADIO_CRATER + 4.0, Vector2(x - CRATER.x, z - CRATER.z).length())
+	h = lerpf(h, -2.6, (1.0 - smoothstep(8.0, 26.0, a_la_caleta)) * (1.0 - en_el_crater))
 	return h
 
 
@@ -527,5 +530,8 @@ func _crear_volcan() -> void:
 	add_child(humo)
 
 
-func _agua_en(_x: float, _z: float) -> float:
+func _agua_en(x: float, z: float) -> float:
+	# En la zanja de la lava no hay agua (estaba más abajo que el mar).
+	if absf(z - _z_lava(x)) < ANCHO_LAVA * 0.5 + 3.0:
+		return -INF
 	return NIVEL_MAR

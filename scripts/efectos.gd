@@ -9,7 +9,7 @@ const HUMO := Color(0.78, 0.78, 0.76, 0.45)
 const ASTILLAS := Color(0.35, 0.24, 0.14)
 const TIERRA_ROJA := Color(0.5, 0.26, 0.15, 0.7)
 const AGUA := Color(0.82, 0.9, 0.95, 0.8)
-const NIEVE := Color(0.92, 0.95, 1.0, 0.6)
+const NIEVE := Color(0.92, 0.95, 1.0, 0.35)
 
 
 ## Chispazo donde pega un tiro o un machetazo.

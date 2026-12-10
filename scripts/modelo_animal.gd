@@ -160,6 +160,7 @@ var _fase := 0.0
 var _levantada := 0.0
 var _alto_cuerpo := 0.0
 var _muerto := false
+var _tween_ataque: Tween
 var _preparando := false
 ## Serpiente: huesos de la columna (de la cabeza a la cola), su pose inicial,
 ## la distancia de cada uno a la cabeza y el camino de la cabeza (en el mundo,
@@ -337,7 +338,10 @@ func atacar() -> void:
 		_animaciones.play(ANDAR["cabra"]["atacar"], 0.05, CABRA_VELOCIDAD_TOPETAZO)
 		_animaciones.queue(ANDAR["cabra"]["quieto"])
 	var inclinacion := 0.0 if especie == "serpiente" else deg_to_rad(-4.0)
+	if _tween_ataque:
+		_tween_ataque.kill()
 	var tween := create_tween()
+	_tween_ataque = tween
 	if especie == "lobo":
 		# Sin animación de mordida: salta sobre el jugador con las patas estiradas.
 		_animaciones.play(ANDAR["lobo"]["correr"], 0.05, 1.5)
@@ -392,6 +396,12 @@ func morir() -> void:
 		return
 	if _animaciones and especie != "serpiente":
 		_animaciones.pause()
+	# El ataque que estaba en el aire se corta: si no, un lobo que moría en
+	# medio del salto quedaba flotando a 30 cm.
+	if _tween_ataque:
+		_tween_ataque.kill()
+		_pivote.position = Vector3.ZERO
+		_pivote.rotation.x = 0.0
 	# Los de cuatro patas caen con su peso (ver Efectos.desplomar); el peso
 	# sale del alto: un zorro casi nada, un alce o un hipopótamo mucho.
 	if not especie in ["cocodrilo", "serpiente", "pirana", "pez"]:

@@ -630,14 +630,19 @@ func _saltar() -> void:
 func _seguir_salto(delta: float) -> void:
 	_salto_t = minf(_salto_t + delta / DURA_SALTO, 1.0)
 	var lugar := _salto_desde.lerp(_salto_hasta, _salto_t)
-	global_position.x = lugar.x
-	global_position.z = lugar.z
+	# Con choque: no termina adentro de una roca, un árbol o el jugador.
+	var paso := (lugar - global_position) * Vector3(1, 0, 1)
+	if move_and_collide(paso) != null:
+		_salto_hasta = global_position
+		_salto_desde = global_position
 	# Pega en la segunda mitad, cuando cae.
 	if _salto_t > 0.55 and not _salto_pego and objetivo.vivo and not objetivo.fuera_de_alcance(global_position.y):
 		if _plano(objetivo.global_position - global_position).length() < float(datos["alcance_pisoton"]) + _tamano.z * 0.4:
 			_salto_pego = true
 			objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)
 	if _salto_t >= 1.0:
+		# Cae al piso que haya ahí (la gravedad de _moverse lo termina de apoyar).
+		velocity = Vector3.ZERO
 		Efectos.polvo(get_parent(), global_position, 0.8)
 		Sonido.efecto("golpe_suelo", -4.0, 1.1)
 		_recuperarse(RECUPERARSE + 0.4)

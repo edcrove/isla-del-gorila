@@ -244,6 +244,7 @@ func salir(segundos: float, polvo: Callable, altura := Callable()) -> Tween:
 			tween.tween_method(_subir_globo, 0.0, 1.0, segundos).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		Modo.TRINEO:
 			Sonido.efecto("perro_aullido", 0.0, 1.08)
+			tween.tween_method(_avanzar, 0.0, 70.0, segundos).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		Modo.AVION:
 			Sonido.efecto("motor_4x4_acelera", 0.0, 1.4)
 			tween.tween_method(_despegar, 0.0, 1.0, segundos).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
