@@ -216,7 +216,7 @@ func _al_morir_gorila(_enemigo: Enemigo) -> void:
 	var cofre := Cofre.new()
 	cofre.abierto.connect(_hud.mostrar_aviso.bind("¡Tenés el oro! Corré al barco, al norte", 5.0))
 	add_child(cofre)
-	cofre.global_position = CENTRO_ZONA_GORILA + Vector3(0.0, 0.0, -5.0)
+	cofre.global_position = _lugar_del_cofre()
 	var barco := Barco.new()
 	# Diferido: subir al barco cambia la física y no se puede durante una colisión.
 	barco.abordado.connect(_victoria.bind(barco), CONNECT_DEFERRED)
@@ -225,6 +225,15 @@ func _al_morir_gorila(_enemigo: Enemigo) -> void:
 	barco.global_position = POSICION_BARCO
 	_hud.apuntar_a(cofre)
 	cofre.abierto.connect(_hud.apuntar_a.bind(barco))
+
+
+## 5 m al norte del centro del claro, salvo que el jugador esté parado ahí: el
+## cofre es sólido y lo dejaba encajado adentro. Entonces, del otro lado.
+func _lugar_del_cofre() -> Vector3:
+	var lugar := CENTRO_ZONA_GORILA + Vector3(0.0, 0.0, -5.0)
+	if ((_jugador.global_position - lugar) * Vector3(1, 0, 1)).length() < 2.0:
+		lugar = CENTRO_ZONA_GORILA + Vector3(0.0, 0.0, 5.0)
+	return lugar
 
 
 func _victoria(jugador: Jugador, barco: Barco) -> void:
