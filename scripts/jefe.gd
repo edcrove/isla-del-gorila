@@ -63,13 +63,14 @@ const JEFES := {
 	"morsa":
 	{
 		"vida": Reglas.VIDA_MORSA, "tamano": Vector3(1.6, 1.4, 3.2), "sonido": "hipopotamo",
-		"velocidad": 2.2, "distancia_ideal": 9.0, "pausa": 2.6, "pausa_furioso": 1.5,
+		# Con 2,6 s de pausa y abanicos de 4 el bot de siempre perdía.
+		"velocidad": 2.2, "distancia_ideal": 9.0, "pausa": 3.2, "pausa_furioso": 1.9,
 		"velocidad_carga": 11.0, "aviso_carga": 1.0, "carga_maxima": 1.8, "empuje_carga": 14.0,
 		"prob_carga": 0.4, "prob_carga_furioso": 0.55, "cargas_furioso": 2,
 		"aturde": 2.0, "aturde_furioso": 1.5,
 		"distancia_estocada": 3.8, "alcance_estocada": 3.2, "aviso_estocada": 1.0,
 		"distancia_pisoton": 0.0, "alcance_pisoton": 0.0,
-		"piedra": "hielo", "aviso_tiro": 1.2, "abanico": 4,
+		"piedra": "hielo", "aviso_tiro": 1.2, "abanico": 3,
 		"ataques": ["carga", "estocada", "abanico", "tiro", "amenaza"],
 	},
 	# El dragón de Komodo (PLAN_NIVEL_7.md): mordida venenosa de cerca,
@@ -540,7 +541,8 @@ func _tirar(destino: Vector3, desde: Transform3D) -> void:
 	tiro.malla_propia = _malla_piedra()
 	tiro.objetivo = objetivo
 	tiro.destino = destino
-	tiro.rodar_hacia = _plano(destino - global_position).normalized()
+	# Solo los troncos ruedan al caer; las rocas y el hielo quedan donde caen.
+	tiro.rodar_hacia = _plano(destino - global_position).normalized() if datos.get("piedra", "") == "tronco" else Vector3.ZERO
 	get_parent().add_child(tiro)
 	tiro.lanzar(desde)
 

@@ -498,7 +498,11 @@ func _caminar_hacia(destino: Vector3, correr := false) -> void:
 	# En la sabana el 4x4 está dentro de la arena: rodearlo (derecho hacia
 	# una bala de atrás quedaba pegado al costado y el elefante lo mojaba).
 	var land_rover := _nivel.get_node_or_null("LandRover") as Node3D if _en_sabana else null
-	if land_rover and _fase != "4x4":
+	# En los niveles 4 a 8, el vehículo de salida está en el borde de la zona
+	# del jefe: rodearlo igual (pegado a él quedaba trabado contra el borde).
+	if _abierto != "":
+		land_rover = _nivel.get_node_or_null("Vehiculo") as Node3D
+	if land_rover and _fase != "4x4" and _fase != "vehiculo":
 		destino = _rodeando_punto(land_rover.global_position, 3.0, 4.0, destino)
 	var direccion := _plano(destino - _jugador.global_position)
 	if direccion.length() < 0.2:

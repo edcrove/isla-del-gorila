@@ -26,7 +26,6 @@ const ARCHIVOS_SABANA := {
 	"oso": "res://assets/modelos/animales/oso/oso.glb",
 	# Nivel 6, el Ártico (PLAN_NIVEL_6.md); el perro tira del trineo.
 	"zorro": "res://assets/modelos/animales/zorro/zorro.glb",
-	"buey": "res://assets/modelos/animales/buey/buey.glb",
 	"morsa": "res://assets/modelos/animales/morsa/morsa.glb",
 	"perro": "res://assets/modelos/animales/perro/perro.glb",
 	# Niveles 7 y 8 (PLAN_NIVEL_7.md y PLAN_NIVEL_8.md).

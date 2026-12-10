@@ -417,6 +417,9 @@ func _volar_y_rodar(delta: float) -> void:
 
 func _caer() -> void:
 	_cayo = true
+	# Sin hacia dónde rodar (las rocas, el hielo, los frutos): queda donde cae.
+	if rodar_hacia.length() < 0.1:
+		_rodado = RODAR
 	_marca.visible = false
 	global_position = destino + Vector3.UP * RADIO_TRONCO
 	Sonido.efecto("golpe_suelo", -2.0)

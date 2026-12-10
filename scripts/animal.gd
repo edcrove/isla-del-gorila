@@ -882,6 +882,9 @@ func _morir() -> void:
 
 func _armar_cuerpo(largo_modelo: float) -> void:
 	add_child(Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5))
-	_modelo = ModeloSabana.new() if ModeloSabana.ARCHIVOS_SABANA.has(especie) else ModeloAnimal.new()
+	if ModeloPez.ARCHIVOS_PECES.has(especie):
+		_modelo = ModeloPez.new()
+	else:
+		_modelo = ModeloSabana.new() if ModeloSabana.ARCHIVOS_SABANA.has(especie) else ModeloAnimal.new()
 	add_child(_modelo)
 	_modelo.armar(especie, largo_modelo)
