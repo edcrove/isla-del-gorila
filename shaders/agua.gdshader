@@ -9,6 +9,9 @@ uniform float ancho_orilla = 6.0;
 uniform bool es_rio = false;
 uniform vec3 color_destello : source_color = vec3(0.14, 0.22, 0.36);
 uniform float umbral_destello = 0.22;
+// El cielo reflejado, más fuerte de costado (de noche el agua se veía negra
+// como el vacío). Negro: sin reflejo, como antes.
+uniform vec3 reflejo_cielo : source_color = vec3(0.0);
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform sampler2D ruido_relieve : hint_normal, filter_linear_mipmap, repeat_enable;
 
@@ -49,4 +52,6 @@ void fragment() {
 	vec2 q = p * vec2(0.35, 1.3);
 	float destello = texture(ruido, q + t * vec2(0.08, 0.03)).r * texture(ruido, q * 0.7 - t * vec2(0.05, 0.06)).r;
 	EMISSION = color_destello * smoothstep(umbral_destello, umbral_destello + 0.3, destello);
+	float rasante = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+	EMISSION += reflejo_cielo * (0.35 + 0.65 * rasante);
 }

@@ -220,12 +220,15 @@ func _crear_agua() -> void:
 	var agua := ShaderMaterial.new()
 	agua.shader = load("res://shaders/agua.gdshader")
 	agua.set_shader_parameter("es_rio", true)
-	agua.set_shader_parameter("color_hondo", Color(0.06, 0.05, 0.03))
-	agua.set_shader_parameter("color_orilla", Color(0.1, 0.09, 0.06))
-	# Destello apagado: con la luz de la tormenta, uno claro se veía como
+	# Agua de río barrosa, marrón verdosa, que se distingue de la noche (antes
+	# era casi negra y no se veía dónde empezaba lo hondo).
+	agua.set_shader_parameter("color_hondo", Color(0.15, 0.14, 0.09))
+	agua.set_shader_parameter("color_orilla", Color(0.22, 0.2, 0.14))
+	# Destello suave, del gris del cielo de tormenta: uno claro se veía como
 	# manchas blancas y negras.
-	agua.set_shader_parameter("color_destello", Color(0.13, 0.14, 0.12))
-	agua.set_shader_parameter("umbral_destello", 0.6)
+	agua.set_shader_parameter("color_destello", Color(0.2, 0.24, 0.25))
+	agua.set_shader_parameter("umbral_destello", 0.5)
+	agua.set_shader_parameter("reflejo_cielo", Color(0.07, 0.1, 0.1))
 	agua.set_shader_parameter("ruido", textura)
 	agua.set_shader_parameter("ruido_relieve", relieve)
 	# Una sola lámina de agua oscura en todo el nivel: se ve donde el suelo
