@@ -65,6 +65,8 @@ var _transparentes := {}
 var _sacudida := 0.0
 var _fuerza_sacudida := 0.0
 var _pasillo := BoxShape3D.new()
+## Grados que se abre la cámara corriendo.
+const FOV_CORRIENDO := 9.0
 
 
 func _ready() -> void:
@@ -113,7 +115,20 @@ func _physics_process(delta: float) -> void:
 	if hacia_el_cielo > 0.0:
 		rotate_object_local(Vector3.RIGHT, deg_to_rad(hacia_el_cielo))
 	_aplicar_sacudida(delta)
+	_abrir_al_correr(delta)
 	_aclarar_arboles_que_tapan()
+
+
+## Corriendo, la cámara abre un poco el ángulo: se siente la velocidad.
+var _fov_base := 0.0
+
+
+func _abrir_al_correr(delta: float) -> void:
+	if _fov_base == 0.0:
+		_fov_base = fov
+	var jugador := objetivo as Jugador
+	var corre := jugador != null and jugador.corriendo_ahora() and Vector2(jugador.velocity.x, jugador.velocity.z).length() > 6.0
+	fov = move_toward(fov, _fov_base + (FOV_CORRIENDO if corre else 0.0), delta * (14.0 if corre else 9.0))
 
 
 ## Solo jugando (con el mouse atrapado): en los menús y en las pruebas, que

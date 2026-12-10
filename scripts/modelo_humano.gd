@@ -393,8 +393,9 @@ static func luces_de_juego(camara: Camera3D) -> void:
 
 
 ## "hacia_atras" pasa la animación al revés (caminar de espaldas).
-func mover(movimiento: String, hacia_atras := false) -> void:
-	_arbol.set("parameters/velocidad_mov/scale", -1.0 if hacia_atras else 1.0)
+## "ritmo" acelera o frena la animación (trotar y correr, al paso de lo que avanza).
+func mover(movimiento: String, hacia_atras := false, ritmo := 1.0) -> void:
+	_arbol.set("parameters/velocidad_mov/scale", -ritmo if hacia_atras else ritmo)
 	if movimiento == _movimiento:
 		return
 	# Los del salto se mezclan rápido: la anticipación dura 0,15 s.

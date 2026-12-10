@@ -86,15 +86,20 @@ const RAPIDEZ_ATERRIZANDO := 0.5
 const CAIDA_SIN_SALTO := Vector2(0.25, 2.5)
 ## Después de cuánto en el aire pasa de la pose del impulso a la de caer.
 const TIEMPO_IMPULSO := 0.55
+## A qué rapidez (m/s) las animaciones de trotar y correr no patinan.
+const RAPIDEZ_TROTE := 3.6
+const RAPIDEZ_SPRINT := 6.8
 
 @export var velocidad_caminar := 4.5
-@export var velocidad_correr := 8.0
+## Corriendo va casi el doble que trotando (antes 8: con la misma animación
+## se veía como caminar rápido).
+@export var velocidad_correr := 9.0
 @export var velocidad_agachado := 2.0
 
 @export_group("Cansancio")
 @export var aguante_max := 100.0
-## Cuánto aguante gasta por segundo corriendo (100 / 25 = 4 s de carrera).
-@export var gasto_por_segundo := 25.0
+## Cuánto aguante gasta por segundo corriendo (100 / 18 = 5,5 s de carrera).
+@export var gasto_por_segundo := 18.0
 ## Cuánto recupera por segundo sin correr.
 @export var recuperacion_por_segundo := 20.0
 ## Al agotarse, no puede volver a correr hasta recuperar este aguante.
@@ -102,6 +107,7 @@ const TIEMPO_IMPULSO := 0.55
 
 var aguante := 0.0
 var cansado := false
+var _corriendo := false
 var agachado := false
 var direccion_mirada := Vector3.FORWARD
 
@@ -248,6 +254,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("disparar") and _espera_ataque == 0.0:
 			_atacar()
 	_actualizar_aguante(corriendo, delta)
+	_corriendo = corriendo
 
 	var velocidad := velocidad_caminar
 	if agachado:
@@ -312,6 +319,11 @@ func fuera_de_alcance(suelo := NAN) -> bool:
 
 ## Lo frena: anda a "factor" de su rapidez por "segundos" (la nieve que deja
 ## la bola del yeti lo llama mientras la pisa).
+## Si en este cuadro va corriendo (para la cámara).
+func corriendo_ahora() -> bool:
+	return _corriendo
+
+
 func frenar(factor: float, segundos: float) -> void:
 	_freno = factor
 	_frenado = maxf(_frenado, segundos)
@@ -1083,6 +1095,10 @@ func _animar(moviendose: bool, corriendo: bool) -> void:
 	elif agachado:
 		_modelo.mover("agachado_mov" if moviendose else "agachado")
 	elif moviendose:
-		_modelo.mover("correr" if corriendo else "trotar", _hacia_atras)
+		# Las piernas van al ritmo de lo que avanza: si no, los pies patinan y
+		# correr parece caminar rápido.
+		var rapidez := Vector2(velocity.x, velocity.z).length()
+		var ritmo := clampf(rapidez / RAPIDEZ_SPRINT, 0.9, 1.45) if corriendo else clampf(rapidez / RAPIDEZ_TROTE, 0.7, 1.35)
+		_modelo.mover("correr" if corriendo else "trotar", _hacia_atras, ritmo)
 	else:
 		_modelo.mover("escopeta" if arma == Arma.ESCOPETA else "machete")

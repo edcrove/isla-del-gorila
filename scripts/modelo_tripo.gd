@@ -299,8 +299,8 @@ func armar(quien: String) -> void:
 	_acomodar_escopeta()
 
 
-func mover(movimiento: String, hacia_atras := false) -> void:
-	super(movimiento, hacia_atras)
+func mover(movimiento: String, hacia_atras := false, ritmo := 1.0) -> void:
+	super(movimiento, hacia_atras, ritmo)
 	_acomodar_escopeta()
 
 
