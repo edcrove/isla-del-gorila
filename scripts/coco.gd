@@ -8,11 +8,14 @@ const VELOCIDAD := 13.0
 const DURACION := 3.0
 
 var direccion := Vector3.FORWARD
+## El gorila murió: el coco sigue volando pero no lastima.
+var _desarmado := false
 var _vida := DURACION
 var _sombra: MeshInstance3D
 
 
 func _ready() -> void:
+	add_to_group(ProyectilElefante.GRUPO)
 	collision_layer = 0
 	collision_mask = Reglas.CAPA_MUNDO | Reglas.CAPA_JUGADOR
 	add_child(Fabrica.colision_esfera(0.25))
@@ -44,8 +47,12 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+func desarmar() -> void:
+	_desarmado = true
+
+
 func _al_chocar(cuerpo: Node3D) -> void:
-	if cuerpo is Jugador:
+	if cuerpo is Jugador and not _desarmado:
 		(cuerpo as Jugador).recibir_danio(1, global_position - direccion)
 	Sonido.efecto("coco", -4.0)
 	Efectos.impacto(get_parent(), global_position, Efectos.ASTILLAS, 10)

@@ -526,6 +526,7 @@ func _soltar_tronco_del_piso() -> void:
 func _morir() -> void:
 	_soltar_tronco_del_piso()
 	_estado = Estado.MUERTO
+	get_tree().call_group(ProyectilElefante.GRUPO, "desarmar")
 	collision_layer = 0
 	collision_mask = Reglas.CAPA_MUNDO
 	_modelo.morir()

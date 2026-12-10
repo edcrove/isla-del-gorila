@@ -595,6 +595,7 @@ func _morir() -> void:
 	_estado = Estado.MUERTO
 	aturdido = false
 	collision_layer = 0
+	get_tree().call_group(ProyectilElefante.GRUPO, "desarmar")
 	collision_mask = Reglas.CAPA_MUNDO
 	_modelo.mostrar_tronco(false)
 	_modelo.morir()

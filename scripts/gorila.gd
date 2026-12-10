@@ -394,6 +394,7 @@ func _dormirse() -> void:
 
 func _morir() -> void:
 	_estado = Estado.MUERTO
+	get_tree().call_group(ProyectilElefante.GRUPO, "desarmar")
 	collision_layer = 0
 	Sonido.efecto("rugido", 0.0, 0.6)
 	_modelo.morir()

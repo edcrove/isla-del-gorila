@@ -49,6 +49,9 @@ const EMPUJE_TRONCO := 9.0
 
 var tipo := Tipo.AGUA
 var objetivo: Jugador
+## Lo que tiran los jefes: al morir el jefe, lo que todavía vuela deja de
+## lastimar (si no, se podía perder el último corazón después de ganar).
+const GRUPO := "proyectiles_jefe"
 ## AGUA: de dónde sale (si hay modelo, la punta de su trompa) y hacia qué
 ## ángulos barre (radianes, como Fabrica.angulo_hacia).
 var modelo: ModeloElefante
@@ -87,6 +90,7 @@ var _cayo := false
 
 
 func _ready() -> void:
+	add_to_group(GRUPO)
 	if tipo == Tipo.AGUA:
 		_armar_agua()
 	else:
@@ -385,6 +389,11 @@ func lanzar(desde: Transform3D) -> void:
 
 ## El tronco solo, mirando su largo a lo largo de X (el que el elefante tiene
 ## en la trompa y el que tira).
+## El jefe murió: lo que ya tiró sigue cayendo, pero no lastima.
+func desarmar() -> void:
+	objetivo = null
+
+
 static func malla_tronco() -> Node3D:
 	var tronco: Node3D = (load(TRONCO) as PackedScene).instantiate()
 	return tronco
