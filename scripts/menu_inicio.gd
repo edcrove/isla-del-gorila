@@ -24,7 +24,8 @@ func _ready() -> void:
 	var caja := Pantallas.caja_centrada(self)
 	_contenido = caja
 	caja.add_child(Pantallas.titulo("La Isla del Gorila", 76))
-	caja.add_child(Pantallas.texto("Cruzá la selva, vencé al gorila y escapá con el tesoro", 24))
+	# El juego entero, no solo la isla (antes decía lo del primer nivel).
+	caja.add_child(Pantallas.texto("Ocho lugares, ocho tesoros: de la isla del gorila hasta el Amazonas", 24))
 	caja.add_child(Pantallas.espacio(24))
 	# Los botones a la izquierda; los récords se abren a su derecha,
 	# así no se salen de la pantalla por abajo.

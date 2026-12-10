@@ -1280,7 +1280,7 @@ func _al_despertar_elefante() -> void:
 	_hud.mostrar_gorila(true, "Elefante")
 	_hud.actualizar_gorila(_elefante.vida, _elefante.vida_max)
 	_hud.apuntar_a(_elefante)
-	_hud.mostrar_aviso("¡El elefante! Agachate ante el chorro, corréte de los troncos y alejate si se para", 5.0)
+	_hud.mostrar_aviso("¡El elefante! Agachate ante el chorro, correte de los troncos y alejate si se para", 5.0)
 
 
 func _al_dormirse_elefante() -> void:

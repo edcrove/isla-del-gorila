@@ -1527,7 +1527,7 @@ func _al_despertar_yeti() -> void:
 	# Como el gorila: música de jefe y el botón de agacharse en el aviso (con
 	# el control dice el botón del control).
 	Sonido.musica("gorila")
-	_hud.mostrar_aviso("¡El yeti! Agachate (%s) ante el hielo, corréte de las rocas y salí de la nieve" % Controles.nombre("agacharse"), 5.0)
+	_hud.mostrar_aviso("¡El yeti! Agachate (%s) ante el hielo, correte de las rocas y salí de la nieve" % Controles.nombre("agacharse"), 5.0)
 
 
 func _al_dormirse_yeti() -> void:
