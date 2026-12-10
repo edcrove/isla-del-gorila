@@ -478,7 +478,9 @@ func _espejar_pata(nombre: String, desde: String, hacia: String) -> void:
 	for mi: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin == null:
 			continue
-		var clave := "%s/%s" % [nombre, mi.get_path()]
+		# Por especie y malla (con la ruta entera, distinta en cada animal, se
+		# rehacía para cada uno y la memoria crecía en cada reintento).
+		var clave := "%s/%s" % [nombre, _modelo.get_path_to(mi)]
 		if not _espejadas.has(clave):
 			_espejadas[clave] = _piel_espejada(mi, sanos, nuevos, reflejo, costado, punto)
 		mi.skin = _espejadas[clave][0]
@@ -632,7 +634,9 @@ func _arreglar_pesos(nombre: String) -> void:
 	for mi: MeshInstance3D in _modelo.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin == null or mi.mesh == null:
 			continue
-		var clave := "%s/%s" % [nombre, mi.get_path()]
+		# Por especie y malla (con la ruta entera, distinta en cada animal, se
+		# rehacía para cada uno y la memoria crecía en cada reintento).
+		var clave := "%s/%s" % [nombre, _modelo.get_path_to(mi)]
 		if not _mallas_arregladas.has(clave):
 			_mallas_arregladas[clave] = _malla_sin_pesos_lejanos(mi, raiz, de_pata, mal_puestos)
 		mi.mesh = _mallas_arregladas[clave]
