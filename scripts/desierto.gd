@@ -238,10 +238,13 @@ func _crear_oasis() -> void:
 	for i in 12:
 		var angulo := TAU * i / 12.0 + _azar.randf_range(-0.2, 0.2)
 		var lugar := LUGAR_OASIS + Vector3(cos(angulo), 0.0, sin(angulo)) * (RADIO_OASIS + _azar.randf_range(1.5, 4.0))
-		if _fuera_del_recorrido(lugar.x, lugar.z) < -1.0 and Vector2(lugar.x - LUGAR_OASIS.x, lugar.z - LUGAR_OASIS.z).length() > RADIO_OASIS + 2.5:
-			pass
+		var alto := _azar.randf_range(5.0, 7.5)
 		var seca := i % 4 == 0
-		_palmera(lugar, _azar.randf_range(5.0, 7.5), seca)
+		# Ninguna sobre el sendero ni pegada a él (el tronco es sólido). Antes
+		# este filtro terminaba en "pass" y no hacía nada.
+		if _fuera_del_recorrido(lugar.x, lugar.z) < 1.5:
+			continue
+		_palmera(lugar, alto, seca)
 		verdes += 0 if seca else 1
 	# Más palmeras sueltas por el oasis, del otro lado del sendero.
 	for i in 6:
