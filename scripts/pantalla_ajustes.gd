@@ -103,7 +103,7 @@ func _armar_juego() -> Control:
 	_dificultad.selected = Ajustes.numero("dificultad")
 	_dificultad.item_selected.connect(func(elegida: int) -> void: Ajustes.guardar_numero("dificultad", elegida))
 	tabla.add_child(_dificultad)
-	var explica := Pantallas.texto("Fácil: la mitad de los animales y 50 % más de corazones y balas.\nDifícil: el doble de animales y 30 % menos de corazones y balas.", 16)
+	var explica := Pantallas.texto("Fácil: la mitad de los animales, 50 % más de corazones y balas, y los jefes con la mitad de vida.\nDifícil: el doble de animales, 30 % menos de corazones y balas, y jefes más rápidos que avisan menos.", 16)
 	explica.modulate.a = 0.75
 	for clave: String in NOMBRES_NUMEROS:
 		var dato: Dictionary = Ajustes.NUMEROS[clave]
@@ -254,5 +254,8 @@ func _guardar_numero(clave: String) -> void:
 func _restaurar_juego() -> void:
 	Ajustes.restaurar_juego()
 	_dificultad.selected = Ajustes.NUMEROS["dificultad"]["defecto"]
+	# Solo los de la pestaña Juego: la música, los efectos y la cámara quedan
+	# como estaban (antes volvían también a su valor de fábrica).
 	for clave: String in _numeros:
-		_numeros[clave].value = Ajustes.NUMEROS[clave]["defecto"]
+		if clave in Ajustes.NUMEROS_DE_JUEGO:
+			_numeros[clave].value = Ajustes.NUMEROS[clave]["defecto"]
