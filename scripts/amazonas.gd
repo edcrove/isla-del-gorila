@@ -108,7 +108,9 @@ func _configurar() -> void:
 	# llegaba sin balas a la mitad de la pelea).
 	espera_reponer_corazon = 28.0
 	# El jaguar tiene 120 de vida: más balas (con 4,5 s el bot perdía a 28).
-	espera_reponer_balas = 2.8
+	# 10/12: 2,4 (antes 2,8): con el salto de verdad del jaguar el bot de
+	# siempre perdía a 26 de vida, sin balas.
+	espera_reponer_balas = 2.4
 	balas_por_reposicion = 5
 	balas_arena_minimo = 12
 	segundos_salida = 9.0
