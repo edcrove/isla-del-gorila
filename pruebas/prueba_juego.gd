@@ -1560,6 +1560,25 @@ func _probar_continuar() -> void:
 	menu.queue_free()
 	await _cuadros(2)
 
+	# Con una partida guardada, "Jugar" pregunta antes de borrarla.
+	Partida.destino = ""
+	menu = load(Partida.ESCENA_MENU).instantiate()
+	add_child(menu)
+	await _cuadros(2)
+	menu._jugar.pressed.emit()
+	_revisar(
+		Partida.destino == "" and menu._confirmar.visible and "la montaña" in menu._confirmar.get_child(0).text,
+		"con partida guardada, Jugar pregunta antes de empezar otra"
+	)
+	menu._confirmar.get_child(2).pressed.emit()
+	_revisar(Partida.hay_guardado() and menu._jugar.is_visible_in_tree(), "Volver deja la partida guardada")
+	menu._jugar.pressed.emit()
+	menu._confirmar.get_child(3).pressed.emit()
+	_revisar(Partida.destino == Partida.ESCENA_SELECCION and not Partida.hay_guardado(), "Empezar una nueva borra la guardada y va a elegir personaje")
+	menu.queue_free()
+	await _cuadros(2)
+	Partida.llegar_a_la_montana(42, 2, 9)
+
 	for contenido in ["[1, 2]", '{"nivel": "otro"}']:
 		var archivo := FileAccess.open(Partida.ruta_guardado, FileAccess.WRITE)
 		archivo.store_string(contenido)

@@ -132,6 +132,21 @@ func _guardar(nivel: String, puntos: int, corazones: int, balas: int, jefe: bool
 		archivo.store_string(JSON.stringify(datos, "\t"))
 
 
+## Dónde quedó la partida guardada, para decirlo en el menú ("el volcán").
+const LUGARES := {
+	"isla": "la isla", "montana": "la montaña", "sabana": "la sabana", "desierto": "el desierto",
+	"bosque": "el bosque", "artico": "el Ártico", "volcan": "el volcán", "amazonas": "el Amazonas",
+}
+
+
+func lugar_guardado() -> String:
+	var datos := _leer_guardado()
+	var lugar: String = LUGARES.get(datos.get("nivel", ""), "")
+	if bool(datos.get("jefe", false)):
+		lugar += ", frente al jefe"
+	return lugar
+
+
 func hay_guardado() -> bool:
 	return not _leer_guardado().is_empty()
 

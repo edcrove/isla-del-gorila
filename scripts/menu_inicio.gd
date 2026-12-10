@@ -7,6 +7,10 @@ var _creditos: PantallaCreditos
 var _jugar: Button
 ## Solo si hay una partida guardada.
 var _continuar: Button
+## Con una partida guardada, "Jugar" pregunta antes de empezar otra (la nueva
+## la pisaría al llegar al gorila).
+var _confirmar: VBoxContainer
+var _botones: VBoxContainer
 ## Título y botones: se ocultan mientras están abiertos los ajustes.
 var _contenido: Control
 var _pantalla_completa: Button
@@ -36,7 +40,8 @@ func _ready() -> void:
 	if Partida.hay_guardado():
 		_continuar = Pantallas.boton("Continuar", Partida.continuar)
 		botones.add_child(_continuar)
-	_jugar = Pantallas.boton("Jugar", Partida.ir_a.bind(Partida.ESCENA_SELECCION))
+	_botones = botones
+	_jugar = Pantallas.boton("Jugar", _jugar_nueva)
 	botones.add_child(_jugar)
 	botones.add_child(Pantallas.boton("Récords", _mostrar_records))
 	botones.add_child(Pantallas.boton("Ajustes", _mostrar_ajustes))
@@ -50,6 +55,9 @@ func _ready() -> void:
 	botones.add_child(_sonido)
 	botones.add_child(Pantallas.boton("Salir", get_tree().quit))
 	(_continuar if _continuar else _jugar).grab_focus()
+	_confirmar = _armar_confirmacion()
+	_confirmar.visible = false
+	fila.add_child(_confirmar)
 	_records = Pantallas.tabla_records(Records.lista())
 	_records.visible = false
 	_records.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -76,6 +84,42 @@ func _ready() -> void:
 func _nombrar_botones(joystick: bool) -> void:
 	_pantalla_completa.text = "Pantalla completa" if joystick else "Pantalla completa (F)"
 	_sonido.text = "Sonido sí/no" if joystick else "Sonido sí/no (M)"
+
+
+## "Jugar": sin partida guardada va directo a elegir personaje; con una,
+## pregunta antes, porque la nueva la reemplaza.
+func _jugar_nueva() -> void:
+	if not Partida.hay_guardado():
+		Partida.ir_a(Partida.ESCENA_SELECCION)
+		return
+	_records.visible = false
+	_botones.visible = false
+	_confirmar.get_child(0).text = "Hay una partida guardada en %s.\nSi empezás una nueva, esa se borra." % Partida.lugar_guardado()
+	_confirmar.visible = true
+	_confirmar.get_child(2).grab_focus()
+
+
+func _armar_confirmacion() -> VBoxContainer:
+	var caja := VBoxContainer.new()
+	caja.add_theme_constant_override("separation", 12)
+	var aviso := Pantallas.texto("", 26)
+	aviso.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caja.add_child(aviso)
+	caja.add_child(Pantallas.espacio(8))
+	caja.add_child(Pantallas.boton("Volver", _cancelar_nueva))
+	caja.add_child(Pantallas.boton("Empezar una nueva", _confirmar_nueva))
+	return caja
+
+
+func _cancelar_nueva() -> void:
+	_confirmar.visible = false
+	_botones.visible = true
+	_jugar.grab_focus()
+
+
+func _confirmar_nueva() -> void:
+	Partida.borrar_guardado()
+	Partida.ir_a(Partida.ESCENA_SELECCION)
 
 
 func _mostrar_records() -> void:
