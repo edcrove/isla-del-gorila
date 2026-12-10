@@ -609,21 +609,12 @@ func _crear_pista() -> void:
 	tela.position = Vector3(9.3, 4.75, 238.0)
 	tela.rotation_degrees = Vector3(0.0, 0.0, 80.0)
 	add_child(tela)
-	var carpa := CylinderMesh.new()
-	carpa.top_radius = 0.0
-	carpa.bottom_radius = 2.2
-	carpa.height = 2.4
-	carpa.radial_segments = 4
-	var lona := MeshInstance3D.new()
-	lona.mesh = carpa
-	lona.material_override = Fabrica.material(Color(0.62, 0.56, 0.38))
-	lona.position = Vector3(-8.0, 1.2, 241.0)
-	lona.rotation_degrees.y = 45.0
-	add_child(lona)
-	var cuerpo := StaticBody3D.new()
-	cuerpo.collision_layer = Reglas.CAPA_MUNDO
-	cuerpo.add_child(Fabrica.colision_caja(Vector3(3.0, 2.4, 3.0), Vector3(-8.0, 1.2, 241.0)))
-	add_child(cuerpo)
+	# Carpa de lona de dos aguas (era un cono de cuatro lados: parecía una
+	# pirámide).
+	var carpa := Campamento.carpa(Color(0.6, 0.55, 0.38), 3.4, 3.0, 2.2)
+	add_child(carpa)
+	carpa.global_position = Vector3(-8.0, altura(-8.0, 241.0), 241.0)
+	carpa.rotation_degrees.y = 200.0
 
 
 ## El kopje: rocas redondas apiladas a un costado del sendero, rodeadas de

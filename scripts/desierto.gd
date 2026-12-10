@@ -158,24 +158,21 @@ func _crear_paisaje() -> void:
 ## La pista de tierra del campamento: la carpa, bidones y el 4x4 que los trajo
 ## de la sabana, estacionado.
 func _crear_campamento() -> void:
-	var carpa := PrismMesh.new()
-	carpa.size = Vector3(3.6, 2.4, 3.2)
-	var lona := MeshInstance3D.new()
-	lona.mesh = carpa
-	lona.material_override = Fabrica.material(Color(0.82, 0.74, 0.55))
+	# Carpa de lona y bidones de chapa (ver Campamento; eran un prisma y
+	# cilindros de un solo color).
+	var carpa := Campamento.carpa(Color(0.78, 0.7, 0.52), 3.4, 3.2, 2.3)
 	var lugar_carpa := Vector3(-9.0, 0.0, 244.0)
-	lugar_carpa.y = altura(lugar_carpa.x, lugar_carpa.z) + 1.2
-	lona.position = lugar_carpa
-	lona.rotation_degrees.y = 15.0
-	add_child(lona)
-	var cuerpo := StaticBody3D.new()
-	cuerpo.collision_layer = Reglas.CAPA_MUNDO
-	cuerpo.add_child(Fabrica.colision_caja(Vector3(3.2, 2.4, 3.2), lugar_carpa))
-	add_child(cuerpo)
+	lugar_carpa.y = altura(lugar_carpa.x, lugar_carpa.z)
+	add_child(carpa)
+	carpa.global_position = lugar_carpa
+	carpa.rotation_degrees.y = 15.0 + 180.0
 	for i in 4:
 		var lugar := Vector3(-6.5 + i * 0.7, 0.0, 240.5 + (i % 2) * 0.6)
-		lugar.y = altura(lugar.x, lugar.z) + 0.45
-		add_child(Fabrica.cilindro(0.3, 0.9, [Color(0.6, 0.15, 0.1), Color(0.2, 0.35, 0.25)][i % 2], lugar))
+		lugar.y = altura(lugar.x, lugar.z)
+		var bidon := Campamento.bidon([Color(0.55, 0.14, 0.1), Color(0.2, 0.33, 0.24)][i % 2])
+		add_child(bidon)
+		bidon.global_position = lugar
+		bidon.rotation.y = i * 1.3
 	# Una bandera en el campamento (de día, sin antorchas).
 	var mastil := Vector3(7.0, 0.0, 246.0)
 	mastil.y = altura(mastil.x, mastil.z)

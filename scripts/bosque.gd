@@ -225,7 +225,7 @@ func _crear_prado() -> void:
 	var prisma := PrismMesh.new()
 	prisma.size = Vector3(5.8, 1.6, 4.6)
 	techo.mesh = prisma
-	techo.material_override = Fabrica.material(Color(0.35, 0.22, 0.16))
+	techo.material_override = Campamento.material_paja(Color(0.42, 0.3, 0.2))
 	techo.position.y = 3.6
 	cuerpo.add_child(techo)
 	cuerpo.add_child(Fabrica.colision_caja(Vector3(5.0, 3.0, 4.0), Vector3.UP * 1.5))

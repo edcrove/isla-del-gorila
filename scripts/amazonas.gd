@@ -292,7 +292,7 @@ func _crear_casa() -> void:
 	var prisma := PrismMesh.new()
 	prisma.size = Vector3(6.4, 1.8, 5.4)
 	techo.mesh = prisma
-	techo.material_override = Fabrica.material(Color(0.45, 0.38, 0.2))
+	techo.material_override = Campamento.material_paja(Color(0.55, 0.46, 0.26))
 	techo.position.y = 3.6
 	cuerpo.add_child(techo)
 	cuerpo.add_child(Fabrica.colision_caja(Vector3(7.0, 3.0, 6.0), Vector3.UP * 1.4))
