@@ -106,6 +106,9 @@ var _material_suelo: ShaderMaterial
 @onready var _hud: Hud = $Hud
 
 
+## Si ya se guardó el punto de control de la zona del jefe (ver Partida).
+var _punto_de_control := false
+
 func _ready() -> void:
 	_azar.seed = semilla
 	_adornos.seed = semilla + 1000
@@ -130,11 +133,25 @@ func _ready() -> void:
 	_crear_piedras_del_sendero()
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
+	Recolectable.dejar_al_empezar(self, INICIO, Vector3.FORWARD)
+	# Punto de control: murió con el gorila; arranca en la entrada de su zona
+	# con lo que traía al entrar. Si no, una isla nueva (y se olvida un punto
+	# de control viejo de la isla).
+	if Partida.arranca_en_el_jefe("isla"):
+		var entrada := Vector3(0.0, 0.0, FIN_SENDERO_Z)
+		_jugador.global_position = entrada + Vector3.UP * 0.5
+		_jugador.rotation.y = Fabrica.angulo_hacia(CENTRO_ZONA_GORILA - entrada)
+		_jugador.puntos = Partida.equipaje.get("puntos", 0)
+		_jugador.corazones = Partida.equipaje.get("corazones", Reglas.CORAZONES_MAX)
+		_jugador.balas = Partida.equipaje.get("balas", Reglas.BALAS_INICIALES)
+		_jugador.estado_cambiado.emit()
+	else:
+		Partida.olvidar_guardado_de("isla")
 	_jugador.limite_radio = LIMITE_JUGADOR
 	_jugador.murio.connect(_al_morir_jugador)
 	_hud.conectar(_jugador)
 	_hud.apuntar_a(_gorila)
-	_hud.jugar_de_nuevo.connect(Partida.ir_a.bind(Partida.ESCENA_ISLA))
+	_hud.jugar_de_nuevo.connect(Partida.reintentar.bind("isla"))
 	_hud.ir_al_menu.connect(Partida.ir_a.bind(Partida.ESCENA_MENU))
 	Sonido.musica("selva")
 	Sonido.ambiente("selva")
@@ -156,6 +173,9 @@ func _physics_process(delta: float) -> void:
 
 func _al_despertar_gorila() -> void:
 	_pelea_activa = true
+	if not _punto_de_control:
+		_punto_de_control = true
+		Partida.punto_de_control("isla", _jugador.puntos, _jugador.corazones, _jugador.balas)
 	for ruta: String in MODELOS_DEL_FINAL:
 		ResourceLoader.load_threaded_request(ruta)
 	Sonido.musica("gorila")

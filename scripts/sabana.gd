@@ -167,6 +167,9 @@ var _mallas_cargadas := {}
 @onready var _hud: Hud = $Hud
 
 
+## Si ya se guardó el punto de control de la zona del jefe (ver Partida).
+var _punto_de_control := false
+
 func _ready() -> void:
 	_ruido.seed = SEMILLA
 	_ruido.frequency = 0.05
@@ -200,8 +203,10 @@ func _ready() -> void:
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
 	_jugador.rotation.y = Fabrica.angulo_hacia(SENDERO[1] - SENDERO[0])
-	# Para probar la pelea con el elefante sin cruzar: `-- arena` al final.
-	if OS.get_cmdline_user_args().has("arena"):
+	Recolectable.dejar_al_empezar(self, INICIO, SENDERO[1] - SENDERO[0], altura)
+	# Punto de control (murió con el elefante), o para probar la pelea sin
+	# cruzar: `-- arena` al final.
+	if Partida.arranca_en_el_jefe("sabana") or OS.get_cmdline_user_args().has("arena"):
 		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
@@ -1242,6 +1247,9 @@ func _crear_elefante() -> void:
 
 func _al_despertar_elefante() -> void:
 	_pelea = true
+	if not _punto_de_control:
+		_punto_de_control = true
+		Partida.punto_de_control("sabana", _jugador.puntos, _jugador.corazones, _jugador.balas)
 	if ResourceLoader.load_threaded_get_status(Cofre.MODELO) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(Cofre.MODELO)
 	_hud.mostrar_gorila(true, "Elefante")

@@ -28,7 +28,7 @@ const CARTELES_DE_CARGA := {
 }
 ## Escena de cada nivel que se guarda al llegar.
 const ESCENAS_GUARDADAS := {
-	"montana": ESCENA_MONTANA, "sabana": ESCENA_SABANA, "desierto": ESCENA_DESIERTO,
+	"isla": ESCENA_ISLA, "montana": ESCENA_MONTANA, "sabana": ESCENA_SABANA, "desierto": ESCENA_DESIERTO,
 	"bosque": ESCENA_BOSQUE, "artico": ESCENA_ARTICO, "volcan": ESCENA_VOLCAN, "amazonas": ESCENA_AMAZONAS,
 }
 ## El orden de los niveles que se guardan (el que sigue a cada uno).
@@ -49,6 +49,9 @@ var equipaje := {}
 ## Partida guardada al llegar a la montaña. Las pruebas y el bot usan otro
 ## archivo para no pisar la del jugador.
 var ruta_guardado := "user://partida.json"
+## El nivel cuya partida arranca en la entrada de la zona del jefe (el punto
+## de control: ver punto_de_control), o "". Lo lee ese nivel al armarse.
+var en_el_jefe := ""
 ## La última pantalla a la que se pidió ir.
 var destino := ""
 ## Las pruebas lo apagan: queda anotado en "destino" a dónde se iba, sin
@@ -97,15 +100,36 @@ func llegar_a(nivel: String, puntos: int, corazones: int, balas: int) -> void:
 
 
 func _llegar_a(nivel: String, puntos: int, corazones: int, balas: int) -> void:
+	en_el_jefe = ""
+	_guardar(nivel, puntos, corazones, balas, false)
+	ir_a(ESCENAS_GUARDADAS[nivel])
+
+
+## El punto de control: al entrar a la zona del jefe queda guardado lo que el
+## jugador trae en ese momento; si muere, "Jugar de nuevo" (o Continuar) lo
+## deja ahí, en la entrada, sin volver a cruzar el nivel.
+func punto_de_control(nivel: String, puntos: int, corazones: int, balas: int) -> void:
+	_guardar(nivel, puntos, corazones, balas, true)
+
+
+## Para el nivel al armarse: si arranca en la entrada de la zona del jefe.
+## Vale una vez (se vuelve a anotar al seguir la partida guardada).
+func arranca_en_el_jefe(nivel: String) -> bool:
+	var si := en_el_jefe == nivel
+	en_el_jefe = ""
+	return si
+
+
+func _guardar(nivel: String, puntos: int, corazones: int, balas: int, jefe: bool) -> void:
 	equipaje = {"puntos": puntos, "corazones": corazones, "balas": balas}
 	var datos := equipaje.duplicate()
 	datos["nivel"] = nivel
 	datos["personaje"] = personaje
 	datos["nombre"] = nombre
+	datos["jefe"] = jefe
 	var archivo := FileAccess.open(ruta_guardado, FileAccess.WRITE)
 	if archivo:
 		archivo.store_string(JSON.stringify(datos, "\t"))
-	ir_a(ESCENAS_GUARDADAS[nivel])
 
 
 func hay_guardado() -> bool:
@@ -126,6 +150,7 @@ func continuar() -> void:
 		"corazones": clampi(int(datos.get("corazones", Reglas.CORAZONES_MAX)), 1, Reglas.CORAZONES_MAX),
 		"balas": clampi(int(datos.get("balas", Reglas.BALAS_INICIALES)), 0, Reglas.BALAS_MAX),
 	}
+	en_el_jefe = str(datos["nivel"]) if bool(datos.get("jefe", false)) else ""
 	ir_a(ESCENAS_GUARDADAS[datos["nivel"]])
 
 
@@ -150,6 +175,13 @@ func _reintentar(nivel: String) -> void:
 		continuar()
 	else:
 		ir_a(ESCENAS_GUARDADAS[nivel])
+
+
+## Borra la partida guardada si es de ese nivel (una isla nueva no sigue el
+## punto de control de una isla anterior).
+func olvidar_guardado_de(nivel: String) -> void:
+	if _leer_guardado().get("nivel", "") == nivel:
+		borrar_guardado()
 
 
 ## Al terminar el juego ya no hay nada que continuar.

@@ -7,8 +7,10 @@ extends Node3D
 ## vehículo con que se escapa. Cada nivel pone sus datos en _configurar() y su
 ## paisaje en _crear_paisaje(); lo demás es igual en todos.
 ## Se llega con lo que el jugador traía del nivel anterior (se guarda al
-## llegar); morir vuelve al inicio del nivel con lo guardado; escapar lleva al
-## que sigue (o, en el último, al cartel de ¡Ganaste el juego!).
+## llegar) y al arrancar hay 5 balas y un corazón en el piso; morir vuelve al
+## inicio del nivel con lo guardado, o a la entrada de la zona del jefe con lo
+## que traía al entrar si ya había llegado ahí; escapar lleva al que sigue (o,
+## en el último, al cartel de ¡Ganaste el juego!).
 
 # --- Lo que pone cada nivel en _configurar() ---------------------------------
 
@@ -88,6 +90,8 @@ var _largo_total := 0.0
 var _meta: Node3D
 var _gano := false
 var _pelea := false
+## Si ya se guardó el punto de control de la zona del jefe.
+var _punto_de_control := false
 var _espera_balas := 0.0
 var _espera_corazon := 0.0
 ## Rocas, troncos y árboles que frenan (x, z, radio): los objetos no van encima.
@@ -148,10 +152,13 @@ func _ready() -> void:
 	inicio.y = altura(inicio.x, inicio.z)
 	_jugador.global_position = inicio + Vector3.UP * 0.5
 	_jugador.rotation.y = Fabrica.angulo_hacia(sendero[1] - sendero[0])
-	# Para probar la pelea con el jefe sin cruzar: `-- arena` al final.
-	if OS.get_cmdline_user_args().has("arena"):
+	Recolectable.dejar_al_empezar(self, inicio, sendero[1] - sendero[0], altura)
+	# Punto de control (murió con el jefe), o para probar la pelea con el
+	# jefe sin cruzar: `-- arena` al final.
+	if Partida.arranca_en_el_jefe(nombre_nivel) or OS.get_cmdline_user_args().has("arena"):
 		var entrada := sendero[-1]
 		_jugador.global_position = Vector3(entrada.x, altura(entrada.x, entrada.z) + 0.5, entrada.z)
+		_jugador.rotation.y = Fabrica.angulo_hacia(arena - entrada)
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
 	_hud.conectar(_jugador)
@@ -506,6 +513,9 @@ func _crear_jefe() -> void:
 
 func _al_despertar_jefe() -> void:
 	_pelea = true
+	if not _punto_de_control:
+		_punto_de_control = true
+		Partida.punto_de_control(nombre_nivel, _jugador.puntos, _jugador.corazones, _jugador.balas)
 	if ResourceLoader.load_threaded_get_status(Cofre.MODELO) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		ResourceLoader.load_threaded_request(Cofre.MODELO)
 	_hud.mostrar_gorila(true, nombre_jefe)

@@ -19,6 +19,11 @@ const ROJO_CARTUCHO := Color(0.62, 0.07, 0.05)
 const BRONCE := Color(0.78, 0.6, 0.28)
 const ROJO_CORAZON := Color(0.7, 0.04, 0.07)
 
+## Al arrancar cada nivel quedan en el piso, unos pasos adelante, estas
+## balas y un corazón (además de lo que el jugador trae del nivel anterior).
+const BALAS_AL_EMPEZAR := 5
+const METROS_ADELANTE := 4.0
+
 ## Mallas y materiales compartidos por todos (se arman una sola vez).
 static var _piezas := {}
 
@@ -26,6 +31,29 @@ var tipo := Tipo.BALA
 var _visual: Node3D
 var _resplandor: MeshInstance3D
 var _tiempo := randf() * TAU
+
+
+## Deja las balas y el corazón del arranque delante de "inicio", mirando hacia
+## "adelante"; "altura" (x, z) los apoya en el suelo (si no, a la altura de
+## "inicio"). Las balas, a la derecha del camino; el corazón, a la izquierda.
+static func dejar_al_empezar(nivel: Node3D, inicio: Vector3, adelante: Vector3, altura := Callable()) -> void:
+	adelante = (adelante * Vector3(1, 0, 1)).normalized()
+	var derecha := adelante.cross(Vector3.UP)
+	var centro := inicio + adelante * METROS_ADELANTE
+	for i in BALAS_AL_EMPEZAR:
+		var corrida := Vector3(cos(TAU * i / BALAS_AL_EMPEZAR), 0.0, sin(TAU * i / BALAS_AL_EMPEZAR)) * 0.45
+		_dejar(nivel, Tipo.BALA, centro + derecha * 0.9 + corrida, altura, "balas_inicio")
+	_dejar(nivel, Tipo.CORAZON, centro - derecha * 0.9, altura, "corazones_inicio")
+
+
+static func _dejar(nivel: Node3D, cual: Tipo, lugar: Vector3, altura: Callable, grupo: String) -> void:
+	var objeto := Recolectable.new()
+	objeto.tipo = cual
+	objeto.add_to_group(grupo)
+	nivel.add_child(objeto)
+	if altura.is_valid():
+		lugar.y = float(altura.call(lugar.x, lugar.z))
+	objeto.global_position = lugar
 
 
 func _ready() -> void:

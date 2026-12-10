@@ -42,6 +42,8 @@ func _ready() -> void:
 	await _probar_continuar()
 	await _probar_sabana()
 	await _probar_niveles_abiertos()
+	await _probar_arranque_y_punto_de_control()
+	await _probar_jefes_por_dificultad()
 	await _probar_cocos()
 	await _probar_rio()
 	await _probar_de_a_uno()
@@ -2173,7 +2175,7 @@ func _corazones_del_camino(isla: Node3D) -> int:
 	var cuantos := 0
 	for hijo in isla.get_children():
 		var objeto := hijo as Recolectable
-		if objeto and objeto.tipo == Recolectable.Tipo.CORAZON and not objeto.is_in_group("corazones_zona"):
+		if objeto and objeto.tipo == Recolectable.Tipo.CORAZON and not objeto.is_in_group("corazones_zona") and not objeto.is_in_group("corazones_inicio"):
 			cuantos += 1
 	return cuantos
 
@@ -2528,6 +2530,9 @@ func _archivo_del_modelo_de(modelo: ModeloHumano) -> String:
 
 
 func _nueva_isla() -> Node3D:
+	# Sin cambiar de escena, un "Jugar de nuevo" anterior deja anotado el punto
+	# de control: las pruebas arrancan del principio.
+	Partida.en_el_jefe = ""
 	var isla: Node3D = ESCENA_ISLA.instantiate()
 	add_child(isla)
 	await _cuadros(3)
@@ -2537,6 +2542,7 @@ func _nueva_isla() -> Node3D:
 ## Las pruebas del recorrido van sin animales (se meterían en el medio); las
 ## que los prueban piden "con_animales".
 func _nueva_montana(con_animales := false) -> Node3D:
+	Partida.en_el_jefe = ""
 	var montana: Node3D = ESCENA_MONTANA.instantiate()
 	add_child(montana)
 	await _cuadros(3)
@@ -3159,6 +3165,79 @@ const NIVELES_ABIERTOS := [
 	["volcan", "parang", "lancha", 20, 22],
 	["amazonas", "lanza", "barco_rio", 20, 24],
 ]
+
+
+## Al arrancar cada nivel hay 5 balas y un corazón en el piso, además de lo
+## que se trae; al entrar a la zona del jefe queda un punto de control y
+## "Jugar de nuevo" arranca ahí con lo que traía al entrar.
+func _probar_arranque_y_punto_de_control() -> void:
+	print("\n-- Arranque y punto de control")
+	if not ResourceLoader.exists(Partida.ESCENA_DESIERTO):
+		return
+	Partida.borrar_guardado()
+	Partida.llegar_a("desierto", 100, 1, 0)
+	var nivel: NivelAbierto = load(Partida.ESCENA_DESIERTO).instantiate()
+	add_child(nivel)
+	await _cuadros(3)
+	var jugador: Jugador = nivel.get_node("Jugador")
+	var balas := get_tree().get_nodes_in_group("balas_inicio")
+	var corazones := get_tree().get_nodes_in_group("corazones_inicio")
+	_revisar(jugador.corazones == 1 and jugador.balas == 0, "llega con lo del nivel anterior (1 corazón, 0 balas)")
+	_revisar(
+		balas.size() == Recolectable.BALAS_AL_EMPEZAR and corazones.size() == 1
+		and (balas[0] as Node3D).global_position.distance_to(jugador.global_position) < 8.0,
+		"al arrancar hay %d balas y %d corazón en el piso, cerca" % [balas.size(), corazones.size()]
+	)
+	jugador.corazones = 2
+	jugador.balas = 3
+	var entrada := nivel.sendero[-1].lerp(nivel.arena, 0.5)
+	entrada.y = nivel.altura(entrada.x, entrada.z)
+	_poner_en_la_montana(jugador, entrada)
+	await _cuadros(3)
+	nivel.queue_free()
+	await _cuadros(2)
+	Partida.equipaje = {}
+	Partida.destino = ""
+	Partida.reintentar("desierto")
+	_revisar(
+		Partida.destino == Partida.ESCENA_DESIERTO and Partida.en_el_jefe == "desierto"
+		and Partida.equipaje == {"puntos": 100, "corazones": 2, "balas": 3},
+		"morir con el jefe: Jugar de nuevo vuelve con lo que traía al entrar a su zona (%s)" % Partida.equipaje
+	)
+	nivel = load(Partida.ESCENA_DESIERTO).instantiate()
+	add_child(nivel)
+	await _cuadros(3)
+	jugador = nivel.get_node("Jugador")
+	var a_la_entrada := (jugador.global_position - nivel.sendero[-1]) * Vector3(1, 0, 1)
+	_revisar(a_la_entrada.length() < 2.0 and jugador.corazones == 2 and jugador.balas == 3, "y arranca en la entrada de la zona del jefe (a %.1f m)" % a_la_entrada.length())
+	nivel.queue_free()
+	await _cuadros(2)
+	# Llegar al nivel que sigue borra el punto de control.
+	Partida.llegar_a("bosque", 100, 2, 3)
+	Partida.reintentar("bosque")
+	_revisar(Partida.en_el_jefe == "", "en el nivel nuevo se arranca del principio")
+	Partida.en_el_jefe = ""
+	Partida.borrar_guardado()
+	Partida.destino = ""
+
+
+## Fácil: los jefes con la mitad de la vida. Difícil: la misma vida, avisos
+## más cortos, más rápidos y esperas más cortas.
+func _probar_jefes_por_dificultad() -> void:
+	print("\n-- Los jefes según la dificultad")
+	var antes := Ajustes.numero("dificultad")
+	Ajustes.guardar_numero("dificultad", Dificultad.Nivel.FACIL)
+	_revisar(Dificultad.vida_jefe(Reglas.VIDA_RINOCERONTE) == int(round(Reglas.VIDA_RINOCERONTE * 0.5)), "en Fácil el jefe tiene la mitad de la vida")
+	_revisar(Dificultad.datos_jefe(Jefe.JEFES["oso"]) == Jefe.JEFES["oso"], "en Fácil ataca igual")
+	Ajustes.guardar_numero("dificultad", Dificultad.Nivel.DIFICIL)
+	var duro := Dificultad.datos_jefe(Jefe.JEFES["oso"])
+	_revisar(Dificultad.vida_jefe(Reglas.VIDA_OSO) == Reglas.VIDA_OSO, "en Difícil la misma vida")
+	_revisar(
+		duro["aviso_carga"] < Jefe.JEFES["oso"]["aviso_carga"] and duro["velocidad_carga"] > Jefe.JEFES["oso"]["velocidad_carga"]
+		and Dificultad.ritmo_jefe() > 1.0,
+		"en Difícil avisa menos, carga más rápido y espera menos entre ataques"
+	)
+	Ajustes.guardar_numero("dificultad", antes)
 
 
 func _probar_niveles_abiertos() -> void:

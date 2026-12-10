@@ -212,6 +212,9 @@ var _nubecitas: Nubecitas
 @onready var _hud: Hud = $Hud
 
 
+## Si ya se guardó el punto de control de la zona del jefe (ver Partida).
+var _punto_de_control := false
+
 func _ready() -> void:
 	_ruido.seed = SEMILLA
 	_ruido.frequency = 0.07
@@ -243,8 +246,10 @@ func _ready() -> void:
 	_jugador.get_node("Linterna").add_to_group("linterna")
 	Calidad.aplicar(get_tree())
 	_jugador.global_position = INICIO + Vector3.UP * 0.5
-	# Para probar la pelea con el yeti sin subir: `-- cima` al final del comando.
-	if OS.get_cmdline_user_args().has("cima"):
+	Recolectable.dejar_al_empezar(self, INICIO, SENDERO[1] - SENDERO[0], altura)
+	# Punto de control (murió con el yeti), o para probar la pelea sin subir:
+	# `-- cima` al final del comando.
+	if Partida.arranca_en_el_jefe("montana") or OS.get_cmdline_user_args().has("cima"):
 		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
@@ -1503,6 +1508,9 @@ func _crear_yeti() -> void:
 
 func _al_despertar_yeti() -> void:
 	_pelea_yeti = true
+	if not _punto_de_control:
+		_punto_de_control = true
+		Partida.punto_de_control("montana", _jugador.puntos, _jugador.corazones, _jugador.balas)
 	# El cofre y el helicóptero se cargan mientras dura la pelea (como el barco
 	# en la isla): cargados de golpe al vencer daban un tirón.
 	for ruta: String in [Cofre.MODELO, Helicoptero.DATOS[modelo_helicoptero]["archivo"]]:
