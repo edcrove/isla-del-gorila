@@ -490,6 +490,17 @@ func _crear_meta() -> void:
 	tween.tween_property(asta, "rotation:y", -0.15, 1.3).set_trans(Tween.TRANS_SINE)
 
 
+## En la pelea el mástil se esconde en el piso: quedaba entre la cámara y el
+## jugador, justo por donde se entra y por donde carga el jefe, y lo tapaba.
+## Vuelve a salir si el jefe se duerme (para encontrar la arena de nuevo).
+func _bajar_meta(bajar: bool) -> void:
+	if not is_instance_valid(_meta):
+		return
+	var alto := altura(_meta.position.x, _meta.position.z)
+	var tween := _meta.create_tween()
+	tween.tween_property(_meta, "position:y", alto - 5.5 if bajar else alto, 0.8).set_trans(Tween.TRANS_SINE)
+
+
 # --- El jefe, el tesoro y la salida -----------------------------------------
 
 
@@ -522,12 +533,14 @@ func _al_despertar_jefe() -> void:
 	_hud.actualizar_gorila(_jefe.vida, _jefe.vida_max)
 	_hud.apuntar_a(_jefe)
 	_hud.mostrar_aviso(aviso_jefe, 5.0)
+	_bajar_meta(true)
 
 
 func _al_dormirse_jefe() -> void:
 	_pelea = false
 	_hud.mostrar_gorila(false)
 	_hud.apuntar_a(_meta)
+	_bajar_meta(false)
 
 
 func _al_vencer_jefe(_enemigo: Enemigo) -> void:
