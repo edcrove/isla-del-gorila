@@ -81,7 +81,8 @@ func _configurar() -> void:
 	# cascada = 33) = 1,06: por debajo de la meta (1,3 a 1,5), porque con
 	# menos el bot de siempre llegaba al oso sin balas. Repartidas antes de
 	# cada encuentro.
-	pilas_de_balas = [[0, 0.3], [0, 0.7], [1, 0.4], [2, 0.2], [2, 0.8], [3, 0.5], [4, 0.2], [5, 0.2], [6, 0.6], [7, 0.1]]
+	# (La del arroyo, [4, 0.2], caía 45 cm bajo el agua: ahora antes del puente.)
+	pilas_de_balas = [[0, 0.3], [0, 0.7], [1, 0.4], [2, 0.2], [2, 0.8], [3, 0.5], [3, 0.7], [5, 0.2], [6, 0.6], [7, 0.1]]
 	lugares_de_corazones = [[0, 0.6], [3, 0.2], [5, 0.2], [7, 0.6]]
 	especie_jefe = "oso"
 	nombre_jefe = "Oso pardo"

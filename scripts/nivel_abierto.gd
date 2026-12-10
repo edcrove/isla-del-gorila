@@ -730,7 +730,8 @@ func _objeto_en_la_arena(tipo: Recolectable.Tipo) -> void:
 	for intento in 20:
 		var angulo := _azar_arena.randf() * TAU
 		lugar = arena + Vector3(cos(angulo), 0.0, sin(angulo)) * _azar_arena.randf_range(4.0, radio_arena - 3.0)
-		if _lugar_libre(lugar, 1.0) and lugar.distance_to(lugar_vehiculo) > 5.0:
+		# Nunca bajo el agua (en el Amazonas caían en el borde del claro, hondo).
+		if _lugar_libre(lugar, 1.0) and lugar.distance_to(lugar_vehiculo) > 5.0 and altura(lugar.x, lugar.z) > _agua_en(lugar.x, lugar.z) + 0.1:
 			break
 	var es_bala := tipo == Recolectable.Tipo.BALA
 	_objeto(tipo, lugar, "balas_arena" if es_bala else "corazones_arena")

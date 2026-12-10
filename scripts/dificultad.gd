@@ -98,10 +98,17 @@ static func _doblar(nivel: Node3D, original: Enemigo, altura: Callable) -> void:
 	for conexion: Dictionary in original.get_signal_connection_list("murio"):
 		copia.murio.connect(conexion["callable"])
 	nivel.add_child(copia)
-	var lugar := original.global_position + original.global_basis.x * CORRIDA_DOBLE
-	if altura.is_valid() and not (copia is Aguila):
+	var corrida := original.global_basis.x * CORRIDA_DOBLE
+	var lugar := original.global_position + corrida
+	var piso := float(altura.call(original.global_position.x, original.global_position.z)) if altura.is_valid() else original.global_position.y
+	if original.global_position.y > piso + 1.0 and not (copia is Aguila):
+		# Arriba (el mono en su rama): en la misma rama, al lado, no en el
+		# piso 4,6 m más abajo.
+		corrida = Vector3(0.9, 0.0, 0.0)
+		lugar = original.global_position + corrida
+	elif altura.is_valid() and not (copia is Aguila):
 		lugar.y = float(altura.call(lugar.x, lugar.z)) + 0.1
 	copia.global_position = lugar
 	copia.rotation.y = original.rotation.y
 	if "casa" in copia and copia.get("casa") is Vector3 and copia.get("casa") != Vector3.INF:
-		copia.set("casa", original.get("casa") + original.global_basis.x * CORRIDA_DOBLE)
+		copia.set("casa", original.get("casa") + corrida)
