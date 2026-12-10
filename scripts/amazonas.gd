@@ -70,18 +70,21 @@ func _configurar() -> void:
 		"ambiente": 0.4, "niebla": Color(0.1, 0.13, 0.12), "densidad_niebla": 0.006,
 		"niebla_volumetrica": 0.004, "exposicion": 1.4, "sol_tamano": 1.0,
 	}
-	# 22 animales: 8 pirañas en dos cardúmenes, 6 monos aulladores en dos
-	# grupos y 8 nutrias (dos familias en el lago y dos más antes del claro).
+	# 20 animales: 8 pirañas en dos cardúmenes, 6 monos aulladores en dos
+	# grupos y 6 nutrias (dos familias de dos en el lago y dos más antes del claro).
 	animales = [
 		["pirana", 1, 0.5, CANAL, 4, 1.4], ["pirana", 2, 0.55, -CANAL, 4, 1.4],
 		["mono", 3, 0.3, 6.0], ["mono", 3, 0.55, -6.0], ["mono", 3, 0.8, 6.0],
 		["mono", 4, 0.3, -6.0], ["mono", 4, 0.55, 6.0], ["mono", 4, 0.8, -6.0],
-		["nutria", 5, 0.4, -9.0, 3, 1.6], ["nutria", 5, 0.75, -9.0, 3, 1.6],
+		# Las del lago, de a dos: antes quedaban del otro lado de la pared
+		# invisible y no atacaban; ahora llegan (auditoría del 10/12, fila 7),
+		# y con tres por familia el bot de siempre perdía ahí sin balas.
+		["nutria", 5, 0.4, -9.0, 2, 1.6], ["nutria", 5, 0.75, -9.0, 2, 1.6],
 		["nutria", 6, 0.55, -5.0, 2, 1.4],
 	]
 	# Tiros (8 + 6 + 16 = 30) / balas (27) = 1,1.
 	# 11 pilas (33 balas; los animales del camino piden 30, antes había 27).
-	pilas_de_balas = [[0, 0.4], [0, 0.7], [1, 0.2], [2, 0.1], [2, 0.6], [3, 0.1], [4, 0.1], [4, 0.6], [5, 0.2], [6, 0.3], [7, 0.3]]
+	pilas_de_balas = [[0, 0.4], [0, 0.7], [1, 0.2], [2, 0.1], [2, 0.6], [3, 0.1], [4, 0.1], [4, 0.6], [4, 0.9], [5, 0.05], [5, 0.2], [6, 0.3], [7, 0.3]]
 	lugares_de_corazones = [[0, 0.6], [3, 0.0], [5, 0.0], [7, 0.1]]
 	especie_jefe = "jaguar"
 	nombre_jefe = "Jaguar"
