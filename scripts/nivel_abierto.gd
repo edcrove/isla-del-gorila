@@ -177,7 +177,7 @@ func _physics_process(delta: float) -> void:
 	var lugar := _jugador.global_position
 	if _pelea:
 		_reponer_objetos_de_la_arena(delta)
-	if is_instance_valid(_jefe) and _jefe.esta_vivo() and Vector2(lugar.x - arena.x, lugar.z - arena.z).length() < radio_arena - 1.0:
+	if _jugador.vivo and is_instance_valid(_jefe) and _jefe.esta_vivo() and Vector2(lugar.x - arena.x, lugar.z - arena.z).length() < radio_arena - 1.0:
 		_jefe.despertar()
 	_cada_cuadro(delta, lugar)
 	if lugar.y > altura_caida and _fuera_del_recorrido(lugar.x, lugar.z) < fuera_maximo:

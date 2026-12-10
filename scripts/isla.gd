@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 	if _gorila == null or not _gorila.esta_vivo():
 		return
 	var distancia := (_jugador.global_position - CENTRO_ZONA_GORILA) * Vector3(1, 0, 1)
-	if not _pelea_activa and distancia.length() < RADIO_ZONA_GORILA:
+	if _jugador.vivo and not _pelea_activa and distancia.length() < RADIO_ZONA_GORILA:
 		_gorila.despertar()
 	if _pelea_activa:
 		_reponer_objetos_de_la_zona(delta)

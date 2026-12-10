@@ -228,7 +228,7 @@ func _physics_process(delta: float) -> void:
 	if _pelea:
 		_reponer_objetos_de_la_arena(delta)
 	# Entrar a la arena despierta al elefante.
-	if is_instance_valid(_elefante) and _elefante.esta_vivo() and Vector2(lugar.x - ARENA.x, lugar.z - ARENA.z).length() < RADIO_ARENA - 1.0:
+	if _jugador.vivo and is_instance_valid(_elefante) and _elefante.esta_vivo() and Vector2(lugar.x - ARENA.x, lugar.z - ARENA.z).length() < RADIO_ARENA - 1.0:
 		_elefante.despertar()
 	if lugar.y < NIVEL_DEL_AGUA - 0.1 and en_el_rio(lugar.x, lugar.z):
 		_jugador.frenar(FRENO_EN_EL_AGUA, 0.1)

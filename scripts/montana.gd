@@ -276,7 +276,7 @@ func _physics_process(delta: float) -> void:
 		_reponer_objetos_de_la_cima(delta)
 	_nevada.viento = 1.0 if _sobre_el_sendero(lugar.x, lugar.z)["tramo"] >= TRAMO_VENTISCA else 0.0
 	# Entrar a la cima despierta al yeti.
-	if is_instance_valid(_yeti) and _yeti.esta_vivo() and Vector2(lugar.x - CIMA.x, lugar.z - CIMA.z).length() < RADIO_CIMA - 1.0:
+	if _jugador.vivo and is_instance_valid(_yeti) and _yeti.esta_vivo() and Vector2(lugar.x - CIMA.x, lugar.z - CIMA.z).length() < RADIO_CIMA - 1.0:
 		_yeti.despertar()
 	if lugar.y > ALTURA_CAIDA and _fuera_del_recorrido(lugar.x, lugar.z) < FUERA_MAXIMO:
 		return
