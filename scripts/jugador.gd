@@ -251,7 +251,8 @@ func _physics_process(delta: float) -> void:
 			_saltar()
 		if Input.is_action_just_pressed("cambiar_arma"):
 			_cambiar_arma()
-		if Input.is_action_just_pressed("disparar") and _espera_ataque == 0.0:
+		_sin_disparar = maxf(_sin_disparar - delta, 0.0)
+		if Input.is_action_just_pressed("disparar") and _espera_ataque == 0.0 and _sin_disparar == 0.0:
 			_atacar()
 	_actualizar_aguante(corriendo, delta)
 	_corriendo = corriendo
@@ -417,10 +418,22 @@ func nublar(segundos: float, color := Color(0.55, 0.62, 0.35)) -> void:
 		_velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		capa.add_child(_velo)
 	_velo.color = Color(color, 0.82)
-	var tween := _velo.create_tween()
-	tween.tween_interval(segundos * 0.6)
-	tween.tween_property(_velo, "color:a", 0.0, segundos * 0.4)
-	tween.tween_callback(func() -> void: nublado = 0.0)
+	# Corta el anterior: con dos seguidos, el primero apagaba el velo antes.
+	if _tween_velo:
+		_tween_velo.kill()
+	_tween_velo = _velo.create_tween()
+	_tween_velo.tween_interval(segundos * 0.6)
+	_tween_velo.tween_property(_velo, "color:a", 0.0, segundos * 0.4)
+	_tween_velo.tween_callback(func() -> void: nublado = 0.0)
+
+
+var _tween_velo: Tween
+var _sin_disparar := 0.0
+
+
+## Un rato sin disparar (el clic que vuelve a atrapar el mouse no es un tiro).
+func no_disparar(segundos: float) -> void:
+	_sin_disparar = segundos
 
 
 func recoger_balas(cantidad: int) -> bool:

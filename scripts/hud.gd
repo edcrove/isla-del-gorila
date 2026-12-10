@@ -151,6 +151,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	):
 		_capturar_mouse(true)
 		get_viewport().set_input_as_handled()
+		# El mismo clic no dispara (el jugador lee el botón por su cuenta).
+		if is_instance_valid(_jugador):
+			_jugador.no_disparar(0.2)
 
 
 ## La mira se ve jugando con el mouse: va al punto adonde iría el tiro y se
@@ -230,9 +233,15 @@ func mostrar_puntos_ganados(cantidad: int) -> void:
 		return
 	_puntos_ganados.text = "+%d" % cantidad
 	_puntos_ganados.modulate.a = 1.0
-	var tween := create_tween()
-	tween.tween_interval(0.8)
-	tween.tween_property(_puntos_ganados, "modulate:a", 0.0, 0.6)
+	# Corta el anterior: con dos seguidos, el primero borraba al segundo.
+	if _tween_puntos:
+		_tween_puntos.kill()
+	_tween_puntos = create_tween()
+	_tween_puntos.tween_interval(0.8)
+	_tween_puntos.tween_property(_puntos_ganados, "modulate:a", 0.0, 0.6)
+
+
+var _tween_puntos: Tween
 
 
 func _actualizar() -> void:
@@ -681,7 +690,8 @@ class Radar:
 		if hasta.length() > ALCANCE:
 			return
 		var lugar := centro + _en_radar(hasta) / ALCANCE * (radio - 4.0)
-		var tamano := 5.5 if enemigo is Gorila else 2.8
+		# Los jefes, con el punto grande (antes solo el gorila).
+		var tamano := 5.5 if enemigo is Gorila or enemigo is Jefe or enemigo is Elefante or enemigo is Yeti else 2.8
 		draw_circle(lugar, tamano + 1.2, SOMBRA)
 		draw_circle(lugar, tamano, AZUL)
 
