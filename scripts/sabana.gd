@@ -59,8 +59,6 @@ const Z_RIO := 123.0
 const ANCHO_RIO := 16.0
 const PROFUNDIDAD_RIO := 0.9
 const NIVEL_DEL_AGUA := -0.35
-## En el agua se camina más despacio.
-const FRENO_EN_EL_AGUA := 0.6
 ## Más allá de esto fuera del paso, vuelve al sendero.
 const FUERA_MAXIMO := 5.0
 const ALTURA_CAIDA := -15.0
@@ -215,6 +213,7 @@ func _ready() -> void:
 		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
+	_jugador.agua = _agua_en
 	_hud.conectar(_jugador)
 	_crear_elefante()
 	_crear_helicoptero_llegada()
@@ -235,8 +234,6 @@ func _physics_process(delta: float) -> void:
 	# Entrar a la arena despierta al elefante.
 	if _jugador.vivo and is_instance_valid(_elefante) and _elefante.esta_vivo() and Vector2(lugar.x - ARENA.x, lugar.z - ARENA.z).length() < RADIO_ARENA - 1.0:
 		_elefante.despertar()
-	if lugar.y < NIVEL_DEL_AGUA - 0.1 and en_el_rio(lugar.x, lugar.z):
-		_jugador.frenar(FRENO_EN_EL_AGUA, 0.1)
 	if lugar.y > ALTURA_CAIDA and _fuera_del_recorrido(lugar.x, lugar.z) < FUERA_MAXIMO:
 		return
 	var sendero := _sobre_el_sendero(lugar.x, lugar.z)
@@ -1505,3 +1502,8 @@ func _solido(nombre: String, malla: Mesh, material: Material) -> StaticBody3D:
 	cuerpo.add_child(colision)
 	add_child(cuerpo)
 	return cuerpo
+
+
+## El agua del río (ver Jugador.agua).
+func _agua_en(x: float, z: float) -> float:
+	return NIVEL_DEL_AGUA if en_el_rio(x, z) else -INF

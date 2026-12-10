@@ -525,3 +525,7 @@ func _crear_volcan() -> void:
 	humo.mesh = bocanada
 	humo.position = boca
 	add_child(humo)
+
+
+func _agua_en(_x: float, _z: float) -> float:
+	return NIVEL_MAR

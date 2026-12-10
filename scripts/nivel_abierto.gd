@@ -167,6 +167,7 @@ func _ready() -> void:
 		_jugador.rotation.y = Fabrica.angulo_hacia(arena - entrada)
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
+	_jugador.agua = _agua_en
 	_hud.conectar(_jugador)
 	_crear_jefe()
 	_hud.apuntar_a(_meta)
@@ -196,6 +197,12 @@ func _physics_process(delta: float) -> void:
 	vuelve.y = altura(vuelve.x, vuelve.z)
 	_jugador.global_position = vuelve + Vector3.UP * 0.5
 	_jugador.velocity = Vector3.ZERO
+
+
+## La altura del agua en (x, z), o -INF si ahí no hay agua (ver Jugador.agua:
+## metido en el agua camina más despacio y deja ondas).
+func _agua_en(_x: float, _z: float) -> float:
+	return -INF
 
 
 ## Lo que el nivel hace en cada cuadro (el agua que frena, la lava que quema).

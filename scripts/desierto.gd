@@ -470,3 +470,7 @@ func _crear_rocas_sueltas() -> void:
 		var tamano := Vector3(1.6, 0.9, 1.4) * lugar.basis.get_scale().x
 		var donde := lugar.origin + Vector3.UP * tamano.y * 0.3
 		_roca(donde, tamano, _arena_material)
+
+
+func _agua_en(x: float, z: float) -> float:
+	return NIVEL_AGUA_OASIS if Vector2(x - LUGAR_OASIS.x, z - LUGAR_OASIS.z).length() < RADIO_OASIS + 1.6 else -INF

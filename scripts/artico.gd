@@ -453,3 +453,7 @@ func _process(_delta: float) -> void:
 		return
 	for perro in get_tree().get_nodes_in_group("perros"):
 		(perro as ModeloSabana).mover(_vehiculo.rapidez())
+
+
+func _agua_en(_x: float, _z: float) -> float:
+	return NIVEL_AGUA

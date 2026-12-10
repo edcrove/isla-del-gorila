@@ -149,6 +149,7 @@ func _ready() -> void:
 		Partida.olvidar_guardado_de("isla")
 	_jugador.limite_radio = LIMITE_JUGADOR
 	_jugador.murio.connect(_al_morir_jugador)
+	_jugador.agua = _agua_en
 	_hud.conectar(_jugador)
 	_hud.apuntar_a(_gorila)
 	_hud.jugar_de_nuevo.connect(Partida.reintentar.bind("isla"))
@@ -982,3 +983,8 @@ func _distancia_camino_ruinas(punto: Vector3) -> float:
 
 func _en_zona_gorila(punto: Vector3, margen: float) -> bool:
 	return punto.distance_to(CENTRO_ZONA_GORILA) < RADIO_ZONA_GORILA + margen
+
+
+## El mar alrededor de la isla (ver Jugador.agua).
+func _agua_en(_x: float, _z: float) -> float:
+	return -0.3

@@ -138,10 +138,12 @@ func _marca_extra(x: float, z: float) -> float:
 	return maxf(1.0 - smoothstep(ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5 + 3.0, al_arroyo), 1.0 - smoothstep(0.0, 4.0, _al_lago(x, z)))
 
 
-## En el arroyo se camina más despacio.
-func _cada_cuadro(_delta: float, lugar: Vector3) -> void:
-	if absf(lugar.z - _z_arroyo(lugar.x)) < ANCHO_ARROYO * 0.5 and lugar.y < -0.4:
-		_jugador.frenar(0.65, 0.1)
+## El agua del arroyo y la del lago (en el agua se camina más despacio: ver
+## Jugador.agua).
+func _agua_en(x: float, z: float) -> float:
+	if absf(z - _z_arroyo(x)) < ANCHO_ARROYO * 0.5 + 7.0:
+		return -0.55
+	return NIVEL_AGUA if _al_lago(x, z) < 4.0 else -INF
 
 
 func _al_crear_animal(animal: Animal, datos: Array) -> void:

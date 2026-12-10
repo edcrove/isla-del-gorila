@@ -253,6 +253,7 @@ func _ready() -> void:
 		_jugador.global_position = SENDERO[SENDERO.size() - 1] + Vector3.UP * 0.5
 	_traer_equipaje()
 	_jugador.murio.connect(_al_morir_jugador)
+	_jugador.agua = _agua_en
 	_hud.conectar(_jugador)
 	_crear_yeti()
 	_hud.apuntar_a(_meta)
@@ -1634,3 +1635,8 @@ func _solido(nombre: String, malla: Mesh, material: Material) -> StaticBody3D:
 	cuerpo.add_child(colision)
 	add_child(cuerpo)
 	return cuerpo
+
+
+## El agua (el lago y el mar alrededor; ver Jugador.agua).
+func _agua_en(_x: float, _z: float) -> float:
+	return NIVEL_DEL_AGUA

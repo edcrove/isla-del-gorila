@@ -426,3 +426,7 @@ func _terminar_partida(gano: bool) -> void:
 	super._terminar_partida(gano)
 	if gano:
 		_hud._titulo_final.text = "¡Ganaste el juego!"
+
+
+func _agua_en(_x: float, _z: float) -> float:
+	return NIVEL_AGUA
