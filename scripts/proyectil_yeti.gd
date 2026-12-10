@@ -320,6 +320,9 @@ func _trozos(lugar: Vector3, cuantos: int, tamano: float, material: Material, fu
 	var padre := get_parent()
 	if padre == null:
 		return
+	# Copia local: la roca se borra enseguida y la función de cada trozo la
+	# leía después (Godot escribía "slot >= slot_max").
+	var suelo := piso
 	for i in cuantos:
 		var trozo := MeshInstance3D.new()
 		var caja := BoxMesh.new()
@@ -337,7 +340,7 @@ func _trozos(lugar: Vector3, cuantos: int, tamano: float, material: Material, fu
 		tween.tween_method(func(t: float) -> void:
 			if is_instance_valid(trozo):
 				trozo.global_position = lugar + hacia * t + Vector3.DOWN * 9.0 * t * t * 0.5
-				trozo.global_position.y = maxf(trozo.global_position.y, piso + 0.03)
+				trozo.global_position.y = maxf(trozo.global_position.y, suelo + 0.03)
 		, 0.0, dura, dura)
 		tween.tween_property(trozo, "rotation", trozo.rotation + Vector3(6, 4, 5), dura)
 		tween.tween_property(trozo, "scale", Vector3.ZERO, 0.3).set_delay(dura)
