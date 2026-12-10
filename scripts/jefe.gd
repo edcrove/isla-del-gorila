@@ -473,7 +473,9 @@ func _elegir_ataque(distancia: float) -> void:
 	var ataques: Array = datos["ataques"]
 	var tirada := _azar.randf()
 	var carga: float = datos["prob_carga_furioso"] if _furioso else datos["prob_carga"]
-	if "pisoton" in ataques and distancia < float(datos["distancia_pisoton"]) and tirada < 0.5:
+	# El salto del jaguar: de a ratos y desde unos metros (no pegado).
+	var salta := datos.has("salto")
+	if "pisoton" in ataques and distancia < float(datos["distancia_pisoton"]) and tirada < (0.3 if salta else 0.5) and (not salta or distancia > 3.5):
 		_empezar(Estado.PREPARANDO_PISOTON, AVISO_PISOTON, ModeloJefe.Pose.PISOTON)
 	elif "estocada" in ataques and distancia < float(datos["distancia_estocada"]):
 		_estocar()
