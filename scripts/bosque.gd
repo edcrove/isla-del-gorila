@@ -7,10 +7,14 @@ extends NivelAbierto
 ## cueva. Con el tesoro, el hidroavión amarrado al muelle del lago arranca y
 ## lleva al Ártico (nivel 6).
 
-## El lago toca el borde norte del claro: el hidroavión flota en la orilla,
-## al alcance desde el claro.
-const LAGO := Vector3(0.0, 0.0, -93.0)
-const RADIO_LAGO := 18.0
+## El lago grande al norte del claro (como en el mapa de arte concepto): un
+## óvalo que empieza a 4 m del borde del claro y se pierde en el horizonte. Un
+## muelle largo sale del claro y el hidroavión espera en la punta.
+const LAGO := Vector3(0.0, 0.0, -152.0)
+const RADIOS_LAGO := Vector2(85.0, 78.0)
+const MUELLE_X := 5.0
+## Hasta dónde llega el muelle (z) y dónde espera el hidroavión.
+const PUNTA_MUELLE := -96.0
 const NIVEL_AGUA := -0.7
 ## El arroyo cruza el sendero de oeste a este a esta z.
 const Z_ARROYO := 122.0
@@ -47,7 +51,7 @@ func _configurar() -> void:
 	anchos = [26.0, 16.0, 14.0, 14.0, 18.0, 14.0, 10.0, 14.0, 12.0]
 	arena = ARENA_OSO
 	radio_arena = RADIO_CLARO
-	terreno_desde = Vector2(-90.0, -130.0)
+	terreno_desde = Vector2(-90.0, -230.0)
 	terreno_hasta = Vector2(90.0, 280.0)
 	semilla = 55
 	relieve_camino = 0.3
@@ -83,8 +87,10 @@ func _configurar() -> void:
 	nombre_jefe = "Oso pardo"
 	lugar_jefe = ARENA_OSO + Vector3(0.0, 0.0, -10.0)
 	vehiculo = "hidroavion"
-	lugar_vehiculo = ARENA_OSO + Vector3(4.0, 0.0, -RADIO_CLARO - 2.5)
+	lugar_vehiculo = Vector3(MUELLE_X, 0.0, PUNTA_MUELLE - 5.5)
 	altura_vehiculo = NIVEL_AGUA - 0.15
+	giro_vehiculo = Fabrica.angulo_hacia(Vector3.FORWARD)
+	lugar_subida_vehiculo = ARENA_OSO + Vector3(MUELLE_X, 0.0, -RADIO_CLARO + 3.0)
 	aviso_inicio = "Llegaste al bosque. Seguí las marcas de los árboles hasta el claro del oso"
 	aviso_jefe = "¡El oso! Corréte de su carga y de los troncos; si se para en dos patas, alejate"
 	aviso_vencido = "¡Venciste al oso! Agarrá el tesoro del claro"
@@ -105,13 +111,21 @@ func _relieve(x: float, z: float, afuera: float, h: float) -> float:
 		h = minf(h, lerpf(h, -1.0, smoothstep(ANCHO_ARROYO * 0.5 + 3.0, ANCHO_ARROYO * 0.5 - 1.0, al_arroyo)))
 	# Arriba de la cascada el terreno sube.
 	h += smoothstep(sendero[6].z + 8.0, sendero[7].z - 6.0, z) * ALTO_CASCADA
-	# El lago, al norte del claro.
-	var al_lago := Vector2(x - LAGO.x, z - LAGO.z).length()
-	if al_lago < RADIO_LAGO + 6.0:
-		h = lerpf(h, -1.6, smoothstep(RADIO_LAGO + 6.0, RADIO_LAGO - 2.0, al_lago))
 	# Colinas fuera del paso.
 	h += smoothstep(4.0, 30.0, afuera) * 6.0 * (0.5 + 0.5 * _ruido.get_noise_2d(x * 0.2, z * 0.2))
+	# El lago, al norte del claro: la orilla baja suave.
+	h = lerpf(h, -1.8, 1.0 - smoothstep(-5.0, 3.0, _al_lago(x, z)))
 	return h
+
+
+## Metros hasta la orilla del lago (negativo: adentro del agua).
+func _al_lago(x: float, z: float) -> float:
+	return (Vector2((x - LAGO.x) / RADIOS_LAGO.x, (z - LAGO.z) / RADIOS_LAGO.y).length() - 1.0) * RADIOS_LAGO.y
+
+
+## Nada crece adentro del agua.
+func _se_puede_sembrar(x: float, z: float) -> bool:
+	return altura(x, z) > NIVEL_AGUA + 0.4
 
 
 func _z_arroyo(x: float) -> float:
@@ -121,8 +135,7 @@ func _z_arroyo(x: float) -> float:
 ## El barro de las orillas del arroyo y del lago.
 func _marca_extra(x: float, z: float) -> float:
 	var al_arroyo := absf(z - _z_arroyo(x))
-	var al_lago := Vector2(x - LAGO.x, z - LAGO.z).length()
-	return maxf(1.0 - smoothstep(ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5 + 3.0, al_arroyo), 1.0 - smoothstep(RADIO_LAGO, RADIO_LAGO + 4.0, al_lago))
+	return maxf(1.0 - smoothstep(ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5 + 3.0, al_arroyo), 1.0 - smoothstep(0.0, 4.0, _al_lago(x, z)))
 
 
 ## En el arroyo se camina más despacio.
@@ -177,15 +190,14 @@ func _crear_agua() -> void:
 	plano.material_override = agua
 	plano.position = Vector3(0.0, -0.55, Z_ARROYO)
 	add_child(plano)
-	var lago := CylinderMesh.new()
-	lago.top_radius = RADIO_LAGO + 4.0
-	lago.bottom_radius = RADIO_LAGO + 4.0
-	lago.height = 0.02
+	# El lago sigue más allá del terreno, hasta el horizonte.
+	var lago := PlaneMesh.new()
+	lago.size = Vector2(800.0, 600.0)
 	var plano_lago := MeshInstance3D.new()
 	plano_lago.name = "Lago"
 	plano_lago.mesh = lago
 	plano_lago.material_override = agua
-	plano_lago.position = LAGO + Vector3.UP * NIVEL_AGUA
+	plano_lago.position = Vector3(0.0, NIVEL_AGUA, LAGO.z + RADIOS_LAGO.y - 300.0)
 	add_child(plano_lago)
 
 
@@ -281,7 +293,6 @@ func _crear_arboles() -> void:
 	for k in lugares.size():
 		var lugar := lugares[k]
 		var en_el_agua := absf(lugar.origin.z - _z_arroyo(lugar.origin.x)) < ANCHO_ARROYO * 0.5 + 2.0
-		en_el_agua = en_el_agua or Vector2(lugar.origin.x - LAGO.x, lugar.origin.z - LAGO.z).length() < RADIO_LAGO + 3.0
 		if en_el_agua:
 			continue
 		grupos[k % 4].append(lugar)
@@ -539,26 +550,12 @@ func _crear_claro() -> void:
 	_obstaculos.append(Vector4(arbol.x, arbol.z, 1.0, 0.0))
 
 
-## El muelle de tablas del lago, con la bandera, donde espera el hidroavión.
+## El muelle largo del lago, con la bandera en la punta, donde espera el
+## hidroavión (como en el mapa de arte concepto).
 func _crear_muelle() -> void:
-	var tablas := _material_textura("weathered_planks", 1.2)
-	var desde := lugar_vehiculo + Vector3(-4.0, 0.0, 6.0)
-	var hasta := lugar_vehiculo + Vector3(-4.0, 0.0, -2.0)
-	desde.y = altura(desde.x, desde.z) + 0.1
-	hasta.y = NIVEL_AGUA + 0.35
-	var largo := Vector2(hasta.x - desde.x, hasta.z - desde.z).length()
-	var muelle := StaticBody3D.new()
-	muelle.collision_layer = Reglas.CAPA_MUNDO
-	add_child(muelle)
-	muelle.global_position = (desde + hasta) * 0.5
-	muelle.look_at((desde + hasta) * 0.5 + (hasta - desde), Vector3.UP)
-	var piso := MeshInstance3D.new()
-	var caja := BoxMesh.new()
-	caja.size = Vector3(2.4, 0.15, largo)
-	piso.mesh = caja
-	piso.material_override = tablas
-	muelle.add_child(piso)
-	muelle.add_child(Fabrica.colision_caja(Vector3(2.4, 0.3, largo)))
-	var mastil := hasta + Vector3(1.5, 0.0, 0.0)
+	var alto := NIVEL_AGUA + 0.55
+	var hasta := Vector3(MUELLE_X, alto, PUNTA_MUELLE)
+	_muelle(Vector3(MUELLE_X, alto, ARENA_OSO.z - RADIO_CLARO + 2.0), hasta, _corteza)
+	var mastil := hasta + Vector3(1.5, 0.0, 0.5)
 	add_child(Fabrica.cilindro(0.06, 4.0, Color(0.42, 0.3, 0.18), mastil + Vector3.UP * 2.0))
 	add_child(Fabrica.caja(Vector3(0.03, 0.7, 1.1), Color(0.85, 0.12, 0.1), mastil + Vector3(0.0, 3.6, 0.56)))
