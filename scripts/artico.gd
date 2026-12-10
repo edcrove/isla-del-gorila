@@ -83,7 +83,7 @@ func _configurar() -> void:
 	nombre_jefe = "Morsa gigante"
 	lugar_jefe = BAHIA + Vector3(0.0, 0.0, -8.0)
 	vehiculo = "trineo"
-	lugar_vehiculo = BAHIA + Vector3(-6.0, 0.0, -RADIO_BAHIA + 5.0)
+	lugar_vehiculo = BAHIA + Vector3(-5.0, 0.0, -RADIO_BAHIA - 2.5)
 	aviso_inicio = "Llegaste al Ártico. No te quedes quieto sobre el hielo fino"
 	aviso_jefe = "¡La morsa! Corréte cuando se arrastra y alejate de los colmillos"
 	aviso_vencido = "¡Venciste a la morsa! Agarrá el tesoro del hielo"
@@ -93,7 +93,8 @@ func _configurar() -> void:
 	# En la pelea se reponen balas y corazones (con menos, el bot de siempre
 	# llegaba sin balas a la mitad de la pelea).
 	espera_reponer_corazon = 26.0
-	espera_reponer_balas = 4.5
+	espera_reponer_balas = 3.0
+	balas_por_reposicion = 5
 	balas_arena_minimo = 9
 	segundos_salida = 7.0
 

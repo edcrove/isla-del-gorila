@@ -79,13 +79,13 @@ const JEFES := {
 	"komodo":
 	{
 		"vida": Reglas.VIDA_KOMODO, "tamano": Vector3(1.0, 0.9, 3.0), "sonido": "cocodrilo",
-		"velocidad": 3.0, "distancia_ideal": 8.0, "pausa": 2.4, "pausa_furioso": 1.4,
+		"velocidad": 3.0, "distancia_ideal": 8.0, "pausa": 2.8, "pausa_furioso": 1.7,
 		"velocidad_carga": 12.0, "aviso_carga": 0.6, "carga_maxima": 0.8, "empuje_carga": 13.0,
 		"prob_carga": 0.45, "prob_carga_furioso": 0.6, "cargas_furioso": 2,
 		"aturde": 0.0, "aturde_furioso": 0.0,
 		"distancia_estocada": 3.4, "alcance_estocada": 2.8, "aviso_estocada": 0.8,
 		"distancia_pisoton": 4.0, "alcance_pisoton": 4.0,
-		"piedra": "ceniza", "aviso_tiro": 0.8, "abanico": 0, "veneno": 2,
+		"piedra": "ceniza", "aviso_tiro": 0.8, "abanico": 0, "veneno": 1,
 		"ataques": ["carga", "estocada", "pisoton", "abanico", "amenaza"],
 		"color_piedra": Color(0.3, 0.27, 0.25),
 	},
@@ -94,9 +94,10 @@ const JEFES := {
 	"jaguar":
 	{
 		"vida": Reglas.VIDA_JAGUAR, "tamano": Vector3(0.8, 1.1, 2.2), "sonido": "pantera",
-		"velocidad": 4.0, "distancia_ideal": 9.0, "pausa": 2.2, "pausa_furioso": 1.3,
+		# Con 2,2 s de pausa y tres cargas seguidas el bot de siempre perdía.
+		"velocidad": 4.0, "distancia_ideal": 9.0, "pausa": 2.8, "pausa_furioso": 1.7,
 		"velocidad_carga": 13.5, "aviso_carga": 0.8, "carga_maxima": 1.3, "empuje_carga": 13.0,
-		"prob_carga": 0.45, "prob_carga_furioso": 0.6, "cargas_furioso": 3,
+		"prob_carga": 0.45, "prob_carga_furioso": 0.6, "cargas_furioso": 2,
 		"aturde": 0.0, "aturde_furioso": 0.0,
 		"distancia_estocada": 3.4, "alcance_estocada": 2.9, "aviso_estocada": 0.6,
 		"distancia_pisoton": 4.5, "alcance_pisoton": 3.5,
@@ -541,8 +542,9 @@ func _tirar(destino: Vector3, desde: Transform3D) -> void:
 	tiro.malla_propia = _malla_piedra()
 	tiro.objetivo = objetivo
 	tiro.destino = destino
-	# Solo los troncos ruedan al caer; las rocas y el hielo quedan donde caen.
-	tiro.rodar_hacia = _plano(destino - global_position).normalized() if datos.get("piedra", "") == "tronco" else Vector3.ZERO
+	# Lo que tiran queda donde cae (rodando, el tronco del oso pegaba sin
+	# aviso y no había cómo esquivarlo).
+	tiro.rodar_hacia = Vector3.ZERO
 	get_parent().add_child(tiro)
 	tiro.lanzar(desde)
 

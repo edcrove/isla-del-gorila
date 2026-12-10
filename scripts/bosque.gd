@@ -9,7 +9,7 @@ extends NivelAbierto
 
 ## El lago toca el borde norte del claro: el hidroavión flota en la orilla,
 ## al alcance desde el claro.
-const LAGO := Vector3(0.0, 0.0, -86.0)
+const LAGO := Vector3(0.0, 0.0, -93.0)
 const RADIO_LAGO := 18.0
 const NIVEL_AGUA := -0.7
 ## El arroyo cruza el sendero de oeste a este a esta z.
@@ -83,7 +83,7 @@ func _configurar() -> void:
 	nombre_jefe = "Oso pardo"
 	lugar_jefe = ARENA_OSO + Vector3(0.0, 0.0, -10.0)
 	vehiculo = "hidroavion"
-	lugar_vehiculo = ARENA_OSO + Vector3(5.0, 0.0, -RADIO_CLARO + 3.0)
+	lugar_vehiculo = ARENA_OSO + Vector3(4.0, 0.0, -RADIO_CLARO - 2.5)
 	altura_vehiculo = NIVEL_AGUA - 0.15
 	aviso_inicio = "Llegaste al bosque. Seguí las marcas de los árboles hasta el claro del oso"
 	aviso_jefe = "¡El oso! Corréte de su carga y de los troncos; si se para en dos patas, alejate"
@@ -93,7 +93,8 @@ func _configurar() -> void:
 	arma_secundaria = "hacha"
 	# Con 40 s y 6 balas el bot de siempre perdía con el oso a 10 de vida.
 	espera_reponer_corazon = 32.0
-	espera_reponer_balas = 4.5
+	espera_reponer_balas = 3.0
+	balas_por_reposicion = 4
 	balas_arena_minimo = 9
 
 

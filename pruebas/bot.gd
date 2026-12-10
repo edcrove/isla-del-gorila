@@ -48,6 +48,11 @@ var _empujones := 0
 var _rocas_trepadas := 0
 ## Hacia dónde se corre de la carga del yeti (cero: no está cargando).
 var _esquive_carga := Vector3.ZERO
+## Segundos sin balas peleando con un jefe de los niveles 4 a 8.
+var _sin_balas := 0.0
+## Rodeo para salir de una traba peleando con un jefe de los niveles 4 a 8.
+var _rodeo := Vector3.ZERO
+var _rodeo_hasta := 0.0
 
 
 func _ready() -> void:
@@ -193,7 +198,8 @@ func _physics_process(delta: float) -> void:
 		_terminar(_en_sabana and _nivel._gano)
 		return
 	var empezo: float = _tiempos.get(_abierto, maxf(_tiempo_isla, _tiempo_montana))
-	if _tiempo - empezo > TIEMPO_MAXIMO:
+	# Los niveles 4 a 8 son más largos (y sus jefes aguantan más).
+	if _tiempo - empezo > (TIEMPO_MAXIMO * 1.7 if _abierto != "" else TIEMPO_MAXIMO):
 		print("Se trabó en la fase ", _fase, " en ", _jugador.global_position)
 		print("  pausa %s, controlable %s, vivo %s, process_mode del bot %d" % [get_tree().paused, _jugador.controlable, _jugador.vivo, process_mode])
 		var jefe := _jefe()
@@ -346,6 +352,10 @@ func _jugar_abierto() -> void:
 		if _fase != "jefe":
 			print("  [%.0f s] empieza la pelea con el jefe de %s: %d corazones, %d balas" % [_tiempo, _abierto, _jugador.corazones, _jugador.balas])
 		_fase = "jefe"
+		if OS.get_cmdline_user_args().has("detalle") and int(_tiempo * 60.0) % 600 == 0:
+			var balas_piso := get_tree().get_nodes_in_group("balas_arena").size()
+			var cerca := _objeto_cercano(Recolectable.Tipo.BALA, 40.0, jefe.global_position)
+			print("    [%.0f s] jefe estado %d vida %d en %s; jugador en %s balas %d arma %d; balas en el piso %d, alcanzable %s" % [_tiempo, jefe._estado, jefe.vida, jefe.global_position.round(), _jugador.global_position.round(), _jugador.balas, _jugador.arma, balas_piso, cerca.global_position.round() if cerca else "no"])
 		_pelear_con_jefe(jefe, DISTANCIA_PELEA_ELEFANTE)
 	elif vehiculo and vehiculo.prendido:
 		_fase = "vehiculo"
@@ -401,6 +411,23 @@ func _pelear_con_animal(animal: Enemigo) -> void:
 ## El gorila y el yeti: a distancia, agachándose ante lo que viene derecho y
 ## corriéndose de donde va a caer una roca o una bola.
 func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
+	# Niveles 4 a 8: quieto hace rato (contra el borde de la arena, una roca o
+	# el vehículo, con el jefe enfrente): ir hacia el centro por el costado.
+	if jefe is Jefe and _tiempo < _rodeo_hasta:
+		_caminar_hacia(_rodeo, true)
+		return
+	if jefe is Jefe and _tiempo - _ultimo_avance > 6.0:
+		_ultimo_avance = _tiempo
+		_empujones += 1
+		var hacia := _plano(jefe.global_position - _jugador.global_position).normalized()
+		var costado := hacia.cross(Vector3.UP)
+		var centro := _plano(_centro_de_la_pelea() - _jugador.global_position)
+		if costado.dot(centro) < 0.0:
+			costado = -costado
+		_rodeo = _jugador.global_position + (costado * 2.0 + centro.normalized()).normalized() * 9.0
+		_rodeo_hasta = _tiempo + 2.5
+		print("  [%.0f s] quieto peleando con el jefe en %s: rodea hacia el centro" % [_tiempo, _jugador.global_position.round()])
+		return
 	if _jugador.arma == Jugador.Arma.MACHETE and _jugador.balas > 0:
 		_apretar_una_vez("cambiar_arma")
 	if _tiro_derecho_viniendo():
@@ -455,11 +482,29 @@ func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
 	if _jugador.corazones < 2 and corazon:
 		_caminar_hacia(corazon.global_position, true)
 		return
+	# Niveles 4 a 8: sin balas hace rato (no llega a las que aparecen), lo
+	# termina con el arma de mano; entra cuando está aturdido o cuando le queda
+	# poca vida.
+	if jefe is Jefe and _jugador.balas == 0:
+		_sin_balas += get_physics_process_delta_time()
+	else:
+		_sin_balas = 0.0
+	var hay_bala := _objeto_cercano(Recolectable.Tipo.BALA, 40.0, jefe.global_position) != null
+	if jefe is Jefe and _jugador.balas == 0 and ((jefe as Jefe).aturdido or (jefe.vida <= 8 and (not hay_bala or _sin_balas > 15.0))):
+		if _jugador.arma == Jugador.Arma.ESCOPETA:
+			_apretar_una_vez("cambiar_arma")
+		if hacia_jefe.length() > jefe.radio() + 1.2:
+			_caminar_hacia(jefe.global_position, true)
+		else:
+			_apuntar_y_atacar(jefe.global_position)
+		return
 	if _jugador.balas == 0:
 		var bala := _objeto_cercano(Recolectable.Tipo.BALA, 40.0, jefe.global_position)
 		# Acorralado (contra el 4x4 o el borde, con el jefe entre él y las
-		# balas): va igual a la más cercana, pasando cerca del jefe.
-		if bala == null and _plano(_jugador.velocity).length() < 1.0:
+		# balas): va igual a la más cercana, pasando cerca del jefe. Lo mismo
+		# si hace rato que no hay ninguna lejos del jefe (en los niveles 4 a 8
+		# el jefe se queda cerca y tapaba todas).
+		if bala == null and (_plano(_jugador.velocity).length() < 1.0 or _sin_balas > 4.0):
 			bala = _objeto_cercano(Recolectable.Tipo.BALA, 40.0)
 		if bala:
 			_caminar_hacia(bala.global_position, true)

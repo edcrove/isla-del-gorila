@@ -22,27 +22,33 @@ const VEHICULOS := {
 	"globo":
 	{
 		"archivo": "res://assets/modelos/vehiculos/globo/globo.glb", "modo": Modo.GLOBO,
-		"asiento": Vector3(0.0, 0.25, 0.0), "zona": Vector3(5.0, 3.0, 5.0),
+		"asiento": Vector3(0.0, 0.25, 0.0), "zona": Vector3(10.0, 16.0, 21.0),
 	},
 	"hidroavion":
 	{
 		"archivo": "res://assets/modelos/vehiculos/hidroavion/hidroavion.glb", "modo": Modo.AVION,
-		"asiento": Vector3(0.0, 0.62, -0.1), "zona": Vector3(9.0, 3.0, 8.0),
+		"asiento": Vector3(0.0, 0.62, -0.1), "zona": Vector3(10.0, 16.0, 21.0),
 	},
 	"trineo":
 	{
 		"archivo": "res://assets/modelos/vehiculos/trineo/trineo.glb", "modo": Modo.TRINEO,
-		"asiento": Vector3(0.0, 0.45, 0.2), "zona": Vector3(4.0, 3.0, 7.0),
+		"asiento": Vector3(0.0, 0.45, 0.2), "zona": Vector3(10.0, 16.0, 21.0),
 	},
 	"lancha":
 	{
 		"archivo": "res://assets/modelos/vehiculos/lancha/lancha.glb", "modo": Modo.BARCO,
-		"asiento": Vector3(0.0, 0.55, 0.15), "zona": Vector3(5.0, 3.0, 8.0),
+		"asiento": Vector3(0.0, 0.55, 0.15), "zona": Vector3(10.0, 16.0, 21.0),
+	},
+	# El que deja al jugador en la isla volcánica (solo llega: no se sube).
+	"barco_pesquero":
+	{
+		"archivo": "res://assets/modelos/vehiculos/barco_pesquero/barco_pesquero.glb", "modo": Modo.BARCO,
+		"asiento": Vector3(0.0, 0.5, 0.1), "zona": Vector3(10.0, 16.0, 21.0),
 	},
 	"barco_rio":
 	{
 		"archivo": "res://assets/modelos/vehiculos/barco_rio/barco_rio.glb", "modo": Modo.BARCO,
-		"asiento": Vector3(0.0, 0.5, 0.2), "zona": Vector3(6.0, 3.0, 12.0),
+		"asiento": Vector3(0.0, 0.5, 0.2), "zona": Vector3(10.0, 16.0, 21.0),
 	},
 }
 
@@ -73,14 +79,17 @@ var _andando := false
 func _ready() -> void:
 	_datos = VEHICULOS[nombre]
 	_armar_modelo()
-	var cuerpo := StaticBody3D.new()
-	cuerpo.collision_layer = Reglas.CAPA_MUNDO
-	# El globo choca solo con la canasta (la tela queda arriba).
-	var choque := _caja.size * Vector3(0.8, 0.6, 0.8)
-	if _datos["modo"] == Modo.GLOBO:
-		choque = Vector3(_caja.size.x * 0.28, 1.2, _caja.size.z * 0.28)
-	cuerpo.add_child(Fabrica.colision_caja(choque, Vector3(_caja.get_center().x, choque.y * 0.5, _caja.get_center().z)))
-	add_child(cuerpo)
+	# Espera justo afuera del borde de la zona del jefe (la pared invisible lo
+	# separa): la zona de subida entra unos metros y adentro no estorba la
+	# pelea. Solo el que trajo al jugador (sin subida) choca.
+	if not con_subida:
+		var cuerpo := StaticBody3D.new()
+		cuerpo.collision_layer = Reglas.CAPA_MUNDO
+		var choque := _caja.size * Vector3(0.8, 0.6, 0.8)
+		if _datos["modo"] == Modo.GLOBO:
+			choque = Vector3(_caja.size.x * 0.28, 1.2, _caja.size.z * 0.28)
+		cuerpo.add_child(Fabrica.colision_caja(choque, Vector3(_caja.get_center().x, choque.y * 0.5, _caja.get_center().z)))
+		add_child(cuerpo)
 	asiento = Node3D.new()
 	var lugar: Vector3 = _datos["asiento"]
 	asiento.position = Vector3(lugar.x * _caja.size.x, lugar.y * (_caja.size.y if _datos["modo"] != Modo.GLOBO else 1.0), lugar.z * _caja.size.z)
@@ -92,7 +101,8 @@ func _ready() -> void:
 	_subida = Area3D.new()
 	_subida.collision_layer = Reglas.CAPA_RECOLECTABLES
 	_subida.collision_mask = Reglas.CAPA_JUGADOR
-	_subida.add_child(Fabrica.colision_caja(zona, Vector3.UP * zona.y * 0.5))
+	# Alta: el vehículo puede quedar más abajo que el claro (en el agua).
+	_subida.add_child(Fabrica.colision_caja(zona, Vector3.UP * (zona.y * 0.5 - 3.0)))
 	_subida.body_entered.connect(_al_entrar)
 	_subida.body_exited.connect(func(_c: Node3D) -> void: _avisado = false)
 	add_child(_subida)

@@ -64,6 +64,8 @@ var musica := "selva"
 var imagen_ganaste := ""
 ## En la zona del jefe se reponen balas y corazones (más despacio en cada nivel).
 var balas_arena_minimo := 6
+## Cuántas aparecen cada vez.
+var balas_por_reposicion := 3
 var espera_reponer_balas := 6.0
 var espera_reponer_corazon := 35.0
 ## Atacan de a uno más que lo que diga el ajuste.
@@ -75,7 +77,6 @@ var altura_caida := -15.0
 const ALTO_PARED := 4.0
 const PROFUNDIDAD_PARED := 2.0
 const COSTADO_OBJETOS := 0.8
-const BALAS_POR_REPOSICION := 3
 
 var _ruido := FastNoiseLite.new()
 var _azar := RandomNumberGenerator.new()
@@ -662,7 +663,7 @@ func _reponer_objetos_de_la_arena(delta: float) -> void:
 	if _espera_balas <= 0.0:
 		_espera_balas = espera_reponer_balas
 		if get_tree().get_nodes_in_group("balas_arena").size() < balas_arena_minimo:
-			for i in BALAS_POR_REPOSICION:
+			for i in balas_por_reposicion:
 				_objeto_en_la_arena(Recolectable.Tipo.BALA)
 	if _espera_corazon <= 0.0:
 		_espera_corazon = espera_reponer_corazon

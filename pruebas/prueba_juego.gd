@@ -3202,8 +3202,11 @@ func _probar_niveles_abiertos() -> void:
 		var jefe: Jefe = nivel.get_node("Jefe")
 		var vehiculo: VehiculoSalida = nivel.get_node("Vehiculo")
 		_revisar(jefe.vida == jefe.vida_max and jefe.estado() == Jefe.Estado.DORMIDO and vehiculo.nombre == datos[2], "%s: el jefe duerme y espera el %s" % [nombre, datos[2]])
-		# Sin el tesoro el vehículo no arranca.
-		_poner_en_la_montana(jugador, vehiculo.global_position + vehiculo.global_basis.x * 1.0)
+		# Sin el tesoro el vehículo no arranca. (Espera afuera del borde de la
+		# zona del jefe: el jugador se para adentro, donde llega la zona de subida.)
+		var junto := nivel.arena + (vehiculo.global_position - nivel.arena) * Vector3(1, 0, 1) * ((nivel.radio_arena - 1.5) / maxf(((vehiculo.global_position - nivel.arena) * Vector3(1, 0, 1)).length(), 0.1))
+		junto.y = nivel.altura(junto.x, junto.z) + 0.2
+		_poner_en_la_montana(jugador, junto)
 		await _cuadros(4)
 		_revisar(not jugador.tiene_oro and jugador.get_parent() != vehiculo.asiento, "%s: sin el tesoro no se sube" % nombre)
 		# Entrar a la zona lo despierta.
@@ -3239,7 +3242,7 @@ func _probar_niveles_abiertos() -> void:
 		await _cuadros(3)
 		_revisar(jugador.tiene_oro and vehiculo.prendido, "%s: con el tesoro arranca el %s" % [nombre, datos[2]])
 		jugador.corazones = 3
-		_poner_en_la_montana(jugador, vehiculo.global_position + vehiculo.global_basis.x * 1.0 + Vector3.UP * 0.2)
+		_poner_en_la_montana(jugador, junto)
 		await _cuadros(5)
 		_revisar(jugador.get_parent() == vehiculo.asiento, "%s: con el tesoro se sube al %s" % [nombre, datos[2]])
 		await _segundos(nivel.segundos_salida + 0.5)

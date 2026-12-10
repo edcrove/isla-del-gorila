@@ -11,11 +11,14 @@ extends ModeloAnimal
 const ARCHIVOS_PECES := {
 	"pirana": "res://assets/modelos/animales/pirana/pirana.glb",
 	"buey": "res://assets/modelos/animales/buey/buey.glb",
+	# La cobra (nivel 7): parada con la capucha abierta; repta meciéndose de
+	# costado (el esqueleto de Tripo le salió de 6 huesos: no alcanza).
+	"cobra": "res://assets/modelos/animales/cobra/cobra.glb",
 }
 ## Largo en el juego (la piraña, más grande que una de verdad, para verla;
 ## el buey, ya viene a su alto).
-const LARGOS := {"pirana": 0.45, "buey": 0.0}
-const NADA := ["pirana"]
+const LARGOS := {"pirana": 0.45, "buey": 0.0, "cobra": 0.0}
+const NADA := ["pirana", "cobra"]
 
 var _t := 0.0
 var _mordida := 0.0

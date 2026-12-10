@@ -93,7 +93,7 @@ func _configurar() -> void:
 	nombre_jefe = "Rinoceronte"
 	lugar_jefe = ARENA_DESIERTO + Vector3(0.0, 0.0, -8.0)
 	vehiculo = "globo"
-	lugar_vehiculo = ARENA_DESIERTO + Vector3(0.0, 0.0, -RADIO_SALAR + 5.0)
+	lugar_vehiculo = ARENA_DESIERTO + Vector3(0.0, 0.0, -RADIO_SALAR - 2.5)
 	aviso_inicio = "Llegaste al desierto. Cruzá las dunas y el cañón hasta el salar"
 	aviso_jefe = "¡El rinoceronte! Ponete delante de una roca o un árbol: si carga y choca, queda aturdido"
 	aviso_vencido = "¡Venciste al rinoceronte! Agarrá el tesoro del salar"
@@ -101,8 +101,12 @@ func _configurar() -> void:
 	aviso_falta_oro = "Primero vencé al rinoceronte y agarrá el tesoro"
 	arma_secundaria = "cimitarra"
 	musica = "selva"
-	espera_reponer_corazon = 35.0
-	balas_arena_minimo = 6
+	# En la pelea se reponen balas y corazones (con menos, el bot de siempre
+	# llegaba sin balas a la mitad de la pelea con el rinoceronte).
+	espera_reponer_corazon = 30.0
+	espera_reponer_balas = 4.5
+	balas_por_reposicion = 4
+	balas_arena_minimo = 9
 
 
 ## Las dunas: crestas largas y altas fuera del paso (el sendero va por los
