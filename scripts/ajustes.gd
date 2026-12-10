@@ -52,17 +52,28 @@ static func guardar_animales(cantidades: Dictionary) -> void:
 	for especie: String in ANIMALES_POR_DEFECTO:
 		archivo.set_value("animales", especie, clampi(int(cantidades[especie]), 0, MAXIMO_POR_ESPECIE))
 	archivo.save(ruta)
+	_leidos.clear()
 
 
 static func restaurar_animales() -> void:
 	guardar_animales(ANIMALES_POR_DEFECTO)
 
 
+## Lo leído del archivo, por ruta y clave: los jefes y la cámara lo piden en
+## cada cuadro y antes se leía el disco cada vez. Se vacía al guardar.
+static var _leidos := {}
+
+
 static func numero(clave: String) -> int:
+	var llave := ruta + "|" + clave
+	if _leidos.has(llave):
+		return _leidos[llave]
 	var dato: Dictionary = NUMEROS[clave]
 	var archivo := ConfigFile.new()
 	archivo.load(ruta)
-	return clampi(int(archivo.get_value(_seccion(clave), clave, dato["defecto"])), dato["minimo"], dato["maximo"])
+	var valor := clampi(int(archivo.get_value(_seccion(clave), clave, dato["defecto"])), dato["minimo"], dato["maximo"])
+	_leidos[llave] = valor
+	return valor
 
 
 static func _seccion(clave: String) -> String:
@@ -81,6 +92,7 @@ static func guardar_nombre(valor: String) -> void:
 	archivo.load(ruta)
 	archivo.set_value("juego", "nombre", valor)
 	archivo.save(ruta)
+	_leidos.clear()
 
 
 static func guardar_numero(clave: String, valor: int) -> void:
@@ -89,6 +101,7 @@ static func guardar_numero(clave: String, valor: int) -> void:
 	archivo.load(ruta)
 	archivo.set_value(_seccion(clave), clave, clampi(valor, dato["minimo"], dato["maximo"]))
 	archivo.save(ruta)
+	_leidos.clear()
 
 
 ## Todo lo de la pestaña Juego vuelve a los valores de siempre.
@@ -99,5 +112,6 @@ static func restaurar_juego() -> void:
 
 
 static func borrar() -> void:
+	_leidos.clear()
 	if FileAccess.file_exists(ruta):
 		DirAccess.remove_absolute(ruta)

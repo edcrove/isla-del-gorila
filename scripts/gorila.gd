@@ -162,7 +162,9 @@ func _physics_process(delta: float) -> void:
 	_espera_coco -= delta * ritmo
 	_espera_carga -= delta * ritmo
 	_espera_embestida -= delta * ritmo
-	_espera_enojo -= delta * ritmo
+	# El rugido es una pausa sin ataque: en Difícil no se acelera (si no, se
+	# frenaba más seguido, al revés de lo buscado).
+	_espera_enojo -= delta
 	_desde_tiro += delta
 	var al_jugador := objetivo.global_position - global_position
 	al_jugador.y = 0.0

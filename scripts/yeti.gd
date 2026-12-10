@@ -208,7 +208,8 @@ func _physics_process(delta: float) -> void:
 	var ritmo := Dificultad.ritmo_jefe()
 	_espera_tiro -= delta * ritmo
 	_espera_tiro_suelto -= delta * ritmo
-	_espera_rugido -= delta * ritmo
+	# El rugido es una pausa sin ataque: en Difícil no se acelera.
+	_espera_rugido -= delta
 	_ira = maxf(_ira - IRA_SE_PASA * delta, 0.0)
 	var al_jugador := objetivo.global_position - global_position
 	al_jugador.y = 0.0
