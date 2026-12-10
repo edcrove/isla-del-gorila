@@ -746,8 +746,8 @@ func _crear_termiteros() -> void:
 		var costado := Vector3(_tramo[tramo].x, 0.0, _tramo[tramo].y).normalized().cross(Vector3.UP)
 		var lado := 1.0 if i % 2 == 0 else -1.0
 		lugar += costado * lado * (_ancho(sobre) * 0.5 - _azar.randf_range(0.2, 1.5))
-		var alto := _azar.randf_range(2.2, 4.5)
-		var base := _azar.randf_range(0.8, 1.3)
+		var alto := _azar.randf_range(1.8, 3.4)
+		var base := _azar.randf_range(1.0, 1.5)
 		lugar.y = altura(lugar.x, lugar.z)
 		var cono := CylinderMesh.new()
 		cono.top_radius = base * 0.18
@@ -800,8 +800,8 @@ func _malla_de_termitero(alto: float, base: float, semilla: int) -> ArrayMesh:
 	puntas.append([Vector3(cos(giro), 0.0, sin(giro)) * base * 0.55, alto * 0.62, base * 0.55])
 	if semilla % 2 == 0:
 		puntas.append([Vector3(cos(giro + 2.3), 0.0, sin(giro + 2.3)) * base * 0.6, alto * 0.42, base * 0.45])
-	const ANILLOS := 10
-	const LADOS := 14
+	const ANILLOS := 12
+	const LADOS := 20
 	for punta: Array in puntas:
 		var centro: Vector3 = punta[0]
 		var alto_punta: float = punta[1]
@@ -810,13 +810,24 @@ func _malla_de_termitero(alto: float, base: float, semilla: int) -> ArrayMesh:
 		for a in ANILLOS + 1:
 			var h := float(a) / ANILLOS
 			var anillo := PackedVector3Array()
-			# Ancho abajo, se afina rápido y termina en una punta roma.
-			var r := radio * (pow(1.0 - h, 1.3) * 0.92 + 0.08)
+			# Una torre de barro: ancha y grumosa abajo, con contrafuertes que
+			# suben y una punta roma (con el cono liso en punta parecían
+			# pirámides naranjas).
+			var r := radio * maxf(pow(1.0 - h, 0.55), 0.14)
 			for l in LADOS:
 				var angulo := TAU * l / LADOS
 				var dir := Vector3(cos(angulo), 0.0, sin(angulo))
-				var p := centro + dir * r + Vector3.UP * h * alto_punta
-				p += dir * ruido.get_noise_3dv(p * 1.3) * radio * 0.35 * (1.0 - h * 0.6)
+				# El primer anillo queda enterrado (sin borde que asome como tela).
+				var p := centro + dir * r + Vector3.UP * (h * alto_punta if a > 0 else -0.5)
+				# Bultos grandes y estrías verticales, como las de barro seco.
+				var bulto := ruido.get_noise_3dv(p * 0.8) * 0.28 + ruido.get_noise_3dv(p * 2.6) * 0.08
+				var estria := 0.16 * maxf(sin(angulo * 4.0 + semilla + ruido.get_noise_2d(p.y * 1.5, semilla) * 1.5), 0.0)
+				p += dir * (bulto + estria) * radio * (1.0 - h * 0.5)
+				# El anillo enterrado va más adentro: si el piso baja, la pared no
+				# asoma como un borde de tela.
+				if a == 0:
+					p = centro + dir * radio * 0.7 + Vector3.DOWN * 0.5
+				p.y += ruido.get_noise_3dv(p * 1.7) * 0.12 * h
 				anillo.append(p)
 			puntos.append(anillo)
 		for a in ANILLOS:
@@ -830,12 +841,15 @@ func _malla_de_termitero(alto: float, base: float, semilla: int) -> ArrayMesh:
 					mallas.set_uv(Vector2(v.x + v.z, v.y) / 2.0)
 					mallas.add_vertex(v)
 		# Tapa de arriba.
-		var tope: Vector3 = centro + Vector3.UP * alto_punta * 1.02
+		var tope: Vector3 = centro + Vector3.UP * alto_punta * 1.04
 		for l in LADOS:
 			var m := (l + 1) % LADOS
 			for v in [puntos[ANILLOS][l], tope, puntos[ANILLOS][m]]:
 				mallas.set_uv(Vector2(v.x + v.z, v.y) / 2.0)
 				mallas.add_vertex(v)
+	# Con índices, las normales se promedian: superficie redondeada (sin
+	# índices quedaba en facetas, como tela plegada).
+	mallas.index()
 	mallas.generate_normals()
 	mallas.generate_tangents()
 	return mallas.commit()
@@ -845,7 +859,8 @@ func _material_termitero() -> StandardMaterial3D:
 	if not _mallas_cargadas.has("material_termitero"):
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = load(TEXTURA_LATERITA % "diff")
-		material.albedo_color = Color(1.45, 1.05, 0.8)
+		# Tierra roja apagada, no naranja (se veía como plástico).
+		material.albedo_color = Color(0.85, 0.66, 0.55)
 		material.normal_enabled = true
 		material.normal_texture = load(TEXTURA_LATERITA % "nor_gl")
 		material.roughness = 0.95
