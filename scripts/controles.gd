@@ -182,16 +182,22 @@ func texto_controles() -> String:
 			"Moverse: palanca izquierda      Correr: L1, L2 o L3",
 			"Cámara y puntería: palanca derecha",
 			"Disparar: R2 o R1      Saltar: ✕      Agacharse: ○      Cambiar arma: △",
+			"Trepar: caminá contra una roca de las que se trepan; arriba sube, abajo baja",
 			"Pausa: Options      En los menús: ✕ elige, ○ vuelve",
 		])
-	return "\n".join([
+	var lineas := [
 		"Moverse: flechas o W A S D",
 		"Correr: Shift      Saltar: E      Agacharse: Enter o C",
 		"Disparar: Espacio o clic      Apuntar: mouse",
 		"Girar la cámara sin mouse: Z y X, o coma y punto",
 		"Cambiar arma: Q      Pausa: Esc",
+		"Trepar: caminá contra una roca de las que se trepan; adelante sube, atrás baja",
 		"Sonido sí/no: M      Pantalla completa: F",
-	])
+	]
+	# Con un control enchufado (aunque se esté usando el teclado), sus botones.
+	if not Input.get_connected_joypads().is_empty():
+		lineas.append("Con el control: palanca izquierda se mueve, R2 dispara, ✕ salta, Options pausa")
+	return "\n".join(lineas)
 
 
 ## Vibración suave en el control que se está usando (con teclado, nada).

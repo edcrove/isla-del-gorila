@@ -265,6 +265,8 @@ func _alternar_pausa() -> void:
 	var pausar := not get_tree().paused
 	get_tree().paused = pausar
 	_pausa.visible = pausar
+	# El aviso de abajo tapaba la última línea de la ayuda.
+	_aviso.visible = not pausar
 	_ajustes.visible = false
 	_caja_pausa.visible = true
 	_capturar_mouse(not pausar)
