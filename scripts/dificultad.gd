@@ -1,20 +1,55 @@
 class_name Dificultad
 extends RefCounted
-## Dificultad elegida en Ajustes (pestaña Juego), para los tres niveles:
-##   Fácil:   la mitad de los animales, 50 % más de corazones y de balas.
+## Dificultad elegida en Ajustes (pestaña Juego), para todos los niveles:
+##   Fácil:   la mitad de los animales, 50 % más de corazones y de balas, y
+##            los jefes con la mitad de la vida (la mitad de los tiros).
 ##   Media:   los de siempre.
-##   Difícil: el doble de animales, 30 % menos de corazones y de balas.
+##   Difícil: el doble de animales, 30 % menos de corazones y de balas, y los
+##            jefes más agresivos con la misma vida: atacan más seguido,
+##            avisan menos y se mueven más rápido.
 
 enum Nivel { FACIL, MEDIA, DIFICIL }
 const NOMBRES := ["Fácil", "Media", "Difícil"]
 const ANIMALES := [0.5, 1.0, 2.0]
 const OBJETOS := [1.5, 1.0, 0.7]
+## Vida de los jefes, por dificultad.
+const VIDA_JEFE := [0.5, 1.0, 1.0]
+## Qué tan rápido pasan las esperas entre ataques de los jefes.
+const RITMO_JEFE := [1.0, 1.0, 1.4]
+## En Difícil: avisos más cortos y pasos más rápidos (niveles 4 a 8).
+const AVISO_JEFE_DIFICIL := 0.8
+const VELOCIDAD_JEFE_DIFICIL := 1.15
 ## Dónde va el doble de cada animal en Difícil: a este costado del original.
 const CORRIDA_DOBLE := 2.5
 
 
 static func actual() -> int:
 	return Ajustes.numero("dificultad")
+
+
+## La vida de un jefe con esta dificultad.
+static func vida_jefe(vida: int) -> int:
+	return maxi(int(round(vida * VIDA_JEFE[actual()])), 1)
+
+
+## Cuánto más rápido corren las esperas entre ataques de un jefe (1 = igual).
+static func ritmo_jefe() -> float:
+	return RITMO_JEFE[actual()]
+
+
+## Los números de un jefe de los niveles 4 a 8 (ver Jefe.JEFES) con esta
+## dificultad: en Difícil, avisos más cortos, más rápido y más cargas.
+static func datos_jefe(datos: Dictionary) -> Dictionary:
+	if actual() != Nivel.DIFICIL:
+		return datos
+	var duros := datos.duplicate()
+	for clave: String in ["aviso_carga", "aviso_estocada", "aviso_tiro"]:
+		duros[clave] = float(datos[clave]) * AVISO_JEFE_DIFICIL
+	for clave: String in ["velocidad", "velocidad_carga"]:
+		duros[clave] = float(datos[clave]) * VELOCIDAD_JEFE_DIFICIL
+	for clave: String in ["prob_carga", "prob_carga_furioso"]:
+		duros[clave] = minf(float(datos[clave]) + 0.1, 0.8)
+	return duros
 
 
 ## Cuántos corazones o balas de "cuantos" aparecen con esta dificultad.

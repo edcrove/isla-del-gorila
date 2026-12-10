@@ -137,7 +137,7 @@ var _azar := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	super._ready()
-	vida = Reglas.VIDA_ELEFANTE
+	vida = Dificultad.vida_jefe(Reglas.VIDA_ELEFANTE)
 	vida_max = vida
 	_azar.seed = 31
 	add_child(Fabrica.colision_caja(TAMANO, Vector3.UP * TAMANO.y * 0.5))
@@ -208,7 +208,7 @@ func _physics_process(delta: float) -> void:
 		Estado.DORMIDO:
 			rumbo = -global_basis.z
 		Estado.ANDANDO:
-			_pausa -= delta
+			_pausa -= delta * Dificultad.ritmo_jefe()
 			_cambiar_lado -= delta
 			if _cambiar_lado <= 0.0 or _al_borde(hacia.rotated(Vector3.UP, RODEO * _lado)):
 				_lado = -_lado

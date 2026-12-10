@@ -88,7 +88,7 @@ var _espera_enojo := 0.0
 
 func _ready() -> void:
 	super._ready()
-	vida = Reglas.VIDA_GORILA
+	vida = Dificultad.vida_jefe(Reglas.VIDA_GORILA)
 	vida_max = vida
 	_armar_cuerpo()
 
@@ -157,10 +157,12 @@ func _physics_process(delta: float) -> void:
 	if _estado == Estado.MUERTO or _estado == Estado.DORMIDO or objetivo == null:
 		return
 	_temporizador -= delta
-	_espera_coco -= delta
-	_espera_carga -= delta
-	_espera_embestida -= delta
-	_espera_enojo -= delta
+	# En Difícil las esperas entre ataques pasan más rápido.
+	var ritmo := Dificultad.ritmo_jefe()
+	_espera_coco -= delta * ritmo
+	_espera_carga -= delta * ritmo
+	_espera_embestida -= delta * ritmo
+	_espera_enojo -= delta * ritmo
 	_desde_tiro += delta
 	var al_jugador := objetivo.global_position - global_position
 	al_jugador.y = 0.0

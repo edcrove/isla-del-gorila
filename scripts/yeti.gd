@@ -129,7 +129,7 @@ var _azar := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	super._ready()
-	vida = Reglas.VIDA_YETI
+	vida = Dificultad.vida_jefe(Reglas.VIDA_YETI)
 	vida_max = vida
 	_azar.seed = 1207
 	add_child(Fabrica.colision_caja(TAMANO, Vector3.UP * TAMANO.y * 0.5))
@@ -204,9 +204,11 @@ func _physics_process(delta: float) -> void:
 	if _estado == Estado.MUERTO or _estado == Estado.DORMIDO or objetivo == null:
 		return
 	_temporizador -= delta
-	_espera_tiro -= delta
-	_espera_tiro_suelto -= delta
-	_espera_rugido -= delta
+	# En Difícil las esperas entre ataques pasan más rápido.
+	var ritmo := Dificultad.ritmo_jefe()
+	_espera_tiro -= delta * ritmo
+	_espera_tiro_suelto -= delta * ritmo
+	_espera_rugido -= delta * ritmo
 	_ira = maxf(_ira - IRA_SE_PASA * delta, 0.0)
 	var al_jugador := objetivo.global_position - global_position
 	al_jugador.y = 0.0

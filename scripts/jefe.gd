@@ -164,8 +164,8 @@ var aturdido := false
 func _ready() -> void:
 	super._ready()
 	if datos.is_empty():
-		datos = JEFES[especie]
-	vida = datos["vida"]
+		datos = Dificultad.datos_jefe(JEFES[especie])
+	vida = Dificultad.vida_jefe(datos["vida"])
 	vida_max = vida
 	_pausa = 1.5
 	_azar.seed = 37
@@ -245,7 +245,7 @@ func _physics_process(delta: float) -> void:
 		Estado.DORMIDO:
 			rumbo = -global_basis.z
 		Estado.ANDANDO:
-			_pausa -= delta
+			_pausa -= delta * Dificultad.ritmo_jefe()
 			_cambiar_lado -= delta
 			if _cambiar_lado <= 0.0 or _al_borde(hacia.rotated(Vector3.UP, RODEO * _lado)):
 				_lado = -_lado
