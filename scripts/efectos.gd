@@ -56,6 +56,33 @@ static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.
 	_lanzar(padre, p, punto)
 
 
+## El golpe de alas del dragón: una nube baja que sale en anillo desde "punto"
+## (de "radio" metros) hacia afuera, se agranda y tarda en asentarse.
+static func soplido(padre: Node, punto: Vector3, radio: float, color := Color(0.4, 0.35, 0.3, 0.55)) -> void:
+	var p := _particulas(70, 2.4, color, 2.6, false, true)
+	p.explosiveness = 0.9
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_radius = radio
+	p.emission_ring_inner_radius = radio * 0.6
+	p.emission_ring_height = 0.6
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = 0.5
+	p.initial_velocity_max = 1.5
+	p.radial_accel_min = 9.0
+	p.radial_accel_max = 14.0
+	p.gravity = Vector3(0, 0.2, 0)
+	p.damping_min = 3.0
+	p.damping_max = 4.0
+	var crece := Curve.new()
+	crece.max_value = 4.0
+	crece.add_point(Vector2(0.0, 0.6))
+	crece.add_point(Vector2(1.0, 3.2))
+	p.scale_amount_curve = crece
+	_lanzar(padre, p, punto + Vector3.UP * 0.8)
+
+
 ## Agua que salta: la estela de un barco o los pasos en el agua. Gotas que
 ## caen y un anillo de espuma que se abre sobre el agua ("alto": la altura del
 ## agua; "empuje": hacia dónde salen las gotas).

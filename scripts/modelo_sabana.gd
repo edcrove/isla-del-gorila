@@ -31,6 +31,7 @@ const ARCHIVOS_SABANA := {
 	# Niveles 7 y 8 (PLAN_NIVEL_7.md y PLAN_NIVEL_8.md).
 	"macaco": "res://assets/modelos/animales/macaco/macaco.glb",
 	"komodo": "res://assets/modelos/animales/komodo/komodo.glb",
+	"dragon": "res://assets/modelos/animales/dragon/dragon.glb",
 	"mono": "res://assets/modelos/animales/mono/mono.glb",
 	"nutria": "res://assets/modelos/animales/nutria/nutria.glb",
 	"jaguar": "res://assets/modelos/animales/jaguar/jaguar.glb",
@@ -278,6 +279,15 @@ const ANDAR_CODIGO := {
 		"cabeza": 0.03, "cola": 0.6, "ojos": [0.1, 0.7, 0.012],
 		"fases": {"0_Left": 0.0, "1_Right": 0.06, "0_Right": 0.5, "1_Left": 0.56},
 		"columna": {"huesos": 4, "eje": "arriba", "amplitud": 0.17, "estacionaria": true, "cabeza": 0.8},
+	},
+	# El dragón, jefe del nivel 7: 12 m de largo, hombros a 2,6 m. Anda pesado
+	# y despacio, de a una pata (como un elefante), la cola larga se mece poco
+	# y la columna apenas acompaña. Las alas y los ataques, en ModeloJefe.
+	"dragon":
+	{
+		"paso": 4.2, "paso_correr": 6.5, "trote": 6.0, "patas": 0.28, "rodilla": 0.45,
+		"cabeza": 0.04, "cola": 0.22, "ojos": [0.5, 0.7, 0.06],
+		"columna": {"huesos": 2, "eje": "arriba", "amplitud": 0.03, "retraso": 0.8},
 	},
 	# La morsa en tierra (o en el hielo) no camina: se arrastra a envites.
 	# Las aletas de adelante tiran juntas, el pecho se levanta y la panza se

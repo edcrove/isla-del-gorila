@@ -54,12 +54,13 @@ const VIDA_BUEY := 6
 const VIDA_PAGALO := 1
 const VIDA_MORSA := 100
 ## Nivel 7 (la isla volcánica): macaco y zorro volador con 1 tiro, cobra con
-## 2; el Komodo 110. Nivel 8 (el Amazonas): piraña con 1, mono aullador con 1,
+## 2; el dragón 110 (antes el Komodo). Nivel 8 (el Amazonas): piraña con 1, mono aullador con 1,
 ## nutria con 2; el jaguar 120 (PLAN_NIVEL_7.md y PLAN_NIVEL_8.md).
 const VIDA_MACACO := 2
 const VIDA_COBRA := 4
 const VIDA_ZORRO_VOLADOR := 1
 const VIDA_KOMODO := 110
+const VIDA_DRAGON := 110
 const VIDA_PIRANA := 2
 const VIDA_MONO := 2
 const VIDA_NUTRIA := 4
@@ -76,7 +77,7 @@ const PUNTOS := {
 	"caracal": 10, "escorpion": 2, "buitre": 2, "rinoceronte": 100,
 	"jabali": 5, "alce": 10, "buho": 2, "oso": 100,
 	"zorro": 5, "buey": 10, "pagalo": 3, "morsa": 100,
-	"macaco": 5, "cobra": 5, "zorro_volador": 2, "komodo": 100,
+	"macaco": 5, "cobra": 5, "zorro_volador": 2, "komodo": 100, "dragon": 120,
 	"pirana": 2, "mono": 5, "nutria": 5, "jaguar": 150,
 }
 

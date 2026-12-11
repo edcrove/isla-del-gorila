@@ -43,8 +43,9 @@ static func datos_jefe(datos: Dictionary) -> Dictionary:
 	if actual() != Nivel.DIFICIL:
 		return datos
 	var duros := datos.duplicate()
-	for clave: String in ["aviso_carga", "aviso_estocada", "aviso_tiro"]:
-		duros[clave] = float(datos[clave]) * AVISO_JEFE_DIFICIL
+	for clave: String in ["aviso_carga", "aviso_estocada", "aviso_tiro", "aviso_fuego", "aviso_aletazo"]:
+		if datos.has(clave):
+			duros[clave] = float(datos[clave]) * AVISO_JEFE_DIFICIL
 	for clave: String in ["velocidad", "velocidad_carga"]:
 		duros[clave] = float(datos[clave]) * VELOCIDAD_JEFE_DIFICIL
 	for clave: String in ["prob_carga", "prob_carga_furioso"]:

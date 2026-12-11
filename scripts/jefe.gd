@@ -1,7 +1,6 @@
 class_name Jefe
 extends Enemigo
-## Los jefes de los niveles 4 a 8 (rinoceronte, oso, morsa, dragón de Komodo y
-## jaguar): la pelea del elefante (ver Elefante) con los números y los ataques
+## Los jefes de los niveles 4 a 8 (rinoceronte, oso, morsa, dragón y jaguar): la pelea del elefante (ver Elefante) con los números y los ataques
 ## de cada uno en "datos" (ver JEFES), y el cuerpo en ModeloJefe.
 ## Como el gorila, el yeti y el elefante: duerme hasta que el jugador entra a
 ## su zona, tiene barra de vida y vuelve a dormirse si el jugador se va lejos.
@@ -18,6 +17,16 @@ extends Enemigo
 ##   abanico: clava la cabeza en el suelo y tira varias piedras en abanico.
 ## Con menos de la mitad de la vida (fase 2) la pausa baja, carga más seguido
 ## y, con "cargas_furioso", encadena dos cargas.
+## El dragón (nivel 7) tiene los suyos, que elige según dónde está el jugador
+## (ver _elegir_ataque_dragon):
+##   fuego: toma aire y tira una llamarada de "dura_fuego" segundos que sigue
+##          al jugador girando despacio: correrse de costado la esquiva.
+##   aletazo: levanta las alas y las baja de golpe: una polvareda que deja al
+##          jugador sin ver "ceguera" segundos si está cerca. No saca corazones.
+##   coletazo (el pisotón): con el jugador al costado o atrás, curva la cola y
+##          la barre de un lado al otro.
+##   mordida (la estocada): con el jugador adelante, echa la cabeza atrás y la
+##          tira hacia él.
 
 signal vida_cambiada(vida: int, maxima: int)
 signal desperto
@@ -25,7 +34,7 @@ signal se_durmio
 
 enum Estado {
 	DORMIDO, ANDANDO, PREPARANDO_CHORRO, CHORRO, PREPARANDO_TRONCO, PREPARANDO_PISOTON,
-	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA, SALTANDO
+	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA, SALTANDO, ALETAZO
 }
 
 ## Por jefe. "tamano": caja de choque (ancho, alto, largo). "piedra": lo que
@@ -93,6 +102,23 @@ const JEFES := {
 		"ataques": ["carga", "estocada", "pisoton", "abanico", "amenaza"],
 		"color_piedra": Color(0.3, 0.27, 0.25),
 	},
+	# El dragón del nivel 7 (reemplaza al Komodo): 12 m de largo, mordida de
+	# cerca, coletazo al costado y atrás, llamarada y aletazo que ciega.
+	"dragon":
+	{
+		"vida": Reglas.VIDA_DRAGON, "tamano": Vector3(3.4, 3.8, 11.0), "sonido": "leon",
+		"velocidad": 3.0, "distancia_ideal": 13.0, "pausa": 2.6, "pausa_furioso": 1.7,
+		"velocidad_carga": 9.0, "aviso_carga": 0.8, "carga_maxima": 0.8, "empuje_carga": 13.0,
+		"prob_carga": 0.0, "prob_carga_furioso": 0.0, "cargas_furioso": 1,
+		"aturde": 0.0, "aturde_furioso": 0.0,
+		"distancia_estocada": 9.5, "alcance_estocada": 8.6, "aviso_estocada": 0.9, "alcance_mordida": 3.2,
+		"distancia_pisoton": 9.5, "alcance_pisoton": 9.5,
+		"piedra": "roca", "aviso_tiro": 1.0, "abanico": 0,
+		"aviso_fuego": 1.1, "dura_fuego": 1.6, "alcance_fuego": 15.0, "abertura_fuego": 0.3, "giro_fuego": 0.35,
+		"aviso_aletazo": 1.0, "radio_aletazo": 17.0, "ceguera": 1.0,
+		"distancia_bot": 14.0,
+		"ataques": ["estocada", "pisoton", "fuego", "aletazo", "amenaza"],
+	},
 	# El jaguar (PLAN_NIVEL_8.md, el jefe final): zarpazo y mordida de cerca,
 	# carrera en zigzag (cargas seguidas) y el salto: se agazapa y se tira
 	# encima desde unos metros (el pisotón, con "salto": vuela de verdad y
@@ -113,6 +139,8 @@ const JEFES := {
 }
 
 const GIRO := 2.2
+## Grados de la cámara al despertarse el dragón (ver despertar).
+const ANGULO_CAMARA_DRAGON := 14.0
 const GIRO_PARADO := 0.8
 const ANDAR_PARA_GIRAR := 1.0
 const ACELERACION := 2.4
@@ -183,6 +211,11 @@ var _salto_pego := false
 const DURA_SALTO := 0.45
 ## Si ya avisó que desde afuera de la zona no le hace nada.
 var _aviso_afuera := false
+## El dragón: su llamarada, si ya quemó al jugador en esta, y si ya bajó las
+## alas en este aletazo.
+var _fuego: FuegoDragon
+var _fuego_pego := false
+var _aleteo := false
 
 
 func _ready() -> void:
@@ -199,6 +232,10 @@ func _ready() -> void:
 	add_child(_modelo)
 	_modelo.armar_jefe(especie, _malla_piedra())
 	_modelo.pisa.connect(_al_pisar)
+	if especie == "dragon":
+		_fuego = FuegoDragon.new()
+		_fuego.alcance = datos["alcance_fuego"]
+		get_parent().add_child.call_deferred(_fuego)
 
 
 func centro() -> Vector3:
@@ -223,6 +260,12 @@ func despertar() -> void:
 	_estado = Estado.ANDANDO
 	_pausa = 1.5
 	Sonido.efecto(datos["sonido"], -2.0, 0.9)
+	# El dragón es tan alto que con la cámara de siempre (30° desde arriba) la
+	# cabeza y el fuego quedaban fuera de la pantalla: la baja (después el
+	# jugador la mueve como quiera).
+	var camara := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if especie == "dragon" and camara is CamaraSeguimiento:
+		(camara as CamaraSeguimiento).angulo_grados = minf((camara as CamaraSeguimiento).angulo_grados, ANGULO_CAMARA_DRAGON)
 	desperto.emit()
 
 
@@ -333,6 +376,29 @@ func _physics_process(delta: float) -> void:
 			_seguir_salto(delta)
 			rapidez = 0.0
 			rumbo = -global_basis.z
+		# El dragón toma aire mirando al jugador y después tira el fuego.
+		Estado.PREPARANDO_CHORRO:
+			rumbo = hacia
+			if _temporizador <= 0.0:
+				_estado = Estado.CHORRO
+				_temporizador = datos["dura_fuego"]
+				_fuego_pego = false
+				_fuego.encender()
+				Sonido.efecto("chorro", 2.0, 0.55)
+				Sonido.efecto(datos["sonido"], 0.0, 0.7)
+		Estado.CHORRO:
+			rumbo = hacia
+			_quemar()
+			if _temporizador <= 0.0:
+				_fuego.apagar()
+				_recuperarse(RECUPERARSE + 0.4)
+		Estado.ALETAZO:
+			rumbo = -global_basis.z
+			if not _aleteo and float(datos["aviso_aletazo"]) + 0.6 - _temporizador >= _modelo.sube_alas + 0.12:
+				_aleteo = true
+				_soplar()
+			if _temporizador <= 0.0:
+				_recuperarse(RECUPERARSE + 0.2)
 		Estado.AGAZAPADO:
 			if _temporizador <= 0.0:
 				_estado = Estado.CARGANDO
@@ -445,6 +511,9 @@ func _moverse(rumbo: Vector3, rapidez: float, delta: float) -> void:
 		giro_max = absf(_avance) / (_tamano.z * 0.7) + GIRO_PARADO * (1.0 - anda)
 	if _estado == Estado.AGAZAPADO:
 		giro_max = GIRO
+	# Echando fuego gira despacio: corriendo de costado se le escapa.
+	if _estado in [Estado.CHORRO, Estado.PREPARANDO_CHORRO]:
+		giro_max = minf(giro_max, float(datos["giro_fuego"]))
 	var giro := clampf(falta, -giro_max * delta, giro_max * delta)
 	var antes := -global_basis.z
 	rotation.y += giro
@@ -471,6 +540,9 @@ func _al_pisar(donde: Vector3) -> void:
 
 
 func _elegir_ataque(distancia: float) -> void:
+	if especie == "dragon":
+		_elegir_ataque_dragon(distancia)
+		return
 	var ataques: Array = datos["ataques"]
 	var tirada := _azar.randf()
 	var carga: float = datos["prob_carga_furioso"] if _furioso else datos["prob_carga"]
@@ -503,6 +575,98 @@ func _elegir_ataque(distancia: float) -> void:
 		return
 	_acercarse = false
 	_acercamientos = 0
+
+
+## El dragón elige según dónde está el jugador: adelante y cerca muerde; al
+## costado o atrás, coletazo; más lejos, fuego o aletazo (y a veces ruge).
+## Lejos del alcance del fuego, se acerca.
+var _ultimo_ataque := ""
+
+
+func _elegir_ataque_dragon(distancia: float) -> void:
+	var al_jugador := _plano(objetivo.global_position - global_position)
+	var angulo := (-global_basis.z).angle_to(al_jugador)
+	var tirada := _azar.randf()
+	var ataque := ""
+	if distancia < float(datos["distancia_pisoton"]) and angulo > 1.1:
+		ataque = "coletazo"
+	elif distancia < float(datos["distancia_estocada"]) and angulo < 0.6:
+		ataque = "mordida"
+	elif distancia < float(datos["radio_aletazo"]) - 2.0 and tirada < 0.3 and _ultimo_ataque != "aletazo":
+		ataque = "aletazo"
+	elif distancia < float(datos["alcance_fuego"]) + 3.0 and angulo < 0.9:
+		ataque = "fuego"
+	elif tirada > 1.0 - PROBABILIDAD_AMENAZA:
+		ataque = "amenaza"
+	if ataque == "":
+		_acercamientos += 1
+		_acercarse = distancia > float(datos["alcance_fuego"])
+		_pausa = 0.5
+		return
+	_acercarse = false
+	_acercamientos = 0
+	_ultimo_ataque = ataque
+	match ataque:
+		"coletazo":
+			_empezar(Estado.PREPARANDO_PISOTON, AVISO_PISOTON, ModeloJefe.Pose.PISOTON)
+			Sonido.efecto(datos["sonido"], -4.0, 0.8)
+		"mordida":
+			_estocar()
+		"aletazo":
+			_aletear()
+		"fuego":
+			_tomar_aire()
+		"amenaza":
+			_amenazar(false)
+
+
+func _tomar_aire() -> void:
+	_modelo.sube_alas = float(datos["aviso_fuego"])
+	_empezar(Estado.PREPARANDO_CHORRO, datos["aviso_fuego"], ModeloJefe.Pose.FUEGO)
+	Sonido.efecto(datos["sonido"], -3.0, 0.65)
+
+
+## La llamarada: sale de la punta del hocico hacia adelante y abajo, hasta el
+## piso a la distancia del jugador (sin pasar el alcance). Quema una vez por
+## llamarada si el jugador queda en el chorro.
+func _quemar() -> void:
+	var boca := _modelo.punta_de_la_trompa()
+	var adelante := -global_basis.z
+	var lejos := clampf(_plano(objetivo.global_position - boca).dot(adelante), 5.0, float(datos["alcance_fuego"]))
+	var piso := global_position + _plano(boca - global_position) + adelante * lejos + Vector3.UP * 0.6
+	var direccion := (piso - boca).normalized()
+	_fuego.apuntar(boca, direccion)
+	if _fuego_pego or not objetivo.vivo or objetivo.fuera_de_alcance(global_position.y):
+		return
+	var al_jugador := objetivo.global_position + Vector3.UP * 0.9 - boca
+	if al_jugador.length() < float(datos["alcance_fuego"]) + 1.0 and direccion.angle_to(al_jugador) < float(datos["abertura_fuego"]):
+		_fuego_pego = true
+		objetivo.recibir_danio(1, global_position, 6.0)
+		Efectos.impacto(get_parent(), objetivo.global_position + Vector3.UP, Color(1.0, 0.5, 0.1), 20)
+
+
+func _aletear() -> void:
+	_aleteo = false
+	_modelo.sube_alas = float(datos["aviso_aletazo"]) * 0.7
+	_empezar(Estado.ALETAZO, float(datos["aviso_aletazo"]) + 0.6, ModeloJefe.Pose.ALETAZO)
+	Sonido.efecto(datos["sonido"], -2.0, 0.75)
+
+
+## El golpe de las alas: una polvareda grande alrededor y hacia adelante. Si
+## el jugador está cerca, queda sin ver un momento.
+func _soplar() -> void:
+	var adelante := -global_basis.z
+	Sonido.efecto("golpe_suelo", 3.0, 0.5)
+	Sonido.efecto("chorro", -2.0, 0.4)
+	Efectos.soplido(get_parent(), global_position + adelante * 1.5, 4.5)
+	Efectos.soplido(get_parent(), global_position + adelante * 4.0, 2.5, Color(0.38, 0.33, 0.28, 0.5))
+	if objetivo.vivo:
+		var lejos := _plano(objetivo.global_position - global_position).length()
+		if lejos < 22.0:
+			Efectos.sacudir(objetivo, 0.25, 0.4)
+		if lejos < float(datos["radio_aletazo"]):
+			objetivo.nublar(float(datos["ceguera"]), Color(0.42, 0.36, 0.3))
+			Efectos.soplido(get_parent(), objetivo.global_position, 1.5, Color(0.38, 0.33, 0.28, 0.6))
 
 
 func _amenazar(y_cargar: bool) -> void:
@@ -540,6 +704,10 @@ func _estocar(aviso := -1.0) -> void:
 func _alcanza(al_jugador: Vector3) -> bool:
 	if not objetivo.vivo or objetivo.fuera_de_alcance(global_position.y):
 		return false
+	# El dragón muerde con la punta del hocico (12 m de largo: desde el centro
+	# también "alcanzaba" al que estaba al lado de los hombros).
+	if datos.has("alcance_mordida"):
+		return _plano(objetivo.global_position - _modelo.punta_de_la_trompa()).length() < float(datos["alcance_mordida"])
 	var adelante := -global_basis.z
 	return al_jugador.length() < float(datos["alcance_estocada"]) and adelante.angle_to(al_jugador) < ABERTURA_ESTOCADA
 
@@ -551,6 +719,8 @@ func _empezar(estado_nuevo: Estado, aviso: float, pose: ModeloJefe.Pose) -> void
 
 
 func _recuperarse(segundos: float) -> void:
+	if _fuego:
+		_fuego.apagar()
 	_estado = Estado.RECUPERANDO
 	_temporizador = segundos
 	_modelo.pose = ModeloJefe.Pose.NORMAL
@@ -664,7 +834,9 @@ func _pisar() -> void:
 		Efectos.salpicadura(get_parent(), golpe, Vector3.ZERO, 2.2)
 		Efectos.sacudir(objetivo, 0.35, 0.4)
 	var al_jugador := _plano(objetivo.global_position - global_position)
-	if objetivo.vivo and al_jugador.length() < float(datos["alcance_pisoton"]) and not objetivo.fuera_de_alcance(global_position.y):
+	# El coletazo del dragón no llega adelante (ahí está la cabeza).
+	var adelante := especie == "dragon" and (-global_basis.z).angle_to(al_jugador) < 0.8
+	if objetivo.vivo and not adelante and al_jugador.length() < float(datos["alcance_pisoton"]) and not objetivo.fuera_de_alcance(global_position.y):
 		objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)
 	_recuperarse(RECUPERARSE + 0.3)
 
@@ -695,6 +867,8 @@ func _quedarse_en_su_zona() -> void:
 
 
 func _dormirse() -> void:
+	if _fuego:
+		_fuego.apagar()
 	_estado = Estado.DORMIDO
 	aturdido = false
 	_modelo.pose = ModeloJefe.Pose.NORMAL
@@ -703,6 +877,8 @@ func _dormirse() -> void:
 
 
 func _morir() -> void:
+	if _fuego:
+		_fuego.apagar()
 	_estado = Estado.MUERTO
 	aturdido = false
 	collision_layer = 0

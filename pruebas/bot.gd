@@ -356,7 +356,7 @@ func _jugar_abierto() -> void:
 			var balas_piso := get_tree().get_nodes_in_group("balas_arena").size()
 			var cerca := _objeto_cercano(Recolectable.Tipo.BALA, 40.0, jefe.global_position)
 			print("    [%.0f s] jefe estado %d vida %d en %s; jugador en %s balas %d arma %d; balas en el piso %d, alcanzable %s" % [_tiempo, jefe._estado, jefe.vida, jefe.global_position.round(), _jugador.global_position.round(), _jugador.balas, _jugador.arma, balas_piso, cerca.global_position.round() if cerca else "no"])
-		_pelear_con_jefe(jefe, DISTANCIA_PELEA_ELEFANTE)
+		_pelear_con_jefe(jefe, float(jefe.datos.get("distancia_bot", DISTANCIA_PELEA_ELEFANTE)))
 	elif vehiculo and vehiculo.prendido:
 		_fase = "vehiculo"
 		_caminar_hacia(_rodeando(cofre, vehiculo.global_position))
@@ -474,8 +474,17 @@ func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
 		if otro.estado() == Jefe.Estado.PREPARANDO_PISOTON and hacia_jefe.length() < float(otro.datos["alcance_pisoton"]) + 2.0:
 			_alejarse_de(hacia_jefe)
 			return
-	# Muy cerca del jefe, primero alejarse (golpea a 2,4 m).
-	if hacia_jefe.length() < 5.0:
+		# El fuego del dragón: correrse de costado, lejos de la línea del chorro.
+		if otro.estado() in [Jefe.Estado.PREPARANDO_CHORRO, Jefe.Estado.CHORRO] and hacia_jefe.length() < float(otro.datos["alcance_fuego"]) + 6.0:
+			var adelante := -otro.global_basis.z
+			var costado := adelante.cross(Vector3.UP)
+			if costado.dot(-hacia_jefe) < 0.0:
+				costado = -costado
+			_caminar_hacia(_jugador.global_position + (costado * 2.0 - hacia_jefe.normalized()).normalized() * 4.0, true)
+			return
+	# Muy cerca del jefe, primero alejarse (golpea a 2,4 m; el dragón es más
+	# grande: su radio).
+	if hacia_jefe.length() < maxf(5.0, jefe.radio() + 1.5):
 		_alejarse_de(hacia_jefe)
 		return
 	var corazon := _objeto_cercano(Recolectable.Tipo.CORAZON, 30.0)

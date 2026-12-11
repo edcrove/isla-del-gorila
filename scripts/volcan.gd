@@ -4,8 +4,8 @@ extends NivelAbierto
 ## Atardecer rojo con ceniza, sin antorchas: la selva de bambú (macacos que
 ## roban balas), el río de lava que se cruza por piedras (cobras que escupen;
 ## pisar la lava saca un corazón), la cueva de lava (bandadas de zorros
-## voladores), la ladera de ceniza (rocas que ruedan) y el cráter del dragón de
-## Komodo. El volcán tira una roca encendida cada tanto (sombra y silbido 1,5 s
+## voladores), la ladera de ceniza (rocas que ruedan) y el cráter del dragón
+## (antes un Komodo). El volcán tira una roca encendida cada tanto (sombra y silbido 1,5 s
 ## antes); en la fase 2 de la pelea, cada 4 s. Con el tesoro, la lancha de la
 ## caleta lleva al Amazonas (nivel 8).
 
@@ -88,8 +88,8 @@ func _configurar() -> void:
 	# Tiros (6 + 10 + 10 = 26) / balas (24 + los que sueltan los macacos) = 1,1.
 	pilas_de_balas = [[0, 0.4], [0, 0.7], [1, 0.3], [1, 0.8], [2, 0.5], [2, 0.9], [4, 0.1], [5, 0.3], [6, 0.2], [7, 0.4]]
 	lugares_de_corazones = [[0, 0.6], [3, 0.0], [4, 0.95], [7, 0.6]]
-	especie_jefe = "komodo"
-	nombre_jefe = "Dragón de Komodo"
+	especie_jefe = "dragon"
+	nombre_jefe = "Dragón"
 	lugar_jefe = CRATER + Vector3(0.0, 0.0, -8.0)
 	vehiculo = "lancha"
 	# La lancha espera en una caleta del mar, al oeste del cráter, al final de
@@ -100,10 +100,10 @@ func _configurar() -> void:
 	ruta_vehiculo = [Vector3(-62.0, 0.0, CRATER.z - 2.0), Vector3(-95.0, 0.0, CRATER.z - 8.0), Vector3(-160.0, 0.0, CRATER.z - 16.0)]
 	lugar_subida_vehiculo = CRATER + Vector3(-RADIO_CRATER + 3.0, 0.0, 0.0)
 	aviso_inicio = "Llegaste a la isla del volcán. No pises la lava y mirá el cielo: el volcán tira rocas"
-	aviso_jefe = "¡El Komodo! Su mordida envenena: agarrá corazones para curarte"
-	aviso_vencido = "¡Venciste al dragón de Komodo! Agarrá el tesoro del cráter"
+	aviso_jefe = "¡El dragón! Corré de costado cuando tire fuego y cuidado con la cola"
+	aviso_vencido = "¡Venciste al dragón! Agarrá el tesoro del cráter"
 	aviso_cofre = "¡Tenés el tesoro! La lancha de la caleta arrancó: subite"
-	aviso_falta_oro = "Primero vencé al Komodo y agarrá el tesoro"
+	aviso_falta_oro = "Primero vencé al dragón y agarrá el tesoro"
 	arma_secundaria = "parang"
 	# En la pelea se reponen balas y corazones (con menos, el bot de siempre
 	# llegaba sin balas a la mitad de la pelea).
@@ -475,7 +475,7 @@ func _crear_crater() -> void:
 		var donde := lugar
 		donde.y = altura(donde.x, donde.z) + 0.6
 		_roca(donde, Vector3(2.6, 1.8, 2.2), _negra)
-	# Pasto alto dorado en el borde (donde se esconde el Komodo).
+	# Pasto alto dorado en el borde del cráter.
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/hierba_seca.gdshader")
 	var cruz := SurfaceTool.new()
