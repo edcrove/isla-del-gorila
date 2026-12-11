@@ -29,6 +29,20 @@ const VEHICULOS := {
 		"archivo": "res://assets/modelos/vehiculos/hidroavion/hidroavion.glb", "modo": Modo.AVION,
 		"asiento": Vector3(0.0, 0.62, -0.1), "zona": Vector3(10.0, 16.0, 21.0),
 	},
+	# El Dornier Wal "Uruguay" de Larre Borges (1927), en tamaño real: 22,5 m de
+	# envergadura y dos motores en tándem (una hélice tira y la otra empuja).
+	# "helices": centro de cada una (metros, en el modelo) y "radio_helice".
+	# Una cabina abierta con dos asientos lado a lado (como en las fotos de
+	# 1927, ver arte-concepto/referencias/hidroavion-uruguay/render/cabina_real.py):
+	# el jugador va a la izquierda y el otro protagonista de copiloto
+	# ("asiento_2"); parados en el fondo, asoman cabeza y hombros como pilotos.
+	"hidroavion_uruguay":
+	{
+		"archivo": "res://assets/modelos/vehiculos/hidroavion_uruguay/hidroavion_uruguay.glb", "modo": Modo.AVION,
+		"asiento": Vector3(-0.0147, 0.0877, -0.3347), "asiento_2": Vector3(0.0147, 0.0877, -0.3347),
+		"zona": Vector3(10.0, 16.0, 21.0),
+		"helices": [Vector3(0.0, 3.85, -4.83), Vector3(0.0, 3.85, 0.35)], "radio_helice": 1.59,
+	},
 	"trineo":
 	{
 		"archivo": "res://assets/modelos/vehiculos/trineo/trineo.glb", "modo": Modo.TRINEO,
@@ -63,6 +77,8 @@ var ruta: Array[Vector3] = []
 ## Para el barco que espera en el río, al pie del muelle dentro de la arena.
 var lugar_subida := Vector3(NAN, NAN, NAN)
 var asiento: Node3D
+## El del copiloto, en los vehículos que lo tienen (si no, null).
+var asiento_2: Node3D
 var prendido := false
 var _datos := {}
 var _modelo: Node3D
@@ -71,7 +87,7 @@ var _subida: Area3D
 var _avisado := false
 var _llama: OmniLight3D
 var _fuego: MeshInstance3D
-var _helice: MeshInstance3D
+var _helices: Array[MeshInstance3D] = []
 var _tiempo := 0.0
 var _inicio := Vector3.ZERO
 var _hacia := Vector3.FORWARD
@@ -102,6 +118,11 @@ func _ready() -> void:
 	var lugar: Vector3 = _datos["asiento"]
 	asiento.position = Vector3(lugar.x * _caja.size.x, lugar.y * (_caja.size.y if _datos["modo"] != Modo.GLOBO else 1.0), lugar.z * _caja.size.z)
 	add_child(asiento)
+	if _datos.has("asiento_2"):
+		var lugar_2: Vector3 = _datos["asiento_2"]
+		asiento_2 = Node3D.new()
+		asiento_2.position = lugar_2 * _caja.size
+		add_child(asiento_2)
 	_armar_extras()
 	if not con_subida:
 		return
@@ -173,21 +194,26 @@ func _armar_extras() -> void:
 			_llama.position = _fuego.position
 			add_child(_llama)
 		Modo.AVION:
-			# La hélice: un disco borroso delante de la nariz que gira.
-			_helice = MeshInstance3D.new()
-			var disco := CylinderMesh.new()
-			disco.top_radius = 1.0
-			disco.bottom_radius = 1.0
-			disco.height = 0.02
-			_helice.mesh = disco
-			var borroso := StandardMaterial3D.new()
-			borroso.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			borroso.albedo_color = Color(0.15, 0.15, 0.15, 0.0)
-			borroso.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_helice.material_override = borroso
-			_helice.rotation.x = PI / 2.0
-			_helice.position = Vector3(0.0, _caja.get_center().y + _caja.size.y * 0.12, _caja.position.z - 0.05)
-			add_child(_helice)
+			# Las hélices: un disco borroso que gira en cada una (sin datos, una
+			# delante de la nariz).
+			var lugares: Array = _datos.get("helices", [Vector3(0.0, _caja.get_center().y + _caja.size.y * 0.12, _caja.position.z - 0.05)])
+			var radio: float = _datos.get("radio_helice", 1.0)
+			for lugar: Vector3 in lugares:
+				var helice := MeshInstance3D.new()
+				var disco := CylinderMesh.new()
+				disco.top_radius = radio
+				disco.bottom_radius = radio
+				disco.height = 0.02
+				helice.mesh = disco
+				var borroso := StandardMaterial3D.new()
+				borroso.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				borroso.albedo_color = Color(0.15, 0.15, 0.15, 0.0)
+				borroso.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				helice.material_override = borroso
+				helice.rotation.x = PI / 2.0
+				helice.position = lugar
+				add_child(helice)
+				_helices.append(helice)
 
 
 func _al_entrar(cuerpo: Node3D) -> void:
@@ -214,7 +240,8 @@ func arrancar() -> void:
 			Sonido.efecto("perro_aullido", -2.0, 1.0)
 		Modo.AVION:
 			Sonido.efecto("motor_4x4_arranque", -2.0, 1.3)
-			(_helice.material_override as StandardMaterial3D).albedo_color.a = 0.35
+			for helice in _helices:
+				(helice.material_override as StandardMaterial3D).albedo_color.a = 0.35
 			Efectos.humo(get_parent(), to_global(Vector3(0.0, _caja.get_center().y, _caja.position.z + 0.5)), global_basis.z)
 		_:
 			Sonido.efecto("motor_4x4_arranque", -2.0, 0.9)
@@ -338,8 +365,9 @@ func _process(delta: float) -> void:
 		var latido := 0.85 + 0.15 * sin(_tiempo * 23.0) + 0.1 * sin(_tiempo * 7.0)
 		_fuego.scale = Vector3(1.0, latido, 1.0)
 		_llama.light_energy = 2.5 * latido
-	if _helice and prendido:
-		_helice.rotation.y += delta * 40.0
+	if prendido:
+		for helice in _helices:
+			helice.rotation.y += delta * 40.0
 	# Los perros del trineo ladran de a ratos: esperando y corriendo.
 	if _datos["modo"] == Modo.TRINEO and prendido:
 		_espera_ladrido -= delta

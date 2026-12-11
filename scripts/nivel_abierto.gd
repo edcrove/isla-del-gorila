@@ -28,6 +28,9 @@ var radio_arena := 22.0
 var terreno_desde := Vector2(-90.0, -130.0)
 var terreno_hasta := Vector2(90.0, 280.0)
 var celda := 2.0
+## Metros que se puede caminar más allá del ancho del sendero, entre los
+## árboles (0: la pared va justo al borde del paso).
+var margen_limites := 0.0
 var semilla := 41
 ## Cuánto ondula el suelo en el sendero y fuera de él (metros).
 var relieve_camino := 0.25
@@ -238,10 +241,16 @@ func _victoria(jugador: Jugador) -> void:
 		return
 	_gano = true
 	jugador.subir_al_barco(_vehiculo.asiento)
+	# Si el vehículo tiene lugar de copiloto, va el otro protagonista.
+	if _vehiculo.asiento_2:
+		var otro := ModeloHumano.crear("varon" if Partida.personaje == Partida.Personaje.NENA else "nena", jugador.ropa)
+		otro.name = "Copiloto"
+		_vehiculo.asiento_2.add_child(otro)
+		otro.mover("quieto")
 	_hud.ocultar_para_el_final()
 	_camara.objetivo = _vehiculo
 	_camara.giro = _vehiculo.rotation.y
-	_camara.distancia = 14.0 if vehiculo in ["globo", "hidroavion", "barco_rio"] else 9.0
+	_camara.distancia = 24.0 if vehiculo == "hidroavion_uruguay" else 14.0 if vehiculo in ["globo", "hidroavion", "barco_rio"] else 9.0
 	_camara.angulo_grados = 18.0
 	_camara.suavizado = 25.0
 	Sonido.parar_musica()
@@ -250,7 +259,7 @@ func _victoria(jugador: Jugador) -> void:
 
 ## Lo que levanta el vehículo al irse (polvo, agua o nieve).
 func _levantar(lugar: Vector3, empuje: Vector3, tamano: float) -> void:
-	if vehiculo in ["lancha", "barco_rio", "hidroavion"]:
+	if vehiculo in ["lancha", "barco_rio", "hidroavion", "hidroavion_uruguay"]:
 		# En el agua: gotas y espuma a la altura del agua, no polvo.
 		lugar.y = _vehiculo.global_position.y
 		Efectos.salpicadura(self, lugar, empuje, tamano * 0.8)
@@ -469,7 +478,7 @@ func _crear_limites() -> void:
 		var antes: Vector3 = sendero[maxi(i - 1, 0)]
 		var despues: Vector3 = sendero[mini(i + 1, sendero.size() - 1)]
 		var avance := ((despues - antes) * Vector3(1.0, 0.0, 1.0)).normalized()
-		var costado := avance.cross(Vector3.UP) * (anchos[i] * 0.5)
+		var costado := avance.cross(Vector3.UP) * (anchos[i] * 0.5 + margen_limites)
 		cortes.append([sendero[i] - costado, sendero[i] + costado])
 	var pared := SurfaceTool.new()
 	pared.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -488,6 +497,15 @@ func _crear_limites() -> void:
 		var hasta := hacia_la_entrada + lerpf(hueco, TAU - hueco, float(i + 1) / pasos)
 		var a := _punto_de_la_arena(desde, radio_arena)
 		_tramo_de_pared(pared, a, _punto_de_la_arena(hasta, radio_arena), arena - a)
+	# Con margen, el final del paso queda más ancho que la boca de la zona del
+	# jefe: dos tramos lo cierran contra ella.
+	if margen_limites > 0.0:
+		var boca_izquierda := _punto_de_la_arena(hacia_la_entrada - hueco, radio_arena)
+		var boca_derecha := _punto_de_la_arena(hacia_la_entrada + hueco, radio_arena)
+		var izquierda_cerca := boca_izquierda if (cortes[-1][0] as Vector3).distance_to(boca_izquierda) < (cortes[-1][0] as Vector3).distance_to(boca_derecha) else boca_derecha
+		var derecha_cerca := boca_derecha if izquierda_cerca == boca_izquierda else boca_izquierda
+		_tramo_de_pared(pared, cortes[-1][0], izquierda_cerca, sendero[-2] - sendero[-1])
+		_tramo_de_pared(pared, cortes[-1][1], derecha_cerca, sendero[-2] - sendero[-1])
 	# Solo frenan al jugador: los animales que viven del otro lado (en el monte o
 	# en el agua) pueden venir a morder, y la mira y los tiros pasan.
 	_solido("Limites", pared.commit(), null).collision_layer = Reglas.CAPA_BARRERA

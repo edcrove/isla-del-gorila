@@ -1,21 +1,35 @@
 extends NivelAbierto
 ## Nivel 5: el bosque templado (PLAN_NIVEL_5.md). Se llega en el globo del
-## desierto, que baja en un prado. Amanecer de otoño con niebla baja: el
+## desierto, que baja en un prado. Amanecer de otoño, sin niebla: el
 ## bosque de pinos y hayas (piaras de jabalíes), el arroyo con el dique de
-## castores (alces en el agua), el bosque viejo con niebla (búhos), la cascada
+## castores (alces en el agua), el bosque viejo (búhos), la cascada
 ## que se trepa (arriba, jabalíes y balas) y el claro del oso frente a la
 ## cueva. Con el tesoro, el hidroavión amarrado al muelle del lago arranca y
 ## lleva al Ártico (nivel 6).
 
-## El lago grande al norte del claro (como en el mapa de arte concepto): un
-## óvalo que empieza a 4 m del borde del claro y se pierde en el horizonte. Un
-## muelle largo sale del claro y el hidroavión espera en la punta.
-const LAGO := Vector3(0.0, 0.0, -152.0)
-const RADIOS_LAGO := Vector2(85.0, 78.0)
-const MUELLE_X := 5.0
-## Hasta dónde llega el muelle (z) y dónde espera el hidroavión.
-const PUNTA_MUELLE := -96.0
-const NIVEL_AGUA := -0.7
+## El lago grande al noreste del claro (como en el mapa de arte concepto): de
+## unos 340 x 280 m, con la orilla irregular en pendiente, juncos y piedras, una
+## isla, y montañas del otro lado. Cerca del claro la orilla es pareja para que
+## no se meta en la pelea. Un muelle sale del claro hacia el lago y termina en
+## una plataforma en T; el hidroavión (22,5 m de envergadura) espera amarrado
+## detrás de ella, mirando al agua abierta.
+const LAGO := Vector3(175.0, 0.0, -135.0)
+const RADIOS_LAGO := Vector2(170.0, 140.0)
+const ISLA := Vector3(255.0, 0.0, -180.0)
+## Hacia dónde sale el muelle desde el medio del claro, dónde empieza y
+## termina (metros desde el medio) y el ancho de la T.
+const RUMBO_MUELLE := Vector3(0.8956, 0.0, -0.4452)
+const MUELLE_DESDE := 20.0
+const MUELLE_HASTA := 64.0
+const ANCHO_T := 14.0
+## El agua del lago queda unos centímetros debajo de la orilla, que está a la
+## altura del terreno de alrededor (pedido de Ed: el lago no va en un hueco).
+const NIVEL_AGUA := -0.1
+const ORILLA := NIVEL_AGUA + 0.08
+## El fondo del lago y cuánto suben las lomas que lo rodean.
+const FONDO_LAGO := -4.0
+const ALTO_LOMAS := 10.0
+const ALTO_MONTANAS := 45.0
 ## El arroyo cruza el sendero de oeste a este a esta z.
 const Z_ARROYO := 122.0
 const ANCHO_ARROYO := 12.0
@@ -51,8 +65,11 @@ func _configurar() -> void:
 	anchos = [26.0, 16.0, 14.0, 14.0, 18.0, 14.0, 10.0, 14.0, 12.0]
 	arena = ARENA_OSO
 	radio_arena = RADIO_CLARO
-	terreno_desde = Vector2(-90.0, -230.0)
-	terreno_hasta = Vector2(90.0, 280.0)
+	terreno_desde = Vector2(-160.0, -380.0)
+	terreno_hasta = Vector2(420.0, 280.0)
+	celda = 2.5
+	# Se camina entre los árboles hasta 20 m afuera del sendero.
+	margen_limites = 20.0
 	semilla = 55
 	relieve_camino = 0.3
 	relieve_afuera = 2.2
@@ -62,13 +79,15 @@ func _configurar() -> void:
 		"extra": {"textura": TEXTURA_BARRO, "tinte": Color(0.45, 0.38, 0.28), "metros": 3.0},
 		"rugosidad_extra": 0.5,
 	}
-	# Amanecer de otoño: sol bajo y dorado, niebla baja.
+	# Amanecer de otoño: sol bajo y dorado. Sin niebla (pedido de Ed, 11/12).
 	cielo = {
 		"arriba": Color(0.42, 0.55, 0.72), "horizonte": Color(0.95, 0.78, 0.6),
-		"suelo_horizonte": Color(0.6, 0.5, 0.4), "suelo_abajo": Color(0.25, 0.2, 0.15),
+		# Debajo del horizonte, el color de la niebla: al despegar el hidroavión
+		# se ve más allá del terreno y quedaba una franja marrón.
+		"suelo_horizonte": Color(0.82, 0.78, 0.72), "suelo_abajo": Color(0.7, 0.66, 0.6),
 		"sol": Color(1.0, 0.82, 0.6), "energia_sol": 1.2, "giro_sol": Vector3(-18.0, 60.0, 0.0),
-		"ambiente": 0.55, "niebla": Color(0.82, 0.78, 0.72), "densidad_niebla": 0.0035,
-		"niebla_volumetrica": 0.006, "exposicion": 1.05,
+		"ambiente": 0.55, "niebla": Color(0.82, 0.78, 0.72), "densidad_niebla": 0.0,
+		"niebla_volumetrica": 0.0, "exposicion": 1.05,
 	}
 	# 18 animales: 11 jabalíes en piaras, 3 alces y 4 búhos.
 	animales = [
@@ -87,11 +106,12 @@ func _configurar() -> void:
 	especie_jefe = "oso"
 	nombre_jefe = "Oso pardo"
 	lugar_jefe = ARENA_OSO + Vector3(0.0, 0.0, -10.0)
-	vehiculo = "hidroavion"
-	lugar_vehiculo = Vector3(MUELLE_X, 0.0, PUNTA_MUELLE - 5.5)
-	altura_vehiculo = NIVEL_AGUA - 0.15
-	giro_vehiculo = Fabrica.angulo_hacia(Vector3.FORWARD)
-	lugar_subida_vehiculo = ARENA_OSO + Vector3(MUELLE_X, 0.0, -RADIO_CLARO + 3.0)
+	vehiculo = "hidroavion_uruguay"
+	lugar_vehiculo = _lugar_avion()
+	# El casco va medio metro bajo el agua: los flotadores laterales la tocan.
+	altura_vehiculo = NIVEL_AGUA - 0.5
+	giro_vehiculo = Fabrica.angulo_hacia(RUMBO_MUELLE)
+	lugar_subida_vehiculo = ARENA_OSO + RUMBO_MUELLE * (RADIO_CLARO - 3.0)
 	aviso_inicio = "Llegaste al bosque. Seguí las marcas de los árboles hasta el claro del oso"
 	aviso_jefe = "¡El oso! Pega dos zarpazos seguidos y, si se para en dos patas, se te tira encima: alejate"
 	aviso_vencido = "¡Venciste al oso! Agarrá el tesoro del claro"
@@ -112,21 +132,51 @@ func _relieve(x: float, z: float, afuera: float, h: float) -> float:
 		h = minf(h, lerpf(h, -1.0, smoothstep(ANCHO_ARROYO * 0.5 + 3.0, ANCHO_ARROYO * 0.5 - 1.0, al_arroyo)))
 	# Arriba de la cascada el terreno sube.
 	h += smoothstep(sendero[6].z + 8.0, sendero[7].z - 6.0, z) * ALTO_CASCADA
-	# Colinas fuera del paso.
-	h += smoothstep(4.0, 30.0, afuera) * 6.0 * (0.5 + 0.5 * _ruido.get_noise_2d(x * 0.2, z * 0.2))
-	# El lago, al norte del claro: la orilla baja suave.
-	h = lerpf(h, -1.8, 1.0 - smoothstep(-5.0, 3.0, _al_lago(x, z)))
+	var al_lago := _al_lago(x, z)
+	# Colinas fuera del paso (no junto al lago: la orilla va pareja).
+	h += smoothstep(4.0, 30.0, afuera) * smoothstep(30.0, 80.0, al_lago) * 6.0 * (0.5 + 0.5 * _ruido.get_noise_2d(x * 0.2, z * 0.2))
+	# Fuera del arroyo el piso no baja del agua (el plano del lago está a esa
+	# altura y se veían charcos). Las lomas empiezan lejos de la orilla y, más
+	# lejos del lago y del paso, montañas.
+	if absf(z - _z_arroyo(x)) > ANCHO_ARROYO * 0.5 + 8.0:
+		h = maxf(h, NIVEL_AGUA + 0.2)
+	h += smoothstep(40.0, 120.0, al_lago) * smoothstep(20.0, 50.0, afuera) * ALTO_LOMAS * (0.55 + 0.45 * _ruido.get_noise_2d(x * 0.012 + 50.0, z * 0.012))
+	h += smoothstep(100.0, 220.0, al_lago) * smoothstep(60.0, 130.0, afuera) * ALTO_MONTANAS * (0.5 + 0.5 * _ruido.get_noise_2d(x * 0.008 - 90.0, z * 0.008))
+	# Del claro al lago el piso baja parejo, sin lomas: desde el claro se ve el
+	# agua y el muelle no queda enterrado.
+	var al_muelle := Geometry2D.get_closest_point_to_segment(Vector2(x, z), Vector2(ARENA_OSO.x, ARENA_OSO.z), Vector2(LAGO.x, LAGO.z)).distance_to(Vector2(x, z))
+	h = lerpf(h, minf(h, 0.2), 1.0 - smoothstep(14.0, 34.0, al_muelle))
+	# Cerros en los bordes del terreno: tapan el fin del mapa desde el aire
+	# (no junto al lago).
+	var al_borde := minf(minf(x - terreno_desde.x, terreno_hasta.x - x), minf(z - terreno_desde.y, terreno_hasta.y - z))
+	h += pow(1.0 - smoothstep(0.0, 120.0, al_borde), 1.6) * smoothstep(25.0, 70.0, al_lago) * 60.0 * (0.6 + 0.4 * _ruido.get_noise_2d(x * 0.015, z * 0.015))
+	# La orilla: el terreno llega parejo hasta unos centímetros sobre el agua y
+	# adentro baja enseguida al fondo, sin escalón ni bajada en la orilla.
+	if al_lago >= 0.0:
+		h = lerpf(ORILLA, h, smoothstep(6.0, 45.0, al_lago))
+	else:
+		h = lerpf(ORILLA - 0.06, FONDO_LAGO, smoothstep(0.0, 10.0, -al_lago))
+	# La isla.
+	var a_la_isla := Vector2(x - ISLA.x, z - ISLA.z).length()
+	h = lerpf(h, 1.0 + 0.8 * _ruido.get_noise_2d(x * 0.1, z * 0.1), 1.0 - smoothstep(8.0, 22.0, a_la_isla))
 	return h
 
 
-## Metros hasta la orilla del lago (negativo: adentro del agua).
+## Metros hasta la orilla del lago (negativo: adentro del agua), aproximados.
+## Un óvalo con la orilla ondulada: bahías grandes y entrantes chicos, salvo
+## cerca del claro.
 func _al_lago(x: float, z: float) -> float:
-	return (Vector2((x - LAGO.x) / RADIOS_LAGO.x, (z - LAGO.z) / RADIOS_LAGO.y).length() - 1.0) * RADIOS_LAGO.y
+	var d := Vector2((x - LAGO.x) / RADIOS_LAGO.x, (z - LAGO.z) / RADIOS_LAGO.y)
+	var angulo := atan2(d.y, d.x)
+	var giro := Vector2(cos(angulo), sin(angulo))
+	var ondas := 0.26 * _ruido.get_noise_2d(giro.x * 9.0, giro.y * 9.0) + 0.07 * _ruido.get_noise_2d(giro.x * 30.0 + 500.0, giro.y * 30.0)
+	ondas *= smoothstep(45.0, 110.0, Vector2(x - ARENA_OSO.x, z - ARENA_OSO.z).length())
+	return (d.length() - 1.0 - ondas) * RADIOS_LAGO.y
 
 
-## Nada crece adentro del agua.
+## Nada crece adentro del agua; en la orilla, los árboles llegan hasta el borde.
 func _se_puede_sembrar(x: float, z: float) -> bool:
-	return altura(x, z) > NIVEL_AGUA + 0.4
+	return altura(x, z) > NIVEL_AGUA + 0.05 and _al_lago(x, z) > 1.5
 
 
 func _z_arroyo(x: float) -> float:
@@ -136,7 +186,7 @@ func _z_arroyo(x: float) -> float:
 ## El barro de las orillas del arroyo y del lago.
 func _marca_extra(x: float, z: float) -> float:
 	var al_arroyo := absf(z - _z_arroyo(x))
-	return maxf(1.0 - smoothstep(ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5 + 3.0, al_arroyo), 1.0 - smoothstep(0.0, 4.0, _al_lago(x, z)))
+	return maxf(1.0 - smoothstep(ANCHO_ARROYO * 0.5, ANCHO_ARROYO * 0.5 + 3.0, al_arroyo), 1.0 - smoothstep(0.0, 2.5, _al_lago(x, z)))
 
 
 ## El agua del arroyo y la del lago (en el agua se camina más despacio: ver
@@ -165,6 +215,7 @@ func _crear_paisaje() -> void:
 	_crear_cascada()
 	_crear_claro()
 	_crear_muelle()
+	_crear_orilla()
 
 
 func _crear_agua() -> void:
@@ -191,16 +242,16 @@ func _crear_agua() -> void:
 	plano.name = "Arroyo"
 	plano.mesh = arroyo
 	plano.material_override = agua
-	plano.position = Vector3(0.0, -0.55, Z_ARROYO)
+	plano.position = Vector3((terreno_desde.x + terreno_hasta.x) * 0.5, -0.55, Z_ARROYO)
 	add_child(plano)
 	# El lago sigue más allá del terreno, hasta el horizonte.
 	var lago := PlaneMesh.new()
-	lago.size = Vector2(800.0, 600.0)
+	lago.size = RADIOS_LAGO * 2.0 * 1.4
 	var plano_lago := MeshInstance3D.new()
 	plano_lago.name = "Lago"
 	plano_lago.mesh = lago
 	plano_lago.material_override = agua
-	plano_lago.position = Vector3(0.0, NIVEL_AGUA, LAGO.z + RADIOS_LAGO.y - 300.0)
+	plano_lago.position = Vector3(LAGO.x, NIVEL_AGUA, LAGO.z)
 	add_child(plano_lago)
 
 
@@ -292,15 +343,25 @@ func _crear_arboles() -> void:
 		haya_amarilla = _malla_de_haya(Color(0.92, 0.72, 0.2))
 	var mallas := [pino, haya, haya_amarilla, pino]
 	var grupos: Array = [[], [], [], []]
-	var lugares := _lugares_afuera(560, 1.0, 45.0, Vector2(0.8, 1.35), azar, 0.2)
+	# Denso junto al paso (unos 600 por hectárea, como un bosque de verdad) y
+	# más ralo lejos, alrededor del lago y en las lomas (el fondo, sin choque).
+	var lugares := _lugares_afuera(2200, 1.0, 55.0, Vector2(0.8, 1.35), azar, 0.2)
+	lugares.append_array(_lugares_afuera(1800, 55.0, 130.0, Vector2(0.9, 1.5), azar, 0.2))
+	# Lejos (más de 130 m del paso, alrededor del lago y en los cerros), árboles
+	# simples: se ven de lejos y cuestan una vigésima parte.
+	var lejanos := _lugares_afuera(5000, 130.0, 600.0, Vector2(1.0, 1.6), azar, 0.2)
 	for k in lugares.size():
 		var lugar := lugares[k]
 		var en_el_agua := absf(lugar.origin.z - _z_arroyo(lugar.origin.x)) < ANCHO_ARROYO * 0.5 + 2.0
 		if en_el_agua:
 			continue
+		# Del claro al muelle, sin árboles: desde el claro se ve el lago.
+		var al_muelle := Vector2(lugar.origin.x, lugar.origin.z)
+		if Geometry2D.get_closest_point_to_segment(al_muelle, Vector2(ARENA_OSO.x, ARENA_OSO.z), Vector2(_lugar_avion().x, _lugar_avion().z)).distance_to(al_muelle) < 14.0:
+			continue
 		grupos[k % 4].append(lugar)
 		# Los que quedan al borde del paso chocan (el jugador no los atraviesa).
-		if _fuera_del_recorrido(lugar.origin.x, lugar.origin.z) < 4.0:
+		if _fuera_del_recorrido(lugar.origin.x, lugar.origin.z) < margen_limites + 3.0:
 			var cuerpo := StaticBody3D.new()
 			cuerpo.collision_layer = Reglas.CAPA_MUNDO
 			var forma := CollisionShape3D.new()
@@ -314,9 +375,23 @@ func _crear_arboles() -> void:
 			cuerpo.global_position = lugar.origin
 			_obstaculos.append(Vector4(lugar.origin.x, lugar.origin.z, 0.7, 0.0))
 	for i in 4:
+		var cerca_paso: Array[Transform3D] = []
+		var medio: Array[Transform3D] = []
+		for lugar: Transform3D in grupos[i]:
+			(cerca_paso if _fuera_del_recorrido(lugar.origin.x, lugar.origin.z) < 55.0 else medio).append(lugar)
+		_sembrar(mallas[i], cerca_paso, "Arboles%d" % i, true, 300.0)
+		_sembrar(mallas[i], medio, "ArbolesMedio%d" % i, false, 450.0)
+	var simples := [_malla_de_pino(), _malla_de_haya(Color(0.85, 0.45, 0.12)), _malla_de_haya(Color(0.92, 0.72, 0.2)), _malla_de_pino()]
+	var por_tipo: Array = [[], [], [], []]
+	for k in lejanos.size():
+		var lugar := lejanos[k]
+		if Geometry2D.get_closest_point_to_segment(Vector2(lugar.origin.x, lugar.origin.z), Vector2(ARENA_OSO.x, ARENA_OSO.z), Vector2(_lugar_avion().x, _lugar_avion().z)).distance_to(Vector2(lugar.origin.x, lugar.origin.z)) < 14.0:
+			continue
+		por_tipo[k % 4].append(lugar)
+	for i in 4:
 		var en_grupo: Array[Transform3D] = []
-		en_grupo.assign(grupos[i])
-		_sembrar(mallas[i], en_grupo, "Arboles%d" % i, true, 160.0)
+		en_grupo.assign(por_tipo[i])
+		_sembrar(simples[i], en_grupo, "ArbolesLejos%d" % i, false, 1000.0)
 	# Marcas pintadas en los árboles del borde del sendero (de día, sin
 	# antorchas): manchas blancas y rojas a la altura de la vista.
 	for tramo in range(1, 8):
@@ -606,12 +681,78 @@ func _crear_claro() -> void:
 	_obstaculos.append(Vector4(arbol.x, arbol.z, 1.0, 0.0))
 
 
-## El muelle largo del lago, con la bandera en la punta, donde espera el
-## hidroavión (como en el mapa de arte concepto).
+## Dónde espera el hidroavión: detrás de la T, con la cola a metro y medio.
+func _lugar_avion() -> Vector3:
+	return ARENA_OSO + RUMBO_MUELLE * (MUELLE_HASTA + 2.4 + 1.5 + 8.6)
+
+
+## El muelle largo del lago, con la plataforma en T y la bandera en la punta,
+## donde espera amarrado el hidroavión (como en el mapa de arte concepto).
 func _crear_muelle() -> void:
-	var alto := NIVEL_AGUA + 0.55
-	var hasta := Vector3(MUELLE_X, alto, PUNTA_MUELLE)
-	_muelle(Vector3(MUELLE_X, alto, ARENA_OSO.z - RADIO_CLARO + 2.0), hasta, _corteza)
-	var mastil := hasta + Vector3(1.5, 0.0, 0.5)
+	var alto := NIVEL_AGUA + 0.4
+	var desde := ARENA_OSO + RUMBO_MUELLE * MUELLE_DESDE + Vector3.UP * alto
+	var hasta := ARENA_OSO + RUMBO_MUELLE * MUELLE_HASTA + Vector3.UP * alto
+	var costado := RUMBO_MUELLE.cross(Vector3.UP)
+	_muelle(desde, hasta, _corteza)
+	var t := hasta + RUMBO_MUELLE * 1.2
+	_muelle(t - costado * ANCHO_T * 0.5, t + costado * ANCHO_T * 0.5, _corteza)
+	# Bolardos en la T y las amarras hasta la cola del avión.
+	var cola := _lugar_avion() - RUMBO_MUELLE * 7.8 + Vector3.UP * (NIVEL_AGUA + 1.2)
+	for lado in [-1.0, 1.0]:
+		var bolardo: Vector3 = t + RUMBO_MUELLE * 0.8 + costado * lado * 3.0
+		add_child(Fabrica.cilindro(0.16, 0.6, Color(0.25, 0.2, 0.15), bolardo + Vector3.UP * 0.3))
+		var amarra := Fabrica.cilindro(0.025, 1.0, Color(0.75, 0.68, 0.5))
+		var punta: Vector3 = cola + costado * lado * 0.4
+		var ojal: Vector3 = bolardo + Vector3.UP * 0.5
+		amarra.position = (ojal + punta) * 0.5
+		add_child(amarra)
+		amarra.look_at(punta, Vector3.UP)
+		amarra.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+		amarra.scale = Vector3(1.0, ojal.distance_to(punta), 1.0)
+	var mastil := t + costado * (ANCHO_T * 0.5 - 0.6)
 	add_child(Fabrica.cilindro(0.06, 4.0, Color(0.42, 0.3, 0.18), mastil + Vector3.UP * 2.0))
-	add_child(Fabrica.caja(Vector3(0.03, 0.7, 1.1), Color(0.85, 0.12, 0.1), mastil + Vector3(0.0, 3.6, 0.56)))
+	var bandera := Fabrica.caja(Vector3(0.03, 0.7, 1.1), Color(0.85, 0.12, 0.1), mastil + Vector3.UP * 3.6 - RUMBO_MUELLE * 0.56)
+	bandera.rotation.y = Fabrica.angulo_hacia(RUMBO_MUELLE)
+	add_child(bandera)
+
+
+## La orilla del lago: juncos en el borde del agua y piedras, salvo junto al
+## muelle.
+func _crear_orilla() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = semilla + 21
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/hierba_seca.gdshader")
+	var cruz := SurfaceTool.new()
+	cruz.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for giro in [0.0, PI / 3.0, 2.0 * PI / 3.0]:
+		var lamina := QuadMesh.new()
+		lamina.size = Vector2(0.9, 1.6)
+		lamina.center_offset = Vector3(0.0, 0.8, 0.0)
+		cruz.append_from(lamina, 0, Transform3D(Basis(Vector3.UP, giro), Vector3.ZERO))
+	var junco := cruz.commit()
+	junco.surface_set_material(0, material)
+	var juncos: Array[Transform3D] = []
+	var piedras := 0
+	var intentos := 0
+	var muelle_a := Vector2(ARENA_OSO.x, ARENA_OSO.z)
+	var muelle_b := muelle_a + Vector2(RUMBO_MUELLE.x, RUMBO_MUELLE.z) * (MUELLE_HASTA + 14.0)
+	while juncos.size() < 1400 and intentos < 60000:
+		intentos += 1
+		var x := azar.randf_range(LAGO.x - RADIOS_LAGO.x * 1.3, LAGO.x + RADIOS_LAGO.x * 1.3)
+		var z := azar.randf_range(LAGO.z - RADIOS_LAGO.y * 1.3, LAGO.z + RADIOS_LAGO.y * 1.3)
+		var al_lago := _al_lago(x, z)
+		if al_lago < -3.0 or al_lago > 2.0:
+			continue
+		if Geometry2D.get_closest_point_to_segment(Vector2(x, z), muelle_a, muelle_b).distance_to(Vector2(x, z)) < 8.0:
+			continue
+		if Vector2(x - ARENA_OSO.x, z - ARENA_OSO.z).length() < RADIO_CLARO + 2.0:
+			continue
+		var y := maxf(altura(x, z), NIVEL_AGUA - 0.4)
+		if piedras < 40 and azar.randf() < 0.03:
+			piedras += 1
+			_roca(Vector3(x, y + 0.3, z), Vector3(1.6, 1.0, 1.3) * azar.randf_range(0.6, 1.6), _material_roca)
+			continue
+		var e := azar.randf_range(0.7, 1.3)
+		juncos.append(Transform3D(Basis(Vector3.UP, azar.randf() * TAU).scaled(Vector3.ONE * e), Vector3(x, y, z)))
+	_sembrar(junco, juncos, "Juncos", false, 140.0)

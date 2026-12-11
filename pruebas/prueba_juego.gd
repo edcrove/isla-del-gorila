@@ -3179,7 +3179,7 @@ func _probar_sabana() -> void:
 ## roca lo aturde, fase 2), el cofre, el vehículo y a dónde lleva.
 const NIVELES_ABIERTOS := [
 	["desierto", "cimitarra", "globo", 15, 18],
-	["bosque", "hacha", "hidroavion", 18, 20],
+	["bosque", "hacha", "hidroavion_uruguay", 18, 20],
 	["artico", "arpon", "trineo", 18, 20],
 	["volcan", "parang", "lancha", 20, 22],
 	["amazonas", "lanza", "barco_rio", 20, 24],
