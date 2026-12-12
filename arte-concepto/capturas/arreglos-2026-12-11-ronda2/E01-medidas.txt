@@ -1,0 +1,2 @@
+medida: estados: { "DORMIDO": 1, "ANDANDO": 11, "AMENAZA": 3, "RECUPERANDO": 10, "AGAZAPADO": 2, "CARGANDO": 2, "ESTOCADA": 5, "PREPARANDO_PISOTON": 2, "SALTANDO": 2 }
+medida: golpes al jugador en 40 s: 3, por ataque: { "CARGANDO": 1, "SALTANDO": 2 }

@@ -180,6 +180,8 @@ func recibir_danio(cantidad: int, _desde: Vector3) -> void:
 		if not _aviso_afuera:
 			_aviso_afuera = true
 			objetivo.aviso.emit("Desde afuera no le hacés nada: entrá a su zona")
+		# Un polvito donde pegó, como en los jefes 4 a 8: el tiro llegó pero no hizo nada.
+		Efectos.polvo(get_parent(), global_position + Vector3.UP * 1.5, 0.4)
 		return
 	vida -= cantidad
 	Sonido.efecto("golpe", -3.0, 0.8)

@@ -67,6 +67,9 @@ func _empezar() -> void:
 		nombre = "Exploradora" if es_nena else "Explorador"
 	Partida.nombre = nombre
 	Ajustes.guardar_nombre(_nombre.text.strip_edges())
+	# Empieza una partida nueva: recién ahora se borra la guardada (si se
+	# borraba al elegir "Empezar una nueva" y el jugador volvía, la perdía).
+	Partida.borrar_guardado()
 	Partida.ir_a(Partida.ESCENA_ISLA)
 
 

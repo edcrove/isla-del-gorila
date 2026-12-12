@@ -87,7 +87,9 @@ static func soplido(padre: Node, punto: Vector3, radio: float, color := Color(0.
 ## caen y un anillo de espuma que se abre sobre el agua ("alto": la altura del
 ## agua; "empuje": hacia dónde salen las gotas).
 static func salpicadura(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.0) -> void:
-	var gotas := _particulas(int(14 * tamano) + 4, 0.7, AGUA, 0.12 * tamano)
+	# Gotas redondas y suaves (cuadradas y de borde duro se veían como
+	# cuadraditos blancos).
+	var gotas := _particulas(int(14 * tamano) + 4, 0.7, AGUA, 0.16 * tamano, false, true)
 	gotas.direction = (empuje + Vector3.UP * 1.5).normalized()
 	gotas.spread = 30.0
 	gotas.initial_velocity_min = 1.5 * tamano
@@ -147,7 +149,7 @@ static func _textura_anillo() -> GradientTexture2D:
 ## "cuerpo" gira sobre su origen, a la altura del piso bajo el animal; "peso"
 ## va de 0 (un zorro) a 1 (un elefante). Antes caían de costado de golpe, en
 ## medio segundo y rebotando como un juguete.
-static func desplomar(cuerpo: Node3D, peso: float, padre: Node, alzar := 0.0) -> Tween:
+static func desplomar(cuerpo: Node3D, peso: float, padre: Node, alzar := 0.0, en_el_agua := false) -> Tween:
 	var caja := _caja_local(cuerpo)
 	var alto := maxf(caja.end.y, 0.2)
 	# Rueda sobre su eje largo (en algunos modelos es X, no Z).
@@ -175,8 +177,12 @@ static func desplomar(cuerpo: Node3D, peso: float, padre: Node, alzar := 0.0) ->
 	tween.tween_callback(func() -> void:
 		if not is_instance_valid(cuerpo) or not cuerpo.is_inside_tree():
 			return
-		polvo(padre, cuerpo.global_position, lerpf(0.6, 2.2, peso))
-		Sonido.efecto("golpe_suelo", lerpf(-10.0, 0.0, peso), lerpf(1.3, 0.6, peso))
+		if en_el_agua:
+			salpicadura(padre, cuerpo.global_position, Vector3.ZERO, lerpf(0.8, 2.0, peso))
+			Sonido.efecto("salpicon", lerpf(-8.0, 0.0, peso), lerpf(1.2, 0.8, peso))
+		else:
+			polvo(padre, cuerpo.global_position, lerpf(0.6, 2.2, peso))
+			Sonido.efecto("golpe_suelo", lerpf(-10.0, 0.0, peso), lerpf(1.3, 0.6, peso))
 		if peso > 0.5:
 			sacudir(cuerpo, peso * 0.25, 0.3)
 	)

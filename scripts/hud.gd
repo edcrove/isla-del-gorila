@@ -129,7 +129,9 @@ func _process(delta: float) -> void:
 	if _jugador:
 		_aguante.value = _jugador.aguante / _jugador.aguante_max * 100.0
 		_aguante.modulate = Color(1.0, 0.45, 0.2) if _jugador.cansado else Color.WHITE
-	if _tiempo_aviso > 0.0:
+	# En la pausa el aviso está escondido y su tiempo no corre (si no, al volver
+	# ya no estaba).
+	if _tiempo_aviso > 0.0 and not get_tree().paused:
 		_tiempo_aviso -= delta
 		_aviso.modulate.a = clampf(_tiempo_aviso, 0.0, 1.0)
 

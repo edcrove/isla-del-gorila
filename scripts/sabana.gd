@@ -49,6 +49,7 @@ const LUGAR_BAOBAB := Vector3(-9.0, 0.0, -84.0)
 const RADIO_BAOBAB := 2.3
 const LUGAR_CHARCA := Vector3(10.0, 0.0, -82.0)
 const RADIO_CHARCA := 4.5
+const NIVEL_AGUA_CHARCA := -0.3
 const PILAS_DE_TRONCOS := [Vector3(-14.0, 0.0, -66.0), Vector3(13.0, 0.0, -64.0), Vector3(2.0, 0.0, -91.0)]
 const LUGAR_ELEFANTE := Vector3(0.0, 0.0, -80.0)
 ## El 4x4 espera en el borde norte de la arena, mirando al camino de salida.
@@ -576,7 +577,7 @@ func _crear_agua() -> void:
 	plano_charca.name = "Charca"
 	plano_charca.mesh = charca
 	plano_charca.material_override = agua
-	plano_charca.position = LUGAR_CHARCA + Vector3.UP * -0.3
+	plano_charca.position = LUGAR_CHARCA + Vector3.UP * NIVEL_AGUA_CHARCA
 	add_child(plano_charca)
 	# Un vado de piedras planas que asoman del agua, donde cruza el sendero.
 	var piedras := _material_roca(1.5)
@@ -760,11 +761,14 @@ func _crear_termiteros() -> void:
 		forma.position = instancia.position
 		cuerpo.add_child(forma)
 		# Con la textura de laterita: un montículo irregular con dos o tres
-		# puntas (el choque sigue siendo el cono).
+		# puntas, y el choque sale de esa misma malla (con el cono, más
+		# angosto, el jugador y las hienas se metían adentro de los bultos).
 		if ResourceLoader.exists(TEXTURA_LATERITA % "diff"):
 			instancia.mesh = _malla_de_termitero(alto, base, i)
 			instancia.material_override = _material_termitero()
 			instancia.position.y = -0.2
+			forma.shape = instancia.mesh.create_convex_shape(true, true)
+			forma.position = instancia.position
 		add_child(cuerpo)
 		cuerpo.global_position = lugar
 		_obstaculos.append(Vector4(lugar.x, lugar.z, base, 0.0))
@@ -1386,6 +1390,7 @@ func _animal(especie: String, lugar: Vector3, giro: float) -> Animal:
 	animal.especie = especie
 	animal.objetivo = _jugador
 	animal.murio.connect(_al_vencer_animal)
+	animal.agua = _agua_en
 	add_child(animal)
 	lugar.y = altura(lugar.x, lugar.z) + 0.1
 	animal.global_position = lugar
@@ -1502,4 +1507,11 @@ func _solido(nombre: String, malla: Mesh, material: Material) -> StaticBody3D:
 
 ## El agua del río (ver Jugador.agua).
 func _agua_en(x: float, z: float) -> float:
-	return NIVEL_DEL_AGUA if en_el_rio(x, z) else -INF
+	# El río, hasta donde llega el agua (no un ancho fijo: en las orillas la
+	# zanja sigue bajo el agua), y la charca de la arena del elefante.
+	# (Donde el piso queda más alto que el agua el jugador no frena: ver Jugador.)
+	if absf(z - z_del_rio(x)) < ANCHO_RIO * 0.5 + 9.0:
+		return NIVEL_DEL_AGUA
+	if Vector2(x - LUGAR_CHARCA.x, z - LUGAR_CHARCA.z).length() < RADIO_CHARCA + 0.8:
+		return NIVEL_AGUA_CHARCA
+	return -INF

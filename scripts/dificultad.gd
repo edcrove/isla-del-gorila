@@ -93,7 +93,7 @@ static func ajustar_animales(nivel: Node3D, desde: int, altura := Callable()) ->
 
 static func _doblar(nivel: Node3D, original: Enemigo, altura: Callable) -> void:
 	var copia: Enemigo = original.get_script().new()
-	for propiedad: String in ["especie", "objetivo", "en_terrazas", "casa", "correa", "en_el_agua", "altura_de_vuelo"]:
+	for propiedad: String in ["especie", "objetivo", "en_terrazas", "casa", "correa", "en_el_agua", "altura_de_vuelo", "puede_pisar"]:
 		if propiedad in original:
 			copia.set(propiedad, original.get(propiedad))
 	for conexion: Dictionary in original.get_signal_connection_list("murio"):
@@ -105,9 +105,26 @@ static func _doblar(nivel: Node3D, original: Enemigo, altura: Callable) -> void:
 	if original.global_position.y > piso + 1.0 and not (copia is Aguila):
 		# Arriba (el mono en su rama): en la misma rama, al lado, no en el
 		# piso 4,6 m más abajo.
-		corrida = Vector3(0.9, 0.0, 0.0)
+		# Hacia -X: en +X está el tronco del árbol y lo dejaba metido adentro.
+		corrida = Vector3(-0.9, 0.0, 0.0)
 		lugar = original.global_position + corrida
 	elif altura.is_valid() and not (copia is Aguila):
+		# Si el original solo pisa ciertos lugares (las pirañas, el agua honda),
+		# la copia va a un costado donde también pueda estar: corrida a ciegas,
+		# alguna nacía en el barro seco al borde del sendero.
+		var puede: Callable = copia.get("puede_pisar") if "puede_pisar" in copia else Callable()
+		if puede.is_valid() and not puede.call(lugar.x, lugar.z):
+			for intento: Vector3 in [-original.global_basis.x, original.global_basis.z, -original.global_basis.z]:
+				var otra := intento * CORRIDA_DOBLE
+				var punto := original.global_position + otra
+				if puede.call(punto.x, punto.z):
+					corrida = otra
+					lugar = punto
+					break
+			if not puede.call(lugar.x, lugar.z):
+				# Ningún costado sirve: encima del original, un poco corrida.
+				corrida = original.global_basis.x * 0.6
+				lugar = original.global_position + corrida
 		lugar.y = float(altura.call(lugar.x, lugar.z)) + 0.1
 	copia.global_position = lugar
 	copia.rotation.y = original.rotation.y

@@ -371,6 +371,12 @@ var en_terrazas := false
 var casa := Vector3.INF
 var correa := INF
 var en_el_agua := false
+## Dónde puede pisar: (x, z) -> bool. Lo pone el nivel (los del agua no salen
+## del agua; ninguno entra a la lava). Sin poner: en cualquier lado.
+var puede_pisar := Callable()
+## Dónde está el agua (x, z) -> altura, o -INF (lo pone el nivel): muerto en
+## el agua salpica en vez de levantar polvo.
+var agua := Callable()
 
 var _estado := Estado.QUIETO
 var _temporizador := 0.0
@@ -627,8 +633,11 @@ func _physics_process(delta: float) -> void:
 		var paso := minf(VELOCIDAD_EMPUJE * delta, _empuje.length())
 		mover = _empuje.normalized() * (paso / delta)
 		_empuje = _empuje.move_toward(Vector3.ZERO, paso)
-	# En el borde de su terraza se planta (y ahí termina la embestida).
-	if en_terrazas and mover.length() > 0.01 and not _hay_piso_hacia(mover):
+	# En el borde de su terraza, del agua o de la lava se planta (y ahí termina
+	# la embestida).
+	var adelante := global_position + mover.normalized() * 0.8 if mover.length() > 0.01 else global_position
+	var no_puede: bool = puede_pisar.is_valid() and mover.length() > 0.01 and not puede_pisar.call(adelante.x, adelante.z)
+	if no_puede or (en_terrazas and mover.length() > 0.01 and not _hay_piso_hacia(mover)):
 		mover = Vector3.ZERO
 		_empuje = Vector3.ZERO
 		if _estado == Estado.EMBISTIENDO:
@@ -880,16 +889,37 @@ func _morir() -> void:
 	_soltar_turno()
 	collision_layer = 0
 	collision_mask = Reglas.CAPA_MUNDO
+	var nivel_agua: float = agua.call(global_position.x, global_position.z) if agua.is_valid() else -INF
+	var en_el_agua := nivel_agua > global_position.y + 0.05
+	_modelo.cae_en_el_agua = en_el_agua
 	_modelo.morir()
-	Efectos.polvo(get_parent(), global_position)
+	if en_el_agua:
+		Efectos.salpicadura(get_parent(), Vector3(global_position.x, nivel_agua, global_position.z), Vector3.ZERO, 1.2)
+	else:
+		Efectos.polvo(get_parent(), global_position)
 	Sonido.efecto("muerte", -6.0, randf_range(0.9, 1.1))
 	# Queda tirado un rato y después se hunde despacio en el suelo (antes se
-	# aplastaba de golpe como una hoja).
+	# aplastaba de golpe como una hoja). Si está sobre algo fino (la rama del
+	# mono, un puente de tablas) no se hunde: lo atravesaba y se veía colgando
+	# abajo. Ahí se achica hasta desaparecer.
 	var tween := create_tween()
 	tween.tween_interval(4.0)
-	tween.tween_property(self, "position:y", position.y - maxf(_tamano.y, 0.6) * 1.2, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if _sobre_el_suelo():
+		tween.tween_property(self, "position:y", position.y - maxf(_tamano.y, 0.6) * 1.2, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	else:
+		tween.tween_property(self, "scale", Vector3.ONE * 0.01, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
 	murio.emit(self)
+
+
+## Si lo que tiene abajo es el suelo del nivel (no una rama ni un puente).
+func _sobre_el_suelo() -> bool:
+	var rayo := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * 1.0, Reglas.CAPA_MUNDO, [get_rid()])
+	var piso := get_world_3d().direct_space_state.intersect_ray(rayo)
+	if piso.is_empty():
+		return true
+	var cuerpo := piso["collider"] as Node
+	return cuerpo != null and cuerpo.name in ["Terreno", "Suelo"]
 
 
 func _armar_cuerpo(largo_modelo: float) -> void:

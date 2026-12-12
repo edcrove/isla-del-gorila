@@ -159,6 +159,13 @@ func ojos_rojos(si: bool) -> void:
 
 func morir() -> void:
 	pose = Pose.MUERTO
+	# La pose del momento (el salto del jaguar, parado en dos patas, agazapado)
+	# vuelve a cero: si no, al dejar de actualizarse quedaba congelada y el
+	# cuerpo caía en el aire, flotando o inclinado.
+	transform = Transform3D()
+	_salto = 0.0
+	_agazape = 0.0
+	_inclinacion = 0.0
 	super.morir()
 
 

@@ -28,6 +28,7 @@ var _grieta: MeshInstance3D
 var _aurora: Node3D
 ## Con el trineo andando, los perros corren a su ritmo (ver _process).
 var _perros_corriendo := false
+var _soga: Node3D
 
 
 func _configurar() -> void:
@@ -427,6 +428,7 @@ func _crear_perros() -> void:
 	soga.rotation.y = Fabrica.angulo_hacia(adelante)
 	soga.rotation.x = PI / 2.0
 	add_child(soga)
+	_soga = soga
 	for lado in [-1.0, 1.0]:
 		_farol(lugar_vehiculo + costado * lado * 1.6 + Vector3.UP * altura(lugar_vehiculo.x, lugar_vehiculo.z))
 
@@ -445,6 +447,9 @@ func _victoria(jugador: Jugador) -> void:
 		var nodo := perro as ModeloSabana
 		nodo.preparar(false)
 		nodo.reparent(_vehiculo, true)
+	# La soga se va con el trineo (antes quedaba tirada en la nieve).
+	if is_instance_valid(_soga):
+		_soga.reparent(_vehiculo, true)
 	# Corren a lo que va el trineo: arrancan al paso, trotan y terminan al
 	# galope, sin patinar.
 	_perros_corriendo = true

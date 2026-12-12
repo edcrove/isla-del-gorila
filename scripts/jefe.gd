@@ -796,6 +796,10 @@ func _saltar() -> void:
 	_salto_desde = global_position
 	var hasta := _plano(objetivo.global_position - global_position)
 	hasta = hasta.limit_length(float(datos["salto"]))
+	# Salta para donde mira: si el jugador se corrió de costado, primero gira
+	# (antes el cuerpo miraba para un lado y volaba para otro).
+	if hasta.length() > 0.1:
+		rotation.y = Fabrica.angulo_hacia(hasta)
 	_salto_hasta = _dentro_de_la_zona(global_position + hasta)
 	_salto_hasta.y = global_position.y
 	_salto_t = 0.0
@@ -806,11 +810,20 @@ func _saltar() -> void:
 func _seguir_salto(delta: float) -> void:
 	_salto_t = minf(_salto_t + delta / DURA_SALTO, 1.0)
 	var lugar := _salto_desde.lerp(_salto_hasta, _salto_t)
-	# Con choque: no termina adentro de una roca, un árbol o el jugador.
+	# Con choque contra paredes (no termina adentro de una roca, un árbol o el
+	# jugador), pero no contra el piso: en cualquier subida el choque con el
+	# suelo cortaba el salto en el lugar. Y sigue el piso con un rayo.
 	var paso := (lugar - global_position) * Vector3(1, 0, 1)
-	if move_and_collide(paso) != null:
+	var choque := move_and_collide(paso, true)
+	if choque != null and choque.get_normal().y < 0.6:
 		_salto_hasta = global_position
 		_salto_desde = global_position
+	else:
+		global_position += paso
+		var desde_arriba := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 2.0, global_position + Vector3.DOWN * 3.0, Reglas.CAPA_MUNDO, [get_rid()])
+		var piso := get_world_3d().direct_space_state.intersect_ray(desde_arriba)
+		if piso:
+			global_position.y = piso.position.y
 	# Pega en la segunda mitad, cuando cae.
 	if _salto_t > 0.55 and not _salto_pego and objetivo.vivo and not objetivo.fuera_de_alcance(global_position.y):
 		if _plano(objetivo.global_position - global_position).length() < float(datos["alcance_pisoton"]) + _tamano.z * 0.4:
@@ -836,7 +849,10 @@ func _pisar() -> void:
 	var al_jugador := _plano(objetivo.global_position - global_position)
 	# El coletazo del dragón no llega adelante (ahí está la cabeza).
 	var adelante := especie == "dragon" and (-global_basis.z).angle_to(al_jugador) < 0.8
-	if objetivo.vivo and not adelante and al_jugador.length() < float(datos["alcance_pisoton"]) and not objetivo.fuera_de_alcance(global_position.y):
+	# Afuera de su zona no pega (ahí tampoco le hacen daño los tiros: la regla
+	# es la misma para los dos).
+	var en_la_zona := _plano(objetivo.global_position - centro_zona).length() <= radio_zona + 1.5
+	if objetivo.vivo and en_la_zona and not adelante and al_jugador.length() < float(datos["alcance_pisoton"]) and not objetivo.fuera_de_alcance(global_position.y):
 		objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)
 	_recuperarse(RECUPERARSE + 0.3)
 

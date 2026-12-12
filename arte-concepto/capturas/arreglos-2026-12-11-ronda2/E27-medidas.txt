@@ -1,0 +1,2 @@
+medida: escorpion: caja [P: (-0.164387, 0.0, -0.242484), S: (0.328773, 0.3, 0.484968)]
+medida: escorpion cayó: giro del pivote (0.0, 0.0, 3.141593)

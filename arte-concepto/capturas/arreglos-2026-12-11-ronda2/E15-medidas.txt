@@ -1,0 +1,3 @@
+medida: tiro 1 desde afuera: vida 70; efectos nuevos en el nivel: 1
+medida: tiro 2 desde afuera: vida 70; efectos nuevos en el nivel: 1
+medida: tiro 3 desde afuera: vida 70; efectos nuevos en el nivel: 1

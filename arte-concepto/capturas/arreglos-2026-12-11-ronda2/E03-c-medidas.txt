@@ -1,0 +1,2 @@
+medida: cobra: caja [P: (-0.380603, -0.0, -0.649124), S: (0.761207, 0.7, 1.298248)]
+medida: cobra cayó: giro del pivote (-1.570796, 0.0, 0.0)

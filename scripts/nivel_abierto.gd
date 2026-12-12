@@ -28,6 +28,11 @@ var radio_arena := 22.0
 var terreno_desde := Vector2(-90.0, -130.0)
 var terreno_hasta := Vector2(90.0, 280.0)
 var celda := 2.0
+## Dónde van las plantas sueltas (NAN: todo el terreno). Si el terreno se
+## estira para que no se vea el borde en la salida, las plantas siguen donde
+## estaban (si no, quedaban más ralas cerca del camino).
+var plantas_desde := Vector2(NAN, NAN)
+var plantas_hasta := Vector2(NAN, NAN)
 ## Metros que se puede caminar más allá del ancho del sendero, entre los
 ## árboles (0: la pared va justo al borde del paso).
 var margen_limites := 0.0
@@ -260,8 +265,10 @@ func _victoria(jugador: Jugador) -> void:
 ## Lo que levanta el vehículo al irse (polvo, agua o nieve).
 func _levantar(lugar: Vector3, empuje: Vector3, tamano: float) -> void:
 	if vehiculo in ["lancha", "barco_rio", "hidroavion", "hidroavion_uruguay"]:
-		# En el agua: gotas y espuma a la altura del agua, no polvo.
-		lugar.y = _vehiculo.global_position.y
+		# En el agua: gotas y espuma a la altura del agua, no polvo. (Con la
+		# altura del vehículo, más baja, el anillo quedaba bajo el agua.)
+		var agua := _agua_en(lugar.x, lugar.z)
+		lugar.y = agua if agua > -INF else _vehiculo.global_position.y
 		Efectos.salpicadura(self, lugar, empuje, tamano * 0.8)
 		return
 	Efectos.polvareda(self, lugar, empuje, tamano, Efectos.NIEVE if vehiculo == "trineo" else Efectos.TIERRA_ROJA)
@@ -658,6 +665,7 @@ func _crear_animales() -> void:
 				lugar += Vector3(sin(angulo), 0.0, cos(angulo)) * radio
 			var animal := _animal(especie, lugar, Fabrica.angulo_hacia(sendero[grupo[1]] - lugar))
 			_al_crear_animal(animal, grupo)
+			_poner_donde_pisa(animal)
 	for ave: Array in aves:
 		var tramo: int = ave[1]
 		var bicho := Aguila.new()
@@ -668,6 +676,13 @@ func _crear_animales() -> void:
 		bicho.objetivo = _jugador
 		bicho.murio.connect(_al_vencer_animal)
 		add_child(bicho)
+
+
+## Los del agua no salen del agua (las pirañas mordían desde el barro seco del
+## sendero desde que la pared invisible solo frena al jugador).
+func _poner_donde_pisa(animal: Animal) -> void:
+	if animal.en_el_agua:
+		animal.puede_pisar = func(x: float, z: float) -> bool: return altura(x, z) < _agua_en(x, z) - 0.15
 
 
 ## Para que el nivel acomode un animal recién puesto (casa, correa, agua).
@@ -687,6 +702,7 @@ func _animal(especie: String, lugar: Vector3, giro: float) -> Animal:
 	animal.especie = especie
 	animal.objetivo = _jugador
 	animal.murio.connect(_al_vencer_animal)
+	animal.agua = _agua_en
 	add_child(animal)
 	lugar.y = altura(lugar.x, lugar.z) + 0.1
 	animal.global_position = lugar
@@ -930,8 +946,10 @@ func _lugares_afuera(cuantos: int, cerca: float, lejos: float, escala: Vector2, 
 	var intentos := 0
 	while lugares.size() < cuantos and intentos < cuantos * 25:
 		intentos += 1
-		var x := azar.randf_range(terreno_desde.x + 3.0, terreno_hasta.x - 3.0)
-		var z := azar.randf_range(terreno_desde.y + 3.0, terreno_hasta.y - 3.0)
+		var desde := terreno_desde if is_nan(plantas_desde.x) else plantas_desde
+		var hasta := terreno_hasta if is_nan(plantas_hasta.x) else plantas_hasta
+		var x := azar.randf_range(desde.x + 3.0, hasta.x - 3.0)
+		var z := azar.randf_range(desde.y + 3.0, hasta.y - 3.0)
 		var afuera := _fuera_del_recorrido(x, z)
 		if afuera < cerca or afuera > lejos or not _se_puede_sembrar(x, z):
 			continue

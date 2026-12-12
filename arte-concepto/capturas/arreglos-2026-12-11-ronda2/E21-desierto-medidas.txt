@@ -1,0 +1,8 @@
+medida: caja del vehículo: [P: (-3.849854, 0.0, -3.91095), S: (7.699707, 13.0, 7.821899)]
+medida: t=0.0 pos=(0, 5.3, -88) sobre el piso 0.0
+medida: t=1.2 pos=(0, 6.9, -89) sobre el piso 1.6
+medida: t=2.5 pos=(0, 11.5, -89) sobre el piso 6.0
+medida: t=3.8 pos=(0, 18.7, -90) sobre el piso 12.1
+medida: t=5.0 pos=(0, 27.9, -93) sobre el piso 19.4
+medida: t=6.2 pos=(0, 38.3, -99) sobre el piso 31.9
+medida: altura sobre el piso: mínima 0.0, máxima 37.6

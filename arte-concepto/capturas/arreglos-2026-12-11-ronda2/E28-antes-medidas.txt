@@ -1,0 +1,1 @@
+medida: cobras: 5, distancia inicial a la lava [24.4, 19.1, 12.8, 13.8, 118.9]; cuadros de cobra adentro de la lava en 10 s: 370; la más cerca llegó a 4.4 m del medio (borde a 7.0)

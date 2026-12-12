@@ -1,0 +1,1 @@
+medida: después de 4 s de pausa: aviso visible = true, alfa 1.00, le quedan 2.2 s

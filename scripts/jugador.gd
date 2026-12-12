@@ -330,11 +330,16 @@ var _espera_onda := 0.0
 ## Metido en el agua camina más despacio (más cuanto más hondo) y deja ondas;
 ## corriendo, salpica. Devuelve por cuánto se multiplica la velocidad.
 func _en_el_agua(delta: float, corriendo: bool) -> float:
-	if not agua.is_valid() or not vivo or not is_on_floor():
+	if not agua.is_valid() or not vivo:
 		return 1.0
+	# En el aire sigue el freno con que saltó (saltando seguido se cruzaba el
+	# agua casi a la velocidad de tierra).
+	if not is_on_floor():
+		return _freno_agua
 	var nivel: float = agua.call(global_position.x, global_position.z)
 	var hondo := nivel - global_position.y
 	if hondo < 0.06:
+		_freno_agua = 1.0
 		return 1.0
 	_espera_onda -= delta
 	var rapidez := Vector2(velocity.x, velocity.z).length()
@@ -343,14 +348,23 @@ func _en_el_agua(delta: float, corriendo: bool) -> float:
 		_espera_onda = 0.16 if corriendo else 0.32
 		if corriendo:
 			Efectos.salpicadura(get_parent(), donde, -Vector3(velocity.x, 0.0, velocity.z) * 0.15, 0.6)
-			Sonido.efecto("salpicon", -16.0, randf_range(1.1, 1.4))
+			# El sonido, uno cada medio segundo como mucho: cada 0,16 s ocupaba
+			# 8 de los 12 canales y se perdían el disparo o el daño.
+			if Time.get_ticks_msec() - _ultimo_salpicon > 500:
+				_ultimo_salpicon = Time.get_ticks_msec()
+				Sonido.efecto("salpicon", -16.0, randf_range(1.1, 1.4))
 		else:
 			Efectos.onda(get_parent(), donde, 0.7)
 	elif rapidez <= 0.5 and _espera_onda <= -1.0:
 		# Quieto, de vez en cuando una onda chica.
 		_espera_onda = 0.0
 		Efectos.onda(get_parent(), donde, 0.4)
-	return lerpf(0.75, 0.5, clampf(hondo / 0.9, 0.0, 1.0))
+	_freno_agua = lerpf(0.75, 0.5, clampf(hondo / 0.9, 0.0, 1.0))
+	return _freno_agua
+
+
+var _freno_agua := 1.0
+var _ultimo_salpicon := -1000
 
 
 ## Si en este cuadro va corriendo (para la cámara).

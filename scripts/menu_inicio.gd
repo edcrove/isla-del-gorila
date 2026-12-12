@@ -112,14 +112,22 @@ func _armar_confirmacion() -> VBoxContainer:
 	return caja
 
 
+## Con la pregunta en pantalla, ○ o Esc vuelven (como en los otros menús).
+func _unhandled_input(event: InputEvent) -> void:
+	if _confirmar and _confirmar.visible and event.is_action_pressed("ui_cancel"):
+		_cancelar_nueva()
+		get_viewport().set_input_as_handled()
+
+
 func _cancelar_nueva() -> void:
 	_confirmar.visible = false
 	_botones.visible = true
 	_jugar.grab_focus()
 
 
+## La guardada se borra recién al empezar (ver Seleccion._empezar): si el
+## jugador vuelve de la selección, la sigue teniendo.
 func _confirmar_nueva() -> void:
-	Partida.borrar_guardado()
 	Partida.ir_a(Partida.ESCENA_SELECCION)
 
 

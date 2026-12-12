@@ -1,0 +1,1 @@
+medida: ángulo entre adonde mira y adonde vuela: 0°, 0°, 0°, 0° (tiene que ser ~0)

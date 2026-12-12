@@ -51,8 +51,11 @@ func _configurar() -> void:
 	anchos = [26.0, 14.0, 12.0, 14.0, 9.0, 12.0, 14.0, 14.0, 12.0]
 	arena = CRATER
 	radio_arena = RADIO_CRATER
-	terreno_desde = Vector2(-90.0, -110.0)
+	# Al oeste llega más allá de donde termina la salida de la lancha (las lomas
+	# de la caleta terminaban en un corte recto en x = -90).
+	terreno_desde = Vector2(-180.0, -110.0)
 	terreno_hasta = Vector2(90.0, 280.0)
+	plantas_desde = Vector2(-90.0, -110.0)
 	semilla = 77
 	relieve_camino = 0.3
 	relieve_afuera = 2.5
@@ -308,7 +311,7 @@ void fragment() {
 	rio.name = "Lava"
 	rio.mesh = plano
 	rio.material_override = lava
-	rio.position = Vector3(0.0, NIVEL_LAVA, Z_LAVA)
+	rio.position = Vector3((terreno_desde.x + terreno_hasta.x) * 0.5, NIVEL_LAVA, Z_LAVA)
 	rio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rio)
 	# El brillo de la lava ilumina las orillas.
@@ -528,6 +531,14 @@ func _crear_volcan() -> void:
 	humo.mesh = bocanada
 	humo.position = boca
 	add_child(humo)
+
+
+## Los de tierra no se meten en la zanja de la lava (las cobras de la orilla
+## perseguían al jugador hasta adentro del río de lava).
+func _poner_donde_pisa(animal: Animal) -> void:
+	super._poner_donde_pisa(animal)
+	if not animal.en_el_agua:
+		animal.puede_pisar = func(x: float, z: float) -> bool: return absf(z - _z_lava(x)) > ANCHO_LAVA * 0.5 + 1.0
 
 
 func _agua_en(x: float, z: float) -> float:

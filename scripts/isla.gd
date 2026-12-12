@@ -605,6 +605,7 @@ func _poner_animal(especie: String, lugar: Vector3, giro: float) -> void:
 	animal.especie = especie
 	animal.objetivo = _jugador
 	animal.murio.connect(_al_vencer_animal)
+	animal.agua = _agua_en
 	animal.limite_radio = LIMITE_JUGADOR
 	animal.rio = _rio
 	add_child(animal)
@@ -616,7 +617,9 @@ func _poner_animal(especie: String, lugar: Vector3, giro: float) -> void:
 func _crear_balas() -> void:
 	var pilas := Dificultad.objetos(PILAS_DE_BALAS)
 	for i in pilas:
-		var indice := int((i + 0.5) / pilas * (_sendero.size() - 1))
+		# Desde unos 10 m del inicio: la primera caía al lado de lo que se deja
+		# al empezar (y en Difícil, encima del corazón).
+		var indice := 5 + int((i + 0.5) / pilas * (_sendero.size() - 6))
 		var lado := 1.0 if _azar.randf() < 0.5 else -1.0
 		var base := _sendero[indice] + _perpendicular(indice) * lado * _azar.randf_range(0.5, 3.0)
 		if _rio.distancia(base) < 1.5:

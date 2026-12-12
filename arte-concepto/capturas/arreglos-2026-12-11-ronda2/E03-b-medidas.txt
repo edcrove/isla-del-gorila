@@ -1,0 +1,2 @@
+medida: cocodrilo: caja [P: (-0.157062, -0.297157, -1.235117), S: (0.236576, 0.538035, 1.20563)]
+medida: cocodrilo cayó: giro del pivote (0.0, 0.0, 3.141593)

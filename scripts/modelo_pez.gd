@@ -113,8 +113,22 @@ func atacar() -> void:
 func morir() -> void:
 	_muerto = true
 	_ojos.emission_enabled = false
+	# El buey cae de costado con su peso, como los de cuatro patas.
+	if especie == "buey":
+		var alto_buey := Efectos._caja_local(_pivote).end.y
+		Efectos.desplomar(_pivote, clampf((alto_buey - 0.4) / 2.6, 0.0, 1.0), get_parent().get_parent() if get_parent() else self, 0.0, cae_en_el_agua)
+		return
+	var caja := Efectos._caja_local(_pivote)
 	var tween := create_tween()
+	if especie == "cobra":
+		# La cobra, parada con la capucha, se desploma de costado sobre el piso.
+		tween.tween_property(_pivote, "rotation:z", PI / 2.0, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(_pivote, "position:y", caja.size.x * 0.5, 0.5)
+		return
+	# La piraña queda panza arriba. Girando sobre el pivote, que está al ras
+	# del piso, el cuerpo quedaba abajo del suelo: se sube lo que mide.
 	tween.tween_property(_pivote, "rotation:z", PI, 0.6)
+	tween.parallel().tween_property(_pivote, "position:y", caja.end.y, 0.6)
 
 
 func _process(delta: float) -> void:

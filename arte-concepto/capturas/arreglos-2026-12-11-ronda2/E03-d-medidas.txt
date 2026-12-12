@@ -1,0 +1,2 @@
+medida: pirana: caja [P: (-0.068125, 0.0, -0.225), S: (0.13625, 0.25368, 0.45)]
+medida: pirana cayó: giro del pivote (0.0, 0.067843, 3.141593)

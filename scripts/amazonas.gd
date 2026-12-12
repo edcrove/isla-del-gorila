@@ -51,8 +51,11 @@ func _configurar() -> void:
 	anchos = [20.0, 12.0, 12.0, 14.0, 14.0, 16.0, 14.0, 14.0, 12.0]
 	arena = CLARO
 	radio_arena = RADIO_CLARO
+	# Al este llega más allá de donde termina la salida del barco (en x = 90
+	# terminaban el agua y la orilla).
 	terreno_desde = Vector2(-90.0, -150.0)
-	terreno_hasta = Vector2(90.0, 290.0)
+	terreno_hasta = Vector2(180.0, 290.0)
+	plantas_hasta = Vector2(90.0, 290.0)
 	semilla = 88
 	relieve_camino = 0.15
 	relieve_afuera = 1.0
@@ -186,6 +189,13 @@ func _ready() -> void:
 
 
 ## La tormenta: relámpagos que alumbran todo un instante y el trueno después.
+## Al irse en el barco (el nivel ya no llama a _cada_cuadro) la tormenta sigue:
+## la lluvia acompaña al barco y siguen los relámpagos. Antes se cortaba.
+func _process(delta: float) -> void:
+	if _gano:
+		_cada_cuadro(delta, _jugador.global_position)
+
+
 func _cada_cuadro(delta: float, _lugar: Vector3) -> void:
 	_espera_relampago -= delta
 	if _espera_relampago <= 0.0:

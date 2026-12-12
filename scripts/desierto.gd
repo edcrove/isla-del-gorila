@@ -55,8 +55,12 @@ func _configurar() -> void:
 	anchos = [24.0, 18.0, 16.0, 16.0, 24.0, 12.0, 9.0, 9.0, 14.0, 14.0]
 	arena = ARENA_DESIERTO
 	radio_arena = RADIO_SALAR
-	terreno_desde = Vector2(-90.0, -110.0)
-	terreno_hasta = Vector2(90.0, 280.0)
+	# El globo sube 38 m: con el terreno de antes se veía dónde terminaba. Se
+	# estira para los costados y para atrás; las plantas quedan donde estaban.
+	terreno_desde = Vector2(-220.0, -260.0)
+	terreno_hasta = Vector2(220.0, 280.0)
+	plantas_desde = Vector2(-90.0, -110.0)
+	plantas_hasta = Vector2(90.0, 280.0)
 	semilla = 44
 	relieve_camino = 0.3
 	relieve_afuera = 1.2

@@ -1,0 +1,2 @@
+medida: en la selección, guardado sigue = true
+medida: de vuelta en el menú: hay Continuar = true

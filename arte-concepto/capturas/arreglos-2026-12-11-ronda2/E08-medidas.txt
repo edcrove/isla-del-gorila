@@ -1,0 +1,1 @@
+medida: después de Esc: pregunta visible = false, botones visibles = true, foco en Jugar = true

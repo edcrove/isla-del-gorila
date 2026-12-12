@@ -1,0 +1,1 @@
+medida: nutria 1.04 m bajo el agua; efectos al morir: ["CPUParticles3D", "MeshInstance3D(onda)"] (en el agua: gotas y onda, sin polvo)

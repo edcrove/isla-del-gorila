@@ -1,0 +1,2 @@
+medida: buey: caja [P: (-0.450412, -0.0, -1.201948), S: (0.900824, 1.5, 2.403896)]
+medida: buey cayó: giro del pivote (0.0, 0.0, -1.421772)

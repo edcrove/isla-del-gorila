@@ -161,6 +161,8 @@ var _levantada := 0.0
 var _alto_cuerpo := 0.0
 var _muerto := false
 var _tween_ataque: Tween
+## Lo pone Animal al morir: en el agua, la caída salpica en vez de levantar polvo.
+var cae_en_el_agua := false
 var _preparando := false
 ## Serpiente: huesos de la columna (de la cabeza a la cola), su pose inicial,
 ## la distancia de cada uno a la cabeza y el camino de la cabeza (en el mundo,
@@ -299,7 +301,10 @@ func preparar(si: bool, tiempo := 0.5) -> void:
 		"pantera":
 			# Se agazapa: baja la cabeza y echa el cuerpo para atrás.
 			_animaciones.play("Idle", 0.15)
+			if _tween_ataque:
+				_tween_ataque.kill()
 			var tween := create_tween()
+			_tween_ataque = tween
 			tween.tween_property(_pivote, "position:y", -0.12, 0.2)
 			tween.parallel().tween_property(_pivote, "position:z", 0.2, 0.2)
 		"lobo":
@@ -398,19 +403,28 @@ func morir() -> void:
 		_animaciones.pause()
 	# El ataque que estaba en el aire se corta: si no, un lobo que moría en
 	# medio del salto quedaba flotando a 30 cm.
+	# Lo mismo con el agazape de la pantera: muerta agazapada quedaba 12 cm
+	# hundida.
 	if _tween_ataque:
 		_tween_ataque.kill()
+	if especie != "serpiente":
 		_pivote.position = Vector3.ZERO
 		_pivote.rotation.x = 0.0
 	# Los de cuatro patas caen con su peso (ver Efectos.desplomar); el peso
 	# sale del alto: un zorro casi nada, un alce o un hipopótamo mucho.
-	if not especie in ["cocodrilo", "serpiente", "pirana", "pez"]:
+	if not especie in ["cocodrilo", "serpiente", "pirana", "pez", "escorpion"]:
 		var alto := Efectos._caja_local(_pivote).end.y
-		Efectos.desplomar(_pivote, clampf((alto - 0.4) / 2.6, 0.0, 1.0), get_parent().get_parent() if get_parent() else self)
+		Efectos.desplomar(_pivote, clampf((alto - 0.4) / 2.6, 0.0, 1.0), get_parent().get_parent() if get_parent() else self, 0.0, cae_en_el_agua)
 		return
-	var giro := PI if especie in ["cocodrilo", "serpiente"] else PI / 2.0
+	var giro := PI if especie in ["cocodrilo", "serpiente", "escorpion"] else PI / 2.0
 	var tween := create_tween()
 	tween.tween_property(_pivote, "rotation:z", giro, 0.5).set_trans(Tween.TRANS_BOUNCE)
+	if especie in ["cocodrilo", "escorpion"]:
+		# Panza arriba (el escorpión, chato, de costado quedaba parado de canto
+		# como un plato): girando sobre el piso quedaba enterrado; sube lo que mide.
+		# (El escorpión, solo el alto del cuerpo: la cola levantada no cuenta.)
+		var sube := Efectos._caja_local(_pivote).end.y * (0.3 if especie == "escorpion" else 1.0)
+		tween.parallel().tween_property(_pivote, "position:y", sube, 0.5)
 	if especie == "serpiente":
 		# La anaconda es gruesa: girando sobre el piso quedaría enterrada. Se
 		# sube lo que mide de alto el cuerpo (la cabeza levantada no cuenta).

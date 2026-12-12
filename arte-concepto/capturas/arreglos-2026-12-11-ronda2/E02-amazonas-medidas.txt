@@ -1,0 +1,1 @@
+medida: jefe muerto: el cuerpo queda a 0.00 m del piso del jefe (0 = apoyado)
