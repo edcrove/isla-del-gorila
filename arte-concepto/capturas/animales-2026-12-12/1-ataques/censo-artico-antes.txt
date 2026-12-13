@@ -1,0 +1,3 @@
+medida: censo zorro: se movió 10.5 m; estados ["QUIETO", "PERSIGUIENDO", "PREPARANDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 5; balas +0
+medida: censo buey: se movió 15.9 m; estados ["QUIETO", "PREPARANDO", "EMBISTIENDO", "RETROCEDIENDO", "ESPERANDO", "PERSIGUIENDO"]; heridas 3; balas +0
+medida: censo pagalo: se movió 16.0 m; estados ["PLANEANDO", "ACERCANDOSE", "ACECHANDO", "SUBIENDO"]; heridas 1; balas +0

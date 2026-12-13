@@ -116,6 +116,24 @@ const LARGO_ZIGZAG := 1.3
 ## Cada cuánto se anota un punto del camino de la cabeza (metros).
 const PASO_CAMINO := 0.03
 const COLOR_OJOS := Color(1.0, 0.85, 0.2)
+## Las esferas de los ojos (ver _armar_ojos): apagadas.
+const PONER_OJOS := false
+## El aviso antes de atacar: un brillo rojo que late en el contorno del cuerpo.
+## Con "furia" (los jefes en la segunda mitad), un brillo suave y quieto.
+const SOMBREADOR_AVISO := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back;
+uniform float fuerza = 1.0;
+uniform float late = 1.0;
+void fragment() {
+	float borde = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	float pulso = mix(1.0, 0.6 + 0.4 * sin(TIME * 14.0), late);
+	ALBEDO = vec3(1.0, 0.1, 0.03) * borde * fuerza * pulso * 1.2;
+}
+"""
+static var _sombreador_aviso: Shader
+var _aviso: ShaderMaterial
+var _con_aviso := false
 const COLOR_OJOS_ENOJADO := Color(1.0, 0.1, 0.05)
 ## Hueso de la cabeza y dónde quedan los ojos respecto de él (adelante, arriba,
 ## separación entre ojos), en metros ya escalado.
@@ -322,6 +340,21 @@ func preparar(si: bool, tiempo := 0.5) -> void:
 func ojos_rojos(si: bool) -> void:
 	_ojos.emission = COLOR_OJOS_ENOJADO if si else COLOR_OJOS
 	_ojos.albedo_color = _ojos.emission
+	aviso_rojo(si)
+
+
+## El contorno rojo (ver SOMBREADOR_AVISO): "furia" lo deja suave y sin latir.
+func aviso_rojo(si: bool, furia := false) -> void:
+	if _aviso == null:
+		if _sombreador_aviso == null:
+			_sombreador_aviso = Shader.new()
+			_sombreador_aviso.code = SOMBREADOR_AVISO
+		_aviso = ShaderMaterial.new()
+		_aviso.shader = _sombreador_aviso
+	_aviso.set_shader_parameter("fuerza", 1.0 if not furia else 0.35)
+	_aviso.set_shader_parameter("late", 1.0 if not furia else 0.0)
+	_con_aviso = si and not _muerto
+	_capa_destello(null)
 
 
 ## Mordida, zarpazo, topetazo o golpe: se lanza hacia adelante y vuelve.
@@ -395,12 +428,23 @@ func morir() -> void:
 		_reptar()
 	_muerto = true
 	_ojos.emission_enabled = false
+	aviso_rojo(false)
 	if ANDAR.get(especie, {}).has("morir"):
 		_animaciones.clear_queue()
 		_animaciones.play(ANDAR[especie]["morir"], 0.1)
 		return
 	if _animaciones and especie != "serpiente":
-		_animaciones.pause()
+		# Las patas vuelven a la pose de parado antes de caer (pausada en el
+		# medio de un paso, quedaban duras en el aire).
+		var quieto: String = ANDAR.get(especie, {}).get("quieto", "")
+		if quieto != "" and _animaciones.has_animation(quieto):
+			_animaciones.play(quieto, 0.2)
+			_animaciones.seek(0.0, true)
+			get_tree().create_timer(0.22).timeout.connect(func() -> void:
+				if is_instance_valid(_animaciones):
+					_animaciones.pause())
+		else:
+			_animaciones.pause()
 	# El ataque que estaba en el aire se corta: si no, un lobo que moría en
 	# medio del salto quedaba flotando a 30 cm.
 	# Lo mismo con el agazape de la pantera: muerta agazapada quedaba 12 cm
@@ -419,16 +463,13 @@ func morir() -> void:
 	var giro := PI if especie in ["cocodrilo", "serpiente", "escorpion"] else PI / 2.0
 	var tween := create_tween()
 	tween.tween_property(_pivote, "rotation:z", giro, 0.5).set_trans(Tween.TRANS_BOUNCE)
-	if especie in ["cocodrilo", "escorpion"]:
-		# Panza arriba (el escorpión, chato, de costado quedaba parado de canto
-		# como un plato): girando sobre el piso quedaba enterrado; sube lo que mide.
-		# (El escorpión, solo el alto del cuerpo: la cola levantada no cuenta.)
-		var sube := Efectos._caja_local(_pivote).end.y * (0.3 if especie == "escorpion" else 1.0)
-		tween.parallel().tween_property(_pivote, "position:y", sube, 0.5)
-	if especie == "serpiente":
-		# La anaconda es gruesa: girando sobre el piso quedaría enterrada. Se
-		# sube lo que mide de alto el cuerpo (la cabeza levantada no cuenta).
-		tween.parallel().tween_property(_pivote, "position:y", _alto_cuerpo, 0.5)
+	# Panza arriba (el escorpión, chato, de costado quedaba parado de canto
+	# como un plato) o de costado: girando sobre el piso quedaba enterrado.
+	# Sube lo justo para apoyarse en lo más bajo de la malla, en la pose del
+	# momento (con la caja en reposo, el cocodrilo quedaba enterrado).
+	var final := Transform3D(Basis.from_euler(Vector3(_pivote.rotation.x, _pivote.rotation.y, giro)), _pivote.position)
+	var sube := _pivote.position.y + Efectos.cuanto_subir(_pivote, final)
+	tween.parallel().tween_property(_pivote, "position:y", sube, 0.5)
 
 
 func _process(_delta: float) -> void:
@@ -496,6 +537,12 @@ func _hueso(parte: String) -> Vector3:
 ## pegados al hueso de la cabeza, así siguen sus movimientos.
 func _armar_ojos() -> void:
 	_ojos = Fabrica.material(COLOR_OJOS, 4.0)
+	# Sin ojos agregados: los modelos ya traen los suyos pintados, y las esferas
+	# amarillas que brillaban se veían como luces pegadas afuera de la cabeza (y
+	# en varios, corridas). El aviso de ataque ahora es el brillo rojo del
+	# contorno (ver ojos_rojos).
+	if not PONER_OJOS:
+		return
 	var datos: Dictionary = OJOS[especie]
 	var radio: float = datos.get("radio", clampf(_caja().size.y * 0.025, 0.015, 0.05))
 	var cabeza := _pivote.to_local(_hueso(datos["hueso"]))
@@ -557,6 +604,9 @@ func _armar_destello() -> void:
 
 
 func _capa_destello(capa: Material) -> void:
+	# Sin destello, queda el aviso rojo si está avisando.
+	if capa == null and _con_aviso:
+		capa = _aviso
 	for malla in _mallas_destello:
 		if is_instance_valid(malla):
 			malla.material_overlay = capa

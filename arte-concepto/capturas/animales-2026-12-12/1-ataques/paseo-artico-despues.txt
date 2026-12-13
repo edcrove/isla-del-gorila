@@ -1,0 +1,4 @@
+medida: paseo zorro: 6 cerca; lo vieron 3; atacaron 3; se movieron 6
+medida: paseo buey: 6 cerca; lo vieron 0; atacaron 0; se movieron 6
+medida: paseo pagalo: 6 cerca; lo vieron 6; atacaron 2; se movieron 6
+medida: paseo: 9 de 9 puntos en 60 s

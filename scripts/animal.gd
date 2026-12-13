@@ -6,8 +6,11 @@ extends Enemigo
 ## La cabra no muerde de cerca: se prepara desde lejos y embiste en línea recta
 ## (se la esquiva saliendo de su camino, o se la frena con un tiro).
 ## Atacan de a uno (o de a los que diga "a_la_vez"): mientras uno persigue al
-## jugador, los demás esperan quietos aunque lo vean, hasta que ese muera o lo
-## pierda. Si el jugador se le escapa (le saca unos metros más allá de donde lo
+## jugador, los demás lo acechan (ver _acechar: lo miran y se le acercan hasta
+## unos metros, sin atacar) hasta que ese muera o lo pierda. El turno solo lo
+## toma uno que puede llegar al jugador (ver _podria_atacar): antes lo tomaba,
+## o lo trababa, uno que no podía (la piraña con el jugador en tierra, el que
+## tiene correa), y los demás no hacían nada. Si el jugador se le escapa (le saca unos metros más allá de donde lo
 ## ve), deja de perseguirlo y toma el turno el que esté más cerca de los que
 ## lo ven. Uno que recibe un golpe toma el turno aunque no le tocara.
 
@@ -308,7 +311,8 @@ const ESPECIES := {
 		"arco": {"radio": 1.0, "parado": 3.5, "acelera": 11.0, "frena": 16.0, "patas_atras": 0.35},
 	},
 	# El escorpión: escondido entre las piedras del cañón, ve al jugador recién
-	# a 4 m; lento pero con aviso corto (levanta la cola).
+	# a 9 m (con 4 m el sendero le pasaba lejos y ninguno atacaba); lento
+	# pero con aviso corto (levanta la cola).
 	"escorpion":
 	{
 		"vida": Reglas.VIDA_ESCORPION,
@@ -318,7 +322,7 @@ const ESPECIES := {
 		"tamano": Vector3(0.6, 0.3, 0.7),
 		"largo_modelo": 0.0,
 		"giro": 6.0,
-		"deteccion": 4.0,
+		"deteccion": 9.0,
 		"arco": {"radio": 0.4, "parado": 3.0, "acelera": 8.0, "frena": 12.0, "patas_atras": 0.0},
 	},
 }
@@ -408,6 +412,13 @@ var _datos := {}
 ## las suelta si lo bajan) y "escupe" (la cobra: de lejos escupe y nubla la
 ## vista; "escupe" son los metros, y cada cuántos segundos puede).
 var _robadas := 0
+## Persiguiendo sin poder llegar (el borde del agua o de la lava): al rato
+## suelta el turno y espera un poco antes de volver a tomarlo.
+var _sin_llegar := 0.0
+var _no_tomar := 0.0
+## Muerto corriendo: lo que le queda del envión (se frena de a poco).
+var _inercia := Vector3.ZERO
+const FRENADA_MUERTO := 9.0
 var _espera_escupida := 0.0
 const ENTRE_ESCUPIDAS := 3.5
 
@@ -525,15 +536,49 @@ func _soy_el_mas_cercano(distancia: float) -> bool:
 			and otro is Animal
 			and otro._estado == Estado.QUIETO
 			and otro.objetivo == objetivo
-			and not otro._en_otro_nivel()
 			and otro._distancia_al_objetivo() < distancia
+			and otro._podria_atacar(otro._distancia_al_objetivo())
 		):
 			return false
 	return true
 
 
+## Si puede tomar el turno: lo ve, está en lo suyo y puede llegar a morderlo.
+## (Antes contaba cualquiera que estuviera más cerca, aunque no pudiera
+## llegar: una piraña junto al sendero, o el león atado a su lugar, trababan
+## a todos los de atrás.)
+func _podria_atacar(distancia: float) -> bool:
+	return (
+		esta_vivo() and is_physics_processing() and _no_tomar <= 0.0
+		and objetivo != null and objetivo.vivo
+		and distancia < _deteccion
+		and not _en_otro_nivel()
+		and _alcanza_su_zona(objetivo.global_position)
+		and _puede_llegar()
+	)
+
+
+## Los que tienen correa atacan al que llega hasta donde muerden desde su
+## lugar (el mono, con 0,5 m de correa en su rama, no veía nunca a nadie).
+func _alcanza_su_zona(lugar: Vector3) -> bool:
+	return casa == Vector3.INF or _plano_hasta_desde(lugar, casa) < correa + _rango_ataque + 0.5
+
+
+## Si puede pisar hasta donde muerde al jugador (los del agua no salen del
+## agua; nadie entra a la lava).
+func _puede_llegar() -> bool:
+	if not puede_pisar.is_valid():
+		return true
+	var desde_el := (global_position - objetivo.global_position) * Vector3(1, 0, 1)
+	var punto := objetivo.global_position + desde_el.normalized() * minf(_rango_ataque * 0.8, desde_el.length())
+	return puede_pisar.call(punto.x, punto.z)
+
+
 func _physics_process(delta: float) -> void:
-	if _estado == Estado.MUERTO or objetivo == null:
+	if _estado == Estado.MUERTO:
+		_seguir_de_largo(delta)
+		return
+	if objetivo == null:
 		return
 	_temporizador -= delta
 	var al_jugador := objetivo.global_position - global_position
@@ -561,27 +606,35 @@ func _physics_process(delta: float) -> void:
 			Efectos.impacto(get_parent(), objetivo.global_position + Vector3.UP * 1.5, Color(0.7, 0.85, 0.3), 16)
 			objetivo.nublar(1.0)
 
+	_no_tomar -= delta
+	var acecha := false
 	match _estado:
 		Estado.QUIETO:
-			if (
-				objetivo.vivo
-				and distancia < _deteccion
-				and not _en_otro_nivel()
-				and _en_su_zona(objetivo.global_position)
-				and _es_mi_turno()
-				and _soy_el_mas_cercano(distancia)
-			):
+			var puede := _podria_atacar(distancia)
+			if puede and _es_mi_turno() and _soy_el_mas_cercano(distancia):
 				alertar()
+			elif puede and _velocidad > 0.0:
+				# Lo ve pero no es su turno: lo acecha (antes se quedaba quieto).
+				acecha = true
+				var acechar := _acechar(hacia, distancia)
+				rumbo = acechar[0]
+				rapidez = acechar[1]
+			elif puede:
+				rumbo = hacia
 			elif casa != Vector3.INF and _plano_hasta(casa) > 1.5:
 				# Vuelve a su lugar (el hipopótamo, al agua).
 				rumbo = (casa - global_position) * Vector3(1, 0, 1)
 				rumbo = rumbo.normalized()
 				rapidez = _velocidad * 0.6
 		Estado.PERSIGUIENDO:
+			_sin_llegar = _sin_llegar + delta if not _puede_llegar() else 0.0
 			if (
 				not objetivo.vivo or distancia > _deteccion + 5.0 or _en_otro_nivel()
-				or not _en_su_zona(objetivo.global_position)
+				or not _alcanza_su_zona(objetivo.global_position) or _sin_llegar > 1.5
 			):
+				if _sin_llegar > 1.5:
+					_no_tomar = 3.0
+				_sin_llegar = 0.0
 				_estado = Estado.QUIETO
 				_preparacion_pendiente = -1.0
 				_soltar_turno()
@@ -650,12 +703,32 @@ func _physics_process(delta: float) -> void:
 	var real := Vector2(velocity.x, velocity.z).length()
 	if _chocado and _datos.has("arco"):
 		_avance = minf(_avance, real)
-	_modelo.tranquilo = _estado == Estado.QUIETO
+	_modelo.tranquilo = _estado == Estado.QUIETO and not acecha
 	_modelo.mover(-real if rapidez < 0.0 else real)
 	_mantener_en_la_isla()
 	if _datos.has("hundido"):
 		var hundido: float = _datos["hundido"] if en_el_agua and _estado == Estado.QUIETO and real < 0.5 else 0.0
 		_modelo.position.y = move_toward(_modelo.position.y, -hundido, delta * 1.5)
+
+
+## Mientras otro tiene el turno: lo mira de frente y se mueve a unos metros
+## ("DISTANCIA_ACECHO"), despacio, rodeándolo un poco, sin salir de su zona.
+## Devuelve [rumbo, rapidez].
+const DISTANCIA_ACECHO := 7.0
+func _acechar(hacia: Vector3, distancia: float) -> Array:
+	var ideal := maxf(DISTANCIA_ACECHO, _rango_ataque + 4.0)
+	var lento := minf(_velocidad * 0.35, 2.2)
+	# Con correa: no se aleja de su lugar para acecharlo (solo lo mira).
+	if casa != Vector3.INF and _plano_hasta(casa) > correa - 0.5 and hacia.dot(casa - global_position) < 0.0:
+		return [hacia, 0.0]
+	if distancia > ideal + 1.5:
+		return [hacia, lento]
+	if distancia < ideal - 2.5:
+		# Retrocede sin darse vuelta: de frente al jugador.
+		return [hacia, -lento * 0.6]
+	# A la distancia: rodea despacio, cambiando de lado cada tanto.
+	var lado := 1.0 if sin(Time.get_ticks_msec() / 1000.0 * 0.3 + get_instance_id() % 7) > 0.0 else -1.0
+	return [hacia.rotated(Vector3.UP, lado * 1.2), lento * 0.5]
 
 
 ## Sabana: si ese lugar está dentro de lo que persigue desde su casa.
@@ -801,6 +874,10 @@ func _hay_piso_hacia(direccion: Vector3) -> bool:
 func _a_la_vista() -> bool:
 	var desde := global_position + Vector3.UP * 0.4
 	var hasta := objetivo.global_position + Vector3.UP * 0.4
+	# El mono mira desde su rama: el rayo arrancaba adentro de la rama y nunca
+	# lo veía (no tiraba nunca).
+	if _datos.has("tira"):
+		desde += (hasta - desde).normalized() * 0.8
 	var consulta := PhysicsRayQueryParameters3D.create(desde, hasta, Reglas.CAPA_MUNDO, [get_rid()])
 	return get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
 
@@ -885,6 +962,11 @@ func _morir() -> void:
 		get_parent().add_child.call_deferred(bala)
 		bala.set_deferred("global_position", global_position + Vector3(cos(i * 2.1), 0.0, sin(i * 2.1)) * 0.5)
 	_robadas = 0
+	# Si venía corriendo sigue de largo unos metros mientras cae (antes se
+	# frenaba en seco en el lugar).
+	_inercia = Vector3(velocity.x, 0.0, velocity.z).limit_length(8.0)
+	if _inercia.length() < 1.5:
+		_inercia = Vector3.ZERO
 	_estado = Estado.MUERTO
 	_soltar_turno()
 	collision_layer = 0
@@ -910,6 +992,16 @@ func _morir() -> void:
 		tween.tween_property(self, "scale", Vector3.ONE * 0.01, 1.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
 	murio.emit(self)
+
+
+## Muerto: se desliza con el envión que traía, pegado al piso, hasta frenar.
+func _seguir_de_largo(delta: float) -> void:
+	if _inercia == Vector3.ZERO:
+		return
+	velocity = _inercia
+	velocity.y = -_gravedad * 0.5
+	move_and_slide()
+	_inercia = _inercia.move_toward(Vector3.ZERO, FRENADA_MUERTO * delta)
 
 
 ## Si lo que tiene abajo es el suelo del nivel (no una rama ni un puente).

@@ -1,0 +1,4 @@
+medida: paseo aguila: 3 cerca; lo vieron 3; atacaron 2; se movieron 3
+medida: paseo cabra: 3 cerca; lo vieron 3; atacaron 3; se movieron 3
+medida: paseo lobo: 9 cerca; lo vieron 1; atacaron 1; se movieron 9
+medida: paseo: 23 de 23 puntos en 94 s

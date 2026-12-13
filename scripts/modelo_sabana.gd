@@ -741,6 +741,9 @@ func _hueso_terminado(sufijo: String) -> Vector3:
 ## cabeza, pegados al último hueso de la cabeza.
 func _armar_ojos() -> void:
 	_ojos = Fabrica.material(COLOR_OJOS, 4.0)
+	# Sin esferas: ver ModeloAnimal._armar_ojos.
+	if not PONER_OJOS:
+		return
 	var atras: float = _datos["ojos"][0]
 	var altura: float = _datos["ojos"][1]
 	var radio: float = _datos["ojos"][2]
@@ -932,8 +935,33 @@ func preparar(si: bool, tiempo := 0.5) -> void:
 	super.preparar(si, tiempo)
 
 
+## Al morir: las patas se enderezan (andando quedaban en el medio del paso) y,
+## ya en el piso, se aflojan; la cola cae.
 func morir() -> void:
+	for pata in _patas:
+		var huesos: Array = pata["huesos"]
+		for k in huesos.size():
+			_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k])
+	for k in _cola.size():
+		_esqueleto.set_bone_pose_rotation(_cola[k], _cola_reposo[k])
 	super.morir()
+	var tween := create_tween()
+	tween.tween_interval(0.75)
+	tween.tween_method(_aflojar_patas, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+## Muerto en el piso: rodillas y codos un poco doblados (como al levantar el
+## pie andando), "cuanto" de 0 a 1.
+func _aflojar_patas(cuanto: float) -> void:
+	if _esqueleto == null:
+		return
+	for pata in _patas:
+		var huesos: Array = pata["huesos"]
+		var adelante: bool = pata["adelante"]
+		var doblez := 0.35 * cuanto
+		for k in range(1, mini(huesos.size(), 3)):
+			var giro := (-doblez if k == 1 else doblez * 0.5) if adelante else (doblez * 0.6 if k == 1 else -doblez)
+			_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k] * Quaternion(pata["ejes"][k], giro))
 
 
 func _process(delta: float) -> void:

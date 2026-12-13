@@ -1,0 +1,3 @@
+medida: censo macaco: se movió 6.2 m; estados ["QUIETO", "PERSIGUIENDO", "PREPARANDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 0; balas -6
+medida: censo cobra: se movió 8.6 m; estados ["QUIETO", "PERSIGUIENDO", "PREPARANDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 4; balas +0
+medida: censo zorro_volador: se movió 13.0 m; estados ["PLANEANDO", "ACERCANDOSE", "ACECHANDO", "AVISANDO", "PICANDO"]; heridas 2; balas +0

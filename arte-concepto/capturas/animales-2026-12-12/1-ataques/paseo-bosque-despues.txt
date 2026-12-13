@@ -1,0 +1,4 @@
+medida: paseo jabali: 11 cerca; lo vieron 2; atacaron 2; se movieron 11
+medida: paseo alce: 3 cerca; lo vieron 1; atacaron 1; se movieron 3
+medida: paseo buho: 4 cerca; lo vieron 4; atacaron 4; se movieron 4
+medida: paseo: 9 de 9 puntos en 61 s

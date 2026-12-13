@@ -1,0 +1,4 @@
+medida: paseo macaco: 6 cerca; lo vieron 4; atacaron 4; se movieron 6
+medida: paseo cobra: 5 cerca; lo vieron 2; atacaron 1; se movieron 2
+medida: paseo zorro_volador: 10 cerca; lo vieron 10; atacaron 10; se movieron 10
+medida: paseo: 9 de 9 puntos en 61 s

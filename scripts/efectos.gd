@@ -142,37 +142,85 @@ static func _textura_anillo() -> GradientTexture2D:
 	return _anillo
 
 
-## Un animal que cae muerto con su peso: primero se le doblan las patas y el
-## cuerpo baja (más despacio cuanto más pesa), después se vence de costado
-## acelerando, como cae algo pesado, golpea el piso (polvo y ruido sordo, y
-## la cámara tiembla con los grandes) y rebota apenas antes de quedar quieto.
-## "cuerpo" gira sobre su origen, a la altura del piso bajo el animal; "peso"
-## va de 0 (un zorro) a 1 (un elefante). Antes caían de costado de golpe, en
-## medio segundo y rebotando como un juguete.
+## Cae con su peso, como un animal de verdad (antes giraba sobre su centro y
+## quedaba hundido o flotando, con las patas como estaban):
+##   1. pierde el equilibrio: se va un poco para el otro lado y cabecea;
+##   2. se vence de costado girando sobre las patas de ese lado, cada vez más
+##      rápido;
+##   3. golpea el piso (polvo o salpicón, ruido) con un rebote chico y queda
+##      apoyado en lo más bajo de la malla: ni hundido ni flotando.
+## "peso" (0 a 1) lo hace más lento y pesado. "alzar": metros de más arriba al
+## final (si no se pudieron leer los puntos de la malla).
 static func desplomar(cuerpo: Node3D, peso: float, padre: Node, alzar := 0.0, en_el_agua := false) -> Tween:
+	var puntos := _puntos_locales(cuerpo)
 	var caja := _caja_local(cuerpo)
-	var alto := maxf(caja.end.y, 0.2)
+	if not puntos.is_empty():
+		caja = AABB(puntos[0], Vector3.ZERO)
+		for p in puntos:
+			caja = caja.expand(p)
+	peso = clampf(peso, 0.0, 1.0)
 	# Rueda sobre su eje largo (en algunos modelos es X, no Z).
 	var largo_en_x := caja.size.x > caja.size.z * 1.15
-	var rueda := "rotation:x" if largo_en_x else "rotation:z"
-	var cabecea := "rotation:z" if largo_en_x else "rotation:x"
-	var ancho := maxf(caja.size.z if largo_en_x else caja.size.x, 0.15)
-	var giro_rueda: float = cuerpo.rotation.x if largo_en_x else cuerpo.rotation.z
-	var giro_cabeceo: float = cuerpo.rotation.z if largo_en_x else cuerpo.rotation.x
-	peso = clampf(peso, 0.0, 1.0)
+	var eje := Vector3.RIGHT if largo_en_x else Vector3.BACK
+	var costado := Vector3.BACK if largo_en_x else Vector3.RIGHT
 	var lado := 1.0 if randf() < 0.5 else -1.0
-	var dobla := lerpf(0.18, 0.55, peso)
-	var cae := lerpf(0.3, 0.7, peso)
-	var tumbado := giro_rueda + lado * deg_to_rad(lerpf(84.0, 78.0, peso))
+	var inicio := cuerpo.transform
+	# El piso: lo más bajo del cuerpo parado. Gira sobre el borde de las patas
+	# de ese lado (a medio ancho del centro, en el piso).
+	var piso := INF
+	for p in puntos:
+		piso = minf(piso, (inicio * p).y)
+	if puntos.is_empty():
+		piso = (inicio * caja.position).y
+	var media := (caja.size.z if largo_en_x else caja.size.x) * 0.45
+	var centro := inicio.origin
+	var borde := Vector3(centro.x, piso, centro.z) + costado * lado * media
+	# El giro sobre ese borde: positivo hacia "lado" (las patas de ese lado
+	# quedan, el lomo se va hacia allá).
+	var sentido := -lado if not largo_en_x else lado
+	var tumbado := deg_to_rad(lerpf(86.0, 80.0, peso))
+	var final := _girar_sobre(inicio, borde, eje, sentido * tumbado)
+	# Lo que le falta para quedar apoyado en lo más bajo de la malla. Se mide
+	# al empezar a caer: para entonces las patas ya dejaron el paso que tenían
+	# (medido antes, la pantera quedaba 16 cm en el aire).
+	var medida := {"corregir": alzar, "listo": false}
+	var medir := func() -> void:
+		var ahora := _puntos_locales(cuerpo)
+		if ahora.is_empty():
+			return
+		var abajo := INF
+		for p in ahora:
+			abajo = minf(abajo, (final * p).y)
+		# El piso de verdad, con un rayo (muerto en pleno galope tenía las
+		# cuatro patas en el aire: lo más bajo de las patas no era el piso).
+		var en_el_piso := piso
+		var padre_3d := cuerpo.get_parent_node_3d()
+		if padre_3d and cuerpo.is_inside_tree():
+			var desde := cuerpo.global_position + Vector3.UP * 1.5
+			var rayo := PhysicsRayQueryParameters3D.create(desde, desde + Vector3.DOWN * 6.0, Reglas.CAPA_MUNDO)
+			var toca := cuerpo.get_world_3d().direct_space_state.intersect_ray(rayo)
+			if toca:
+				en_el_piso = padre_3d.to_local(toca.position).y
+		medida["corregir"] = en_el_piso - abajo
+	var pierde := lerpf(0.22, 0.5, peso)
+	var cae := lerpf(0.38, 0.72, peso)
 	var tween := cuerpo.create_tween()
-	# 1. Se le aflojan las patas: baja y cabecea hacia adelante.
-	tween.tween_property(cuerpo, "position:y", cuerpo.position.y - alto * lerpf(0.12, 0.28, peso), dobla).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(cuerpo, cabecea, giro_cabeceo - 0.14, dobla).set_trans(Tween.TRANS_SINE)
-	# 2. Se vence de costado, cada vez más rápido; de costado apoya el lomo,
-	# así que el centro queda a medio ancho del piso.
-	tween.tween_property(cuerpo, rueda, tumbado, cae).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(cuerpo, "position:y", cuerpo.position.y + ancho * 0.42 - alto * 0.12 + alzar, cae).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(cuerpo, cabecea, giro_cabeceo, cae)
+	# 1. Pierde el equilibrio: un poco para el otro lado y cabecea (sobre las
+	# patas de adelante).
+	var vaiven := func(t: float) -> void:
+		var hacia_atras := _girar_sobre(inicio, borde - costado * lado * media * 2.0, eje, -sentido * 0.07 * sin(PI * t))
+		cuerpo.transform = hacia_atras
+	tween.tween_method(vaiven, 0.0, 1.0, pierde).set_trans(Tween.TRANS_SINE)
+	# 2. Se vence: cada vez más rápido, y al final queda apoyado.
+	var caida := func(t: float) -> void:
+		if not medida["listo"]:
+			medida["listo"] = true
+			medir.call()
+		var giro := sentido * tumbado * t * t
+		var tr := _girar_sobre(inicio, borde, eje, giro)
+		tr.origin.y += float(medida["corregir"]) * smoothstep(0.55, 1.0, t)
+		cuerpo.transform = tr
+	tween.tween_method(caida, 0.0, 1.0, cae)
 	# 3. El golpe contra el piso y un rebote chico.
 	tween.tween_callback(func() -> void:
 		if not is_instance_valid(cuerpo) or not cuerpo.is_inside_tree():
@@ -186,9 +234,75 @@ static func desplomar(cuerpo: Node3D, peso: float, padre: Node, alzar := 0.0, en
 		if peso > 0.5:
 			sacudir(cuerpo, peso * 0.25, 0.3)
 	)
-	tween.tween_property(cuerpo, rueda, tumbado - lado * lerpf(0.12, 0.05, peso), lerpf(0.1, 0.16, peso)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tween.tween_property(cuerpo, rueda, tumbado, lerpf(0.15, 0.3, peso)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var rebote := lerpf(0.1, 0.04, peso)
+	var rebota := func(t: float) -> void:
+		var tr := _girar_sobre(inicio, borde, eje, sentido * (tumbado - rebote * sin(PI * t)))
+		tr.origin.y += float(medida["corregir"])
+		cuerpo.transform = tr
+	tween.tween_method(rebota, 0.0, 1.0, lerpf(0.22, 0.4, peso)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	return tween
+
+
+## Cuánto hay que subir "cuerpo" para que, con la transformación "final", lo
+## más bajo de su malla quede donde ahora están sus pies (los que caen panza
+## arriba: girando sobre el piso quedaban enterrados).
+static func cuanto_subir(cuerpo: Node3D, final: Transform3D) -> float:
+	var puntos := _puntos_locales(cuerpo)
+	if puntos.is_empty():
+		return _caja_local(cuerpo).end.y
+	var piso := INF
+	var abajo := INF
+	for p in puntos:
+		piso = minf(piso, (cuerpo.transform * p).y)
+		abajo = minf(abajo, (final * p).y)
+	return piso - abajo
+
+
+## "inicio" girado "angulo" alrededor del eje que pasa por "punto" (todo en el
+## espacio del padre).
+static func _girar_sobre(inicio: Transform3D, punto: Vector3, eje: Vector3, angulo: float) -> Transform3D:
+	var giro := Transform3D(Basis(eje, angulo), Vector3.ZERO)
+	return Transform3D(giro.basis, punto - giro.basis * punto) * inicio
+
+
+## Puntos de las mallas debajo de "nodo" (uno de cada varios), en su espacio,
+## en la pose que tienen ahora. Las de esqueleto se hornean en la pose del
+## momento (en reposo algunas están en otra postura: el lobo, parado en dos
+## patas, quedaba enterrado 80 cm); las otras se leen una vez y se guardan.
+static var _puntos_por_malla := {}
+
+static func _puntos_locales(nodo: Node3D) -> PackedVector3Array:
+	var puntos := PackedVector3Array()
+	for mi: MeshInstance3D in nodo.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not mi.visible:
+			continue
+		var a_nodo_posada := nodo.global_transform.affine_inverse() * mi.global_transform
+		# (Sin pantalla, en las pruebas, no hay piel registrada para hornear: ahí
+		# van los puntos de reposo.)
+		if mi.skin != null and DisplayServer.get_name() != "headless":
+			var esqueleto := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+			if esqueleto:
+				esqueleto.force_update_all_bone_transforms()
+			var posada := mi.bake_mesh_from_current_skeleton_pose()
+			if posada and posada.get_surface_count() > 0:
+				for s in posada.get_surface_count():
+					var vertices: PackedVector3Array = posada.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+					var paso := maxi(vertices.size() / 400, 1)
+					for k in range(0, vertices.size(), paso):
+						puntos.append(a_nodo_posada * vertices[k])
+				continue
+		if not _puntos_por_malla.has(mi.mesh):
+			var de_la_malla := PackedVector3Array()
+			for s in mi.mesh.get_surface_count():
+				var vertices: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+				var paso := maxi(vertices.size() / 400, 1)
+				for k in range(0, vertices.size(), paso):
+					de_la_malla.append(vertices[k])
+			_puntos_por_malla[mi.mesh] = de_la_malla
+		var a_nodo := nodo.global_transform.affine_inverse() * mi.global_transform
+		for p: Vector3 in _puntos_por_malla[mi.mesh]:
+			puntos.append(a_nodo * p)
+	return puntos
 
 
 ## La caja de las mallas debajo de "nodo", en su espacio.

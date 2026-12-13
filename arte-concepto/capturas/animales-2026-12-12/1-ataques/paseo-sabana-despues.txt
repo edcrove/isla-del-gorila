@@ -1,0 +1,5 @@
+medida: paseo hiena: 7 cerca; lo vieron 1; atacaron 1; se movieron 7
+medida: paseo hipopotamo: 3 cerca; lo vieron 0; atacaron 0; se movieron 2
+medida: paseo leona: 3 cerca; lo vieron 0; atacaron 0; se movieron 3
+medida: paseo leon: 1 cerca; lo vieron 0; atacaron 0; se movieron 1
+medida: paseo: 12 de 12 puntos en 71 s

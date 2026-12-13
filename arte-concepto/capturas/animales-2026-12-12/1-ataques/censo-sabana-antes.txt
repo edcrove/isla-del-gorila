@@ -1,0 +1,4 @@
+medida: censo hiena: se movió 10.2 m; estados ["QUIETO", "PERSIGUIENDO", "PREPARANDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 5; balas +0
+medida: censo hipopotamo: se movió 16.0 m; estados ["QUIETO", "PREPARANDO", "EMBISTIENDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 3; balas +0
+medida: censo leona: se movió 14.1 m; estados ["QUIETO", "PREPARANDO", "EMBISTIENDO", "RETROCEDIENDO", "ESPERANDO", "PERSIGUIENDO"]; heridas 4; balas +0
+medida: censo leon: se movió 11.8 m; estados ["QUIETO", "PREPARANDO", "EMBISTIENDO", "ESPERANDO", "RETROCEDIENDO", "PERSIGUIENDO"]; heridas 4; balas +0

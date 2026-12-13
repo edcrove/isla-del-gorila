@@ -64,5 +64,6 @@ func pisoton() -> void:
 func morir() -> void:
 	_muerto = true
 	_ojos.emission_enabled = false
+	aviso_rojo(false)
 	cuerpo.muerto = true
 	cuerpo.hacer("morir")

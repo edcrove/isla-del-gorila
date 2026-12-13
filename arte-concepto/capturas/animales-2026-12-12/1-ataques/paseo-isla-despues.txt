@@ -1,0 +1,4 @@
+medida: paseo serpiente: 6 cerca; lo vieron 1; atacaron 0; se movieron 6
+medida: paseo pantera: 4 cerca; lo vieron 0; atacaron 0; se movieron 4
+medida: paseo cocodrilo: 6 cerca; lo vieron 0; atacaron 0; se movieron 6
+medida: paseo: 63 de 63 puntos en 30 s

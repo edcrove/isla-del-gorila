@@ -1,0 +1,8 @@
+medida: muerte pantera: corría a 6.0 m/s; tirado, lo más bajo a +0.01 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte hiena: corría a 6.8 m/s; tirado, lo más bajo a -0.02 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte leon: corría a 0.0 m/s; tirado, lo más bajo a -0.02 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte buey: corría a 0.0 m/s; tirado, lo más bajo a -0.02 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte jabali: corría a 2.8 m/s; tirado, lo más bajo a -0.01 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte cocodrilo: corría a 2.2 m/s; tirado, lo más bajo a -0.06 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte escorpion: corría a 2.6 m/s; tirado, lo más bajo a +0.03 m del piso; patas moviéndose después de caer: 0.00 rad
+medida: muerte alce: corría a 0.0 m/s; tirado, lo más bajo a -0.02 m del piso; patas moviéndose después de caer: 0.00 rad

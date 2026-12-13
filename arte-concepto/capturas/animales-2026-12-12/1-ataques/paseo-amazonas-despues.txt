@@ -1,0 +1,4 @@
+medida: paseo pirana: 8 cerca; lo vieron 0; atacaron 0; se movieron 0
+medida: paseo mono: 6 cerca; lo vieron 3; atacaron 3; se movieron 0
+medida: paseo nutria: 6 cerca; lo vieron 1; atacaron 1; se movieron 6
+medida: paseo: 9 de 9 puntos en 62 s

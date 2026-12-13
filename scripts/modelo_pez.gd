@@ -55,7 +55,8 @@ func armar(nombre: String, _largo: float) -> void:
 	_modelo.position -= caja.get_center()
 	_modelo.position.y += caja.size.y * 0.5
 	_ojos = Fabrica.material(COLOR_OJOS, 4.0)
-	for lado in [-1.0, 1.0]:
+	# Sin esferas (ver ModeloAnimal._armar_ojos): quedaban afuera de la cabeza.
+	for lado in ([-1.0, 1.0] if PONER_OJOS else []):
 		var ojo := Fabrica.esfera(0.018, COLOR_OJOS)
 		ojo.material_override = _ojos
 		ojo.position = Vector3(lado * caja.size.x * 0.32, caja.size.y * 0.62, -caja.size.z * 0.4)
@@ -113,6 +114,7 @@ func atacar() -> void:
 func morir() -> void:
 	_muerto = true
 	_ojos.emission_enabled = false
+	aviso_rojo(false)
 	# El buey cae de costado con su peso, como los de cuatro patas.
 	if especie == "buey":
 		var alto_buey := Efectos._caja_local(_pivote).end.y

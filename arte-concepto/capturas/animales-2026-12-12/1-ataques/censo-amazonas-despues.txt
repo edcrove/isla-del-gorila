@@ -1,0 +1,3 @@
+medida: censo pirana: se movió 4.0 m; estados ["QUIETO", "PERSIGUIENDO", "PREPARANDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 3; balas +0
+medida: censo mono: se movió 0.0 m; estados ["QUIETO", "PREPARANDO", "ESPERANDO"]; heridas 3; balas +0
+medida: censo nutria: se movió 10.4 m; estados ["QUIETO", "PERSIGUIENDO", "PREPARANDO", "RETROCEDIENDO", "ESPERANDO"]; heridas 5; balas +0
