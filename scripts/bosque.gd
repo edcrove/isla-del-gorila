@@ -551,6 +551,15 @@ func _crear_puente() -> void:
 		var tope := Fabrica.colision_caja(Vector3(0.15, 1.0, medio_largo * 2.0))
 		tope.position = Vector3(lado * (ancho * 0.5 - 0.08), alto + 0.5, 0.0)
 		puente.add_child(tope)
+		# La baranda frena hasta 1 m sobre las tablas y el salto sube 1,1 m: el
+		# jugador la saltaba y caía al arroyo. Para él sigue hasta 3 m (en
+		# Reglas.CAPA_BARRERA, que no frena a los tiros ni a los animales).
+		var barrera := StaticBody3D.new()
+		barrera.collision_layer = Reglas.CAPA_BARRERA
+		barrera.collision_mask = 0
+		barrera.position = Vector3(lado * (ancho * 0.5 - 0.08), alto + 1.5, 0.0)
+		barrera.add_child(Fabrica.colision_caja(Vector3(0.15, 3.0, medio_largo * 2.0)))
+		puente.add_child(barrera)
 
 
 ## El bosque viejo: árboles caídos cubiertos de musgo y troncos huecos.

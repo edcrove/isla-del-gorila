@@ -1,0 +1,551 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+
+-- Pantallas
+  OK    se arma res://escenas/menu_inicio.tscn
+  OK    se arma res://escenas/seleccion.tscn
+
+-- Ropa por nivel
+  OK    en la isla la mujer va con ropa de selva (protagonista_tripo.glb)
+  OK    en la montaña la mujer va con abrigo (protagonista_tripo_abrigo.glb)
+  OK    con abrigo, la mujer tiene esqueleto humanoide y lleva el pico
+  OK    en la isla el varón va con ropa de selva (protagonista_varon_tripo.glb)
+  OK    en la montaña el varón va con abrigo (protagonista_varon_tripo_abrigo.glb)
+  OK    con abrigo, el varón tiene esqueleto humanoide y lleva el pico
+  OK    si no hay modelo con la ropa pedida, queda el de siempre
+
+-- Dificultad: animales, corazones y balas
+  OK    media: los animales de siempre (hay 25)
+  OK    Fácil: 13 animales (media 25)
+  OK    Fácil: 6 corazones (media 4)
+  OK    Fácil: 100 balas (media 73)
+  OK    Difícil: 50 animales (media 25)
+  OK    Difícil: 3 corazones (media 4)
+  OK    Difícil: 55 balas (media 73)
+  OK    restaurar vuelve a dificultad media
+
+-- Silencio
+  OK    la M apaga el sonido
+  OK    otra M lo vuelve a prender
+
+-- Partida ganada
+  OK    hay 25 animales (hay 25)
+  OK    arranca con 5 balas y 3 corazones
+  OK    hay selva
+  OK    la brújula apunta al gorila
+  OK    un tiro mata a la serpiente
+  OK    el tiro gasta una bala
+  OK    Q cambia al machete (en la isla, no al pico)
+  OK    3 machetazos no alcanzan para la pantera
+  OK    4 machetazos matan a la pantera
+  OK    el machete no gasta balas
+  OK    el cocodrilo le saca un corazón (tiene 2)
+  OK    el cocodrilo retrocede después de atacar (5.0 m)
+  OK    no carga más de 15 balas
+  OK    serpiente 2 + pantera 10 + cocodrilo 5 = 17 puntos (tiene 17)
+  OK    un corazón recupera uno
+  OK    los corazones no pasan de 3
+  OK    el gorila se despierta al entrar a su zona
+  OK    aparece la barra de vida del gorila
+  OK    19 tiros no alcanzan para el gorila
+  OK    20 tiros matan al gorila
+  OK    el gorila da 100 puntos (tiene 117)
+  OK    aparecen el cofre y el barco
+  OK    muerto el gorila, la brújula apunta al cofre
+  OK    sin el oro no se sube al barco: la plancha no deja pasar el borde de la isla
+  OK    agarra el oro del cofre
+  OK    con el oro, la brújula apunta al barco
+  OK    amarrado, la plancha está quieta sobre la borda
+  OK    con el oro sube caminando por la plancha y se sube al barco
+  OK    la plancha se camina hasta la borda sin caerse (alto 0.42 m, bajo 0.00 m)
+  OK    navegando, el panel y la brújula se ocultan
+  OK    al zarpar, la plancha se suelta del barco
+  OK    sin el barco, la plancha cae al agua y queda flotando (alto -0.28 m)
+  OK    al zarpar, el barco lleva a la montaña
+  OK    la isla ya no muestra el cartel final
+  OK    los puntos, los corazones y las balas viajan con el jugador ({ "puntos": 117, "corazones": 3, "balas": 15 })
+  OK    la partida queda guardada al llegar a la montaña
+  OK    el récord todavía no se anota
+
+-- Montaña
+  OK    llega con los puntos, los corazones y las balas de la isla (117, 3, 15)
+  OK    la brújula apunta a la señal de la cima
+  OK    en la montaña suena su propia música
+  OK    el lobo y la cabra tienen sonido al alertarse
+  OK    en la montaña hay 9 lobos, 3 cabras, 3 águilas, el yeti y ningún otro animal
+  OK    arranca parado en la nieve, en el inicio
+  OK    caminando hacia adelante sube la pendiente (altura 1.5 m)
+  OK    caminando quedan huellas en la nieve (24)
+  OK    en el puente no quedan huellas
+  OK    en la subida hay 30 balas y 4 corazones
+  OK    todos se alcanzan a pie (fuera de lugar: 0)
+  OK    pasando por encima de las balas se las junta (3)
+  OK    caminando se ve el aliento y no se levanta polvo (2 nubes)
+  OK    respiran los 12 lobos y cabras
+  OK    corriendo se levanta polvo de nieve (6)
+  OK    en el bosque nieva sobre el jugador, sin ventisca
+  OK    en la cornisa hay ventisca y la niebla se cierra (0.018, en calma 0.008)
+  OK    al bajar al bosque la ventisca se va
+  OK    el límite del paso no deja salir por el costado (x = 8.6)
+  OK    ni por atrás del inicio (z = 189.6)
+  OK    hay piso en los 23 puntos del sendero (sin piso en [])
+  OK    el puente cuelga en curva (en el medio baja 2.8 m)
+  OK    en el medio del puente se pisa sobre las tablas (altura 48.2 m)
+  OK    debajo del puente está la quebrada (30 m más abajo)
+  OK    caminando de costado en el puente no se cae a la quebrada (altura 48.4 m)
+  OK    el puente se cruza caminando de punta a punta (en 11.1 s; lo más bajo, 48.2 m)
+  OK    si se cae de la montaña, reaparece en el inicio
+  OK    si queda fuera del paso, vuelve al sendero (a 0.5 m de la cornisa)
+  OK    al morir aparece el cartel Inténtalo de nuevo
+  OK    y la partida perdida queda en los récords
+  OK    Jugar de nuevo vuelve a la montaña con lo guardado al llegar ({ "puntos": 117, "corazones": 3, "balas": 15 })
+  OK    en la cima se pisa, se despierta el yeti y se ve su vida; todavía no se gana
+  OK    con el yeti despierto suena la música de jefe
+  OK    vencido el yeti vuelve la música del nivel
+  OK    vencido el yeti, aparece el cofre en la cima
+  OK    abrir el cofre da el oro y llama al helicóptero (todavía no se gana)
+  OK    el helicóptero se posa en la plataforma (patines a -0.0 cm del piso)
+  OK    con el rotor girando y su ruido
+  OK    el ruido del rotor va por el canal de efectos (respeta su volumen)
+  OK    caminando desde el cofre se sube a la plataforma y al helicóptero
+  OK    subiendo al helicóptero despega con el jugador (subió 6.6 m)
+  OK    el jugador va en el helicóptero todo el despegue (la red de seguridad no lo baja; se separó 0.0 m)
+  OK    al irse el helicóptero vuela a la sabana (sin cartel final)
+  OK    llega a la sabana con lo que traía, guardado, y todavía sin récord ({ "puntos": 217, "corazones": 3, "balas": 15 })
+  OK    sin equipaje arranca con 0 puntos, 3 corazones y 5 balas
+
+-- Escalada
+  OK    hay cuatro rocas trepables: tres escalones y la pared (4)
+  OK    caminando contra la roca se agarra y empieza a trepar
+  OK    con adelante sube pegado a la roca, sin meterse en ella (a 0.6 m del pie)
+  OK    colgado queda derecho contra la roca (cadera a 0.94 m de los pies, cabeza 0.63 m más arriba y a 0.47 m de la roca)
+  OK    colgado no dispara
+  OK    se mueve de costado por la cara y no se sale de la roca (7.0 m del medio)
+  OK    subiendo, manos y pies apoyados llegan a su presa en la roca (mitad a menos de 0.00 m, 9 de 10 a menos de 0.00 m)
+  OK    se mueven de a pares cruzados: mano derecha con pie izquierdo y mano izquierda con pie derecho (["mano_d13", "pie_i13", "mano_i14", "pie_d14", "mano_d14", "pie_i14", "mano_i15", "pie_d15"])
+  OK    al salir, primero las dos manos arriba y después un pie al borde (la rodilla arriba)
+  OK    trepando, la cadera va de un lado al otro (-0.09 a 0.09 m), el torso gira (0.16 rad) y la cabeza mira la presa de arriba
+  OK    sube a tirones: de 0.4 a 1.8 m/s, en promedio 1.2
+  OK    la salida: cuelga del borde, tira encorvado (0.32 rad), apoya los antebrazos arriba y se para con los brazos al costado (mano a 0.26 m del medio)
+  OK    con adelante llega arriba y queda parado (altura 20.0 m, el escalón termina en 20)
+  OK    arriba vuelve a estar derecho y con el arma en la mano
+  OK    con atrás se agarra del borde, baja y se suelta al pie (altura 15.0 m)
+  OK    caminando de frente hacia el borde se agarra para bajar
+  OK    sin soltar adelante baja hasta el pie y espera colgado (a 0.0 m del pie)
+  OK    y con atrás se suelta
+  OK    al pie de la pared no se puede salir por el costado (a -0.4 m del borde del paso)
+  OK    trepando la pared se llega arriba (altura 51.0 m)
+  OK    si muere colgado, se suelta y cae al pie
+
+-- Salto
+  OK    con E salta: se agacha, sube 1.09 m y cae doblando las rodillas (, prepara, aire, aterriza, ; escopeta, salto_prepara, salto, en_el_aire, aterriza, escopeta)
+  OK    y queda parado en el piso
+  OK    con ✕ salta: se agacha, sube 1.09 m y cae doblando las rodillas (, prepara, aire, aterriza, ; escopeta, salto_prepara, salto, en_el_aire, aterriza, escopeta)
+  OK    y queda parado en el piso
+  OK    saltando sube a un escalón de 0.9 m sin colgarse (queda a 0.90 m)
+  OK    a un muro de 1.4 m se sube agarrándose del borde: cuelga, codos arriba, la rodilla, y se para con los brazos al costado (queda a 1.40 m)
+  OK    a un muro de 1.6 m se sube agarrándose del borde: cuelga, codos arriba, la rodilla, y se para con los brazos al costado (queda a 1.60 m)
+  OK    a un muro de 2.2 m no llega (queda a 0.00 m)
+  OK    saltando no se cruza el río (queda a 0.2 m de la orilla)
+  OK    saltando no pasa por arriba de la baranda del puente (a 1.3 m del medio)
+  OK    colgado de la roca, saltar no hace nada
+  OK    saltando contra la cara de la roca se agarra
+
+-- Lobos
+  OK    la primera manada tiene 3 lobos juntos
+  OK    el lobo mira hacia adelante y tiene su tamaño (1.27 m de hocico a cola, cabeza a 0.75 m)
+  OK    lejos del jugador esperan quietos, parados en la nieve
+  OK    cuando el jugador se acerca lo persigue un solo lobo (1)
+  OK    y va corriendo (animación Wolf_Run_)
+  OK    llega hasta el jugador, avisa y lo muerde (en 1.3 s)
+  OK    ningún lobo sale del paso
+  OK    en la montaña Q cambia al pico de nieve
+  OK    el pico le pega al lobo (vida 4 → 3)
+  OK    dos tiros de escopeta vencen a un lobo
+  OK    y da 5 puntos
+  OK    muerto ese, toma el turno otro de la manada
+  OK    al que trepa con los pies a 2.0 m, el lobo no lo alcanza (0 golpes en 8 s)
+  OK    al que trepa con los pies a 0.5 m, el lobo sí lo alcanza (3 golpes en 8 s)
+
+-- Cabras monteses
+  OK    la cabra mira hacia adelante y tiene su tamaño (0.97 m de hocico a cola)
+  OK    las 3 esperan cada una en su lugar, dentro del paso
+  OK    mientras nadie la molesta, pasta (animación Idle02)
+  OK    se acerca y avisa desde lejos (a 7.9 m)
+  OK    embiste corriendo y al que se queda quieto le saca un corazón (en 2.2 s)
+  OK    el topetazo lo manda lejos (3.9 m)
+  OK    si el jugador se corre de su camino, pasa de largo y no le pega
+  OK    y no se cae de la terraza ni sale del paso
+  OK    un tiro en plena carrera la frena
+  OK    dos tiros de escopeta la vencen y cae (animación Death)
+  OK    y da 10 puntos
+  OK    en el borde del escalón, el topetazo tira al jugador para abajo (quedó 5.1 m más abajo)
+  OK    la cabra se queda arriba y deja de perseguirlo
+  OK    otra cabra que esté a su altura lo ataca, aunque la de arriba quede más cerca (3.5 m)
+  OK    al que trepa con los pies a 2.0 m, la cabra no lo alcanza (0 golpes en 8 s)
+  OK    al que trepa con los pies a 0.5 m, la cabra sí lo alcanza (3 golpes en 8 s)
+
+-- Águilas reales
+  OK    las 3 vuelan en círculos sobre su lugar mientras el jugador está lejos
+  OK    avanza de frente y tiene su tamaño (3.1 m en medio segundo, 0.85 m de cabeza a cola)
+  OK    la primera cuida la pared y vuela por encima de su borde
+  OK    desde abajo se le puede apuntar en vuelo
+  OK    baja a acecharlo a la altura de la vista y se la ve (de 3.0 a 3.0 m sobre sus pies)
+  OK    avisa, se tira en rasante y al que se queda quieto le saca un corazón (en 6.4 s)
+  OK    después vuelve a acecharlo de cerca (en 0.5 s)
+  OK    si el jugador se corre, la picada pasa de largo y vuelve a acecharlo
+  OK    al que trepa con los pies a 3 m no lo ataca: sube a su círculo (10 s)
+  OK    al que trepa con los pies a 0,5 m sí lo ataca, y sigue agarrado (en 6.8 s)
+  OK    la palanca hacia arriba mira al cielo (28 grados sobre el horizonte) sin meterse en el suelo (0.5 m) ni perder al jugador
+  OK    un tiro la baja mientras lo acecha y da 2 puntos
+  OK    y cae al suelo (bajó 2.7 m)
+
+-- Águilas y paredes
+  OK    hay aire libre al costado del círculo de la primera águila
+  OK    volando hacia una pared no la atraviesa (la toca y sube 3.5 m sobre su centro)
+  OK    pasa por encima y llega a su círculo (en 2.3 s)
+  OK    lejos de su lugar deja de atacar y vuelve a su círculo (en 3.0 s)
+  OK    fuera del nivel (45 m abajo de su lugar) aparece en su círculo
+
+-- Yeti
+  OK    el yeti duerme en la cima, con sus animaciones de gorila (andar con los nudillos, golpe al piso, zarpazo, tirar, rugir)
+  OK    es grande (cabeza a 3.00 m del piso)
+  OK    el yeti mira hacia adelante (puntera 0.33 m delante del tobillo)
+  OK    agachado, la estaca de hielo pasa por arriba
+  OK    parado, la estaca le pega
+  OK    la roca le cae encima: le saca un corazón y lo empuja (0.8 m)
+  OK    si se corre de costado, la roca no le pega
+  OK    la bola de nieve no saca corazones, deja una mancha y frena al que la pisa
+  OK    saliendo de la mancha deja de estar frenado
+  OK    tira por turno: estaca de hielo, roca y bola de nieve
+  OK    de cerca golpea al jugador (en 1.1 s)
+  OK    con la mitad de la vida se enfurece (vida 25 de 50)
+  OK    si el jugador se va lejos, se vuelve a dormir
+  OK    agachado sobre la plataforma del helicóptero, la estaca pasa por arriba
+  OK    en la pelea con el yeti aparecen balas en la cima (9) y a lo sumo un corazón (1)
+  OK    al caer el yeti, sus tiros en el aire desaparecen
+
+-- Helicóptero AW101
+  OK    con el AW101 elegido, llega, se posa (a +0.1 cm) y gira los rotores con su animación
+  OK    si el jugador ya esperaba en la puerta, sube apenas el helicóptero se posa
+
+-- Continuar
+  OK    sin partida guardada, el menú no ofrece Continuar
+  OK    con partida guardada, el menú ofrece Continuar
+  OK    Continuar vuelve a la montaña con el personaje, el nombre y lo guardado ({ "puntos": 42, "corazones": 2, "balas": 9 })
+  OK    con partida guardada, Jugar pregunta antes de empezar otra
+  OK    Volver deja la partida guardada
+  OK    Empezar una nueva va a elegir personaje sin borrar todavía la guardada
+  OK    al empezar la partida nueva se borra la guardada
+  OK    un guardado que no es de la montaña se ignora: [1, 2]
+  OK    un guardado que no es de la montaña se ignora: {"nivel": "otro"}
+
+-- Sabana
+  OK    al llegar a la sabana queda guardado
+  OK    Continuar vuelve a la sabana con lo guardado ({ "puntos": 120, "corazones": 2, "balas": 7 })
+  OK    la sabana trae puntos, corazones y balas
+  OK    en la sabana el arma de golpe es la panga
+  OK    en la sabana va con ropa de safari (protagonista_tripo_safari.glb)
+  OK    la panga se toma como el pico (en la mano del modelo de Tripo)
+  OK    hay 7 hienas, 3 hipopótamos, 3 leonas y 1 león ({ "hiena": 7, "hipopotamo": 3, "leona": 3, "leon": 1 })
+  OK    en la sabana atacan de a 1
+  OK    hiena: tiene sus dos sonidos propios al alertarse
+  OK    leona: tiene sus dos sonidos propios al alertarse
+  OK    leon: tiene sus dos sonidos propios al alertarse
+  OK    hipopotamo: tiene sus dos sonidos propios al alertarse
+  OK    hiena: cae con 2 tiros
+  OK    leona: cae con 2 tiros
+  OK    leon: cae con 2 tiros
+  OK    hipopotamo: cae con 2 tiros
+  OK    hiena: cae con 4 machetazos
+  OK    el hipopótamo hundido no ve al jugador a 11 m
+  OK    a 6 m el hipopótamo sale y lo encara
+  OK    el hipopótamo no persigue lejos de la aguada (estado 0, a 1.2 m del agua, jugador a 29.7 m)
+  OK    la leona mirada se queda quieta (se movió 0.06 m)
+  OK    sin mirarla, la leona se acerca (2.0 m)
+  OK    el kopje se trepa hasta arriba (4.6 m de 4.5)
+  OK    arriba del kopje hay 3 balas (3)
+  OK    sin el tesoro, el 4x4 avisa y no se sube
+  OK    entrar a la arena despierta al elefante
+  OK    el chorro vuela en arco y deja aturdido 1.00 s sin sacar corazones
+  OK    agachado, el chorro le pasa por arriba
+  OK    el tronco que cae encima saca un corazón
+  OK    la estocada con los colmillos saca un corazón
+  OK    con la mitad de la vida el elefante pasa a la fase 2
+  OK    vencido el elefante aparece el cofre
+  OK    con el tesoro el 4x4 prende las luces
+  OK    el 4x4 tiene las 4 ruedas sueltas para girar (4)
+  OK    con el tesoro se sube al 4x4
+  OK    al irse el 4x4 va al desierto (sin cartel final)
+  OK    llega al desierto con lo que traía, guardado, y todavía sin récord ({ "puntos": 260, "corazones": 3, "balas": 7 })
+
+-- Nivel desierto
+  OK    desierto: al llegar queda guardado
+  OK    desierto: Continuar vuelve con lo guardado ({ "puntos": 300, "corazones": 2, "balas": 6 })
+  OK    desierto: trae puntos, corazones y balas
+  OK    desierto: el arma de golpe es cimitarra
+  OK    desierto: va con la ropa del nivel (protagonista_tripo_desierto.glb)
+  OK    desierto: hay 15 animales (meta 15 a 18): { "caracal": 6, "escorpion": 6, "buitre": 3 }
+  OK    desierto: el jefe duerme y espera el globo
+  OK    desierto: sin el tesoro no se sube
+  OK    desierto: entrar a la zona despierta al jefe y aparece su barra
+  OK    desierto: la estocada saca un corazón
+  OK    desierto: con la mitad de la vida pasa a la fase 2
+  OK    desierto: vencido el jefe aparece el cofre
+  OK    desierto: con el tesoro arranca el globo
+  OK    desierto: con el tesoro se sube al globo
+  OK    desierto: al irse lleva a bosque con lo que trae
+
+-- Nivel bosque
+  OK    bosque: al llegar queda guardado
+  OK    bosque: Continuar vuelve con lo guardado ({ "puntos": 300, "corazones": 2, "balas": 6 })
+  OK    bosque: trae puntos, corazones y balas
+  OK    bosque: el arma de golpe es hacha
+  OK    bosque: va con la ropa del nivel (protagonista_varon_tripo_bosque.glb)
+  OK    bosque: hay 18 animales (meta 18 a 20): { "jabali": 11, "alce": 3, "buho": 4 }
+  OK    bosque: el jefe duerme y espera el hidroavion_uruguay
+  OK    bosque: sin el tesoro no se sube
+  OK    bosque: entrar a la zona despierta al jefe y aparece su barra
+  OK    bosque: la estocada saca un corazón
+  OK    bosque: con la mitad de la vida pasa a la fase 2
+  OK    bosque: vencido el jefe aparece el cofre
+  OK    bosque: con el tesoro arranca el hidroavion_uruguay
+  OK    bosque: con el tesoro se sube al hidroavion_uruguay
+  OK    bosque: al irse lleva a artico con lo que trae
+
+-- Nivel artico
+  OK    artico: al llegar queda guardado
+  OK    artico: Continuar vuelve con lo guardado ({ "puntos": 300, "corazones": 2, "balas": 6 })
+  OK    artico: trae puntos, corazones y balas
+  OK    artico: el arma de golpe es arpon
+  OK    artico: va con la ropa del nivel (protagonista_tripo_artico.glb)
+  OK    artico: hay 18 animales (meta 18 a 20): { "zorro": 6, "buey": 6, "pagalo": 6 }
+  OK    artico: el jefe duerme y espera el trineo
+  OK    artico: sin el tesoro no se sube
+  OK    artico: entrar a la zona despierta al jefe y aparece su barra
+  OK    artico: la estocada saca un corazón
+  OK    artico: con la mitad de la vida pasa a la fase 2
+  OK    artico: vencido el jefe aparece el cofre
+  OK    artico: con el tesoro arranca el trineo
+  OK    artico: con el tesoro se sube al trineo
+  OK    artico: al irse lleva a volcan con lo que trae
+
+-- Nivel volcan
+  OK    volcan: al llegar queda guardado
+  OK    volcan: Continuar vuelve con lo guardado ({ "puntos": 300, "corazones": 2, "balas": 6 })
+  OK    volcan: trae puntos, corazones y balas
+  OK    volcan: el arma de golpe es parang
+  OK    volcan: va con la ropa del nivel (protagonista_varon_tripo_volcan.glb)
+  OK    volcan: hay 21 animales (meta 20 a 22): { "macaco": 6, "cobra": 5, "zorro_volador": 10 }
+  OK    volcan: el jefe duerme y espera el lancha
+  OK    volcan: sin el tesoro no se sube
+  OK    volcan: entrar a la zona despierta al jefe y aparece su barra
+  OK    volcan: la estocada saca un corazón
+  OK    volcan: con la mitad de la vida pasa a la fase 2
+  OK    volcan: vencido el jefe aparece el cofre
+  OK    volcan: con el tesoro arranca el lancha
+  OK    volcan: con el tesoro se sube al lancha
+  OK    volcan: al irse lleva a amazonas con lo que trae
+
+-- Nivel amazonas
+  OK    amazonas: al llegar queda guardado
+  OK    amazonas: Continuar vuelve con lo guardado ({ "puntos": 300, "corazones": 2, "balas": 6 })
+  OK    amazonas: trae puntos, corazones y balas
+  OK    amazonas: el arma de golpe es lanza
+  OK    amazonas: va con la ropa del nivel (protagonista_tripo_amazonas.glb)
+  OK    amazonas: hay 20 animales (meta 20 a 24): { "pirana": 8, "mono": 6, "nutria": 6 }
+  OK    amazonas: el jefe duerme y espera el barco_rio
+  OK    amazonas: sin el tesoro no se sube
+  OK    amazonas: entrar a la zona despierta al jefe y aparece su barra
+  OK    amazonas: la estocada saca un corazón
+  OK    amazonas: con la mitad de la vida pasa a la fase 2
+  OK    amazonas: vencido el jefe aparece el cofre
+  OK    amazonas: con el tesoro arranca el barco_rio
+  OK    amazonas: con el tesoro se sube al barco_rio
+  OK    amazonas: al irse sale el cartel final y queda el récord
+
+-- Arranque y punto de control
+  OK    llega con lo del nivel anterior (1 corazón, 0 balas)
+  OK    al arrancar hay 5 balas y 1 corazón en el piso, cerca
+  OK    morir con el jefe: Jugar de nuevo vuelve con lo que traía al entrar a su zona ({ "puntos": 100, "corazones": 2, "balas": 3 })
+  OK    y arranca en la entrada de la zona del jefe (a 0.0 m)
+  OK    en el nivel nuevo se arranca del principio
+
+-- Los jefes según la dificultad
+  OK    en Fácil el jefe tiene la mitad de la vida
+  OK    en Fácil ataca igual
+  OK    en Difícil la misma vida
+  OK    en Difícil avisa menos, carga más rápido y espera menos entre ataques
+
+-- Cocos
+  OK    agachado, el coco pasa por arriba
+  OK    parado, el coco le pega
+
+-- Río y puente
+  OK    el río no se cruza nadando
+  OK    por el puente se cruza el río
+  OK    la serpiente va sobre las tablas (altura 0.13)
+  OK    la serpiente llega al otro lado por el puente (quedó a 1.5 m)
+
+-- Animales de a uno
+  OK    con dos cerca, ataca uno solo (atacan 1)
+  OK    ataca el que está más cerca
+  OK    si se aleja, el que lo perseguía lo deja
+  OK    después lo persigue el más cercano
+  OK    cuando ese muere, ataca el otro
+
+-- Un animal herido toma el turno
+  OK    persigue el primero y el segundo espera
+  OK    el herido pasa a perseguir aunque no era su turno
+  OK    el que perseguía le deja el lugar
+  OK    con el ajuste en 2, atacan dos a la vez (atacan 2)
+
+-- El golpe empuja al animal
+  OK    cuanto más chico el animal, más lejos lo empuja el tiro
+  OK    serpiente: volver a acercarse le lleva 0.44 s (a lo sumo medio segundo)
+  OK    pantera: volver a acercarse le lleva 0.20 s (a lo sumo medio segundo)
+  OK    cocodrilo: volver a acercarse le lleva 0.36 s (a lo sumo medio segundo)
+  OK    un tiro que no le pega no lo empuja
+  OK    un tiro no mata al cocodrilo
+  OK    el tiro corre al cocodrilo 0.8 m para atrás (se corrió 0.80 m)
+  OK    vuelve a acercarse y muerde, a los 0.62 s del tiro
+  OK    el machetazo lo corre la mitad (se corrió 0.40 m)
+  OK    el tiro hace retroceder al gorila
+
+-- Inicio seguro
+  OK    ningún animal arranca a menos de 20 m del inicio (el más cercano, a 22.0 m)
+  OK    quieto en el inicio, nadie lo ataca (lo persiguen 0)
+  OK    con 30 de cada especie, el más cercano queda a 22.0 m
+
+-- Cámara con el teclado
+  OK    sin jugar (mouse suelto), las teclas no mueven la cámara
+  OK    X o punto la giran a la derecha (giró 1.10 rad en medio segundo)
+  OK    Z o coma la giran a la izquierda
+  OK    caminar a la derecha la va girando hacia ahí
+  OK    con el mouse en uso, no gira sola
+
+-- Gorila en el borde de su zona
+  OK    desde el borde, le tira cocos al que se queda justo afuera
+  OK    si el jugador se va lejos, se vuelve a dormir con la vida que tenía
+  OK    se va la barra de vida del gorila
+  OK    al volver, se despierta de nuevo
+
+-- El gorila se mueve como gorila
+  OK    al despertar se para y se golpea el pecho (hace pecho)
+  OK    anda en cuatro patas sin patinar (las manos y los pies quedan a 0.15 m de donde apoyan)
+  OK    el golpe de cerca se prepara y pega después (a los 0.90 s de empezar)
+  OK    un tiro lo sacude (16.7°)
+
+-- Ajustes de juego
+  OK    por defecto hay 4 corazones en el camino
+  OK    la pantalla Ajustes guarda cada cambio
+  OK    con el ajuste en 0, no hay corazones en el camino
+  OK    restaurar vuelve todo a los valores de siempre
+
+-- Calidad gráfica
+  OK    por defecto, calidad alta: escala 3D 0,67 y linterna con sombras
+  OK    en baja: escala 3D 0,5 y linterna sin sombras
+  OK    en baja se siembra la mitad de las plantas (3169 de 6249)
+  OK    los animales, las balas y los corazones quedan en el mismo lugar
+  OK    al elegir Alta en Ajustes, cambia en el momento
+  OK    y queda guardada
+
+-- Ajustes de sonido y controles
+  OK    la música y los efectos tienen cada uno su canal
+  OK    la música a 5 queda a la mitad de volumen
+  OK    la música en 0 se apaga y los efectos siguen
+  OK    el silencio de la M queda guardado
+  OK    y también cuando se vuelve a prender
+  OK    sensibilidad 5: la de siempre
+  OK    sensibilidad 10: el doble, aplicada en el momento
+  OK    invertir el eje vertical se aplica y se guarda
+
+-- Menús
+  OK    los créditos salen de CREDITOS.md (110 renglones)
+  OK    cada crédito CC-BY muestra su enlace
+  OK    el menú abre los créditos
+  OK    y Volver regresa al menú
+  OK    al volver de los créditos el foco queda en su botón
+  OK    la selección recuerda el último nombre
+  OK    el foco arranca en un personaje
+  OK    al llegar con el teclado a una tarjeta, queda elegida
+  OK    con la flecha derecha se pasa a la otra
+  OK    la pausa tiene Reiniciar
+  OK    el primer toque solo pregunta
+  OK    el segundo toque reinicia
+
+-- Corazón con la vida llena
+  OK    con 3 corazones no gasta el del piso (tiene 3)
+  OK    con 2 corazones lo agarra y vuelve a 3
+
+-- Morir agachado
+  OK    agachado, la cápsula mide 1 m
+  OK    muere agachado
+  OK    la partida siguiente arranca parado, con la cápsula entera
+
+-- Pausa
+  OK    P pausa
+  OK    desde la pausa se abren los Ajustes
+  OK    Volver regresa a la pausa
+  OK    otra P sigue la partida
+  OK    al perder el foco la ventana, se pausa sola
+  OK    muerto, no se puede pausar
+  OK    muerto, tampoco se pausa al perder el foco
+
+-- Control de PS5
+  OK    los menús tienen un borde de foco visible
+  OK    el botón 0 hace ui_accept
+  OK    el botón 1 hace ui_cancel
+  OK    el botón 1 hace agacharse
+  OK    el botón 3 hace cambiar_arma
+  OK    el botón 6 hace pausa
+  OK    el botón 9 hace correr
+  OK    el botón 7 hace correr
+  OK    el botón 10 hace disparar
+  OK    el botón 12 hace ui_down
+  OK    tocado el control, los textos nombran sus botones
+  OK    la ayuda de la pausa muestra los botones de PS
+  OK    una tecla vuelve a los nombres del teclado
+  OK    la palanca casi quieta no mueve
+  OK    inclinada un tercio camina despacio (-0.19)
+  OK    la palanca izquierda lo hace caminar
+  OK    L2 apenas rozado no corre
+  OK    L2 apretado corre (9.0 m/s, corriendo 9.0)
+  OK    la palanca derecha gira la cámara aun con el mouse suelto (1.34 rad en medio segundo)
+  OK    palanca derecha arriba: mira al cielo
+  OK    con el control apunta hacia donde mira la cámara
+  OK    R2 dispara
+  OK    el tiro vibra suave ((0.25, 0.35))
+  OK    el golpe vibra más, sin llegar al máximo ((0.45, 0.6))
+  OK    △ cambia de arma
+  OK    Options pausa
+  OK    en la pausa hay un botón con el foco
+  OK    y la ayuda nombra los botones del control
+  OK    ○ sigue la partida
+  OK    otro Options también
+  OK    el foco arranca en Jugar
+  OK    con el control, los botones no nombran la tecla F
+  OK    la cruceta baja hasta Ajustes
+  OK    ✕ abre los Ajustes
+  OK    R1 pasa a la pestaña siguiente
+  OK    L1 vuelve
+  OK    la cruceta a la derecha sube un número
+  OK    y a la izquierda lo baja
+  OK    ○ cierra los Ajustes
+  OK    ○ cierra los Créditos
+  OK    la cruceta elige la otra tarjeta
+  OK    baja por el nombre hasta ¡A la isla!
+  OK    ✕ empieza la partida
+  OK    ○ vuelve al menú
+
+-- Partida perdida
+  OK    es invulnerable un rato después de un golpe
+  OK    sin corazones, se termina la partida
+  OK    aparece el cartel Inténtalo de nuevo
+  OK    con 0 puntos no dice Nuevo récord (dice: Hiciste 0 puntos)
+  OK    los botones del cartel arrancan apagados (no se saltea con Espacio)
+  OK    un segundo después se pueden apretar
+
+=== TODO OK ===
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
