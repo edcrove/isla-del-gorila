@@ -1,0 +1,86 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+  [67 s] trabado en la fase sendero en (1.0, 0.0, 60.0): un paso al costado
+  [158 s] ganó la isla: zarpa hacia la montaña
+  [158 s] empieza la montaña con { "puntos": 215, "corazones": 3, "balas": 6 }
+  [206 s] trepa Roca7
+  [218 s] trepa Roca9
+  [229 s] trepa Roca11
+  [255 s] trepa Roca18
+  [340 s] ganó la montaña: vuela a la sabana
+  [340 s] empieza la sabana con { "puntos": 396, "corazones": 3, "balas": 0 }
+  [438 s] empieza la pelea con el elefante: 3 corazones, 7 balas
+  [536 s] ganó la sabana: sigue en desierto
+  [536 s] empieza desierto con { "puntos": 601, "corazones": 3, "balas": 0 }
+  [620 s] empieza la pelea con el jefe de desierto: 3 corazones, 8 balas
+  [753 s] ganó desierto: sigue en bosque
+  [753 s] empieza bosque con { "puntos": 779, "corazones": 3, "balas": 0 }
+  [835 s] empieza la pelea con el jefe de bosque: 3 corazones, 0 balas
+  [935 s] ganó bosque: sigue en artico
+  [935 s] empieza artico con { "puntos": 972, "corazones": 3, "balas": 1 }
+  [1022 s] empieza la pelea con el jefe de artico: 3 corazones, 13 balas
+  [1149 s] ganó artico: sigue en volcan
+  [1149 s] empieza volcan con { "puntos": 1160, "corazones": 3, "balas": 0 }
+  [1224 s] empieza la pelea con el jefe de volcan: 3 corazones, 9 balas
+  [1240 s] golpe: quedan 2 corazones (fase jefe, vida del jefe 92) en (-16.0, 7.0, -65.0), 0 balas
+  [1254 s] golpe: quedan 2 corazones (fase jefe, vida del jefe 76) en (1.0, 5.0, -43.0), 0 balas
+  [1268 s] golpe: quedan 1 corazones (fase jefe, vida del jefe 60) en (-7.0, 5.0, -55.0), 0 balas
+  [1273 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1276 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1280 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1284 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1287 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1290 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1294 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1297 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1301 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1304 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1307 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1311 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1314 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1318 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1321 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1324 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1328 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1331 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1335 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1338 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1341 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1345 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1348 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1352 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1355 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1358 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1362 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1366 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1369 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1372 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1376 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1379 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1383 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1386 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1390 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1393 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1396 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1400 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1403 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1407 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1410 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1413 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1417 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1420 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1424 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1427 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1431 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1434 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1437 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1441 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1444 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1448 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1451 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1454 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1458 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1461 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1465 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1468 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas
+  [1471 s] empieza la pelea con el jefe de volcan: 1 corazones, 0 balas

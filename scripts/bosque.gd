@@ -496,70 +496,56 @@ func _crear_arroyo() -> void:
 		add_child(rama)
 
 
-## El puente de tablas del arroyo (como en el mapa de arte concepto): sigue el
-## sendero de orilla a orilla, con rampas en las puntas y barandas. Es sólido:
-## se cruza caminando por arriba (antes eran troncos sin choque y se pasaba
-## por el agua).
+## El puente de troncos del arroyo: troncos atados, echados sobre el agua y con
+## las puntas metidas en las dos orillas, sobre el sendero. Es sólido: se cruza
+## caminando por arriba (antes los troncos no tenían choque y se pasaba por el
+## agua). Sin barandas: el que se sale por el costado cae al arroyo, que es
+## bajo, y sale caminando por la orilla.
 func _crear_puente() -> void:
 	var adelante := ((sendero[5] - sendero[4]) * Vector3(1, 0, 1)).normalized()
 	var medio := sendero[4] + adelante * ((_z_arroyo(sendero[4].x) - sendero[4].z) / adelante.z)
 	medio.y = 0.0
-	var medio_largo := ANCHO_ARROYO * 0.5 + 3.0
-	var rampa := 2.6
-	var alto := 0.45
-	var ancho := 3.0
-	var tablas := _material_textura("weathered_planks", 1.2, Color(0.85, 0.75, 0.62))
+	# El lomo de los troncos queda 43 cm sobre el agua (-0,55) y la panza la toca.
+	var lomo := -0.12
+	var cantidad := 6
+	var separacion := 0.46
+	var ancho := cantidad * separacion
+	# Hasta dónde llegan: donde la orilla sube por encima del lomo, y 1,2 m más
+	# (enterrados), así el piso pasa del pasto a los troncos sin escalón.
+	var hasta: Array[float] = []
+	for sentido: float in [-1.0, 1.0]:
+		var d := 3.0
+		while d < 20.0:
+			var punto := medio + adelante * sentido * d
+			if altura(punto.x, punto.z) >= lomo:
+				break
+			d += 0.25
+		hasta.append(d + 1.2)
+	var largo := hasta[0] + hasta[1]
+	# En el espacio del puente, -Z es "adelante" (hacia el claro).
+	var centro_z := -(hasta[1] - hasta[0]) * 0.5
 	var puente := StaticBody3D.new()
 	puente.name = "Puente"
 	puente.collision_layer = Reglas.CAPA_MUNDO
 	add_child(puente)
 	puente.global_position = medio
 	puente.rotation.y = Fabrica.angulo_hacia(adelante)
-	# En el espacio del puente, -Z es "adelante" (hacia el claro).
-	var partes := [
-		[Vector3(0.0, alto, 0.0), medio_largo * 2.0, 0.0],
-		[Vector3(0.0, alto * 0.5, -medio_largo - rampa * 0.5), rampa, atan2(alto, rampa)],
-		[Vector3(0.0, alto * 0.5, medio_largo + rampa * 0.5), rampa, -atan2(alto, rampa)],
-	]
-	for parte: Array in partes:
-		var largo: float = parte[1]
-		var tabla := MeshInstance3D.new()
-		var caja := BoxMesh.new()
-		caja.size = Vector3(ancho, 0.14, largo + 0.05)
-		tabla.mesh = caja
-		tabla.material_override = tablas
-		tabla.position = parte[0]
-		tabla.rotation.x = -parte[2]
-		puente.add_child(tabla)
-		var choque := Fabrica.colision_caja(Vector3(ancho, 0.3, largo))
-		choque.position = parte[0] + Vector3.DOWN * 0.08
-		choque.rotation.x = -parte[2]
-		puente.add_child(choque)
-	# Pilotes y barandas (las barandas también frenan: no se cae al agua).
-	var postes := int(medio_largo * 2.0 / 2.0) + 1
-	for i in postes:
-		var z := lerpf(-medio_largo, medio_largo, float(i) / (postes - 1))
-		for lado in [-1.0, 1.0]:
-			var poste := Fabrica.cilindro(0.08, 2.2, Color(0.35, 0.26, 0.18), Vector3(lado * (ancho * 0.5 - 0.08), 0.2, z))
-			poste.material_override = _corteza
-			puente.add_child(poste)
-	for lado in [-1.0, 1.0]:
-		var baranda := Fabrica.cilindro(0.06, medio_largo * 2.0, Color(0.35, 0.26, 0.18), Vector3(lado * (ancho * 0.5 - 0.08), alto + 0.8, 0.0))
-		baranda.rotation.x = PI / 2.0
-		baranda.material_override = _corteza
-		puente.add_child(baranda)
-		var tope := Fabrica.colision_caja(Vector3(0.15, 1.0, medio_largo * 2.0))
-		tope.position = Vector3(lado * (ancho * 0.5 - 0.08), alto + 0.5, 0.0)
-		puente.add_child(tope)
-		# La baranda frena hasta 1 m sobre las tablas y el salto sube 1,1 m: el
-		# jugador la saltaba y caía al arroyo. Para él sigue hasta 3 m (en
-		# Reglas.CAPA_BARRERA, que no frena a los tiros ni a los animales).
-		var barrera := StaticBody3D.new()
-		barrera.collision_layer = Reglas.CAPA_BARRERA
-		barrera.collision_mask = 0
-		barrera.position = Vector3(lado * (ancho * 0.5 - 0.08), alto + 1.5, 0.0)
-		barrera.add_child(Fabrica.colision_caja(Vector3(0.15, 3.0, medio_largo * 2.0)))
-		puente.add_child(barrera)
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 1213
+	for i in cantidad:
+		var radio := azar.randf_range(0.21, 0.26)
+		var x := (i - (cantidad - 1) * 0.5) * separacion + azar.randf_range(-0.03, 0.03)
+		var tronco := Fabrica.cilindro(radio, largo + azar.randf_range(-1.0, 0.6), Color(0.4, 0.3, 0.2), Vector3(x, lomo - radio - azar.randf_range(0.0, 0.03), centro_z + azar.randf_range(-0.4, 0.4)))
+		tronco.rotation = Vector3(PI / 2.0, azar.randf_range(-0.012, 0.012), 0.0)
+		tronco.material_override = _corteza
+		puente.add_child(tronco)
+	# Las sogas que los atan, cruzadas.
+	for z: float in [-6.0, 0.0, 6.0]:
+		var soga := Fabrica.cilindro(0.03, ancho - 0.1, Color(0.3, 0.24, 0.16), Vector3(0.0, lomo - 0.03, centro_z + z))
+		soga.rotation.z = PI / 2.0
+		puente.add_child(soga)
+	# El piso: una caja lisa con el techo en el lomo de los troncos.
+	puente.add_child(Fabrica.colision_caja(Vector3(ancho, 0.4, largo), Vector3(0.0, lomo - 0.01 - 0.2, centro_z)))
 
 
 ## El bosque viejo: árboles caídos cubiertos de musgo y troncos huecos.
