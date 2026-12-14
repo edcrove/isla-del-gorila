@@ -53,6 +53,11 @@ const VUELO := {
 	"pagalo": {"planeo": [0.3, 0.7], "aletazos": 6, "ritmo": 1.3},
 	"zorro_volador": {"planeo": [0.0, 0.0], "aletazos": 4, "ritmo": 1.15},
 }
+## Cuánto baja la cabeza mientras cae muerta (radianes).
+const CABEZA_ABAJO := -0.9
+## Segundo del aleteo con las alas planas y las puntas un poco caídas: la pose
+## de muerta (con ALAS_PLANEO quedaban en V, como por levantar vuelo).
+const ALAS_MUERTA := 0.2
 const RADIO_DE_VUELO := 8.0
 const VELOCIDAD_PLANEO := 6.0
 ## Hasta esta distancia de su casa (en el mapa) el jugador está en su zona.
@@ -129,6 +134,12 @@ var _consulta := PhysicsShapeQueryParameters3D.new()
 var _gravedad: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 ## Si está planeando con las alas quietas y cuánto le falta a esa parte.
 var _planea := false
+## La caída (ver _morir): ángulos del cuerpo, para qué lado gira, en qué
+## ángulo termina la vuelta y si ya quedó en el piso.
+var _angulos := Vector3.ZERO
+var _lado := 1.0
+var _vuelta := 0.0
+var _tirada := false
 var _resto_vuelo := 0.0
 
 
@@ -242,10 +253,7 @@ func _physics_process(delta: float) -> void:
 				_orientar(falta, 0.0, delta)
 				_vigilar_que_vuelve(falta.length(), delta)
 		Estado.MUERTA:
-			if not is_on_floor():
-				velocity.y -= _gravedad * delta
-				_modelo.rotate_object_local(Vector3.FORWARD, 7.0 * delta)
-				move_and_slide()
+			_caer(delta)
 
 
 func _jugador_en_su_zona() -> bool:
@@ -469,11 +477,22 @@ func _orientar(direccion: Vector3, ladeo: float, delta: float) -> void:
 	global_basis = global_basis.orthonormalized().slerp(hacia, minf(8.0 * delta, 1.0))
 
 
-## Cae dando vueltas hasta el suelo y al rato desaparece.
+## Cae floja: las alas quedan abiertas, la cabeza se va para abajo y da una
+## vuelta entera que se frena; en el piso queda tirada de panza,
+## apoyada en lo más bajo y sin moverse. Al rato desaparece. (Antes caía
+## girando como un taladro y quedaba parada sobre la punta de un ala, con medio
+## metro de ala enterrado.)
 func _morir() -> void:
 	_estado = Estado.MUERTA
 	collision_mask = Reglas.CAPA_MUNDO
-	velocity = -global_basis.z * 3.0
+	var adelante := -global_basis.z
+	adelante.y = 0.0
+	velocity = adelante.normalized() * 3.0 if adelante.length() > 0.01 else Vector3.ZERO
+	_angulos = global_basis.orthonormalized().get_euler()
+	_lado = 1.0 if randf() < 0.5 else -1.0
+	_vuelta = roundf(_angulos.z / TAU) * TAU + _lado * TAU
+	_animaciones.play(ANIMACION, 0.0, 1.0)
+	_animaciones.seek(ALAS_MUERTA, true)
 	_animaciones.pause()
 	Efectos.polvo(get_parent(), global_position, 0.6)
 	Sonido.efecto("muerte", -6.0, randf_range(1.2, 1.4))
@@ -482,6 +501,50 @@ func _morir() -> void:
 	tween.tween_property(self, "scale", Vector3.ONE * 0.01, 0.4)
 	tween.tween_callback(queue_free)
 	murio.emit(self)
+
+
+## En el aire: frena de a poco, baja la cabeza y la vuelta se apaga.
+func _caer(delta: float) -> void:
+	if _tirada:
+		return
+	velocity.y -= _gravedad * delta
+	var frena := exp(-0.8 * delta)
+	velocity.x *= frena
+	velocity.z *= frena
+	_angulos.x = lerpf(_angulos.x, CABEZA_ABAJO, 1.0 - exp(-2.5 * delta))
+	_angulos.z = lerpf(_angulos.z, _vuelta, 1.0 - exp(-3.0 * delta))
+	global_basis = Basis.from_euler(_angulos)
+	move_and_slide()
+	if is_on_floor():
+		_quedar_tirada()
+
+
+## Toca el piso: se acomoda de panza, un poco ladeada, con lo más bajo de la malla apoyado en el piso, y rebota
+## una vez.
+func _quedar_tirada() -> void:
+	_tirada = true
+	velocity = Vector3.ZERO
+	collision_mask = 0
+	var vuelta := roundf(_angulos.z / TAU) * TAU + _lado * 0.15
+	var final := Basis.from_euler(Vector3(-0.12, _angulos.y, vuelta))
+	var desde := global_position + Vector3.UP * 1.5
+	var rayo := PhysicsRayQueryParameters3D.create(desde, desde + Vector3.DOWN * 4.0, Reglas.CAPA_MUNDO)
+	rayo.exclude = [get_rid()]
+	var toca := get_world_3d().direct_space_state.intersect_ray(rayo)
+	var piso: float = toca.position.y if toca else global_position.y - 0.15
+	var abajo := INF
+	for p in Efectos._puntos_locales(self):
+		abajo = minf(abajo, (final * p).y)
+	if abajo == INF:
+		abajo = -0.1
+	var y := piso - abajo + 0.01
+	var tween := create_tween()
+	tween.tween_property(self, "quaternion", final.get_rotation_quaternion(), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(self, "global_position:y", y, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(self, "global_position:y", y + 0.06, 0.1).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "global_position:y", y, 0.12).set_ease(Tween.EASE_IN)
+	Efectos.polvo(get_parent(), Vector3(global_position.x, piso, global_position.z), 0.5)
+	Sonido.efecto("golpe_suelo", -12.0, 1.4)
 
 
 ## El archivo viene en otra escala y mirando para otro lado: queda de frente a

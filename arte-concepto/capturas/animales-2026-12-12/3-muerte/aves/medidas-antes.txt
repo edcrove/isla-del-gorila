@@ -1,0 +1,5 @@
+medida: muerte aguila: cayó de 5.0 m; en el piso, lo más bajo a -0.69 m del piso
+medida: muerte buitre: cayó de 5.0 m; en el piso, lo más bajo a -0.85 m del piso
+medida: muerte buho: cayó de 5.0 m; en el piso, lo más bajo a -0.47 m del piso
+medida: muerte pagalo: cayó de 5.0 m; en el piso, lo más bajo a -0.32 m del piso
+medida: muerte zorro_volador: cayó de 5.0 m; en el piso, lo más bajo a -0.21 m del piso
