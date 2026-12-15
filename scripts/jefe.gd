@@ -27,6 +27,10 @@ extends Enemigo
 ##          la barre de un lado al otro.
 ##   mordida (la estocada): con el jugador adelante, echa la cabeza atrás y la
 ##          tira hacia él.
+##   vuelo: se agacha, salta batiendo las alas y planea hacia el jugador; un
+##          aro marca dónde va a caer y cae encima con todo el peso (pega al
+##          que quedó adentro del aro). Al caer ruge.
+##   rugido (la amenaza): también al despertarse y al enfurecerse.
 
 signal vida_cambiada(vida: int, maxima: int)
 signal desperto
@@ -34,7 +38,7 @@ signal se_durmio
 
 enum Estado {
 	DORMIDO, ANDANDO, PREPARANDO_CHORRO, CHORRO, PREPARANDO_TRONCO, PREPARANDO_PISOTON,
-	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA, SALTANDO, ALETAZO
+	AGAZAPADO, CARGANDO, RECUPERANDO, MUERTO, AMENAZA, ESTOCADA, SALTANDO, ALETAZO, VOLANDO
 }
 
 ## Por jefe. "tamano": caja de choque (ancho, alto, largo). "piedra": lo que
@@ -116,6 +120,7 @@ const JEFES := {
 		"piedra": "roca", "aviso_tiro": 1.0, "abanico": 0,
 		"aviso_fuego": 1.1, "dura_fuego": 1.6, "alcance_fuego": 15.0, "abertura_fuego": 0.3, "giro_fuego": 0.35,
 		"aviso_aletazo": 1.0, "radio_aletazo": 17.0, "ceguera": 1.0,
+		"alto_vuelo": 5.5, "radio_aterrizaje": 5.0,
 		"distancia_bot": 14.0,
 		"ataques": ["estocada", "pisoton", "fuego", "aletazo", "amenaza"],
 	},
@@ -214,6 +219,20 @@ var _aviso_afuera := false
 ## El dragón: su llamarada, si ya quemó al jugador en esta, y si ya bajó las
 ## alas en este aletazo.
 var _fuego: FuegoDragon
+## El vuelo del dragón (ver _seguir_vuelo): cuánto hace que empezó, si ya
+## saltó, dónde va a caer (INF: todavía no se sabe) y el aro que lo marca. La
+## caja de choque sube con él.
+var _choque: CollisionShape3D
+var _vuelo_t := 0.0
+var _vuelo_salto := false
+var _aterriza := Vector3.INF
+var _marca_vuelo: Node3D
+const VUELO_AGACHA := 0.55
+const VUELO_SUBE := 0.75
+const VUELO_ARRIBA := 2.4
+const VUELO_MARCA := 1.4
+const VUELO_BAJA := 0.5
+const VUELO_RAPIDEZ := 9.0
 var _fuego_pego := false
 var _aleteo := false
 
@@ -227,7 +246,8 @@ func _ready() -> void:
 	_pausa = 1.5
 	_azar.seed = 37
 	_tamano = datos["tamano"]
-	add_child(Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5))
+	_choque = Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5)
+	add_child(_choque)
 	_modelo = ModeloJefe.new()
 	add_child(_modelo)
 	_modelo.armar_jefe(especie, _malla_piedra())
@@ -267,6 +287,9 @@ func despertar() -> void:
 	if especie == "dragon" and camara is CamaraSeguimiento:
 		(camara as CamaraSeguimiento).angulo_grados = minf((camara as CamaraSeguimiento).angulo_grados, ANGULO_CAMARA_DRAGON)
 	desperto.emit()
+	# El dragón se despierta rugiendo.
+	if especie == "dragon":
+		_amenazar(false)
 
 
 func recibir_danio(cantidad: int, _desde: Vector3) -> void:
@@ -297,6 +320,8 @@ func recibir_danio(cantidad: int, _desde: Vector3) -> void:
 		_modelo.enfurecer()
 		Sonido.efecto(datos["sonido"], 0.0, 0.8)
 		Efectos.polvo(get_parent(), global_position, 1.6)
+		if especie == "dragon" and _estado in [Estado.ANDANDO, Estado.RECUPERANDO]:
+			_amenazar(false)
 
 
 func empujar(_direccion: Vector3, _metros: float) -> void:
@@ -314,6 +339,9 @@ func _physics_process(delta: float) -> void:
 	var rumbo := hacia
 	var rapidez := 0.0
 	var velocidad: float = datos["velocidad"]
+	if especie == "dragon":
+		_modelo.mirar_a = objetivo.global_position + Vector3.UP
+		_modelo.acecha = _estado == Estado.ANDANDO
 	if _estado != Estado.DORMIDO and (not objetivo.vivo or _plano(objetivo.global_position - centro_zona).length() > radio_zona + DISTANCIA_DORMIR * 0.3):
 		_dormirse()
 	match _estado:
@@ -376,6 +404,8 @@ func _physics_process(delta: float) -> void:
 			_seguir_salto(delta)
 			rapidez = 0.0
 			rumbo = -global_basis.z
+		Estado.VOLANDO:
+			_seguir_vuelo(delta)
 		# El dragón toma aire mirando al jugador y después tira el fuego.
 		Estado.PREPARANDO_CHORRO:
 			rumbo = hacia
@@ -425,7 +455,7 @@ func _physics_process(delta: float) -> void:
 				_estado = Estado.ANDANDO
 				_pausa = datos["pausa_furioso"] if _furioso else datos["pausa"]
 				_modelo.pose = ModeloJefe.Pose.NORMAL
-	if _estado != Estado.SALTANDO:
+	if _estado != Estado.SALTANDO and _estado != Estado.VOLANDO:
 		_moverse(rumbo, rapidez, delta)
 	# La carga que da contra una roca o un árbol lo deja aturdido.
 	if _estado == Estado.CARGANDO and is_on_wall() and absf(_avance) > 4.0:
@@ -594,6 +624,10 @@ func _elegir_ataque_dragon(distancia: float) -> void:
 		ataque = "mordida"
 	elif distancia < float(datos["radio_aletazo"]) - 2.0 and tirada < 0.3 and _ultimo_ataque != "aletazo":
 		ataque = "aletazo"
+	elif distancia > 9.0 and tirada < 0.55 and _ultimo_ataque != "vuelo":
+		ataque = "vuelo"
+	elif tirada > 0.88 and _ultimo_ataque != "amenaza":
+		ataque = "amenaza"
 	elif distancia < float(datos["alcance_fuego"]) + 3.0 and angulo < 0.9:
 		ataque = "fuego"
 	elif tirada > 1.0 - PROBABILIDAD_AMENAZA:
@@ -614,10 +648,126 @@ func _elegir_ataque_dragon(distancia: float) -> void:
 			_estocar()
 		"aletazo":
 			_aletear()
+		"vuelo":
+			_despegar()
 		"fuego":
 			_tomar_aire()
 		"amenaza":
 			_amenazar(false)
+
+
+## El vuelo: agachado, el salto con un golpe de alas, arriba planeando hacia
+## el jugador y, al final, la caída donde marca el aro.
+func _despegar() -> void:
+	_vuelo_t = 0.0
+	_vuelo_salto = false
+	_aterriza = Vector3.INF
+	_empezar(Estado.VOLANDO, VUELO_AGACHA + VUELO_SUBE + VUELO_ARRIBA + VUELO_BAJA, ModeloJefe.Pose.VUELO)
+	Sonido.efecto(datos["sonido"], -2.0, 0.6)
+
+
+## Dónde va a caer, si ya lo marcó (si no, INF). Lo usa el bot para correrse.
+func aterriza_en() -> Vector3:
+	return _aterriza if _estado == Estado.VOLANDO else Vector3.INF
+
+
+func _seguir_vuelo(delta: float) -> void:
+	_vuelo_t += delta
+	var alto: float = datos["alto_vuelo"]
+	var t := _vuelo_t
+	var altura := 0.0
+	var al_jugador := _plano(objetivo.global_position - global_position)
+	if t < VUELO_AGACHA:
+		altura = 0.0
+	elif t < VUELO_AGACHA + VUELO_SUBE:
+		if not _vuelo_salto:
+			_vuelo_salto = true
+			Sonido.efecto("golpe_suelo", 1.0, 0.6)
+			Sonido.efecto("chorro", -3.0, 0.35)
+			Efectos.soplido(get_parent(), global_position, 5.0)
+		var s := (t - VUELO_AGACHA) / VUELO_SUBE
+		altura = alto * (1.0 - (1.0 - s) * (1.0 - s))
+	elif t < VUELO_AGACHA + VUELO_SUBE + VUELO_ARRIBA:
+		var s := t - VUELO_AGACHA - VUELO_SUBE
+		altura = alto + 0.35 * sin(s * 7.5)
+		if VUELO_ARRIBA - s <= VUELO_MARCA and _aterriza == Vector3.INF:
+			_aterriza = _dentro_de_la_zona(objetivo.global_position)
+			_marcar_aterrizaje(_aterriza)
+			Sonido.efecto(datos["sonido"], 0.0, 0.75)
+		# Planea hacia el jugador (después, hacia el aro), mirándolo.
+		var destino := _aterriza if _aterriza != Vector3.INF else _dentro_de_la_zona(objetivo.global_position)
+		global_position += _plano(destino - global_position).limit_length(VUELO_RAPIDEZ * delta)
+		if al_jugador.length() > 0.5:
+			rotation.y = lerp_angle(rotation.y, Fabrica.angulo_hacia(al_jugador), 1.0 - exp(-delta * 3.0))
+	elif t < VUELO_AGACHA + VUELO_SUBE + VUELO_ARRIBA + VUELO_BAJA:
+		var s := (t - VUELO_AGACHA - VUELO_SUBE - VUELO_ARRIBA) / VUELO_BAJA
+		altura = alto * (1.0 - s * s)
+		global_position += _plano(_aterriza - global_position) * minf(1.0, delta * 10.0)
+	else:
+		_aterrizar()
+		return
+	# Sigue el piso de abajo (la caja de choque va arriba, con el cuerpo).
+	var rayo := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 4.0, global_position + Vector3.DOWN * 6.0, Reglas.CAPA_MUNDO, [get_rid()])
+	var piso := get_world_3d().direct_space_state.intersect_ray(rayo)
+	if piso:
+		global_position.y = piso.position.y
+	_poner_altura(altura)
+
+
+func _poner_altura(altura: float) -> void:
+	_modelo.altura_vuelo = altura
+	_choque.position.y = _tamano.y * 0.5 + altura
+
+
+func _marcar_aterrizaje(lugar: Vector3) -> void:
+	_marca_vuelo = Node3D.new()
+	get_parent().add_child(_marca_vuelo)
+	_marca_vuelo.global_position = lugar + Vector3.UP * 0.08
+	var radio_aro: float = datos["radio_aterrizaje"]
+	var aro := TorusMesh.new()
+	aro.inner_radius = radio_aro - 0.25
+	aro.outer_radius = radio_aro
+	aro.rings = 48
+	aro.ring_segments = 6
+	var rojo := StandardMaterial3D.new()
+	rojo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rojo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rojo.albedo_color = Color(1.0, 0.3, 0.1, 0.85)
+	var malla := MeshInstance3D.new()
+	malla.mesh = aro
+	malla.material_override = rojo
+	malla.scale = Vector3(1.0, 0.15, 1.0)
+	malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marca_vuelo.add_child(malla)
+	# Late, cada vez más rápido.
+	var late := malla.create_tween().set_loops(8)
+	late.tween_property(rojo, "albedo_color:a", 0.35, 0.09)
+	late.tween_property(rojo, "albedo_color:a", 0.9, 0.09)
+
+
+func _sacar_marca_vuelo() -> void:
+	if is_instance_valid(_marca_vuelo):
+		_marca_vuelo.queue_free()
+	_marca_vuelo = null
+
+
+## Cae con todo el peso: polvareda, la cámara tiembla y pega al que quedó
+## adentro del aro. Después ruge.
+func _aterrizar() -> void:
+	_poner_altura(0.0)
+	_sacar_marca_vuelo()
+	velocity = Vector3.ZERO
+	Sonido.efecto("golpe_suelo", 4.0, 0.5)
+	Efectos.soplido(get_parent(), global_position, 6.0)
+	Efectos.polvo(get_parent(), global_position, 2.2)
+	if objetivo.vivo:
+		var lejos := _plano(objetivo.global_position - global_position).length()
+		if lejos < 25.0:
+			Efectos.sacudir(objetivo, 0.45, 0.5)
+		if lejos < float(datos["radio_aterrizaje"]) and not objetivo.fuera_de_alcance(global_position.y):
+			objetivo.recibir_danio(1, global_position, EMPUJE_PISOTON)
+	_aterriza = Vector3.INF
+	_amenazar(false)
 
 
 func _tomar_aire() -> void:
@@ -885,6 +1035,9 @@ func _quedarse_en_su_zona() -> void:
 func _dormirse() -> void:
 	if _fuego:
 		_fuego.apagar()
+	if _choque and _estado == Estado.VOLANDO:
+		_poner_altura(0.0)
+		_sacar_marca_vuelo()
 	_estado = Estado.DORMIDO
 	aturdido = false
 	_modelo.pose = ModeloJefe.Pose.NORMAL
@@ -895,6 +1048,9 @@ func _dormirse() -> void:
 func _morir() -> void:
 	if _fuego:
 		_fuego.apagar()
+	if _choque:
+		_poner_altura(0.0)
+		_sacar_marca_vuelo()
 	_estado = Estado.MUERTO
 	aturdido = false
 	collision_layer = 0

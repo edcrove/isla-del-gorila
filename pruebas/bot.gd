@@ -474,6 +474,13 @@ func _pelear_con_jefe(jefe: Enemigo, distancia_pelea: float) -> void:
 		if otro.estado() == Jefe.Estado.PREPARANDO_PISOTON and hacia_jefe.length() < float(otro.datos["alcance_pisoton"]) + 2.0:
 			_alejarse_de(hacia_jefe)
 			return
+		# El dragón en el aire: salir del aro donde va a caer.
+		var cae := otro.aterriza_en()
+		if cae != Vector3.INF:
+			var al_aro := (cae - _jugador.global_position) * Vector3(1, 0, 1)
+			if al_aro.length() < float(otro.datos["radio_aterrizaje"]) + 2.5:
+				_alejarse_de(al_aro)
+				return
 		# El fuego del dragón: correrse de costado, lejos de la línea del chorro.
 		if otro.estado() in [Jefe.Estado.PREPARANDO_CHORRO, Jefe.Estado.CHORRO] and hacia_jefe.length() < float(otro.datos["alcance_fuego"]) + 6.0:
 			var adelante := -otro.global_basis.z
