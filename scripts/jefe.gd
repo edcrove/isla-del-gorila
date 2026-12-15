@@ -409,6 +409,7 @@ func _physics_process(delta: float) -> void:
 		# El dragón toma aire mirando al jugador y después tira el fuego.
 		Estado.PREPARANDO_CHORRO:
 			rumbo = hacia
+			_apuntar_fuego()
 			if _temporizador <= 0.0:
 				_estado = Estado.CHORRO
 				_temporizador = datos["dura_fuego"]
@@ -457,6 +458,8 @@ func _physics_process(delta: float) -> void:
 				_modelo.pose = ModeloJefe.Pose.NORMAL
 	if _estado != Estado.SALTANDO and _estado != Estado.VOLANDO:
 		_moverse(rumbo, rapidez, delta)
+	if especie == "dragon":
+		_no_aplastar_al_jugador()
 	# La carga que da contra una roca o un árbol lo deja aturdido.
 	if _estado == Estado.CARGANDO and is_on_wall() and absf(_avance) > 4.0:
 		_terminar_carga(true)
@@ -712,6 +715,11 @@ func _seguir_vuelo(delta: float) -> void:
 	if piso:
 		global_position.y = piso.position.y
 	_poner_altura(altura)
+	# Que la cámara del juego no lo pierda por arriba (con las alas, que al
+	# batir y con la nariz arriba suben unos 3 m más que quieto).
+	var camara := get_viewport().get_camera_3d() as CamaraSeguimiento
+	if camara:
+		camara.encuadrar(global_position + Vector3.UP * (altura + _modelo._alto + 3.0))
 
 
 func _poner_altura(altura: float) -> void:
@@ -743,6 +751,35 @@ func _marcar_aterrizaje(lugar: Vector3) -> void:
 	var late := malla.create_tween().set_loops(8)
 	late.tween_property(rojo, "albedo_color:a", 0.35, 0.09)
 	late.tween_property(rojo, "albedo_color:a", 0.9, 0.09)
+
+
+## Si la caja de choque del dragón queda encima del jugador (al aterrizar
+## sobre él, o porque se le metió abajo), la física lo sacaba por abajo: quedaba
+## bajo el piso y caía. Antes de que pase, lo corre de costado hasta afuera de
+## la caja, parado en el piso.
+const RADIO_JUGADOR := 0.6
+
+
+func _no_aplastar_al_jugador() -> void:
+	if not objetivo.vivo or objetivo.trepando != null:
+		return
+	var local := global_basis.inverse() * (objetivo.global_position - global_position)
+	var medio := Vector2(_tamano.x * 0.5 + RADIO_JUGADOR, _tamano.z * 0.5 + RADIO_JUGADOR)
+	var abajo := _choque.position.y - _tamano.y * 0.5
+	if absf(local.x) >= medio.x or absf(local.z) >= medio.y or abajo > 1.9 or abajo + _tamano.y < 0.0:
+		return
+	# Por el lado más cercano: casi siempre de costado (la caja es larga).
+	var salida := local
+	if medio.x - absf(local.x) <= medio.y - absf(local.z):
+		salida.x = signf(local.x if local.x != 0.0 else 1.0) * (medio.x + 0.1)
+	else:
+		salida.z = signf(local.z if local.z != 0.0 else 1.0) * (medio.y + 0.1)
+	var lugar := global_position + global_basis * salida
+	var rayo := PhysicsRayQueryParameters3D.create(lugar + Vector3.UP * 4.0, lugar + Vector3.DOWN * 6.0, Reglas.CAPA_MUNDO)
+	var piso := get_world_3d().direct_space_state.intersect_ray(rayo)
+	lugar.y = (piso.position as Vector3).y + 0.05 if piso else objetivo.global_position.y
+	objetivo.global_position = lugar
+	objetivo.velocity.y = maxf(objetivo.velocity.y, 0.0)
 
 
 func _sacar_marca_vuelo() -> void:
@@ -779,13 +816,23 @@ func _tomar_aire() -> void:
 ## La llamarada: sale de la punta del hocico hacia adelante y abajo, hasta el
 ## piso a la distancia del jugador (sin pasar el alcance). Quema una vez por
 ## llamarada si el jugador queda en el chorro.
-func _quemar() -> void:
+## Pone el chorro en la punta del hocico, apuntando al piso adelante (cerca
+## del jugador). Se llama también mientras toma aire, con el fuego apagado:
+## si no, al prenderse el chorro salía de donde había quedado el anterior y
+## dejaba un reguero de llamas desde ahí hasta la boca.
+func _apuntar_fuego() -> Vector3:
 	var boca := _modelo.punta_de_la_trompa()
 	var adelante := -global_basis.z
 	var lejos := clampf(_plano(objetivo.global_position - boca).dot(adelante), 5.0, float(datos["alcance_fuego"]))
 	var piso := global_position + _plano(boca - global_position) + adelante * lejos + Vector3.UP * 0.6
 	var direccion := (piso - boca).normalized()
 	_fuego.apuntar(boca, direccion)
+	return direccion
+
+
+func _quemar() -> void:
+	var boca := _modelo.punta_de_la_trompa()
+	var direccion := _apuntar_fuego()
 	if _fuego_pego or not objetivo.vivo or objetivo.fuera_de_alcance(global_position.y):
 		return
 	var al_jugador := objetivo.global_position + Vector3.UP * 0.9 - boca

@@ -86,8 +86,17 @@ var _boca := 0.0
 ## la línea de los dientes.
 const BOCA_MAXIMA := 0.6
 const LINEA_DE_LA_BOCA := 0.4
-const COLOR_DE_LA_BOCA := Color(0.09, 0.012, 0.012)
+const COLOR_DE_LA_BOCA := Color(0.3, 0.05, 0.05)
+const COLOR_PALADAR := Color(0.45, 0.13, 0.12)
+const COLOR_LENGUA := Color(0.6, 0.22, 0.22)
+const COLOR_GARGANTA := Color(0.06, 0.008, 0.008)
 const COLOR_DIENTES := Color(0.86, 0.8, 0.66)
+## Más abierta que esto, los labios (las caras que cruzan la línea de la boca)
+## dejan de verse de afuera y se ve el adentro (ver _mover_boca).
+const BOCA_SE_VE_ADENTRO := 0.15
+var _boca_malla: MeshInstance3D
+var _labios_ocultos := false
+var _sin_labios: StandardMaterial3D
 ## El dragón vivo (ver _vida_dragon): adónde mira (lo pone Jefe), si anda
 ## acechando, a qué altura vuela, cuánto gira el cuello hacia el jugador,
 ## cuánto se agacha (doblando las patas, con los pies en el piso) y cuánto
@@ -163,8 +172,11 @@ func _armar_hocico() -> void:
 
 ## La mandíbula: un hueso nuevo en la bisagra (abajo del último hueso de la
 ## cabeza) que se lleva los vértices del hocico que quedan abajo de la línea
-## de los dientes. Las caras que cruzan esa línea pasan a una superficie
-## oscura: al abrir la boca se estiran y son el adentro de la boca.
+## de los dientes. Las caras que cruzan esa línea (los labios) se estiran al
+## abrir la boca: van dos veces, con la piel (cerrada) y por dentro de un rojo
+## oscuro, que solo se ve desde adentro (abierta, de costado se ve el adentro
+## de la boca y del otro lado esas caras hacen de cachete). Adentro van el
+## paladar, la lengua y la garganta (_poner_adentro).
 func _armar_mandibula() -> void:
 	var cabeza := _ultimo_de_la_cabeza()
 	if cabeza == -1:
@@ -247,31 +259,39 @@ func _armar_mandibula() -> void:
 		# Las caras: las que cruzan la línea van a la superficie de la boca.
 		var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 		var piel_afuera := PackedInt32Array()
-		var adentro := PackedInt32Array()
+		var labios := PackedInt32Array()
 		for t in range(0, indices.size(), 3):
 			var n: int = es_mandibula[indices[t]] + es_mandibula[indices[t + 1]] + es_mandibula[indices[t + 2]]
-			var destino := adentro if n == 1 or n == 2 else piel_afuera
+			var destino := labios if n == 1 or n == 2 else piel_afuera
 			destino.append(indices[t])
 			destino.append(indices[t + 1])
 			destino.append(indices[t + 2])
 		var formato: int = mi.mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		var material := mi.get_active_material(0)
 		var nueva := ArrayMesh.new()
-		arr[Mesh.ARRAY_INDEX] = piel_afuera
-		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
+		# 0: la piel; 1: los labios con la piel (de afuera, con la boca
+		# cerrada); 2: los mismos labios por dentro.
+		for caras: PackedInt32Array in [piel_afuera, labios, labios]:
+			arr[Mesh.ARRAY_INDEX] = caras
+			nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
 		nueva.surface_set_material(0, material)
-		arr[Mesh.ARRAY_INDEX] = adentro
-		nueva.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, formato)
+		nueva.surface_set_material(1, material)
 		var boca := StandardMaterial3D.new()
 		boca.albedo_color = COLOR_DE_LA_BOCA
-		boca.roughness = 0.9
-		boca.cull_mode = BaseMaterial3D.CULL_DISABLED
-		nueva.surface_set_material(1, boca)
+		boca.roughness = 0.6
+		boca.cull_mode = BaseMaterial3D.CULL_FRONT
+		nueva.surface_set_material(2, boca)
 		mi.mesh = nueva
 		mi.set_surface_override_material(0, null)
 		mi.skin = piel
+		_boca_malla = mi
+		_sin_labios = StandardMaterial3D.new()
+		_sin_labios.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_sin_labios.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+		_sin_labios.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_poner_dientes(pos, linea, desde, adelante, costado, en_cabeza, malla_a_esqueleto, cabeza)
-		print_verbose("dragón: mandíbula con %d vértices, %d caras de adentro" % [cuantos, adentro.size() / 3])
+		_poner_adentro(pos, linea, abajo, arriba, desde, adelante, costado, en_cabeza, malla_a_esqueleto, cabeza)
+		print_verbose("dragón: mandíbula con %d vértices, %d caras de labios" % [cuantos, labios.size() / 3])
 		return
 
 
@@ -325,12 +345,101 @@ func _poner_dientes(pos: PackedVector3Array, linea: Dictionary, desde: float, ad
 				diente.transform = en_hueso * Transform3D(Basis(Vector3.RIGHT, PI) if de_arriba else Basis(), base + hacia * largo * 0.5)
 
 
-## Abre la boca (0 cerrada, 1 del todo).
+## El adentro de la boca: el paladar (con la cabeza), el piso y la lengua (con
+## la mandíbula) y la garganta al fondo. Van por franja del hocico, un poco
+## adentro de los labios: con la boca cerrada quedan tapados por la piel.
+func _poner_adentro(pos: PackedVector3Array, linea: Dictionary, abajo: Dictionary, arriba: Dictionary, desde: float, adelante: Vector3, costado: Vector3, en_cabeza: Vector3, malla_a_esqueleto: Transform3D, cabeza: int) -> void:
+	var ancho := {}
+	for p in pos:
+		var k := int((p.dot(adelante) - desde) / 0.05)
+		if linea.has(k) and absf(p.y - linea[k]) < 0.06:
+			ancho[k] = maxf(ancho.get(k, 0.0), absf((p - en_cabeza).dot(costado)))
+	var franjas := ancho.keys()
+	franjas.sort()
+	if franjas.size() < 6:
+		return
+	const LADOS := 8
+	# Dónde está, en la malla, el punto "u" (-1 a 1, de un costado al otro) de
+	# la franja k, a la altura "y".
+	var punto := func(k: int, u: float, y: float) -> Vector3:
+		var centro := en_cabeza + adelante * ((k + 0.5) * 0.05 + desde - en_cabeza.dot(adelante))
+		var p := centro + costado * u * maxf(float(ancho[k]) - 0.06, 0.03)
+		p.y = y
+		return p
+	# Paladar: arqueado hacia arriba; piso: hundido hacia abajo.
+	var paladar := func(k: int, u: float) -> float:
+		return float(linea[k]) + 0.015 + 0.35 * (float(arriba[k]) - float(linea[k])) * (1.0 - u * u)
+	var piso := func(k: int, u: float) -> float:
+		return float(linea[k]) - 0.015 - 0.35 * (float(linea[k]) - float(abajo[k])) * (1.0 - u * u)
+	var lengua := func(k: int, u: float) -> float:
+		var v := u / 0.5
+		return float(piso.call(k, u)) + 0.03 + 0.05 * (1.0 - v * v)
+	var hasta_lengua := int(franjas.size() * 0.75)
+	for pieza in ["paladar", "piso", "lengua", "garganta"]:
+		var hueso := cabeza if pieza in ["paladar", "garganta"] else _mandibula
+		var en_hueso := _esqueleto.get_bone_global_rest(hueso).affine_inverse() * malla_a_esqueleto
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var tira := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+			for q: Vector3 in [a, b, c, c, b, d]:
+				st.add_vertex(en_hueso * q)
+		match pieza:
+			"paladar", "piso":
+				var alto: Callable = paladar if pieza == "paladar" else piso
+				for f in franjas.size() - 1:
+					var k: int = franjas[f]
+					var k2: int = franjas[f + 1]
+					for s in LADOS:
+						var u := -1.0 + 2.0 * s / LADOS
+						var u2 := -1.0 + 2.0 * (s + 1) / LADOS
+						tira.call(punto.call(k, u, alto.call(k, u)), punto.call(k, u2, alto.call(k, u2)), punto.call(k2, u, alto.call(k2, u)), punto.call(k2, u2, alto.call(k2, u2)))
+			"lengua":
+				for f in hasta_lengua:
+					var k: int = franjas[f]
+					var k2: int = franjas[f + 1]
+					# La punta, redondeada: se angosta en el último cuarto.
+					var angosta := clampf((hasta_lengua - f) / (hasta_lengua * 0.25), 0.2, 1.0)
+					var angosta2 := clampf((hasta_lengua - f - 1) / (hasta_lengua * 0.25), 0.2, 1.0)
+					for s in LADOS:
+						var u := (-1.0 + 2.0 * s / LADOS) * 0.5
+						var u2 := (-1.0 + 2.0 * (s + 1) / LADOS) * 0.5
+						tira.call(punto.call(k, u * angosta, lengua.call(k, u)), punto.call(k, u2 * angosta, lengua.call(k, u2)), punto.call(k2, u * angosta2, lengua.call(k2, u)), punto.call(k2, u2 * angosta2, lengua.call(k2, u2)))
+			"garganta":
+				# Del paladar hasta apenas abajo del piso, en la segunda franja y
+				# más angosta (más ancha o más abajo asomaba debajo del mentón).
+				var k: int = franjas[1]
+				var fondo := float(linea[k]) - 0.4 * (float(linea[k]) - float(abajo[k]))
+				for s in LADOS:
+					var u := (-1.0 + 2.0 * s / LADOS) * 0.7
+					var u2 := (-1.0 + 2.0 * (s + 1) / LADOS) * 0.7
+					tira.call(punto.call(k, u, paladar.call(k, u)), punto.call(k, u2, paladar.call(k, u2)), punto.call(k, u, fondo), punto.call(k, u2, fondo))
+		st.generate_normals()
+		var color: Color = {"paladar": COLOR_PALADAR, "piso": COLOR_DE_LA_BOCA, "lengua": COLOR_LENGUA, "garganta": COLOR_GARGANTA}[pieza]
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.45 if pieza == "lengua" else 0.6
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var malla := MeshInstance3D.new()
+		malla.mesh = st.commit()
+		malla.material_override = material
+		malla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sujeta := BoneAttachment3D.new()
+		_esqueleto.add_child(sujeta)
+		sujeta.bone_idx = hueso
+		sujeta.add_child(malla)
+
+
+## Abre la boca (0 cerrada, 1 del todo). Abierta, los labios de afuera no se
+## ven (ver _armar_mandibula).
 func _mover_boca(delta: float, quiere: float, rapidez: float) -> void:
 	if _mandibula == -1:
 		return
 	_boca = lerpf(_boca, clampf(quiere, 0.0, 1.0), 1.0 - exp(-delta * rapidez))
 	_esqueleto.set_bone_pose_rotation(_mandibula, _mandibula_reposo * Quaternion(_mandibula_eje, -_boca * BOCA_MAXIMA))
+	var ocultos := _boca > BOCA_SE_VE_ADENTRO
+	if ocultos != _labios_ocultos and is_instance_valid(_boca_malla):
+		_labios_ocultos = ocultos
+		_boca_malla.set_surface_override_material(1, _sin_labios if ocultos else null)
 
 
 func mostrar_tronco(si: bool) -> void:

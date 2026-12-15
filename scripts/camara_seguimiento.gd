@@ -67,6 +67,35 @@ var _fuerza_sacudida := 0.0
 var _pasillo := BoxShape3D.new()
 ## Grados que se abre la cámara corriendo.
 const FOV_CORRIENDO := 9.0
+## Encuadrar algo alto (el dragón volando, ver encuadrar): cuánto se aleja (de
+## más, por la distancia de siempre), cuánto margen deja arriba de lo que
+## encuadra y cuánto abajo del jugador (en grados).
+const ALEJA_ENCUADRE := 1.8
+const MARGEN_ENCUADRE := 7.0
+const MARGEN_JUGADOR := 13.0
+var _encuadre := 0.0
+var _encuadre_punto := Vector3.ZERO
+var _encuadre_cuadro := -10
+
+
+## Mientras se llame cada cuadro de física, se aleja un poco y, si "punto"
+## queda por encima de la imagen, levanta la vista lo justo para verlo sin
+## perder al jugador (que queda más abajo). No gira hacia los costados: si el
+## punto queda atrás, no cambia nada.
+func encuadrar(punto: Vector3) -> void:
+	_encuadre_punto = punto
+	_encuadre_cuadro = Engine.get_physics_frames()
+
+
+func _levantar_para_encuadrar() -> void:
+	var local := global_transform.affine_inverse() * _encuadre_punto
+	if local.z > -1.0:
+		return
+	var falta := rad_to_deg(atan2(local.y, -local.z)) - (fov * 0.5 - MARGEN_ENCUADRE)
+	if falta <= 0.0:
+		return
+	falta = minf(falta, fov * 0.5 - MARGEN_JUGADOR)
+	rotate_object_local(Vector3.RIGHT, deg_to_rad(falta * _encuadre))
 
 
 func _ready() -> void:
@@ -115,6 +144,8 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(objetivo):
 		return
 	_girar_con_el_teclado(delta)
+	var encuadra := 1.0 if Engine.get_physics_frames() - _encuadre_cuadro <= 2 else 0.0
+	_encuadre = move_toward(_encuadre, encuadra, delta * 1.5)
 	if seguir_posicion:
 		var paso := minf(suavizado * delta, 1.0)
 		global_position = global_position.lerp(_posicion_deseada(), paso)
@@ -125,6 +156,8 @@ func _physics_process(delta: float) -> void:
 	var hacia_el_cielo := ORBITA_MINIMA - angulo_grados
 	if hacia_el_cielo > 0.0:
 		rotate_object_local(Vector3.RIGHT, deg_to_rad(hacia_el_cielo))
+	if _encuadre > 0.001:
+		_levantar_para_encuadrar()
 	_aplicar_sacudida(delta)
 	_abrir_al_correr(delta)
 	_aclarar_arboles_que_tapan()
@@ -198,7 +231,7 @@ func _no_meterse_en_el_suelo() -> void:
 
 func _posicion_deseada() -> Vector3:
 	var angulo := deg_to_rad(maxf(angulo_grados, ORBITA_MINIMA))
-	var desfase := Vector3(0.0, sin(angulo), cos(angulo)).rotated(Vector3.UP, giro) * distancia
+	var desfase := Vector3(0.0, sin(angulo), cos(angulo)).rotated(Vector3.UP, giro) * distancia * (1.0 + ALEJA_ENCUADRE * _encuadre)
 	return objetivo.global_position + Vector3.UP * altura_mira + desfase
 
 

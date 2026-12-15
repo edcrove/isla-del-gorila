@@ -58,8 +58,17 @@ static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.
 
 ## El golpe de alas del dragón: una nube baja que sale en anillo desde "punto"
 ## (de "radio" metros) hacia afuera, se agranda y tarda en asentarse.
-static func soplido(padre: Node, punto: Vector3, radio: float, color := Color(0.4, 0.35, 0.3, 0.55)) -> void:
-	var p := _particulas(70, 2.4, color, 2.6, false, true)
+static func soplido(padre: Node, punto: Vector3, radio: float, color := Color(0.4, 0.35, 0.3, 0.42)) -> void:
+	# Antes: 70 bocanadas de hasta 11 m que duraban 2,4 s; tapaban la pantalla
+	# y se cortaban en línea recta contra el piso. Ahora más chicas y cortas,
+	# fundidas con el piso y transparentes cerca de la cámara.
+	var p := _particulas(40, 1.3, color, 1.7, false, true)
+	var mat := (p.mesh as QuadMesh).material as StandardMaterial3D
+	mat.proximity_fade_enabled = true
+	mat.proximity_fade_distance = 1.2
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	mat.distance_fade_min_distance = 1.5
+	mat.distance_fade_max_distance = 5.0
 	p.explosiveness = 0.9
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP
@@ -70,15 +79,15 @@ static func soplido(padre: Node, punto: Vector3, radio: float, color := Color(0.
 	p.spread = 25.0
 	p.initial_velocity_min = 0.5
 	p.initial_velocity_max = 1.5
-	p.radial_accel_min = 9.0
-	p.radial_accel_max = 14.0
+	p.radial_accel_min = 6.0
+	p.radial_accel_max = 9.0
 	p.gravity = Vector3(0, 0.2, 0)
 	p.damping_min = 3.0
 	p.damping_max = 4.0
 	var crece := Curve.new()
 	crece.max_value = 4.0
 	crece.add_point(Vector2(0.0, 0.6))
-	crece.add_point(Vector2(1.0, 3.2))
+	crece.add_point(Vector2(1.0, 2.0))
 	p.scale_amount_curve = crece
 	_lanzar(padre, p, punto + Vector3.UP * 0.8)
 
