@@ -381,6 +381,9 @@ static func luces_de_juego(camara: Camera3D) -> void:
 	relleno.light_energy = 0.3
 	relleno.light_cull_mask = CAPA_VISUAL
 	relleno.rotation_degrees = Vector3(-10.0, 25.0, 0.0)
+	# Solo alumbran: si no, el cielo dibuja un sol por cada una (se veían dos
+	# soles, y el segundo seguía a la cámara).
+	relleno.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	camara.add_child(relleno)
 	var contraluz := DirectionalLight3D.new()
 	# Cálido, como en las imágenes de referencia: recorta la silueta contra la
@@ -389,6 +392,7 @@ static func luces_de_juego(camara: Camera3D) -> void:
 	contraluz.light_energy = 1.0
 	contraluz.light_cull_mask = CAPA_VISUAL
 	contraluz.rotation_degrees = Vector3(-35.0, 165.0, 0.0)
+	contraluz.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	camara.add_child(contraluz)
 
 
