@@ -580,6 +580,8 @@ func _crear_agua() -> void:
 	plano_charca.position = LUGAR_CHARCA + Vector3.UP * NIVEL_AGUA_CHARCA
 	add_child(plano_charca)
 	# Un vado de piedras planas que asoman del agua, donde cruza el sendero.
+	# Son sólidas desde el fondo: se cruza saltando de una a otra (antes eran
+	# solo dibujo y el jugador las atravesaba).
 	var piedras := _material_roca(1.5)
 	for i in 9:
 		var t := (i + 0.5) / 9.0
@@ -593,6 +595,19 @@ func _crear_agua() -> void:
 		piedra.material_override = piedras
 		piedra.position = Vector3(lugar.x, NIVEL_DEL_AGUA - 0.02, lugar.z)
 		add_child(piedra)
+		var arriba := piedra.position.y + malla.height * 0.5
+		var abajo := -PROFUNDIDAD_RIO - 0.3
+		var cilindro := CylinderShape3D.new()
+		cilindro.radius = malla.radius * 0.9
+		cilindro.height = arriba - abajo
+		var forma := CollisionShape3D.new()
+		forma.shape = cilindro
+		var cuerpo := StaticBody3D.new()
+		cuerpo.name = "PiedraDelVado"
+		cuerpo.collision_layer = Reglas.CAPA_MUNDO
+		cuerpo.position = Vector3(lugar.x, (arriba + abajo) * 0.5, lugar.z)
+		cuerpo.add_child(forma)
+		add_child(cuerpo)
 
 
 ## La pista de tierra donde aterrizó el helicóptero: la manga de viento y la
