@@ -12,7 +12,7 @@ extends StaticBody3D
 ## baja y, si no, quedaría en el aire.
 const HUNDIDO := 8.0
 ## La forma que se ve: la caja partida en caras chicas y corrida por capas,
-## como roca de montaña. Lo que choca y se trepa sigue siendo la caja lisa.
+## como roca de montaña. Se trepa por la caja lisa; choca la caja y la forma.
 ## En la cara que se trepa la roca visible queda a menos de ESCALON * 2 de la
 ## caja (el que trepa la sigue tocando); afuera de esa parte, bloques grandes
 ## que rompen la silueta.
@@ -68,6 +68,10 @@ const AFUERA_MAS := 2.2
 ## casi plana (con nieve) y no una rampa.
 const GRILLA := 0.3
 const GRILLA_ALTO := 0.1
+## La misma forma, más gruesa, para el choque: lo que se ve afuera de la caja
+## (los bloques del borde de arriba y de los costados) también es sólido.
+const GRILLA_CHOQUE := 0.6
+const GRILLA_ALTO_CHOQUE := 0.3
 
 ## Presas: cada cuánto se prueba alrededor del lugar pedido y cuánto queda la
 ## mano (la muñeca) o el pie (el tobillo) delante de la piedra.
@@ -107,6 +111,14 @@ func armar(ancho: float, ancho_trepable: float, altura: float, profundidad: floa
 		roca.mesh = _forma_de_roca(caja, _semilla, centro)
 	else:
 		roca.mesh = _forma_fracturada(caja, centro)
+		# Antes solo chocaba la caja lisa y el jugador atravesaba los bloques
+		# que la rompen afuera de la parte trepable.
+		var gruesa := BoxMesh.new()
+		gruesa.size = caja.size
+		var choque := CollisionShape3D.new()
+		choque.shape = _forma_fracturada(gruesa, centro, GRILLA_CHOQUE, GRILLA_ALTO_CHOQUE).create_trimesh_shape()
+		choque.position = Vector3(0.0, (alto - HUNDIDO) * 0.5, -fondo * 0.5)
+		add_child(choque)
 	roca.material_override = material
 	roca.position = Vector3(0.0, (alto - HUNDIDO) * 0.5, -fondo * 0.5)
 	add_child(roca)
@@ -295,10 +307,10 @@ func _azar(celda: Vector2i, plano: int, cual: int) -> float:
 ## misma fractura (más fuerte) en los costados, y bloques que rompen el borde
 ## de arriba afuera de la parte trepable. Todo depende solo del lugar (las
 ## aristas no se abren) y se calcula una vez por punto.
-func _forma_fracturada(caja: BoxMesh, centro: Vector3) -> ArrayMesh:
-	caja.subdivide_width = maxi(int(caja.size.x / GRILLA), 1)
-	caja.subdivide_height = maxi(int(caja.size.y / GRILLA_ALTO), 1)
-	caja.subdivide_depth = maxi(int(caja.size.z / GRILLA), 1)
+func _forma_fracturada(caja: BoxMesh, centro: Vector3, grilla := GRILLA, grilla_alto := GRILLA_ALTO) -> ArrayMesh:
+	caja.subdivide_width = maxi(int(caja.size.x / grilla), 1)
+	caja.subdivide_height = maxi(int(caja.size.y / grilla_alto), 1)
+	caja.subdivide_depth = maxi(int(caja.size.z / grilla), 1)
 	var fino := FastNoiseLite.new()
 	fino.frequency = 1.3
 	fino.seed = _semilla + 1
