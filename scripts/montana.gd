@@ -699,8 +699,11 @@ func _cortes() -> Array:
 			var tramo := (SENDERO[i + 1] - SENDERO[i]) * Vector3(1.0, 0.0, 1.0)
 			var hacia := tramo.normalized()
 			var al_lado := hacia.cross(Vector3.UP) * ((ANCHOS[i] + ANCHOS[i + 1]) * 0.25)
+			# El corte va en la cara de la roca (FRENTE_ROCA antes del salto): si
+			# fuera en el medio, arriba de la roca quedaba una franja sin pared al
+			# costado y se entraba a los bloques del borde.
 			for paso: float in [-0.05, 0.05]:
-				var medio := SENDERO[i] + tramo * 0.5 + hacia * paso
+				var medio := SENDERO[i] + tramo * 0.5 + hacia * (paso - FRENTE_ROCA)
 				medio.y = SENDERO[i].y if paso < 0.0 else SENDERO[i + 1].y
 				cortes.append([medio - al_lado, medio + al_lado])
 	return cortes
@@ -933,6 +936,14 @@ func _crear_puente() -> void:
 			tronco.mesh = _tronco_rustico(azar, alto_tronco)
 			tronco.material_override = corteza
 			poste.add_child(tronco)
+			# El choque va en el cuerpo del puente (como hijo del poste no choca).
+			var cilindro := CylinderShape3D.new()
+			cilindro.radius = 0.26
+			cilindro.height = alto_tronco
+			var choque := CollisionShape3D.new()
+			choque.shape = cilindro
+			choque.transform = poste.transform * Transform3D(Basis.IDENTITY, Vector3.UP * (alto_tronco * 0.5 - 0.5))
+			puente.add_child(choque)
 			var vueltas := SurfaceTool.new()
 			vueltas.begin(Mesh.PRIMITIVE_TRIANGLES)
 			# Apretadas contra el tronco: el radio es el del tronco a esa altura.
