@@ -397,6 +397,10 @@ var _cuerpo: Node3D
 var _caida_adelante := 0.0
 var _caida_atras := 0.0
 var _entre_patas := 0.0
+## Más grande que el modelo (que ya viene del tamaño real): multiplica el
+## modelo y los metros de "ANDAR_CODIGO" (pasos, alzada de los pies, ojos),
+## para que los pies no patinen. La caja de choque la agranda Animal.
+var escala := 1.0
 ## Con "columna": las vértebras que se doblan andando, su reposo y su eje.
 var _espina: Array[int] = []
 var _espina_reposo: Array[Quaternion] = []
@@ -415,6 +419,8 @@ func armar(nombre: String, largo: float) -> void:
 		for clave in propios:
 			if clave != "copia":
 				_datos[clave] = propios[clave]
+	if escala != 1.0:
+		_datos = _escalar_datos(_datos)
 	_pivote = Node3D.new()
 	add_child(_pivote)
 	_cuerpo = Node3D.new()
@@ -429,6 +435,9 @@ func armar(nombre: String, largo: float) -> void:
 	var caja := _caja_de_la_malla()
 	if largo > 0.0:
 		_modelo.scale *= largo / caja.size.z
+		caja = _caja_de_la_malla()
+	if escala != 1.0:
+		_modelo.scale *= escala
 		caja = _caja_de_la_malla()
 	_escala = _modelo.scale.x
 	_modelo.position += Vector3(-caja.get_center().x, -caja.position.y, -caja.get_center().z)
@@ -1010,7 +1019,7 @@ func _process(delta: float) -> void:
 		var meneo: float = _datos["cola"] * (0.4 + fuerza * 0.6) * sin(t * 2.2 + TAU * _ciclo - k * 0.6) * (0.4 + 0.25 * k)
 		_esqueleto.set_bone_pose_rotation(_cola[k], _cola_reposo[k] * Quaternion(_cola_arriba[k], meneo / maxf(_cola.size(), 1.0) * 2.0))
 	# Agazapado: el cuerpo baja un poco.
-	_pivote.position.y = -0.1 * _agachado
+	_pivote.position.y = -0.1 * escala * _agachado
 	# La morsa: en cada envite el pecho sube y el cuerpo cabecea.
 	if _datos.has("envite"):
 		var envite: Dictionary = _datos["envite"]
@@ -1053,12 +1062,12 @@ func _marchar(delta: float) -> void:
 		_trota = move_toward(_trota, 1.0 if trotando else 0.0, delta * 5.0)
 	var desde_hasta: Array = m.get("rapido", [2.5, 7.0])
 	var rapido := smoothstep(desde_hasta[0], desde_hasta[1], rapidez)
-	var paso_caminar := maxf(m["paso"] + m["paso_por_ms"] * rapidez, 0.6)
+	var paso_caminar := maxf(m["paso"] + m["paso_por_ms"] * rapidez, 0.6 * escala)
 	if _trota > 0.0:
 		paso_caminar = lerpf(paso_caminar, m["trote_paso"] + m["trote_por_ms"] * rapidez, _trota)
 	var paso: float = lerpf(
 		paso_caminar,
-		maxf(m["galope"] + m["galope_por_ms"] * (rapidez - 2.5), 1.1),
+		maxf(m["galope"] + m["galope_por_ms"] * (rapidez - 2.5), 1.1 * escala),
 		_galopa
 	)
 	_ciclo = fposmod(_ciclo + signf(_rapidez) * rapidez * delta / paso, 1.0)
@@ -1249,3 +1258,26 @@ func _cuerpo_largo() -> float:
 			z[0 if pata["adelante"] else 1] += pata["cadera"].z * 0.5
 		_entre_patas = maxf(absf(z[1] - z[0]), 0.3)
 	return _entre_patas
+
+
+## Los datos de andar con sus metros multiplicados por "escala" (los ángulos
+## y las rapideces quedan igual: con el paso más largo, el mismo andar da
+## menos pasos por segundo).
+func _escalar_datos(datos: Dictionary) -> Dictionary:
+	var nuevos := datos.duplicate(true)
+	for clave in ["paso", "paso_correr"]:
+		nuevos[clave] = float(nuevos[clave]) * escala
+	var ojos: Array = nuevos["ojos"]
+	nuevos["ojos"] = [ojos[0] * escala, ojos[1], ojos[2] * escala]
+	var amenaza: Dictionary = nuevos.get("amenaza", {"levanta": -0.35, "sacude": 0.0, "agacha": 0.1})
+	amenaza["agacha"] = float(amenaza["agacha"]) * escala
+	nuevos["amenaza"] = amenaza
+	if nuevos.has("marcha"):
+		var m: Dictionary = nuevos["marcha"]
+		for clave in ["paso", "paso_por_ms", "trote_paso", "trote_por_ms", "galope", "galope_por_ms", "baja_max", "paleta"]:
+			if m.has(clave):
+				m[clave] = float(m[clave]) * escala
+		for clave in ["alza_caminar", "alza_trote", "alza_galope"]:
+			if m.has(clave):
+				m[clave] = [m[clave][0] * escala, m[clave][1] * escala]
+	return nuevos

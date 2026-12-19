@@ -14,7 +14,7 @@ const DANIO_MACHETE := 1
 const EMPUJE_TIRO := {
 	"serpiente": 1.6, "pantera": 1.2, "cocodrilo": 0.8, "gorila": 0.4, "lobo": 1.0, "cabra": 1.2,
 	"hiena": 1.0, "leona": 0.9, "leon": 0.7, "hipopotamo": 0.3,
-	"caracal": 1.3, "escorpion": 1.4, "jabali": 0.9, "alce": 0.5,
+	"caracal": 1.0, "escorpion": 1.0, "jabali": 0.9, "alce": 0.5,
 	"zorro": 1.5, "buey": 0.4, "macaco": 1.4, "cobra": 1.2, "pirana": 1.6, "mono": 0.0, "nutria": 1.1,
 }
 const EMPUJE_MACHETE := 0.5
@@ -36,11 +36,12 @@ const VIDA_HIENA := 4
 const VIDA_LEON := 4
 const VIDA_HIPOPOTAMO := 4
 const VIDA_ELEFANTE := 70
-## Nivel 4 (el desierto): caracal con 2 tiros, escorpión con 1; el
-## rinoceronte aguanta más que el elefante (PLAN_NIVEL_4.md).
-const VIDA_CARACAL := 4
-const VIDA_ESCORPION := 2
-const VIDA_BUITRE := 1
+## Nivel 4 (el desierto): caracal con 3 tiros, escorpión y buitre con 2
+## (más grandes y fuertes, decisión de Ed del 17/12); el rinoceronte aguanta
+## más que el elefante (PLAN_NIVEL_4.md).
+const VIDA_CARACAL := 6
+const VIDA_ESCORPION := 4
+const VIDA_BUITRE := 4
 const VIDA_RINOCERONTE := 80
 ## Nivel 5 (el bosque): jabalí con 2 tiros, alce con 3, búho con 1; el oso
 ## aguanta 90 (PLAN_NIVEL_5.md).

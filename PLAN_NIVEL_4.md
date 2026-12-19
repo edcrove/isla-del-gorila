@@ -150,9 +150,9 @@ Sin buscar ni bajar. Licencias aceptadas: CC0 y CC-BY, con crédito en `CREDITOS
 | Etapa | Comprobaciones |
 |---|---|
 | 1 | Se llega desde el 4x4; se guarda; "Continuar" abre el desierto; morir vuelve al campamento; el jugador no sale del recorrido; la escalada del cañón funciona |
-| 2 | El caracal salta desde arriba y avisa antes; muere con 2 tiros y con 4 golpes de cimitarra; no sale de su zona |
-| 3 | El buitre baja en picada y vuelve a subir; muere con un tiro |
-| 4 | El escorpión no sale hasta los 3 m; avisa antes de picar; muere con un tiro |
+| 2 | El caracal salta desde arriba y avisa antes; muere con 3 tiros y con 6 golpes de cimitarra (antes 2 y 4; decisión de Ed del 17/12); no sale de su zona |
+| 3 | El buitre baja en picada y vuelve a subir; muere con 2 tiros (antes 1) |
+| 4 | El escorpión no sale hasta los 3 m; avisa antes de picar; muere con 2 tiros (antes 1) |
 | 5 | Despierta al entrar; la embestida contra un árbol o una roca lo aturde; pasa a la fase 2 con menos de la mitad; muere con la vida 80; se calma si el jugador se va |
 | 6 | El cofre aparece al caer el rinoceronte; el globo avisa si falta el tesoro; subir termina el nivel |
 

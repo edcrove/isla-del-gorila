@@ -172,6 +172,9 @@ const ESPECIES := {
 		"tiempo_preparacion": 0.33,
 		"tamano": Vector3(0.4, 0.6, 1.0),
 		"largo_modelo": 0.0,
+		# ×1,3 del tamaño real (1,07 m de largo): al lado del protagonista se
+		# veía como un gato. Agranda el modelo, la caja y el alcance.
+		"escala": 1.3,
 		"giro": 9.0,
 		"sonido": "leona",
 		"arco": {"radio": 1.0, "parado": 3.5, "acelera": 11.0, "frena": 16.0, "patas_atras": 0.3},
@@ -321,6 +324,8 @@ const ESPECIES := {
 		"tiempo_preparacion": 0.45,
 		"tamano": Vector3(0.6, 0.3, 0.7),
 		"largo_modelo": 0.0,
+		# ×1,4: 65 cm de largo, lo que pedía PLAN_NIVEL_4.md.
+		"escala": 1.4,
 		"giro": 6.0,
 		"deteccion": 9.0,
 		"arco": {"radio": 0.4, "parado": 3.0, "acelera": 8.0, "frena": 12.0, "patas_atras": 0.0},
@@ -432,7 +437,9 @@ func _ready() -> void:
 	_rango_ataque = datos["rango_ataque"]
 	_tiempo_preparacion = datos["tiempo_preparacion"]
 	_giro = datos["giro"]
-	_tamano = datos["tamano"]
+	var escala: float = datos.get("escala", 1.0)
+	_tamano = datos["tamano"] * escala
+	_rango_ataque *= escala
 	_embestida = datos.get("embestida", {})
 	_deteccion = datos.get("deteccion", RANGO_DETECCION)
 	_datos = datos
@@ -1021,4 +1028,6 @@ func _armar_cuerpo(largo_modelo: float) -> void:
 	else:
 		_modelo = ModeloSabana.new() if ModeloSabana.ARCHIVOS_SABANA.has(especie) else ModeloAnimal.new()
 	add_child(_modelo)
+	if _modelo is ModeloSabana:
+		_modelo.escala = _datos.get("escala", 1.0)
 	_modelo.armar(especie, largo_modelo)

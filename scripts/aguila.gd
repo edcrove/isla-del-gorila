@@ -25,7 +25,7 @@ const LARGO := 0.85
 ## su cuerpo de Tripo pegado al esqueleto del águila (como MALLA), su largo y su
 ## grito. Si falta la malla, la del águila.
 const OTRAS := {
-	"buitre": {"malla": "res://assets/modelos/animales/buitre/buitre_malla.glb", "largo": 0.95, "vida": Reglas.VIDA_BUITRE, "grito": "aguila", "tono": 0.7},
+	"buitre": {"malla": "res://assets/modelos/animales/buitre/buitre_malla.glb", "largo": 1.14, "vida": Reglas.VIDA_BUITRE, "grito": "aguila", "tono": 0.7},
 	"pagalo": {"malla": "res://assets/modelos/animales/pagalo/pagalo_malla.glb", "largo": 0.6, "vida": Reglas.VIDA_PAGALO, "grito": "aguila", "tono": 1.4},
 	"zorro_volador": {"malla": "res://assets/modelos/animales/zorro_volador/zorro_volador_malla.glb", "largo": 0.55, "vida": Reglas.VIDA_ZORRO_VOLADOR, "grito": "aguila", "tono": 1.8},
 	"buho": {"malla": "res://assets/modelos/animales/buho/buho_malla.glb", "largo": 0.6, "vida": Reglas.VIDA_BUHO, "grito": "aguila", "tono": 0.5},
