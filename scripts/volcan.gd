@@ -434,16 +434,19 @@ func _crear_cueva() -> void:
 	for i in pasos:
 		var centro := sendero[tramo].lerp(sendero[tramo + 1], (i + 0.5) / pasos)
 		centro.y = altura(centro.x, centro.z)
+		# Pilares de -0,3 a 8,2 m (la roca es chata abajo): llegan al techo, cuya cara de abajo está a 7,7 m.
 		for lado in [-1.0, 1.0]:
-			_roca(centro + costado * lado * (anchos[tramo] * 0.5 + 1.2) + Vector3.UP * 2.0, Vector3(3.0, 5.5, 4.0), _negra)
+			_roca(centro + costado * lado * (anchos[tramo] * 0.5 + 1.2) + Vector3.UP * 3.2, Vector3(3.0, 10.0, 4.0), _negra)
 		if i % 2 == 0:
-			# El techo: una laja encima, alta (los zorros voladores pasan abajo).
+			# El techo: una laja apoyada en los pilares, alta (los zorros voladores
+			# pasan abajo, de 5 a 6,5 m).
 			var techo := MeshInstance3D.new()
 			techo.mesh = _malla_de_roca(i % 6)
 			techo.material_override = _negra
 			techo.scale = Vector3(anchos[tramo] + 6.0, 1.6, 4.5)
 			techo.position = centro + Vector3.UP * 8.5
-			techo.rotation.y = Fabrica.angulo_hacia(adelante) + PI / 2.0
+			# Lo ancho (x) cruza el sendero, de un pilar al otro.
+			techo.rotation.y = Fabrica.angulo_hacia(adelante)
 			add_child(techo)
 		var luz := Fabrica.caja(Vector3(0.1, 1.6, 0.05), Color(1.0, 0.4, 0.1), centro + costado * (anchos[tramo] * 0.5 - 0.1) * (1.0 if i % 2 == 0 else -1.0) + Vector3.UP * 1.2)
 		luz.material_override = grieta
