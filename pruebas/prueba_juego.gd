@@ -3338,6 +3338,8 @@ func _probar_niveles_abiertos() -> void:
 		await _cuadros(int(float(jefe.datos["aviso_estocada"]) * 60.0) + 5)
 		jefe.set_physics_process(false)
 		_revisar(jugador.corazones == 2, "%s: la estocada saca un corazón" % nombre)
+		if nombre == "bosque":
+			await _probar_zarpazo_al_suelo(nivel, jefe, jugador)
 		# Fase 2 y vencerlo.
 		jefe.recibir_danio(jefe.vida - jefe.vida_max / 2, jugador.global_position)
 		_revisar(jefe.furioso() and jefe.esta_vivo(), "%s: con la mitad de la vida pasa a la fase 2" % nombre)
@@ -3373,6 +3375,46 @@ func _probar_niveles_abiertos() -> void:
 		nivel.queue_free()
 		Records.borrar()
 		await _cuadros(2)
+
+
+## El oso raspa el suelo (aviso) y tira tierra y piedras chicas hacia el
+## jugador: quedarse quieto cuesta un corazón; correrse 4 m de costado
+## mientras vuelan, ninguno. Los otros jefes no lo hacen.
+func _probar_zarpazo_al_suelo(nivel: NivelAbierto, jefe: Jefe, jugador: Jugador) -> void:
+	_revisar(jefe.datos.get("raspa", false) and "abanico" in jefe.datos["ataques"], "bosque: el oso tiene el zarpazo al suelo")
+	var otros := []
+	for especie: String in Jefe.JEFES:
+		if especie != "oso" and Jefe.JEFES[especie].has("raspa"):
+			otros.append(especie)
+	_revisar(otros.is_empty(), "solo el oso raspa el suelo (%s)" % [otros])
+	for correrse: bool in [false, true]:
+		var adelante := jefe.global_position - jefe.global_basis.z * 7.0
+		adelante.y = nivel.altura(adelante.x, adelante.z)
+		_poner_en_la_montana(jugador, adelante)
+		jugador.corazones = 3
+		jugador._invulnerable = 0.0
+		await _cuadros(2)
+		jefe.set_physics_process(true)
+		jefe._agarrar(true)
+		await _cuadros(2)
+		var raspa: bool = jefe.estado() == Jefe.Estado.PREPARANDO_TRONCO and jefe._modelo.pose == ModeloJefe.Pose.RASPAR
+		await _cuadros(int((float(jefe.datos["aviso_tiro"]) + 0.1) * 60.0))
+		jefe.set_physics_process(false)
+		var piedras := 0
+		for hijo in nivel.get_children():
+			if hijo is ProyectilElefante and not hijo._cayo:
+				piedras += 1
+		# Con las piedras en el aire (los aros ya marcan dónde caen).
+		if correrse:
+			var costado := adelante + jefe.global_basis.x * 4.0
+			costado.y = nivel.altura(costado.x, costado.z)
+			_poner_en_la_montana(jugador, costado)
+		await _cuadros(int(float(jefe.datos["vuelo_piedra"]) * 60.0) + 10)
+		if correrse:
+			_revisar(raspa and jugador.corazones == 3, "bosque: corriéndose de costado esquiva la tierra (corazones %d)" % jugador.corazones)
+		else:
+			_revisar(raspa and piedras >= 3, "bosque: el oso raspa el suelo y tira %d piedras hacia el jugador" % piedras)
+			_revisar(jugador.corazones == 2, "bosque: quedarse quieto cuesta un corazón (corazones %d)" % jugador.corazones)
 
 
 func _animal_de(especie: String) -> Animal:

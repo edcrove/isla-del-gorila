@@ -65,6 +65,10 @@ var rodar_hacia := Vector3.FORWARD
 ## TRONCO: si no es null, lo que vuela en lugar del tronco (las rocas o el
 ## hielo de los jefes de los niveles 4 a 8, ver Jefe).
 var malla_propia: Node3D
+## TRONCO: radio del aro (a quién pega al caer) y cuánto vuela. La tierra
+## del zarpazo del oso cae antes y en aros más chicos (ver Jefe).
+var alcance := ALCANCE_CAIDA
+var vuelo := VUELO_TRONCO
 ## Para el bot y las pruebas: hacia dónde apunta el chorro ahora.
 var direccion := Vector3.FORWARD
 var activo := true
@@ -346,8 +350,8 @@ func _armar_tronco() -> void:
 	add_child(_marca)
 	_marca.global_position = destino + Vector3.UP * 0.06
 	var aro := TorusMesh.new()
-	aro.inner_radius = ALCANCE_CAIDA - 0.14
-	aro.outer_radius = ALCANCE_CAIDA
+	aro.inner_radius = alcance - 0.14
+	aro.outer_radius = alcance
 	aro.rings = 40
 	aro.ring_segments = 6
 	var rojo := StandardMaterial3D.new()
@@ -361,8 +365,8 @@ func _armar_tronco() -> void:
 	_aro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_marca.add_child(_aro)
 	var disco := CylinderMesh.new()
-	disco.top_radius = 1.0
-	disco.bottom_radius = 1.0
+	disco.top_radius = alcance * 0.5
+	disco.bottom_radius = alcance * 0.5
 	disco.height = 0.02
 	var oscuro := StandardMaterial3D.new()
 	oscuro.albedo_color = Color(0.05, 0.03, 0.02, 0.45)
@@ -380,8 +384,8 @@ func _armar_tronco() -> void:
 ## el tronco ya donde lo tenía en la trompa.
 func lanzar(desde: Transform3D) -> void:
 	global_transform = desde
-	_velocidad = (destino + Vector3.UP * RADIO_TRONCO - desde.origin) / VUELO_TRONCO
-	_velocidad += Vector3.UP * 0.5 * _gravedad * VUELO_TRONCO
+	_velocidad = (destino + Vector3.UP * RADIO_TRONCO - desde.origin) / vuelo
+	_velocidad += Vector3.UP * 0.5 * _gravedad * vuelo
 	# Gira de punta a punta, alrededor del eje de costado al tiro.
 	var hacia := _plano(_velocidad).normalized()
 	_eje_giro = hacia.cross(Vector3.UP).normalized() if hacia.length() > 0.1 else Vector3.RIGHT
@@ -401,7 +405,7 @@ static func malla_tronco() -> Node3D:
 
 func _volar_y_rodar(delta: float) -> void:
 	if not _cayo:
-		var parte := clampf(_t / VUELO_TRONCO, 0.0, 1.0)
+		var parte := clampf(_t / vuelo, 0.0, 1.0)
 		_velocidad += Vector3.DOWN * _gravedad * delta
 		global_position += _velocidad * delta
 		global_basis = Basis(_eje_giro, -GIRO_TRONCO * delta) * global_basis
@@ -419,7 +423,7 @@ func _volar_y_rodar(delta: float) -> void:
 		if not _pego and objetivo and objetivo.vivo and _rodando_toca():
 			_pego = true
 			objetivo.recibir_danio(1, global_position - rodar_hacia, EMPUJE_TRONCO)
-	elif _t > VUELO_TRONCO + 3.5:
+	elif _t > vuelo + 3.5:
 		activo = false
 		queue_free()
 
@@ -443,7 +447,7 @@ func _caer() -> void:
 	global_basis = Basis(costado, Vector3.UP, costado.cross(Vector3.UP))
 	if objetivo and objetivo.vivo and not objetivo.fuera_de_alcance(destino.y):
 		var al_jugador := _plano(objetivo.global_position - destino)
-		if al_jugador.length() < ALCANCE_CAIDA:
+		if al_jugador.length() < alcance:
 			_pego = true
 			objetivo.recibir_danio(1, destino, EMPUJE_TRONCO)
 

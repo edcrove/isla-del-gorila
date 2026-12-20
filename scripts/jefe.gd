@@ -15,6 +15,8 @@ extends Enemigo
 ##   tiro: agarra lo que hay en el piso (una roca, un tronco, hielo) y lo
 ##          revolea en arco hacia el jugador; un aro marca dónde cae.
 ##   abanico: clava la cabeza en el suelo y tira varias piedras en abanico.
+##          El oso ("raspa"): raspa el suelo con la pata y tira un abanico de
+##          tierra y piedras chicas hacia el jugador (ver _tirar_abanico).
 ## Con menos de la mitad de la vida (fase 2) la pausa baja, carga más seguido
 ## y, con "cargas_furioso", encadena dos cargas.
 ## El dragón (nivel 7) tiene los suyos, que elige según dónde está el jugador
@@ -58,9 +60,12 @@ const JEFES := {
 		# (y si choca queda aturdido) y, de cerca, cornea. No tira piedras.
 		"ataques": ["carga", "estocada", "amenaza"],
 	},
-	# El oso pardo: carga corta, dos zarpazos seguidos y se para en dos patas
-	# para caer encima con todo el peso. (Antes arrancaba troncos y los
-	# revoleaba: un oso no hace eso.)
+	# El oso pardo: carga corta, dos zarpazos seguidos, se para en dos patas
+	# para caer encima con todo el peso y, de media distancia, raspa el suelo
+	# con la pata y tira tierra y piedras chicas hacia el jugador. (Antes
+	# arrancaba troncos y los revoleaba: un oso no hace eso. El 10/12 se
+	# decidió que ningún jefe tirara piedras ni troncos; el 20/12 Ed aprobó
+	# esta excepción para el oso: la decisión 6 de PLAN_MEJORAS.md.)
 	"oso":
 	{
 		"vida": Reglas.VIDA_OSO, "tamano": Vector3(1.3, 1.5, 2.6), "sonido": "leon",
@@ -73,8 +78,17 @@ const JEFES := {
 		"aturde": 0.0, "aturde_furioso": 0.0,
 		"distancia_estocada": 3.8, "alcance_estocada": 3.2, "aviso_estocada": 1.0,
 		"distancia_pisoton": 5.0, "alcance_pisoton": 5.0,
-		"piedra": "tronco", "aviso_tiro": 1.5, "abanico": 0,
-		"ataques": ["carga", "estocada", "pisoton", "amenaza"],
+		# El zarpazo al suelo: raspa 0,9 s (el aviso), tira "abanico" piedras
+		# (dos más furioso) separadas "paso_abanico" m a la distancia del
+		# jugador, que vuelan "vuelo_piedra" s y pegan en un aro de
+		# "alcance_piedra" m. Lo elige con "prob_abanico" y solo de "abanico_desde" a
+		# "abanico_hasta" m. Apuntan a donde está el jugador al soltarlas: en
+		# los 1,3 s de vuelo, correrse unos 3,5 m de costado lo esquiva.
+		"piedra": "tierra", "aviso_tiro": 0.9, "abanico": 3, "raspa": true,
+		"prob_abanico": 0.45, "abanico_desde": 4.5, "abanico_hasta": 11.0,
+		"paso_abanico": 2.2, "vuelo_piedra": 1.3, "alcance_piedra": 1.1,
+		"color_piedra": Color(0.36, 0.27, 0.18),
+		"ataques": ["carga", "estocada", "pisoton", "abanico", "amenaza"],
 	},
 	# La morsa gigante: se arrastra de panza (carga), clava los colmillos de
 	# cerca y se levanta para dejarse caer con todo el cuerpo: el golpe parte
@@ -175,6 +189,8 @@ const REVOLEA_TRONCO := 0.3
 const ADELANTO_TRONCO := 0.8
 ## El abanico: hasta dónde caen las piedras y cuánto se abren (radianes).
 const LARGO_ABANICO := 11.0
+## El oso raspa el suelo: un raspón cada tanto (segundos) mientras avisa.
+const RASPON := 0.45
 const ABERTURA_ABANICO := 0.9
 
 var especie := "rinoceronte"
@@ -202,6 +218,7 @@ var _modelo: ModeloJefe
 var _azar := RandomNumberGenerator.new()
 var _tamano := Vector3.ONE
 var _abanico := false
+var _raspones := 0
 ## Para el bot: aturdido después de chocar (en RECUPERANDO).
 var aturdido := false
 ## Quiere pegar de cerca pero quedó lejos: se acerca antes de atacar (sin
@@ -609,7 +626,7 @@ func _elegir_ataque(distancia: float) -> void:
 		_amenazar(true)
 	elif "amenaza" in ataques and tirada > 1.0 - PROBABILIDAD_AMENAZA:
 		_amenazar(false)
-	elif "abanico" in ataques and (_azar.randf() < 0.5 or not "tiro" in ataques):
+	elif "abanico" in ataques and _quiere_abanico(distancia) and (_azar.randf() < 0.5 or not "tiro" in ataques):
 		_agarrar(true)
 	elif "tiro" in ataques:
 		_agarrar(false)
@@ -628,6 +645,17 @@ func _elegir_ataque(distancia: float) -> void:
 		return
 	_acercarse = false
 	_acercamientos = 0
+
+
+## El abanico, si tiene límites ("prob_abanico", el oso): de a ratos y a
+## media distancia. Sin ellos, siempre (y sin tirar el dado: los otros jefes
+## eligen igual que antes).
+func _quiere_abanico(distancia: float) -> bool:
+	if not datos.has("prob_abanico"):
+		return true
+	if distancia < float(datos["abanico_desde"]) or distancia > float(datos["abanico_hasta"]):
+		return false
+	return _azar.randf() < float(datos["prob_abanico"])
 
 
 ## El dragón elige según dónde está el jugador: adelante y cerca muerde; al
@@ -961,7 +989,11 @@ func _recuperarse(segundos: float) -> void:
 func _agarrar(abanico: bool) -> void:
 	_agarro = false
 	_abanico = abanico
-	_empezar(Estado.PREPARANDO_TRONCO, datos["aviso_tiro"], ModeloJefe.Pose.TIRO if abanico else ModeloJefe.Pose.AGARRAR)
+	var pose := ModeloJefe.Pose.TIRO if abanico else ModeloJefe.Pose.AGARRAR
+	if abanico and datos.has("raspa"):
+		pose = ModeloJefe.Pose.RASPAR
+		_raspones = 0
+	_empezar(Estado.PREPARANDO_TRONCO, datos["aviso_tiro"], pose)
 	Sonido.efecto("golpe_suelo", -10.0, 0.6)
 
 
@@ -972,6 +1004,11 @@ func _preparar_tiro() -> void:
 		_agarro = true
 		_modelo.mostrar_tronco(true)
 		_modelo.pose = ModeloJefe.Pose.TRONCO
+	# El oso raspa: un poco de polvo en la pata de adelante en cada raspón.
+	if _modelo.pose == ModeloJefe.Pose.RASPAR and pasado >= RASPON * (_raspones + 0.5):
+		_raspones += 1
+		Efectos.polvo(get_parent(), _pata_que_raspa(), 0.5)
+		Sonido.efecto("golpe_suelo", -14.0, 1.3)
 	if _temporizador <= REVOLEA_TRONCO:
 		_modelo.pose = ModeloJefe.Pose.TIRAR
 	if _temporizador <= 0.0:
@@ -986,6 +1023,9 @@ func _preparar_tiro() -> void:
 
 func _tirar_abanico() -> void:
 	var hacia := _plano(objetivo.global_position - global_position)
+	if datos.has("raspa"):
+		_tirar_tierra(hacia)
+		return
 	# La ceniza (el Komodo): una nube hacia el jugador que nubla la vista.
 	if datos.get("piedra", "") == "ceniza":
 		Efectos.polvareda(get_parent(), _modelo.punta_de_la_trompa(), hacia.normalized() * 8.0, 2.5)
@@ -1003,7 +1043,29 @@ func _tirar_abanico() -> void:
 		_tirar(destino, Transform3D(Basis(), boca))
 
 
-func _tirar(destino: Vector3, desde: Transform3D) -> void:
+## El zarpazo del oso: una nube de tierra hacia el jugador y "abanico" piedras
+## chicas a su distancia, una en su lugar y las otras a los costados, cada
+## "paso_abanico" m. Ninguna va adelantada: correrse de costado la esquiva.
+func _tirar_tierra(hacia: Vector3) -> void:
+	var pata := _pata_que_raspa()
+	Efectos.tierra(get_parent(), pata, hacia, datos["color_piedra"])
+	var cuantas: int = int(datos["abanico"]) + (2 if _furioso else 0)
+	var lejos := clampf(hacia.length(), 4.0, LARGO_ABANICO)
+	var base := Fabrica.angulo_hacia(hacia)
+	var paso: float = float(datos["paso_abanico"]) / lejos
+	for i in cuantas:
+		var angulo := base + paso * (i - (cuantas - 1) * 0.5)
+		# (angulo_hacia da el giro para mirar hacia ahí: la dirección es -Z girado.)
+		var destino := global_position + Vector3(-sin(angulo), 0.0, -cos(angulo)) * lejos
+		_tirar(destino, Transform3D(Basis(), pata + Vector3.UP * 0.3), float(datos["alcance_piedra"]), float(datos["vuelo_piedra"]))
+
+
+## Dónde raspa: la pata de adelante, al ras del piso.
+func _pata_que_raspa() -> Vector3:
+	return to_global(Vector3(_tamano.x * 0.25, 0.15, -_tamano.z * 0.45))
+
+
+func _tirar(destino: Vector3, desde: Transform3D, alcance := ProyectilElefante.ALCANCE_CAIDA, vuelo := ProyectilElefante.VUELO_TRONCO) -> void:
 	destino = _dentro_de_la_zona(destino)
 	destino.y = objetivo.global_position.y
 	var tiro := ProyectilElefante.new()
@@ -1011,6 +1073,8 @@ func _tirar(destino: Vector3, desde: Transform3D) -> void:
 	tiro.malla_propia = _malla_piedra()
 	tiro.objetivo = objetivo
 	tiro.destino = destino
+	tiro.alcance = alcance
+	tiro.vuelo = vuelo
 	# Lo que tiran queda donde cae (rodando, el tronco del oso pegaba sin
 	# aviso y no había cómo esquivarlo).
 	tiro.rodar_hacia = Vector3.ZERO
@@ -1154,10 +1218,12 @@ func _malla_piedra() -> Node3D:
 			(hielo.material_override as StandardMaterial3D).roughness = 0.15
 			return hielo
 		_:
+			# La tierra del oso: piedras chicas.
+			var chica: bool = datos.get("piedra", "") == "tierra"
 			var roca := MeshInstance3D.new()
 			var esfera := SphereMesh.new()
-			esfera.radius = 0.35
-			esfera.height = 0.55
+			esfera.radius = 0.16 if chica else 0.35
+			esfera.height = 0.24 if chica else 0.55
 			esfera.radial_segments = 10
 			esfera.rings = 6
 			roca.mesh = esfera

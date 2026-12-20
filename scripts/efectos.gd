@@ -56,6 +56,36 @@ static func polvareda(padre: Node, punto: Vector3, empuje: Vector3, tamano := 1.
 	_lanzar(padre, p, punto)
 
 
+## La tierra que levanta el zarpazo del oso: bocanadas chicas que salen
+## bajas hacia "hacia" y se agrandan, fundidas con el piso (si no, el piso
+## las corta en línea recta), más terrones oscuros que vuelan en arco y caen.
+static func tierra(padre: Node, punto: Vector3, hacia: Vector3, color: Color) -> void:
+	var nube := _particulas(16, 1.3, Color(color, 0.55), 0.9, false, true)
+	var mat := (nube.mesh as QuadMesh).material as StandardMaterial3D
+	mat.proximity_fade_enabled = true
+	mat.proximity_fade_distance = 0.8
+	nube.explosiveness = 0.85
+	nube.direction = (hacia.normalized() + Vector3.UP * 0.35).normalized()
+	nube.spread = 22.0
+	nube.initial_velocity_min = 2.5
+	nube.initial_velocity_max = 6.0
+	nube.gravity = Vector3(0, 0.2, 0)
+	nube.damping_min = 3.0
+	nube.damping_max = 4.5
+	var crece := Curve.new()
+	crece.add_point(Vector2(0.0, 0.5))
+	crece.add_point(Vector2(1.0, 1.8))
+	nube.scale_amount_curve = crece
+	_lanzar(padre, nube, punto)
+	var terrones := _particulas(22, 1.0, color.darkened(0.35), 0.16, false, true)
+	terrones.direction = (hacia.normalized() + Vector3.UP * 0.8).normalized()
+	terrones.spread = 25.0
+	terrones.initial_velocity_min = 4.0
+	terrones.initial_velocity_max = 8.0
+	terrones.gravity = Vector3(0, -12.0, 0)
+	_lanzar(padre, terrones, punto)
+
+
 ## El golpe de alas del dragón: una nube baja que sale en anillo desde "punto"
 ## (de "radio" metros) hacia afuera, se agranda y tarda en asentarse.
 static func soplido(padre: Node, punto: Vector3, radio: float, color := Color(0.4, 0.35, 0.3, 0.42)) -> void:

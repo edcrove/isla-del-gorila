@@ -687,7 +687,7 @@ func _donde_cae_algo() -> Vector3:
 	for hijo in _nivel.get_children():
 		var tronco := hijo as ProyectilElefante
 		if tronco and tronco.tipo == ProyectilElefante.Tipo.TRONCO and not tronco._cayo:
-			if _plano(tronco.destino - _jugador.global_position).length() < ProyectilElefante.ALCANCE_CAIDA + 1.0:
+			if _plano(tronco.destino - _jugador.global_position).length() < tronco.alcance + 1.0:
 				return tronco.destino
 		var tiro := hijo as ProyectilYeti
 		if tiro == null or tiro.tipo == ProyectilYeti.Tipo.ESTACA:

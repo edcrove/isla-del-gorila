@@ -20,7 +20,7 @@ extends ModeloSabana
 ## Cada vez que apoya una pata andando (para el ruido y el polvo).
 signal pisa(donde: Vector3)
 
-enum Pose { NORMAL, TIRO, AGARRAR, TRONCO, TIRAR, PISOTON, AMENAZA, CARGA, ESTOCADA, MUERTO, FUEGO, ALETAZO, VUELO }
+enum Pose { NORMAL, TIRO, AGARRAR, TRONCO, TIRAR, PISOTON, AMENAZA, CARGA, ESTOCADA, MUERTO, FUEGO, ALETAZO, VUELO, RASPAR }
 
 ## En la amenaza, cuándo pisa (segundos desde que empieza la pose).
 const PISA_AMENAZA := 1.2
@@ -534,6 +534,11 @@ func _process(delta: float) -> void:
 		Pose.TRONCO:
 			inclinar = 0.08
 			cabeza = 0.35
+		# El oso raspa el suelo con la pata (ver _raspar): la cabeza baja,
+		# mirando al jugador, y el cuerpo se mece con cada raspón.
+		Pose.RASPAR:
+			inclinar = -0.06 + 0.03 * sin(_en_pose * TAU / Jefe.RASPON)
+			cabeza = -0.35
 		Pose.TIRAR:
 			inclinar = -0.08
 			cabeza = -0.4
@@ -581,6 +586,8 @@ func _process(delta: float) -> void:
 	if especie == "dragon":
 		_barrer_cola(delta)
 		_mover_alas(delta)
+	if pose == Pose.RASPAR:
+		_raspar()
 	if especie == "dragon":
 		_cabeceo_pose = lerpf(_cabeceo_pose, cabeza, 1.0 - exp(-delta * (12.0 if pose == Pose.ESTOCADA else 5.0)))
 	else:
@@ -616,6 +623,25 @@ func _process(delta: float) -> void:
 			_cabeza,
 			_cabeza_reposo * Quaternion(_cabeza_costado, _cabeceo_pose) * Quaternion(_cabeza_arriba, _sacudida)
 		)
+
+
+## Raspa con la pata de adelante derecha: la estira adelante levantando el
+## pie y la arrastra hacia atrás por el piso, un raspón cada Jefe.RASPON s.
+## Pisa encima de lo que puso el andar en este cuadro.
+func _raspar() -> void:
+	# Como un paso de andar exagerado en una sola pata: el pie se levanta y va
+	# adelante, baja y se arrastra hacia atrás. Adelante el primer hueso es el
+	# hombro (corto); el brazo y el codo son los dos siguientes.
+	for pata in _patas:
+		if not pata["adelante"] or not "R" in String(pata["nombre"]):
+			continue
+		var angulo := _en_pose * TAU / Jefe.RASPON
+		var levanta := maxf(cos(angulo), 0.0)
+		var giros := [0.35 * sin(angulo), 0.75 * sin(angulo) - 0.9 * levanta, 0.6 * levanta]
+		var huesos: Array = pata["huesos"]
+		for k in mini(huesos.size(), 3):
+			_esqueleto.set_bone_pose_rotation(huesos[k], pata["reposo"][k] * Quaternion(pata["ejes"][k], giros[k]))
+		return
 
 
 ## El dragón vivo: lo que hace con el cuerpo, la cabeza y la boca en cada
