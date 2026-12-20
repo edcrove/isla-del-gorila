@@ -125,6 +125,9 @@ const JEFES := {
 		"aviso_aletazo": 1.0, "radio_aletazo": 17.0, "ceguera": 1.0,
 		"alto_vuelo": 5.5, "radio_aterrizaje": 5.0,
 		"distancia_bot": 14.0,
+		# Para darse vuelta no gira sobre su eje con las patas quietas: anda
+		# despacio ("anda", m/s) y dobla en arco ("radio", m), moviendo las patas.
+		"gira_en_arco": {"anda": 2.0, "radio": 3.2},
 		"ataques": ["estocada", "pisoton", "fuego", "aletazo", "amenaza"],
 	},
 	# El jaguar (PLAN_NIVEL_8.md, el jefe final): zarpazo y mordida de cerca,
@@ -232,9 +235,12 @@ var _aterriza := Vector3.INF
 var _marca_vuelo: Node3D
 const VUELO_AGACHA := 0.55
 const VUELO_SUBE := 0.75
-const VUELO_ARRIBA := 2.4
-const VUELO_MARCA := 1.4
-const VUELO_BAJA := 0.5
+## La bajada dura 1,3 s y frena al llegar (antes 0,5 s cayendo de golpe: se
+## veía como un teletransporte). El aro aparece 0,6 s antes de bajar: el
+## jugador sigue teniendo 1,9 s de aviso, y el vuelo entero dura lo mismo.
+const VUELO_ARRIBA := 1.6
+const VUELO_MARCA := 0.6
+const VUELO_BAJA := 1.3
 const VUELO_RAPIDEZ := 9.0
 var _fuego_pego := false
 var _aleteo := false
@@ -534,6 +540,9 @@ func _moverse(rumbo: Vector3, rapidez: float, delta: float) -> void:
 	var velocidad: float = datos["velocidad"]
 	if not embiste and rapidez > 0.0 and absf(falta) > 0.4:
 		quiere = maxf(rapidez * 0.55, ANDAR_PARA_GIRAR)
+	var arco: Dictionary = datos.get("gira_en_arco", {})
+	if not arco.is_empty() and not embiste and _estado != Estado.AGAZAPADO and absf(falta) > 0.25:
+		quiere = maxf(quiere, float(arco["anda"]))
 	if _estado == Estado.ESTOCADA:
 		_avance = quiere
 	elif embiste:
@@ -551,6 +560,8 @@ func _moverse(rumbo: Vector3, rapidez: float, delta: float) -> void:
 	if not embiste:
 		var anda := clampf(absf(_avance) / ANDAR_PARA_GIRAR, 0.0, 1.0)
 		giro_max = absf(_avance) / (_tamano.z * 0.7) + GIRO_PARADO * (1.0 - anda)
+		if not arco.is_empty():
+			giro_max = absf(_avance) / float(arco["radio"])
 	if _estado == Estado.AGAZAPADO:
 		giro_max = GIRO
 	# Echando fuego gira despacio: corriendo de costado se le escapa.
@@ -713,8 +724,12 @@ func _seguir_vuelo(delta: float) -> void:
 			rotation.y = lerp_angle(rotation.y, Fabrica.angulo_hacia(al_jugador), 1.0 - exp(-delta * 3.0))
 	elif t < VUELO_AGACHA + VUELO_SUBE + VUELO_ARRIBA + VUELO_BAJA:
 		var s := (t - VUELO_AGACHA - VUELO_SUBE - VUELO_ARRIBA) / VUELO_BAJA
-		altura = alto * (1.0 - s * s)
-		global_position += _plano(_aterriza - global_position) * minf(1.0, delta * 10.0)
+		# Baja despacio al principio y al final (frena con las alas).
+		altura = alto * (1.0 - smoothstep(0.0, 1.0, s))
+		# Lo que falte hasta el aro, parejo en lo que queda de bajada.
+		var queda := VUELO_AGACHA + VUELO_SUBE + VUELO_ARRIBA + VUELO_BAJA - t
+		var falta := _plano(_aterriza - global_position)
+		global_position += falta.limit_length(falta.length() * delta / maxf(queda, delta))
 	else:
 		_aterrizar()
 		return
@@ -739,7 +754,9 @@ func _poner_altura(altura: float) -> void:
 func _marcar_aterrizaje(lugar: Vector3) -> void:
 	_marca_vuelo = Node3D.new()
 	get_parent().add_child(_marca_vuelo)
-	_marca_vuelo.global_position = lugar + Vector3.UP * 0.08
+	# Sobre el piso de ese lugar (el centro de la zona está a 0 y el piso del
+	# cráter, unos 7 m más arriba: el aro quedaba bajo tierra).
+	_marca_vuelo.global_position = _piso_en(lugar) + Vector3.UP * 0.08
 	var radio_aro: float = datos["radio_aterrizaje"]
 	var aro := TorusMesh.new()
 	aro.inner_radius = radio_aro - 0.25
@@ -789,6 +806,13 @@ func _no_aplastar_al_jugador() -> void:
 	lugar.y = (piso.position as Vector3).y + 0.05 if piso else objetivo.global_position.y
 	objetivo.global_position = lugar
 	objetivo.velocity.y = maxf(objetivo.velocity.y, 0.0)
+
+
+## El piso (de la capa del mundo) debajo de un lugar, sea cual sea su altura.
+func _piso_en(lugar: Vector3) -> Vector3:
+	var rayo := PhysicsRayQueryParameters3D.create(lugar + Vector3.UP * 60.0, lugar + Vector3.DOWN * 60.0, Reglas.CAPA_MUNDO, [get_rid()])
+	var piso := get_world_3d().direct_space_state.intersect_ray(rayo)
+	return piso.position if piso else lugar
 
 
 func _sacar_marca_vuelo() -> void:
