@@ -64,6 +64,9 @@ const JEFES := {
 	"oso":
 	{
 		"vida": Reglas.VIDA_OSO, "tamano": Vector3(1.3, 1.5, 2.6), "sonido": "leon",
+		# ×1,35, del tamaño de un Kodiak: 3,1 m de largo y 2 m de alto (antes
+		# un pardo mediano). Agranda el modelo, la caja y los alcances.
+		"escala": 1.35,
 		"velocidad": 3.2, "distancia_ideal": 6.0, "golpes_estocada": 2, "pausa": 2.4, "pausa_furioso": 1.4,
 		"velocidad_carga": 11.5, "aviso_carga": 0.8, "carga_maxima": 1.9, "empuje_carga": 14.0,
 		"prob_carga": 0.35, "prob_carga_furioso": 0.5, "cargas_furioso": 1,
@@ -245,10 +248,16 @@ func _ready() -> void:
 	vida_max = vida
 	_pausa = 1.5
 	_azar.seed = 37
-	_tamano = datos["tamano"]
+	var escala: float = datos.get("escala", 1.0)
+	if escala != 1.0:
+		datos = datos.duplicate()
+		for clave: String in ["distancia_estocada", "alcance_estocada", "distancia_pisoton", "alcance_pisoton"]:
+			datos[clave] = float(datos[clave]) * escala
+	_tamano = datos["tamano"] * escala
 	_choque = Fabrica.colision_caja(_tamano, Vector3.UP * _tamano.y * 0.5)
 	add_child(_choque)
 	_modelo = ModeloJefe.new()
+	_modelo.escala = escala
 	add_child(_modelo)
 	_modelo.armar_jefe(especie, _malla_piedra())
 	_modelo.pisa.connect(_al_pisar)
